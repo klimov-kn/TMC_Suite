@@ -1,0 +1,25 @@
+<!DOCTYPE RCC>
+<RCC version="1.0">
+    <!-- Комплекты заданий из роликов; собирает tools/kits/build_kits.py. Содержимое уже сжато. -->
+    <qresource prefix="/kits">
+        <file>order.txt</file>
+        <file alias="run_all.ps1">../../tools/kits/run_all.ps1</file>
+        <file alias="run_all.bat">../../tools/kits/run_all.bat</file>
+        <file alias="run_all.sh">../../tools/kits/run_all.sh</file>
+        <file>intro.tkit</file>
+        <file>wg_h.tkit</file>
+        <file>wg_e.tkit</file>
+        <file>bridge.tkit</file>
+        <file>lec01.tkit</file>
+        <file>lec04.tkit</file>
+        <file>lec06.tkit</file>
+        <file>horn.tkit</file>
+        <file>tokamak.tkit</file>
+        <file>lalezari.tkit</file>
+        <file>chamber.tkit</file>
+        <file>gpr.tkit</file>
+        <file>rcs.tkit</file>
+        <file>plume.tkit</file>
+        <file>hyper.tkit</file>
+    </qresource>
+</RCC>
