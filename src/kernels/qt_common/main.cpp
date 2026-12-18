@@ -123,6 +123,42 @@ static void seedViewerDefaults()
 
 #include "dllsafety.h"
 
+#ifdef _WIN32
+/// @brief Возвращает ключам вид `/Arb`, если командная оболочка превратила их в путь (дефект 193).
+///
+/// Git Bash (MSYS) считает довод с косой черты путём Unix и до запуска программы заменяет
+/// `/Arb` на `C:/Program Files/Git/Arb`, а `/d` — на `D:/`. Ключ терялся, и вместо пакетного
+/// расчёта молча открывалось обычное окно. Заменяется только довод вида `<диск>:/…/<ключ>`,
+/// где последнее слово — ключ ядра, и только если такого файла или папки нет.
+/// @param[in,out] args  доводы командной строки без имени программы
+/// @see https://www.tamic.ru/docs/code/kernel-shell.html#command-line
+static void restoreShellKeys(QStringList *args)
+{
+    static const char *const kKeys[] = { "Ar", "Arb", "Time", "GPU", "CPU" };
+    for (QString &arg : *args) {
+        if (arg.size() < 3 || !arg.at(0).isLetter() || arg.at(1) != QLatin1Char(':')
+            || arg.at(2) != QLatin1Char('/'))
+            continue;
+        if (arg.compare(QLatin1String("D:/"), Qt::CaseInsensitive) == 0) {
+            arg = QStringLiteral("/d");
+            continue;
+        }
+        const QString word = arg.section(QLatin1Char('/'), -1);
+        for (const char *key : kKeys) {
+            if (word.compare(QLatin1String(key), Qt::CaseInsensitive) == 0 && !QFileInfo::exists(arg)) {
+                arg = QLatin1Char('/') + word;
+                // Ключ /GPU ядро ищет в командной строке процесса (TmcGpuH::IsRequested), а там
+                // он испорчен — передаём выбор карты через TMC_GPU, как это делает окно «Compute».
+                if (word.compare(QLatin1String("GPU"), Qt::CaseInsensitive) == 0
+                    && qEnvironmentVariableIsEmpty("TMC_GPU"))
+                    qputenv("TMC_GPU", "1");
+                break;
+            }
+        }
+    }
+}
+#endif
+
 /// @brief Запускает программу.
 /// @param[in] argc число доводов командной строки.
 /// @param[in] argv доводы: файл задания .tpl и ключи `/Ar`, `/Arb`, `/d`, `/Time`, `/GPU[:n]`, `/CPU`
@@ -150,6 +186,9 @@ int main(int argc, char *argv[])
     QStringList tail = QApplication::arguments();
     if (!tail.isEmpty())
         tail.removeFirst();
+#ifdef _WIN32
+    restoreShellKeys(&tail);
+#endif
     // Расчёт на видеокарте по настройке «Config -> Compute (GPU)»: ставит или
     // снимает TMC_GPU до первого расчёта (ключи /GPU и /CPU главнее настройки).
     tmcApplyComputeSettings(tail);

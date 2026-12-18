@@ -755,6 +755,11 @@ void MainWindow::updateViewerIndicators()
 
 void MainWindow::updateProgressFromStatus(int pane, const QString &text)
 {
+    // К какому шагу относятся такты. Номер шага в документе меняется раньше, чем приходит
+    // «nTmax» нового шага, и последний такт прошлого шага засчитывался новому: полоса
+    // прыгала в конец шага и стояла там, пока он не досчитается (дефект 192).
+    TmcPlanRtWindow *doc = activeDocument();
+    const int docStep = doc ? doc->doc->GetnStep() : 0;
     // Сообщения ядра (PL_GLFUN: PutTrace — панель 0, PutStatistics — панель 1):
     //   "Load prepr" / "UnLoad prepr." — препроцессор; "nTmax N" — начало счёта
     //   шага; "nT:k;..." — такт k; "Run Step s ..." — шаг s.
@@ -763,9 +768,13 @@ void MainWindow::updateProgressFromStatus(int pane, const QString &text)
         if (text.startsWith(QLatin1String("nTmax "))) {
             m_progressTMax = text.mid(6).trimmed().toInt();
             m_progressT = 0;
+            m_progressStep = docStep;
             m_progressPhase = PhaseGrid;
         } else if (text.startsWith(QLatin1String("nT:"))) {
-            m_progressT = text.mid(3).section(QLatin1Char(';'), 0, 0).section(QLatin1Char('('), 0, 0).toInt();
+            const int t = text.mid(3).section(QLatin1Char(';'), 0, 0).section(QLatin1Char('('), 0, 0).toInt();
+            if (m_progressStep == 0 || t < m_progressT)
+                m_progressStep = docStep;   // такты пошли сначала — «nTmax» пропущен
+            m_progressT = t;
             m_progressPhase = PhaseCalculation;
         } else if (text.startsWith(QLatin1String("nX:")) || text.startsWith(QLatin1String("nNumNode"))) {
             m_progressPhase = PhaseBlocks;
@@ -801,6 +810,7 @@ void MainWindow::prepareProgress(UINT commandId)
     m_progressPhase = PhaseNone;
     m_progressT = 0;
     m_progressTMax = 0;
+    m_progressStep = 0;
     m_progressDone = -1;
 }
 
@@ -855,7 +865,7 @@ void MainWindow::refreshProgress()
         // Процент всего расчёта: (готовые шаги + nT/nTmax текущего) / число шагов.
         // Подготовка шага (препроцессор, блоки, сетка) процентов не добавляет.
         const double inStep = qBound(0.0, double(m_progressT) / m_progressTMax, 1.0);
-        const double total = (qBound(0, nStep - first, steps - 1) + inStep) / steps;
+        const double total = (qBound(0, m_progressStep - first, steps - 1) + inStep) / steps;
         const int pct = int(qBound(0.0, 100.0 * total, 100.0));
         m_progressDone = qMax(m_progressDone, pct);   // не откатывается назад
         m_progress->setVisible(true);
@@ -946,6 +956,11 @@ void MainWindow::openDocument(const QString &pathArg)
 
     // Вид читает настройки и файл задания — тот же порядок, что в MFC:
     // OnInitialUpdate вызывается после того, как окно получило размер.
+    // В пакетном режиме (/Ar, /Arb, Config -> AutoRun) вид запускает расчёт прямо отсюда,
+    // мимо dispatch(): число шагов для полосы хода узнаём заранее, иначе после первого шага
+    // она показывала бы 100 % и «Шаг N из N» (дефект 192).
+    if (IsAutoRun())
+        prepareProgress(ID_RUN_RUN);
     d->widget->initialUpdate();
 
     updateCommandStates();
