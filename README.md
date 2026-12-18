@@ -58,6 +58,17 @@ for both **win32** and **win64**.
 Simulations are described in **`.tpl`** text files (the TAMIC input language): geometry, materials,
 sources, frequency sweeps and output requests.
 
+## What's new in 1.3.1
+
+A bug-fix release, defects Nos. 190, 191, 193–195, 205 (see [`CHANGELOG.md`](CHANGELOG.md)):
+
+- the multi-frequency S-matrix is exact for ports in a dielectric and in plasma as well, not only in a vacuum;
+- `MAGNETIC` walls that touch each other are computed as one wall — recompute the tasks with such walls;
+- the keys `/Ar`, `/Arb`, `/GPU`, `/CPU` work when a kernel is started from Git Bash;
+- FieldView: the topology contours coincide with the field when `X_MIN`, `Y_MIN` are not zero;
+- the link to the manual in the About windows is readable with any Windows code page;
+- the **Output topology** button can be switched during a calculation again.
+
 ## What's new in 1.3
 
 - **Wideband computation:** the incident wave can be read from a `.sig` file, and the whole band is
@@ -80,7 +91,7 @@ Ready-made builds are published in [Releases](../../releases):
 | File | For |
 |---|---|
 | `TMC_Suite_Setup.exe` | **most users** — installer with the programs, samples and Start menu shortcuts |
-| `TMC_Suite_v1.3_x86.zip` · `_x64.zip` · `_x86-x64.zip` | those who prefer an archive to an installer |
+| `TMC_Suite_v1.3.1_x86.zip` · `_x64.zip` · `_x86-x64.zip` | those who prefer an archive to an installer |
 
 The archives unpack into the ready `dist\win32\bin` and `dist\win64\bin` layout.
 
@@ -192,6 +203,17 @@ C++ · MFC · OpenGL · Windows (32/64 бита)
 Задачи описываются в текстовых файлах **`.tpl`** (входной язык TAMIC): геометрия, материалы,
 источники, частотные развёртки и запросы на вывод.
 
+## Что нового в версии 1.3.1
+
+Выпуск с исправлениями, дефекты № 190, 191, 193–195, 205 (см. [`CHANGELOG.md`](CHANGELOG.md)):
+
+- многочастотная S-матрица точна и для портов в диэлектрике и в плазме, а не только в вакууме;
+- соприкасающиеся стенки `MAGNETIC` считаются как одна стенка — задания с такими стенками нужно пересчитать;
+- ключи `/Ar`, `/Arb`, `/GPU`, `/CPU` действуют и при запуске ядра из Git Bash;
+- FieldView: контуры топологии совпадают с полем при `X_MIN`, `Y_MIN`, не равных нулю;
+- ссылка на руководство в окнах «О программе» читается при любой кодовой странице Windows;
+- кнопка **Output topology** снова переключается во время счёта.
+
 ## Что нового в версии 1.3
 
 - **Многочастотный расчёт:** падающая волна читается из файла `.sig`, вся полоса обрабатывается
@@ -214,7 +236,7 @@ C++ · MFC · OpenGL · Windows (32/64 бита)
 | Файл | Кому |
 |---|---|
 | `TMC_Suite_Setup.exe` | **большинству пользователей** — установщик с программами, образцами заданий и ярлыками в меню «Пуск» |
-| `TMC_Suite_v1.3_x86.zip` · `_x64.zip` · `_x86-x64.zip` | кто предпочитает архив установщику |
+| `TMC_Suite_v1.3.1_x86.zip` · `_x64.zip` · `_x86-x64.zip` | кто предпочитает архив установщику |
 
 Архивы разворачиваются в готовую структуру `dist\win32\bin` и `dist\win64\bin`.
 

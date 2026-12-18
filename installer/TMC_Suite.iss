@@ -18,7 +18,7 @@
 ; ============================================================================
 
 #define AppName "TMC Suite"
-#define AppVer "1.3"
+#define AppVer "1.3.1"
 #define AppPublisher "К. Н. Климов"
 #define AppURL "http://www.tamic.ru"
 #define AppYear "2026"

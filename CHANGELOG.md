@@ -11,6 +11,38 @@
 
 ---
 
+## [1.3.1] — 2026-12-18
+
+Выпуск с исправлениями. Формулы узлов прежние; результаты меняются только там, где действовали дефекты 190 и 191.
+
+### Исправлено
+
+- **`#190`** · TMCROS, ядра — Поправка многочастотной S-матрицы считала порт вакуумным: если у порта диэлектрик, плазма, подмагниченная плазма, параметр W или плоская волна, исправленная матрица была не точнее исходной. **Исправлено:** Ядра пишут среду порта в строку `#TMC_GROTS_Port`, TMCROS считает поправку по ней. Ошибка S21: плазма −30,4 → −105,9 дБ, подмагниченная плазма −14,0 → −65,9 дБ, диэлектрик ε = 2,2 −28,9 → −105,6 дБ.
+- **`#191`** · Ядра — Две стенки `MAGNETIC`, которые соприкасаются или перекрываются: фаза отражения в их общем углу неверна, часть расчётов расходилась. **Исправлено:** Тип общих узлов назначается по всем стенкам сразу. Задания с одной стенкой не изменились. **Задания с несколькими соприкасающимися стенками нужно пересчитать**.
+- **`#193`** · Ядра — Ключи `/Ar`, `/Arb`, `/GPU`, `/CPU` не действовали при запуске из Git Bash: оболочка превращает их в путь. **Исправлено:** Ключ восстанавливается.
+- **`#194`** · FieldView — При `X_MIN` или `Y_MIN`, не равных нулю, контуры топологии были сдвинуты относительно поля. **Исправлено:** Контуры рисуются от начала сетки.
+- **`#195`** · Окно «О программе» — Вместо ссылки на руководство — знаки вопроса, если кодовая страница Windows не 1251. **Исправлено:** Ссылка выводится в Unicode.
+- **`#205`** · Ядра — Во время счёта кнопка «Output topology» («Вывод топологии») не переключалась: вместо этого появлялось сообщение о записи файла. **Исправлено:** Кнопка снова переключается в любой момент и без сообщения; файл `.tt` при включении пишет поток расчёта.
+
+### Известные ограничения этой версии
+
+- Две стенки `MAGNETIC`, которые касаются одной точкой наискосок, считаются как раньше: результат зависит от порядка блоков.
+- Поправка многочастотной S-матрицы приближённая, если среда неоднородна по сечению порта или порты разной ширины
+  либо в разных средах: TMCROS предупреждает об этом.
+
+### English
+
+A bug-fix release. The node formulas are the same; the results change only where defects 190 and 191 had an effect.
+
+- **`#190`** · TMCROS, kernels — the multi-frequency S-matrix correction treated every port as a vacuum one. It now takes into account a dielectric, plasma, magnetized plasma, the W parameter and a plane wave; the S21 error drops from −30.4 to −105.9 dB for plasma and from −14.0 to −65.9 dB for magnetized plasma.
+- **`#191`** · Kernels — `MAGNETIC` walls that touch or overlap gave a wrong reflection phase in their common corner, and some runs diverged. They are now computed as one wall; tasks with a single wall have not changed. **Recompute the tasks with several touching walls**.
+- **`#193`** · Kernels — the keys `/Ar`, `/Arb`, `/GPU`, `/CPU` did not work when started from Git Bash.
+- **`#194`** · FieldView — the topology contours were shifted from the field when `X_MIN` or `Y_MIN` is not zero.
+- **`#195`** · About window — question marks instead of the link to the manual when the Windows code page is not 1251.
+- **`#205`** · Kernels — the “Output topology” button could not be switched during a calculation: a message about writing the file was shown instead. It can be switched at any moment again, and the `.tt` file is written by the calculation thread.
+
+---
+
 ## [1.3.0] — 2026-10-29
 
 Новые возможности расчёта (многочастотный режим, ДН по границе, видеокарта, ускорение построения блоков, сетки и блоки больше 2³¹ узлов, замер времени), 171 исправленных дефектов, рефакторинг кода и сборка без предупреждений.
