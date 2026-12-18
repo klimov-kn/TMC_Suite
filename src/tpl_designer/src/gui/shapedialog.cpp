@@ -5,7 +5,10 @@
 /// @see https://www.tamic.ru/docs/code/tpl-designer.html#gui-dialogs
 #include "shapedialog.h"
 
+#include "epstabledialog.h"
 #include "expr.h"
+#include "placement.h"
+#include "spinkeep.h"
 #include "dtheme.h"
 
 #include <QCheckBox>
@@ -47,8 +50,9 @@ QDoubleSpinBox *mmSpin(double v = 0.0)
 
 } // namespace
 
-ShapeDialog::ShapeDialog(const Shape &s, Kernel kernel, QWidget *parent)
-    : QDialog(parent), m_shape(s), m_kernel(kernel)
+ShapeDialog::ShapeDialog(const Shape &s, const Project &project, QWidget *parent)
+    : QDialog(parent), m_shape(s), m_project(project), m_kernel(project.kernel),
+      m_epsByFreq(s.epsTable)
 {
     setWindowTitle(tpl::tr("Свойства фигуры", "Shape properties"));
     // Ширина под самое длинное поле — строку формулы: она бывает в сотню символов,
@@ -88,12 +92,30 @@ ShapeDialog::ShapeDialog(const Shape &s, Kernel kernel, QWidget *parent)
     m_eps->setRange(-10000, 10000);
     m_eps->setDecimals(4);
     m_eps->setValue(1.0);
-    mf->addRow(tpl::tr("Проницаемость eps:", "Permittivity eps:"), m_eps);
+    auto *epsRow = new QWidget;
+    auto *er = new QHBoxLayout(epsRow);
+    er->setContentsMargins(0, 0, 0, 0);
+    m_epsTable = new QPushButton(tpl::tr("По частотам…", "Per frequency…"));
+    er->addWidget(m_eps, 1);
+    er->addWidget(m_epsTable);
+    mf->addRow(tpl::tr("Проницаемость eps:", "Permittivity eps:"), epsRow);
+    connect(m_epsTable, &QPushButton::clicked, this, [this] {
+        if (EpsTableDialog::edit(this, m_name->text(), m_project.freqs, m_eps->value(), &m_epsByFreq)) {
+            if (!m_epsByFreq.isEmpty())
+                m_eps->setValue(m_epsByFreq.first().y());
+            onMaterialChanged();
+        }
+    });
 
     m_epsHint = new QLabel;
     m_epsHint->setProperty("mute", true);
     m_epsHint->setWordWrap(true);
     mf->addRow(QString(), m_epsHint);
+
+    m_wallHint = new QLabel;
+    m_wallHint->setWordWrap(true);
+    m_wallHint->setStyleSheet(QStringLiteral("color:#e3b341;"));
+    mf->addRow(m_wallHint);
 
     // --- неоднородная eps ---
     //
@@ -212,7 +234,7 @@ ShapeDialog::ShapeDialog(const Shape &s, Kernel kernel, QWidget *parent)
     m_plasmaHint->setProperty("mute", true);
     m_plasmaHint->setWordWrap(true);
     pf->addRow(QString(), m_plasmaHint);
-    plasma->setEnabled(kernel == Kernel::X);
+    plasma->setEnabled(m_kernel == Kernel::X);
     root->addWidget(plasma);
 
     // --- геометрия ---
@@ -346,6 +368,8 @@ ShapeDialog::ShapeDialog(const Shape &s, Kernel kernel, QWidget *parent)
     // Границы прямоугольника входят в диапазон значений и в имя файла по умолчанию.
     for (auto *b : {m_xMin, m_xMax, m_yMin, m_yMax})
         connect(b, &QDoubleSpinBox::valueChanged, this, &ShapeDialog::updateFormulaHint);
+    for (auto *b : {m_xMin, m_xMax, m_yMin, m_yMax})
+        connect(b, &QDoubleSpinBox::valueChanged, this, &ShapeDialog::updateWallHint);
 
     load(s);
     onKindChanged();
@@ -396,12 +420,35 @@ void ShapeDialog::load(const Shape &s)
 
     m_points->setRowCount(s.points.size());
     for (int i = 0; i < s.points.size(); ++i) {
-        m_points->setItem(i, 0, new QTableWidgetItem(QString::number(s.points.at(i).x())));
-        m_points->setItem(i, 1, new QTableWidgetItem(QString::number(s.points.at(i).y())));
+        m_points->setItem(i, 0, new QTableWidgetItem(QString::number(s.points.at(i).x(), 'g', 10)));
+        m_points->setItem(i, 1, new QTableWidgetItem(QString::number(s.points.at(i).y(), 'g', 10)));
     }
 
     m_vx->setValue(s.vx);
     m_vy->setValue(s.vy);
+}
+
+void ShapeDialog::updateWallHint()
+{
+    const Shape now = shape();
+    bool alongX = true;
+    const WallThickness wall = wallThickness(m_project, now, &alongX);
+    m_wallHint->setVisible(wall != WallThickness::Ok);
+    if (wall == WallThickness::Ok)
+        return;
+    const double size = alongX ? now.xMax - now.xMin : now.yMax - now.yMin;
+    m_wallHint->setText(
+        (wall == WallThickness::Rejected
+             ? tpl::tr("⚠ Стенка %1 мм по %2 слишком тонкая: ядро остановит расчёт. Нужно не "
+                       "меньше 2·DELTA = %3 мм.",
+                       "⚠ A wall of %1 mm along %2 is too thin: the kernel will stop the run. At "
+                       "least 2·DELTA = %3 mm is needed.")
+             : tpl::tr("⚠ Стенка %1 мм по %2 тоньше 2·DELTA = %3 мм: волна протекает сквозь неё "
+                       "сильнее.",
+                       "⚠ A wall of %1 mm along %2 is thinner than 2·DELTA = %3 mm: more of the wave "
+                       "leaks through it."))
+            .arg(size, 0, 'g', 5).arg(alongX ? "X" : "Y")
+            .arg(kWallCells * m_project.delta, 0, 'g', 5));
 }
 
 void ShapeDialog::onKindChanged()
@@ -438,7 +485,10 @@ void ShapeDialog::onMaterialChanged()
 
     // У плазменного блока материала нет — параметр там всегда числовой.
     m_material->setEnabled(!isPlasma && !profile);
-    m_eps->setEnabled(!isPlasma && !profile && mat == Material::Dielectric);
+    const bool plainEps = !isPlasma && !profile && mat == Material::Dielectric;
+    m_eps->setEnabled(plainEps && m_epsByFreq.isEmpty());
+    m_epsTable->setEnabled(plainEps);
+    updateWallHint();
 
     // Формула — для ЛЮБОЙ фигуры: `CIRCLE_STAT <выражение>` ядро считает наравне с
     // прямоугольником (авторский `data/cir_quas.h`, блок 20). Запрещена она только
@@ -614,7 +664,8 @@ Shape ShapeDialog::shape() const
     s.name = m_name->text();
     s.kind = ShapeKind(m_kind->currentData().toInt());
     s.material = Material(m_material->currentData().toInt());
-    s.eps = m_eps->value();
+    s.epsTable = m_epsByFreq;
+    s.eps = m_epsByFreq.isEmpty() ? takeSpin(m_eps, m_shape.eps) : m_epsByFreq.first().y();
     s.epsProfile.enabled = m_epsFormulaOn->isChecked();
     s.epsProfile.fromFile = m_epsFromFile->isChecked() && s.kind == ShapeKind::Rectangle;
     s.epsProfile.formula = m_epsFormula->text().trimmed();
@@ -639,14 +690,14 @@ Shape ShapeDialog::shape() const
     setPlasmaField(m_plasmaYValue->text(), &s.plasma.y, &s.plasma.yFormula);
     s.plasma.yFile = rectShape ? m_plasmaYFile->text().trimmed() : QString();
 
-    s.xMin = m_xMin->value();
-    s.xMax = m_xMax->value();
-    s.yMin = m_yMin->value();
-    s.yMax = m_yMax->value();
+    s.xMin = takeSpin(m_xMin, m_shape.xMin);
+    s.xMax = takeSpin(m_xMax, m_shape.xMax);
+    s.yMin = takeSpin(m_yMin, m_shape.yMin);
+    s.yMax = takeSpin(m_yMax, m_shape.yMax);
 
     s.center = QPointF(m_cx->value(), m_cy->value());
-    s.rMin = m_rMin->value();
-    s.rMax = m_rMax->value();
+    s.rMin = takeSpin(m_rMin, m_shape.rMin);
+    s.rMax = takeSpin(m_rMax, m_shape.rMax);
     s.fiMin = m_fiMin->value() * M_PI / 180.0;
     s.fiMax = m_fiMax->value() * M_PI / 180.0;
 

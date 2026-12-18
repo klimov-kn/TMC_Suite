@@ -33,6 +33,7 @@ add_library(tpl_core STATIC
     samples/lessons.cpp
     samples/baked.cpp
     samples/usersamples.cpp
+    samples/kitpack.cpp
     samples/lessons.qrc
 )
 

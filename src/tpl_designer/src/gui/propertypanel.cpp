@@ -21,7 +21,11 @@
 #include <QVBoxLayout>
 
 #include <cmath>
+#include "emitter.h"
+#include "epstabledialog.h"
 #include "lang.h"
+#include "placement.h"
+#include "spinkeep.h"
 
 using namespace tpl;
 
@@ -101,6 +105,10 @@ void PropertyPanel::build()
     m_form = new QFormLayout;
     m_form->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
     m_form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    // Длинная подпись («Параметр Y (сеточный — для опытных)») уводит поле на строку ниже.
+    // Без этого панель плазмы в X-моде просила почти тысячу пикселей и уезжала за край
+    // окна — поля были не видны, а ползунка по горизонтали у неё нет (дефект 199).
+    m_form->setRowWrapPolicy(QFormLayout::WrapLongRows);
     root->addLayout(m_form);
 
     m_name = new QLineEdit;
@@ -116,12 +124,31 @@ void PropertyPanel::build()
     m_eps = new QDoubleSpinBox;
     m_eps->setRange(-10000, 10000);
     m_eps->setDecimals(4);
-    m_form->addRow(tpl::tr("Проницаемость eps:", "Permittivity eps:"), m_eps);
+    auto *epsRow = new QWidget;
+    auto *el = new QHBoxLayout(epsRow);
+    el->setContentsMargins(0, 0, 0, 0);
+    m_epsTable = new QPushButton(tpl::tr("По частотам…", "Per frequency…"));
+    m_epsTable->setObjectName(QStringLiteral("epsPerFreq"));
+    m_epsTable->setToolTip(tpl::tr("Своя eps на каждой частоте задания: среда с дисперсией, "
+                                   "E-плоскостные волноводы.",
+                                   "Its own eps at each frequency of the task: a dispersive medium, "
+                                   "E-plane waveguides."));
+    el->addWidget(m_eps, 1);
+    el->addWidget(m_epsTable);
+    m_form->addRow(tpl::tr("Проницаемость eps:", "Permittivity eps:"), epsRow);
 
     m_epsHint = new QLabel;
     m_epsHint->setProperty("mute", true);
     m_epsHint->setWordWrap(true);
     m_form->addRow(QString(), m_epsHint);
+
+    m_wallHint = new QLabel;
+    m_wallHint->setObjectName(QStringLiteral("wallHint"));
+    m_wallHint->setWordWrap(true);
+    m_form->addRow(m_wallHint);
+    m_wallFix = new QPushButton;
+    m_wallFix->setObjectName(QStringLiteral("wallFix"));
+    m_form->addRow(m_wallFix);
 
     // --- плазма: N, B и Y живут в ОДНОЙ фигуре ---
     //
@@ -310,6 +337,32 @@ void PropertyPanel::build()
 
     // --- связи ---
     const auto push = [this] { pushToProject(); };
+    connect(m_epsTable, &QPushButton::clicked, this, [this] {
+        const Shape *s = shape();
+        if (!s || !m_project)
+            return;
+        QVector<QPointF> table = s->epsTable;
+        if (!EpsTableDialog::edit(this, s->name, m_project->freqs, s->eps, &table))
+            return;
+        emit aboutToEdit();
+        Shape *target = shape(); // снимок для отмены мог переставить фигуры в памяти
+        if (!target)
+            return;
+        target->epsTable = table;
+        if (!table.isEmpty())
+            target->eps = table.first().y();
+        emit edited();
+        syncFromProject();
+    });
+    connect(m_wallFix, &QPushButton::clicked, this, [this] {
+        if (!shape() || !m_project)
+            return;
+        emit aboutToEdit();
+        if (Shape *target = shape())
+            thickenWall(*m_project, target);
+        emit edited();
+        syncFromProject();
+    });
     // Текстовые поля — по окончании ввода: иначе на каждой букве проект переписывался
     // бы заново, а курсор в строке прыгал в конец.
     connect(m_name, &QLineEdit::editingFinished, this, push);
@@ -402,8 +455,11 @@ void PropertyPanel::updateDerived()
 
     m_form->setRowVisible(m_name, isShape || p);
     m_form->setRowVisible(m_material, isShape && !isEdge);
-    m_form->setRowVisible(m_eps, isShape && !isEdge && !plasma
-                                     && s->material == Material::Dielectric);
+    m_form->setRowVisible(m_eps->parentWidget(), isShape && !isEdge && !plasma
+                                                     && s->material == Material::Dielectric);
+    const bool byFreq = isShape && !s->epsTable.isEmpty();
+    m_eps->setEnabled(!byFreq); // число на каждой частоте своё — правится таблицей
+    m_epsTable->setEnabled(isShape && !s->hasEpsProfile());
     m_form->setRowVisible(m_epsHint, isShape && !isEdge);
     // Плазму показываем только в X-моде: H-ядро её не считает вовсе.
     m_form->setRowVisible(m_plasmaN, plasmaRows);
@@ -445,7 +501,9 @@ void PropertyPanel::updateDerived()
     m_form->setRowVisible(m_portFrom, p != nullptr);
     m_form->setRowVisible(m_portTo, p != nullptr);
     m_form->setRowVisible(m_portActive, p != nullptr);
-    m_form->setRowVisible(m_portMode, p != nullptr && p->active);
+    // Тип волны нужен и пассивному входу: он согласован со своей волной (H10 или плоской),
+    // и плоский канал с пассивным входом H10 отражал бы там, где его нет (дефект 196).
+    m_form->setRowVisible(m_portMode, p != nullptr);
     m_form->setRowVisible(m_portCutoff, p != nullptr);
 
     const bool canFillet = rect || (chain && m_sel.kind == Selection::ShapeVertex);
@@ -554,21 +612,62 @@ void PropertyPanel::updateDerived()
                                        "область считается заливкой.",
                                        "Plasma block: no material is set, the region is treated as a fill."));
         } else if (s->material == Material::Dielectric) {
-            m_epsHint->setText(tpl::tr("В файл уйдёт добавка eps-1 = %1.", "The file gets the eps increment eps-1 = %1.")
-                                   .arg(s->eps - 1.0, 0, 'g', 4));
+            m_epsHint->setText(
+                hasEpsTable(*s)
+                    ? tpl::tr("%1. В файл уйдёт своя добавка eps-1 на каждом шаге.",
+                              "%1. The file gets its own increment eps-1 at each step.")
+                          .arg(EpsTableDialog::summary(s->epsTable))
+                    : tpl::tr("В файл уйдёт добавка eps-1 = %1.", "The file gets the eps increment eps-1 = %1.")
+                          .arg(s->eps - 1.0, 0, 'g', 4));
         } else {
             m_epsHint->setText(tpl::tr("Металл, магнитная стенка и поглотитель "
                                        "рисуются контуром.",
                                        "Metal, magnetic wall and absorber are drawn as a contour."));
         }
     }
+
+    // Тонкая стенка — предупреждаем здесь, пока её рисуют, а не на странице проверки.
+    bool alongX = true;
+    const WallThickness wall = isShape && !isEdge && m_project
+                                   ? wallThickness(*m_project, *s, &alongX)
+                                   : WallThickness::Ok;
+    m_form->setRowVisible(m_wallHint, wall != WallThickness::Ok);
+    m_form->setRowVisible(m_wallFix, wall != WallThickness::Ok);
+    if (wall != WallThickness::Ok) {
+        const double d = m_project->delta;
+        const double size = alongX ? s->xMax - s->xMin : s->yMax - s->yMin;
+        const bool stop = wall == WallThickness::Rejected;
+        m_wallHint->setText(
+            stop ? tpl::tr("⚠ Стенка слишком тонкая: %1 мм по %2 при шаге сетки %3 мм. Ядро "
+                           "остановит расчёт.",
+                           "⚠ The wall is too thin: %1 mm along %2 at a grid step of %3 mm. The "
+                           "kernel will stop the run.")
+                       .arg(size, 0, 'g', 5).arg(alongX ? "X" : "Y").arg(d, 0, 'g', 5)
+                 : tpl::tr("⚠ Стенка тоньше двух шагов сетки (%1 мм по %2 при шаге %3 мм): волна "
+                           "протекает сквозь неё сильнее.",
+                           "⚠ The wall is thinner than two grid steps (%1 mm along %2 at a step of "
+                           "%3 mm): more of the wave leaks through it.")
+                       .arg(size, 0, 'g', 5).arg(alongX ? "X" : "Y").arg(d, 0, 'g', 5));
+        m_wallHint->setStyleSheet(stop ? QStringLiteral("color:#f47067;")
+                                       : QStringLiteral("color:#e3b341;"));
+        m_wallFix->setText(tpl::tr("Сделать толщину %1 мм (2·DELTA)", "Make it %1 mm thick (2·DELTA)")
+                               .arg(kWallCells * d, 0, 'g', 5));
+    }
+
     if (s && chain)
         m_points->setText(tpl::tr("%1 — тяните мышью, Del убирает выделенную", "%1 — drag with the mouse, Del removes the selected one")
                               .arg(s->points.size()));
 
     if (p) {
         const double a = p->to - p->from;
-        if (a > 0.0) {
+        if (a > 0.0 && p->mode == PortMode::Plane) {
+            m_portCutoff->setText(tpl::tr("Апертура %1 мм. У плоской волны нижней отсечки нет; "
+                                          "высшие волны появляются с %2 ГГц (вакуум).",
+                                          "Aperture %1 mm. A plane wave has no lower cutoff; higher "
+                                          "modes appear from %2 GHz (vacuum).")
+                                      .arg(a, 0, 'g', 5)
+                                      .arg(299.792458 / (2.0 * a), 0, 'f', 3));
+        } else if (a > 0.0) {
             m_portCutoff->setText(tpl::tr("Апертура %1 мм: одномодовый диапазон "
                                           "%2...%3 ГГц.",
                                           "Aperture %1 mm: single-mode band %2...%3 GHz.")
@@ -664,7 +763,7 @@ void PropertyPanel::pushToProject()
             if (s->kind == ShapeKind::Polyline && mat == Material::Dielectric)
                 s->kind = ShapeKind::Polygon;
             s->material = mat;
-            s->eps = m_eps->value();
+            s->eps = takeSpin(m_eps, s->eps);
             s->plasma.hasN = m_plasmaN->isChecked();
             // В поле может стоять и число, и выражение от координат: ядро принимает
             // на этом месте и то и другое.
@@ -681,15 +780,15 @@ void PropertyPanel::pushToProject()
             s->plasma.hasY = m_plasmaY->isChecked();
             setPlasmaField(m_plasmaYValue->text(), &s->plasma.y, &s->plasma.yFormula);
             s->plasma.yFile = rectShape ? m_plasmaYFile->text().trimmed() : QString();
-            s->xMin = m_xMin->value();
-            s->xMax = m_xMax->value();
-            s->yMin = m_yMin->value();
-            s->yMax = m_yMax->value();
-            s->center = QPointF(m_cx->value(), m_cy->value());
-            s->rMin = m_rMin->value();
-            s->rMax = m_rMax->value();
-            s->fiMin = m_fiMin->value() * M_PI / 180.0;
-            s->fiMax = m_fiMax->value() * M_PI / 180.0;
+            s->xMin = takeSpin(m_xMin, s->xMin);
+            s->xMax = takeSpin(m_xMax, s->xMax);
+            s->yMin = takeSpin(m_yMin, s->yMin);
+            s->yMax = takeSpin(m_yMax, s->yMax);
+            s->center = QPointF(takeSpin(m_cx, s->center.x()), takeSpin(m_cy, s->center.y()));
+            s->rMin = takeSpin(m_rMin, s->rMin);
+            s->rMax = takeSpin(m_rMax, s->rMax);
+            s->fiMin = takeSpin(m_fiMin, s->fiMin * 180.0 / M_PI) * M_PI / 180.0;
+            s->fiMax = takeSpin(m_fiMax, s->fiMax * 180.0 / M_PI) * M_PI / 180.0;
         }
     } else if (Port *p = port()) {
         p->name = m_name->text();
@@ -704,9 +803,9 @@ void PropertyPanel::pushToProject()
             p->to = oldPlane + width / 2.0;
             p->plane = mid;
         } else {
-            p->plane = m_portPlane->value();
-            p->from = m_portFrom->value();
-            p->to = m_portTo->value();
+            p->plane = takeSpin(m_portPlane, portPlane(*p, m_project->box));
+            p->from = takeSpin(m_portFrom, p->from);
+            p->to = takeSpin(m_portTo, p->to);
         }
         // Направление ядро выводит по половине области — держим их в согласии,
         // иначе оно молча развернёт падающую волну.

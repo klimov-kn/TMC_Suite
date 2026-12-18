@@ -7,6 +7,7 @@
 /// @see https://www.tamic.ru/docs/code/tpl-designer.html#gui-samples
 #pragma once
 
+#include "kitpack.h"
 #include "project.h"
 #include "sample.h"
 #include "usersamples.h"
@@ -29,6 +30,7 @@ class QTimer;
 QT_END_NAMESPACE
 
 class GeometryView;
+class KitCard;
 
 /// Библиотека образцов: каталог готовых устройств и задач (docs/samples-concept.md).
 ///
@@ -76,10 +78,12 @@ private:
     struct Entry {
         /// true — свой образец из «Моих образцов», false — встроенный рецепт.
         bool user = false;
-        QString key;      ///< "b:<id>" или "u:<папка>"
+        QString key;      ///< "b:<id>", "k:<id>" (комплект) или "u:<папка>"
         QString id;       ///< встроенный: id рецепта
         /// Номер в `m_user` для своего образца; -1 — встроенный.
         int userIndex = -1;
+        /// Номер в `m_kits` для комплекта; -1 — не комплект.
+        int kitIndex = -1;
         /// Идентификатор раздела (`user` у своих образцов).
         QString section;
         /// Название на плитке и в карточке.
@@ -139,6 +143,8 @@ private:
     QVector<Entry> m_entries;
     /// Свои образцы с диска.
     QVector<tpl::samples::UserSample> m_user;
+    /// Комплекты заданий из роликов.
+    QVector<tpl::samples::Kit> m_kits;
     /// Текущий раздел: идентификатор, `all` или `user`.
     QString m_section = QStringLiteral("all");
     /// Номер выбранной записи в `m_entries`; -1 — ничего не выбрано.
@@ -169,8 +175,10 @@ private:
     QTimer *m_thumbTimer = nullptr;
 
     // --- карточка ---
-    /// Карточка: 0 — приглашение выбрать образец, 1 — карточка образца.
+    /// Карточка: 0 — приглашение выбрать образец, 1 — карточка образца, 2 — карточка комплекта.
     QStackedWidget *m_cardStack = nullptr;
+    /// Карточка комплекта заданий.
+    KitCard *m_kitCard = nullptr;
     /// Название образца.
     QLabel *m_title = nullptr;
     /// Строка сведений: раздел, ядро, стандарт.

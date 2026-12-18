@@ -10,6 +10,7 @@ set(GUI_SOURCES
     calculatordialog.cpp
     issuedialog.cpp
     shapedialog.cpp
+    epstabledialog.cpp
     portdialog.cpp
     filemaker.cpp
     signalpreview.cpp
@@ -17,6 +18,7 @@ set(GUI_SOURCES
     settings.cpp
     settingsdialog.cpp
     samplespage.cpp
+    kitcard.cpp
     memorydonut.cpp
     sysmemory.cpp
     meshview.cpp
@@ -40,7 +42,7 @@ if (WIN32)
     # Ресурс собираем ОТДЕЛЬНОЙ целью, а не в общем списке исходников.
     #
     # windres не переживает путей с пробелами: каталоги включения он передаёт
-    # препроцессору без кавычек, и «I:/Python Project/…» разваливается на два
+    # препроцессору без кавычек, и «C:/My Projects/…» разваливается на два
     # несуществующих пути. Свойством исходника это не лечится — каталоги приходят от
     # цели, — а вот у отдельной цели их просто нет. Ресурсу они и не нужны: никаких
     # #include в app.rc нет.
@@ -48,6 +50,10 @@ if (WIN32)
     set_target_properties(app_res PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
     list(APPEND GUI_SOURCES $<TARGET_OBJECTS:app_res>)
 endif()
+
+# Комплекты заданий из роликов (data/kits, собирает tools/kits/build_kits.py) — внутри программы:
+# так они одинаково доступны на Windows, Linux и macOS. Данные уже сжаты, повторно не сжимаем.
+qt_add_big_resources(GUI_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../../data/kits/kits.qrc OPTIONS --no-compress)
 
 # WIN32 убирает консольное окно у оконного приложения.
 add_executable(TplDesigner WIN32 ${GUI_SOURCES})

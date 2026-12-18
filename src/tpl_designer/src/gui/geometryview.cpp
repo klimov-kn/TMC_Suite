@@ -1599,7 +1599,9 @@ void GeometryView::drawPreview(QPainter *p) const
     p->setBrush(Qt::NoBrush);
 
     if (m_creating && m_tool == Tool::Rect) {
-        const QRectF r = QRectF(m_startMm, m_cursor).normalized();
+        QPointF from, to;
+        dragEnds(&from, &to); // рисуем ровно то, что получится
+        const QRectF r = QRectF(from, to).normalized();
         p->drawRect(r);
         tip = QStringLiteral("%1 x %2 %3")
                   .arg(r.width() / k, 0, 'g', 6).arg(r.height() / k, 0, 'g', 6).arg(u);
@@ -1631,8 +1633,10 @@ void GeometryView::drawPreview(QPainter *p) const
         const double fixed = std::clamp(alongY ? m_startMm.x() : m_startMm.y(),
                                         alongY ? b.xMin : b.yMin,
                                         alongY ? b.xMax : b.yMax);
-        const double v0 = alongY ? m_startMm.y() : m_startMm.x();
-        const double v1 = alongY ? m_cursor.y() : m_cursor.x();
+        QPointF from, to;
+        dragEnds(&from, &to);
+        const double v0 = alongY ? from.y() : from.x();
+        const double v1 = alongY ? to.y() : to.x();
         const QPointF a = alongY ? QPointF(fixed, v0) : QPointF(v0, fixed);
         const QPointF c = alongY ? QPointF(fixed, v1) : QPointF(v1, fixed);
         QPen thick(dtheme::ok());
@@ -1962,7 +1966,7 @@ void GeometryView::mousePressEvent(QMouseEvent *e)
     }
 
     const QPointF mm = toScene(e->pos());
-    m_rawCursor = mm; // клик без предшествующего движения тоже задаёт точку чтения
+    m_rawCursor = mapToScene(e->pos()); // клик без движения тоже задаёт точку чтения
     m_cursor = mm;
     m_hasCursor = true;
     m_note.clear();
@@ -2022,6 +2026,7 @@ void GeometryView::mousePressEvent(QMouseEvent *e)
     case Tool::Circle:
         m_creating = true;
         m_startMm = mm;
+        m_startRaw = m_rawCursor;
         e->accept();
         return;
     case Tool::Arc:
@@ -2046,6 +2051,7 @@ void GeometryView::mousePressEvent(QMouseEvent *e)
         } else {
             m_creating = true;
             m_startMm = mm;
+            m_startRaw = m_rawCursor;
         }
         e->accept();
         return;
@@ -2073,6 +2079,7 @@ void GeometryView::mousePressEvent(QMouseEvent *e)
         // Сторону определит НАПРАВЛЕНИЕ протяжки, а не точка нажатия: здесь только
         // запоминаем начало.
         m_startMm = mm;
+        m_startRaw = m_rawCursor;
         m_portSide = sideForDrag(mm, mm);
         m_creating = true;
         e->accept();
@@ -2105,7 +2112,7 @@ void GeometryView::mouseMoveEvent(QMouseEvent *e)
     QPointF mm = toScene(e->pos());
     // Значение eps показываем В ТОЧКЕ, куда смотрит мышь, а не в узле, к которому её
     // притянула привязка: спрашивают «сколько здесь», а не «сколько в ближайшем узле».
-    m_rawCursor = mm;
+    m_rawCursor = mapToScene(e->pos());
 
     // Shift держит направление кратным 45 градусам — иначе ровную стенку мышью не провести.
     if (m_shiftHeld) {
@@ -2147,6 +2154,44 @@ void GeometryView::mouseMoveEvent(QMouseEvent *e)
 
     viewport()->update();
     QGraphicsView::mouseMoveEvent(e);
+}
+
+void GeometryView::dragEnds(QPointF *a, QPointF *b) const
+{
+    *a = m_startMm;
+    *b = m_cursor;
+    if (!m_snap || m_shiftHeld)
+        return;
+    const double step = gridStep();
+    const auto node = [step](double v) { return std::round(v / step) * step; };
+    // Два узла из двух точек: если они попали в один, а мышь прошла больше полушага, —
+    // соседний в сторону протяжки.
+    const auto apart = [&](double from, double to, double *lo, double *hi) {
+        if (std::fabs(*hi - *lo) >= step * (1.0 - 1e-6) || std::fabs(to - from) < step / 2.0)
+            return;
+        *lo = node(from);
+        *hi = node(to);
+        if (std::fabs(*hi - *lo) < step / 2.0)
+            *hi = *lo + (to > from ? step : -step);
+    };
+    double ax = a->x(), ay = a->y(), bx = b->x(), by = b->y();
+    apart(m_startRaw.x(), m_rawCursor.x(), &ax, &bx);
+    apart(m_startRaw.y(), m_rawCursor.y(), &ay, &by);
+    *a = QPointF(ax, ay);
+    *b = QPointF(bx, by);
+}
+
+void GeometryView::noteTooSmall()
+{
+    // Щелчок без движения — не попытка нарисовать, о нём молчим.
+    const double px = QLineF(m_startRaw, m_rawCursor).length() * pxPerMm();
+    if (px >= 6.0) {
+        // Строки короткие: длинная подсказка обрезается краем холста.
+        m_note = tpl::tr("тоньше шага сетки (%1 мм)\nне создано — протяните дальше",
+                         "thinner than the grid step (%1 mm)\nnot created — drag further")
+                     .arg(gridStep(), 0, 'g', 4);
+    }
+    viewport()->update();
 }
 
 void GeometryView::mouseReleaseEvent(QMouseEvent *e)
@@ -2196,9 +2241,12 @@ void GeometryView::mouseReleaseEvent(QMouseEvent *e)
 
     switch (m_tool) {
     case Tool::Rect: {
-        const QRectF r = QRectF(m_startMm, mm).normalized();
-        if (r.width() < step || r.height() < step) {
-            viewport()->update();
+        QPointF from, to;
+        dragEnds(&from, &to);
+        const QRectF r = QRectF(from, to).normalized();
+        // Допуск: 0.6-0.4 чуть меньше 0.2, и прямоугольник ровно в шаг пропадал бы.
+        if (r.width() < step * (1.0 - 1e-6) || r.height() < step * (1.0 - 1e-6)) {
+            noteTooSmall();
             break; // случайный клик — фигуру нулевого размера не создаём
         }
         tpl::Shape s;
@@ -2213,8 +2261,8 @@ void GeometryView::mouseReleaseEvent(QMouseEvent *e)
     }
     case Tool::Circle: {
         const double r = QLineF(m_startMm, mm).length();
-        if (r < step) {
-            viewport()->update();
+        if (r < step * (1.0 - 1e-6)) {
+            noteTooSmall();
             break;
         }
         tpl::Shape s;
@@ -2232,8 +2280,8 @@ void GeometryView::mouseReleaseEvent(QMouseEvent *e)
     }
     case Tool::Arc: {
         const double r = QLineF(m_startMm, mm).length();
-        if (r < step) {
-            viewport()->update();
+        if (r < step * (1.0 - 1e-6)) {
+            noteTooSmall();
             break;
         }
         m_arcCenter = m_startMm;
@@ -2247,12 +2295,12 @@ void GeometryView::mouseReleaseEvent(QMouseEvent *e)
     case Tool::Port: {
         m_portSide = sideForDrag(m_startMm, mm);
         const bool alongY = (m_portSide == PortSide::Left || m_portSide == PortSide::Right);
-        const double a = std::min(alongY ? m_startMm.y() : m_startMm.x(),
-                                  alongY ? mm.y() : mm.x());
-        const double b = std::max(alongY ? m_startMm.y() : m_startMm.x(),
-                                  alongY ? mm.y() : mm.x());
-        if (b - a < step) {
-            viewport()->update();
+        QPointF from, to;
+        dragEnds(&from, &to);
+        const double a = std::min(alongY ? from.y() : from.x(), alongY ? to.y() : to.x());
+        const double b = std::max(alongY ? from.y() : from.x(), alongY ? to.y() : to.x());
+        if (b - a < step * (1.0 - 1e-6)) {
+            noteTooSmall();
             break;
         }
         Port p;
@@ -2270,6 +2318,10 @@ void GeometryView::mouseReleaseEvent(QMouseEvent *e)
         p.to = b;
         // Первый порт делаем активным: пассивные в одиночку не считают ничего.
         p.active = m_project->activePorts().isEmpty();
+        // Волна — как у уже стоящего входа: у планарного устройства все каналы одного
+        // рода, и вход с другой волной в том же канале был бы рассогласован.
+        if (!m_project->ports.isEmpty())
+            p.mode = m_project->ports.first().mode;
         beginEdit();
         m_project->ports << p;
         m_sel = {Selection::PortBody, p.id, -1};
@@ -2459,6 +2511,28 @@ void GeometryView::applyHandleDrag(const QPointF &mm)
         case 4 + EdgeTop:    s->yMax = mm.y(); break;
         case 4 + EdgeLeft:   s->xMin = mm.x(); break;
         default: break;
+        }
+        // Магнитную стенку и поглотитель тоньше двух шагов ручкой не сделать: такую
+        // стенку ядро отвергает или пропускает сквозь неё волну (дефект 203).
+        if (m_project && (s->material == Material::Magnetic || s->material == Material::Absorber)
+            && !s->plasma.any()) {
+            const double least = tpl::kWallCells * m_project->delta;
+            const bool left = m_handle == 0 || m_handle == 3 || m_handle == 4 + EdgeLeft;
+            const bool right = m_handle == 1 || m_handle == 2 || m_handle == 4 + EdgeRight;
+            const bool low = m_handle == 0 || m_handle == 1 || m_handle == 4 + EdgeBottom;
+            const bool high = m_handle == 2 || m_handle == 3 || m_handle == 4 + EdgeTop;
+            m_note.clear();
+            const auto hold = [&](double *moving, double fixed, double side) {
+                if ((*moving - fixed) * side >= least - 1e-9)
+                    return;
+                *moving = fixed + side * least;
+                m_note = tpl::tr("толщина стенки не меньше 2·DELTA = %1 мм", "wall thickness is at least 2·DELTA = %1 mm")
+                             .arg(least, 0, 'g', 4);
+            };
+            if (left) hold(&s->xMin, s->xMax, -1.0);
+            if (right) hold(&s->xMax, s->xMin, 1.0);
+            if (low) hold(&s->yMin, s->yMax, -1.0);
+            if (high) hold(&s->yMax, s->yMin, 1.0);
         }
         break;
     case ShapeKind::Circle: {

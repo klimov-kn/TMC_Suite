@@ -57,9 +57,13 @@ bool WheelGuard::eventFilter(QObject *watched, QEvent *event)
         // бесполезной. Фокус — только щелчком и клавишей Tab.
         if (w->focusPolicy() == Qt::WheelFocus)
             w->setFocusPolicy(Qt::StrongFocus);
-    } else if (event->type() == QEvent::Wheel && !w->hasFocus()) {
+    } else if (event->type() == QEvent::Wheel) {
         // Не принятое событие QApplication передаёт родителю — то есть области
         // прокрутки страницы. Поле значения не меняет, страница листается.
+        //
+        // И у поля В ФОКУСЕ тоже. Раньше оно колесо принимало, и этого хватало, чтобы
+        // испортить задание: щёлкнул по DELTA, потом листаешь страницу колесом — а под
+        // курсором оказалось то самое поле, и шаг сетки уехал молча (дефект 200).
         event->ignore();
         return true;
     }

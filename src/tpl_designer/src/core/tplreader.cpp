@@ -1468,8 +1468,13 @@ QString shapeKey(const Shape &s)
     // Имя файла — в ключе только у профиля ИЗ файла (там это сама среда). У профиля
     // формулой имя файла — пометка «сохранить посчитанное», и эмиттер ставит её лишь
     // на первом шаге: с ней в ключе одна фигура свипа рассыпалась бы на две.
+    // Таблица eps по частотам: у одной и той же фигуры она на всех шагах одна
+    // (foldFreqTables), поэтому в ключ идёт она, а не число конкретного шага.
+    QStringList byFreq;
+    for (const QPointF &pt : s.epsTable)
+        byFreq << num(pt.x()) << num(pt.y());
     return QStringList{shapeGeometryKey(s), QString::number(int(s.material)), num(s.eps),
-                       s.epsProfile.formula,
+                       byFreq.join(QLatin1Char('/')), s.epsProfile.formula,
                        s.epsProfile.fromFile ? s.epsProfile.file : QString(),
                        s.epsProfile.customOrigin ? num(s.epsProfile.origin.x()) : QString(),
                        s.epsProfile.customOrigin ? num(s.epsProfile.origin.y()) : QString(),
@@ -1739,6 +1744,26 @@ void restoreSignal(const Ctx &ctx, int line, const QString &ampExpr, const QStri
         return;
     }
 
+    if (!ampExpr.trimmed().isEmpty() && !evalExpression(ampExpr, parm.angle)) {
+        // Своя огибающая от t и f — законный Amp. Держим её как есть, если единицы те же,
+        // в каких пишет генератор (нс и ГГц): пересчитать t внутри чужой формулы нечем.
+        // Единицы углов тоже: sin(t) в градусах и в радианах — разные огибающие.
+        const ExprProgram prog = ExprProgram::compile(ampExpr, parm.angle);
+        const bool known = prog.valid()
+                           && prog.unknown({{QStringLiteral("t"), 0.0},
+                                            {QStringLiteral("f"), 0.0}}).isEmpty();
+        const bool sameUnits = std::fabs(parm.timeToNs - 1.0) < 1e-12
+                               && std::fabs(parm.freqToGHz - 1.0) < 1e-12
+                               && parm.angle == AngleUnit::Radian;
+        const bool wholeRun = tMin <= parm.timeMin + 1e-9 && tMax >= parm.timeMax - 1e-9;
+        if (known && sameUnits && wholeRun) {
+            port->signal.shape = SignalShape::Expression;
+            port->signal.ampExpr = ampExpr.trimmed();
+            port->signal.amplitude = 1.0;
+            return;
+        }
+    }
+
     bool ok = false;
     const double amp = ampExpr.trimmed().isEmpty()
                            ? 1.0
@@ -1780,6 +1805,100 @@ struct StepModel {
     /// В шаге есть плазменные блоки.
     bool anyPlasma = false;
 };
+
+/// Собирает числа одной величины по шагам и решает, функция ли это частоты.
+class FreqCollector
+{
+public:
+    /// @brief Добавляет значение шага.
+    /// @param[in] f  частота шага, ГГц
+    /// @param[in] v  величина на этом шаге
+    void add(double f, double v)
+    {
+        for (const QPointF &pt : std::as_const(m_table)) {
+            if (std::fabs(pt.x() - f) < 1e-9) {
+                m_single &= std::fabs(pt.y() - v) < 1e-9;
+                return;
+            }
+        }
+        m_varies |= !m_table.isEmpty() && std::fabs(m_table.first().y() - v) >= 1e-9;
+        m_table << QPointF(f, v);
+    }
+    /// @brief Сообщает, меняется ли величина от частоты к частоте однозначно.
+    /// @return true — на каждой частоте значение одно, а между частотами они разные.
+    bool isTable() const { return m_single && m_varies; }
+    /// @brief Сообщает, разные ли значения у величины вообще.
+    /// @return true — хотя бы два шага дали разные числа.
+    bool differs() const { return m_varies || !m_single; }
+    /// @brief Возвращает таблицу «частота — значение».
+    /// @return Точки по возрастанию частоты.
+    QVector<QPointF> table() const
+    {
+        QVector<QPointF> t = m_table;
+        std::sort(t.begin(), t.end(),
+                  [](const QPointF &a, const QPointF &b) { return a.x() < b.x(); });
+        return t;
+    }
+
+private:
+    QVector<QPointF> m_table; ///< по точке на частоту, в порядке появления
+    bool m_single = true;     ///< на каждой частоте значение одно
+    bool m_varies = false;    ///< между частотами значения разные
+};
+
+/// Узнаёт среду, у которой eps своя на каждой частоте, и сводит её в одну фигуру.
+///
+/// Задание с дисперсией (метод эквивалентной проницаемости, E-плоскость прямоугольного
+/// волновода) — это обычный свип, где от шага к шагу меняется ещё и число в блоке:
+/// `RECT_STAT (-0.664)`, `RECT_STAT (-0.588)`, … и вместе с ним W входа. Раньше каждое
+/// число делало свою фигуру и свой «вариант», и задание из девяти шагов читалось как
+/// 9 вариантов x 9 частот = 81 шаг.
+///
+/// Правило: фигура с той же геометрией (и тем же местом среди одинаковых в своём шаге)
+/// и eps, однозначно зависящей от частоты, — одна фигура с таблицей \ref Shape::epsTable.
+/// Если на одной частоте встретились разные eps, это варианты, и они остаются вариантами.
+/// @param[in,out] steps  шаги задания; у найденных фигур и входов заполняется `epsTable`
+void foldFreqTables(QVector<StepModel> *steps)
+{
+    /// Плоский диэлектрик — единственное, у чего eps бывает таблицей.
+    const auto plain = [](const Shape &s) {
+        return s.material == Material::Dielectric && !s.plasma.any() && !s.hasEpsProfile();
+    };
+    /// Обходит фигуры шага, выдавая каждой ключ «геометрия + номер среди одинаковых».
+    const auto eachShape = [&](StepModel &st, const auto &visit) {
+        QHash<QString, int> seen;
+        for (Shape &s : st.shapes) {
+            if (!plain(s))
+                continue;
+            const QString geo = shapeGeometryKey(s);
+            visit(geo + QLatin1Char('#') + QString::number(seen[geo]++), s);
+        }
+    };
+
+    QHash<QString, FreqCollector> shapes;
+    QHash<QString, FreqCollector> ports;
+    for (StepModel &st : *steps) {
+        eachShape(st, [&](const QString &key, Shape &s) { shapes[key].add(st.freq, s.eps); });
+        for (const Port &p : std::as_const(st.ports))
+            ports[portKey(p)].add(st.freq, std::isnan(p.eps) ? 1.0 : p.eps);
+    }
+    for (StepModel &st : *steps) {
+        eachShape(st, [&](const QString &key, Shape &s) {
+            const FreqCollector &c = shapes[key];
+            if (c.isTable()) {
+                s.epsTable = c.table();
+                s.eps = s.epsTable.first().y();
+            }
+        });
+        for (Port &p : st.ports) {
+            const FreqCollector &c = ports[portKey(p)];
+            if (c.isTable()) {
+                p.epsTable = c.table();
+                p.eps = p.epsTable.first().y();
+            }
+        }
+    }
+}
 
 /// Имя файла распределения так, как его держит модель: без расширения.
 ///
@@ -2173,13 +2292,21 @@ QString stripSweepSuffix(const QString &name)
 /// молча переименовала бы человеку выходные данные.
 /// @param[in] name     имя файла из `#OUTPUT`
 /// @param[in] freqGhz  частота шага, ГГц; <= 0 — имя не меняется
-/// @return Имя без хвоста `_<freqFileTag(freqGhz)>`, если он есть.
+/// Частота бывает записана и в мегагерцах — `_f008500` у заданий, сделанных сценариями:
+/// это тоже точное совпадение с частотой шага, а не догадка по виду.
+/// @return Имя без хвоста частоты, если он есть.
 QString stripFreqSuffix(const QString &name, double freqGhz)
 {
     if (freqGhz <= 0.0)
         return name;
     const QString tail = QLatin1Char('_') + freqFileTag(freqGhz);
-    return name.endsWith(tail) ? name.left(name.size() - tail.size()) : name;
+    if (name.endsWith(tail))
+        return name.left(name.size() - tail.size());
+    static const QRegularExpression mhz(QStringLiteral("_f(\\d{4,})$"));
+    const QRegularExpressionMatch m = mhz.match(name);
+    if (m.hasMatch() && std::fabs(m.captured(1).toDouble() - freqGhz * 1000.0) < 1e-6)
+        return name.left(m.capturedStart());
+    return name;
 }
 
 /// Убирает хвост `_p<N>` — так эмиттер помечает файлы разных возбуждений.
@@ -2344,6 +2471,31 @@ QString readOwnDescription(const QString &src)
         out << t;
     }
     return out.join(QLatin1Char('\n'));
+}
+
+/// Названо ли в шапке задания ядро X: `! Ядро: tmc_rtx …` нашего же генератора или
+/// «X-ядро», «X-мода» в пояснении автора задания.
+///
+/// По содержимому ядро узнаётся только у плазмы. Остальные задания X-моды (E-плоскость,
+/// магнитные стенки) ничем не отличаются от H, и после открытия они молча переходили на
+/// другое ядро. Если в шапке упомянуты оба ядра, строка «Ядро:» решает, а пояснение — нет.
+/// @param[in] src  текст задания
+/// @return true — в шапке названо ядро X.
+bool headerNamesKernelX(const QString &src)
+{
+    const auto opts =
+        QRegularExpression::CaseInsensitiveOption | QRegularExpression::MultilineOption;
+    static const QRegularExpression line(
+        QStringLiteral("^!\\s*(?:Ядро|Kernel):\\s*(?:(tmc_rtx|planarrt_x)|tmc_rth|planarrt_h)"), opts);
+    static const QRegularExpression x(
+        QStringLiteral("tmc_rtx|planarrt_x|\\bX-(?:ядр|мод|kernel|mode)"), opts);
+    static const QRegularExpression h(
+        QStringLiteral("tmc_rth|planarrt_h|\\bH-(?:ядр|мод|kernel|mode)"), opts);
+    const QString head = src.left(src.indexOf(QLatin1String("#STEP")));
+    const auto named = line.match(head);
+    if (named.hasMatch())
+        return !named.captured(1).isEmpty();
+    return x.match(head).hasMatch() && !h.match(head).hasMatch();
 }
 
 /// Служебная строка углового свипа (см. `sweepHeader` в emitter.cpp).
@@ -2561,7 +2713,7 @@ ReadResult readTplText(const QString &text, const QString &baseDir, bool unitsFi
                                   "parameters of the first step are taken").arg(s.line);
         }
     }
-    prj.kernel = anyPlasma ? Kernel::X : Kernel::H;
+    prj.kernel = anyPlasma || headerNamesKernelX(src) ? Kernel::X : Kernel::H;
     prj.description = readOwnDescription(src);
 
     // --- угловой свип: развернуть повёрнутый объект обратно ---
@@ -2593,6 +2745,11 @@ ReadResult readTplText(const QString &text, const QString &baseDir, bool unitsFi
                               .arg(sweep.angles.size()).arg(steps.size());
         }
     }
+
+    // --- eps, своя на каждой частоте: одна фигура с таблицей, а не по варианту на шаг ---
+    if (!sweepOk)
+        foldFreqTables(&steps);
+
     QVector<int> sweepShapeIds;
 
     // --- объединяем фигуры и порты: одинаковая геометрия в разных шагах = ОДНА фигура ---
@@ -2975,6 +3132,18 @@ ReadResult readTplText(const QString &text, const QString &baseDir, bool unitsFi
     // диэлектрике — это та самая ошибка, которую генератор закрывает: при сохранении
     // будет записана добавка среды.
     for (Port &port : prj.ports) {
+        if (!port.epsTable.isEmpty()) {
+            // W входа свой на каждой частоте. Совпал на всех со средой под входом — вход
+            // «по среде»: генератор сам возьмёт нужное число на каждом шаге.
+            bool same = true;
+            for (double f : std::as_const(prj.freqs))
+                same &= std::fabs(portMediumEps(projectAtFreq(prj, f), port)
+                                  - valueAtFreq(port.epsTable, port.eps, f)) < 1e-9;
+            port.epsAuto = same;
+            if (same)
+                port.epsTable.clear();
+            continue;
+        }
         const double medium = portMediumEps(prj, port);
         if (std::isnan(port.eps)) {
             port.eps = 1.0;

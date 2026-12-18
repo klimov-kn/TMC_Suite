@@ -594,4 +594,68 @@ double portEps(const Project &p, const Port &port, const Variant *variant)
     return port.epsAuto ? portMediumEps(p, port, variant) : port.eps;
 }
 
+double valueAtFreq(const QVector<QPointF> &table, double base, double f)
+{
+    if (table.isEmpty())
+        return base;
+    const QPointF *lo = nullptr; // ближайшая снизу и ближайшая сверху
+    const QPointF *hi = nullptr;
+    for (const QPointF &pt : table) {
+        if (std::fabs(pt.x() - f) < 1e-9)
+            return pt.y();
+        if (pt.x() < f && (!lo || pt.x() > lo->x()))
+            lo = &pt;
+        if (pt.x() > f && (!hi || pt.x() < hi->x()))
+            hi = &pt;
+    }
+    if (!lo)
+        return hi->y();
+    if (!hi)
+        return lo->y();
+    return lo->y() + (hi->y() - lo->y()) * (f - lo->x()) / (hi->x() - lo->x());
+}
+
+bool tableHasFreq(const QVector<QPointF> &table, double f)
+{
+    for (const QPointF &pt : table) {
+        if (std::fabs(pt.x() - f) < 1e-9)
+            return true;
+    }
+    return false;
+}
+
+bool hasEpsTable(const Shape &s)
+{
+    return !s.epsTable.isEmpty() && s.material == Material::Dielectric && !s.plasma.any()
+           && !s.hasEpsProfile();
+}
+
+bool mediumDependsOnFreq(const Project &p)
+{
+    for (const Shape &s : p.shapes) {
+        if (hasEpsTable(s))
+            return true;
+    }
+    for (const Port &q : p.ports) {
+        if (!q.epsAuto && !q.epsTable.isEmpty())
+            return true;
+    }
+    return false;
+}
+
+Project projectAtFreq(const Project &p, double f)
+{
+    Project out = p;
+    for (Shape &s : out.shapes) {
+        if (hasEpsTable(s))
+            s.eps = valueAtFreq(s.epsTable, s.eps, f);
+        s.epsTable.clear();
+    }
+    for (Port &q : out.ports) {
+        q.eps = valueAtFreq(q.epsTable, q.eps, f);
+        q.epsTable.clear();
+    }
+    return out;
+}
+
 } // namespace tpl

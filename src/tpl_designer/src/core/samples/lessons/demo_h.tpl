@@ -42,7 +42,11 @@
  END_B
 ! absorbing frame: left, right, bottom, top
  BLOCK 4;
-  RECT_STAT ABSORBER; 2*W_delta; 5*W_delta; 2*W_delta; W_box-2*W_delta;
+  RECT_STAT ABSORBER; 2*W_delta; 5*W_delta; 2*W_delta; W_box/2-W_chan/2-3*W_delta;
+ END_B
+! left frame, upper part: the frame is open at the channel mouth
+ BLOCK 21;
+  RECT_STAT ABSORBER; 2*W_delta; 5*W_delta; W_box/2+W_chan/2+3*W_delta; W_box-2*W_delta;
  END_B
  BLOCK 5;
   RECT_STAT ABSORBER; L_box-5*W_delta; L_box-2*W_delta; 2*W_delta; W_box-2*W_delta;
@@ -59,6 +63,7 @@
  T 2; 0.0; 0.0;
  T 3; 0.0; 0.0;
  T 4; 0.0; 0.0;
+ T 21; 0.0; 0.0;
  T 5; 0.0; 0.0;
  T 6; 0.0; 0.0;
  T 7; 0.0; 0.0;

@@ -8,6 +8,7 @@
 /// @see https://www.tamic.ru/docs/code/tpl-designer.html#gui-signals
 #pragma once
 
+#include "expr.h"
 #include "project.h"
 
 #include <QVector>
@@ -121,6 +122,7 @@ private:
     /// Амплитудный спектр по столбикам картинки (256 значений), условные единицы.
     QVector<double> m_spec;
     /// Пиковое |a(t)| по выборкам — масштаб временной развёртки.
+    tpl::ExprProgram m_amp; ///< разобранная огибающая Amp(t, f) для SignalShape::Expression
     double m_peak = 1.0;
     /// Максимум спектра — масштаб панели спектра.
     double m_specMax = 1.0;

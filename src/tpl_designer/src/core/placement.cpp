@@ -301,6 +301,118 @@ RectMm plasmaBRect(const Project &p, const Shape &s, bool *widened)
     return r;
 }
 
+void defaultRecordWindow(double t, double *lo, double *hi)
+{
+    *lo = std::max(0.0, t - std::max(3.0, t * 0.25));
+    *hi = t;
+}
+
+void fitRecordWindow(double tOld, double t, double loOld, double hiOld, double *lo, double *hi)
+{
+    if (t <= 0.0)
+        return;
+    // Поля хранят три знака — точнее сравнивать нечего.
+    const auto same = [](double a, double b) { return std::fabs(a - b) < 1.5e-3; };
+    const bool typedLo = !same(*lo, loOld);
+    const bool typedHi = !same(*hi, hiOld);
+
+    if (!typedLo && !typedHi) {
+        double ruleLo = 0.0, ruleHi = 0.0;
+        defaultRecordWindow(tOld, &ruleLo, &ruleHi);
+        const bool byRule = same(*lo, ruleLo) && same(*hi, ruleHi);
+        if ((byRule && !same(tOld, t)) || *hi > t || *lo >= *hi)
+            defaultRecordWindow(t, lo, hi);
+        return;
+    }
+    if (*hi > t)
+        *hi = t;
+    if (*lo < *hi)
+        return;
+    if (typedHi && !typedLo) {
+        *lo = std::max(0.0, *hi - std::max(hiOld - loOld, 1e-3));
+        if (*lo < *hi)
+            return;
+    } else if (*lo < t) {
+        *hi = t;
+        return;
+    }
+    defaultRecordWindow(t, lo, hi);
+}
+
+WallThickness wallThickness(const Project &p, const Shape &s, bool *alongX)
+{
+    const bool magnetic = s.material == Material::Magnetic;
+    if (s.kind != ShapeKind::Rectangle || s.plasma.any() || s.hasEpsProfile() || s.isMoving()
+        || (!magnetic && s.material != Material::Absorber) || p.delta <= 0.0
+        || !s.hasUniformEdges())
+        return WallThickness::Ok; // стороны порознь пишутся ломаными — у них своей толщины нет
+
+    const double d = p.delta;
+    // Граница ровно посередине между узлами уходит вверх, как у ядра (сверено прогоном
+    // 48 стенок в H и X); 1e-9 — шум деления.
+    const double tol = 1e-4;
+    const auto node = [&](double v, double lo) { return int((v - lo) / d + 0.5 + 1e-9); };
+
+    const double xLo = std::max(s.xMin, p.box.xMin + d);
+    const double xHi = std::min(s.xMax, p.box.xMax - (magnetic ? d : 2.0 * d));
+    const int nx = node(xHi, p.box.xMin) - node(xLo, p.box.xMin);
+    int ny = 2;
+    if (!magnetic) {
+        const double yLo = std::max(s.yMin, p.box.yMin + d);
+        const double yHi = std::min(s.yMax, p.box.yMax - 2.0 * d);
+        ny = node(yHi, p.box.yMin) - node(yLo, p.box.yMin);
+    }
+    const double w = s.xMax - s.xMin;
+    const double t = s.yMax - s.yMin;
+    if (nx < 2 || ny < 2) {
+        if (alongX)
+            *alongX = nx < 2;
+        return WallThickness::Rejected;
+    }
+    if (std::min(w, t) < (kWallCells - tol) * d) {
+        if (alongX)
+            *alongX = w <= t;
+        return WallThickness::Thin;
+    }
+    return WallThickness::Ok;
+}
+
+bool thickenWall(const Project &p, Shape *s)
+{
+    bool changed = false;
+    for (int pass = 0; pass < 2; ++pass) { // тонкими могут быть обе стороны
+        bool alongX = true;
+        if (wallThickness(p, *s, &alongX) == WallThickness::Ok)
+            break;
+        double &lo = alongX ? s->xMin : s->yMin;
+        double &hi = alongX ? s->xMax : s->yMax;
+        // Область, в которой ядро стенку не подрезает: шаг от края, у поглотителя
+        // справа и сверху — два.
+        const double far = s->material == Material::Absorber ? 2.0 * p.delta : p.delta;
+        const double bLo = (alongX ? p.box.xMin : p.box.yMin) + p.delta;
+        const double bHi = (alongX ? p.box.xMax : p.box.yMax) - far;
+        const double want = kWallCells * p.delta;
+        const double mid = (bLo + bHi) / 2.0;
+        if ((lo + hi) / 2.0 >= mid) { // верхняя/правая стенка: растём наружу, вверх
+            lo = std::max(lo, bLo);
+            hi = lo + want;
+            if (hi > bHi) {
+                hi = std::max(bHi, bLo + want);
+                lo = hi - want;
+            }
+        } else {
+            hi = std::min(hi, bHi);
+            lo = hi - want;
+            if (lo < bLo) {
+                lo = bLo;
+                hi = lo + want;
+            }
+        }
+        changed = true;
+    }
+    return changed;
+}
+
 double steadyStateTime(const Project &p)
 {
     // Возбуждение, которое вообще может выйти на установившийся режим, — непрерывная

@@ -125,6 +125,8 @@ private:
     QCheckBox *m_epsAuto = nullptr; ///< eps входа — по среде под ним (Port::epsAuto)
     /// Проницаемость в сечении входа (сама eps, не меньше 0.001); при `m_epsAuto` — только показ.
     QDoubleSpinBox *m_eps = nullptr;
+    QPushButton *m_epsTable = nullptr; ///< «По частотам…»
+    QVector<QPointF> m_epsByFreq;      ///< своя eps входа на каждой частоте (Port::epsTable)
     /// Переключатель «Активный (излучает)».
     QRadioButton *m_active = nullptr;
     /// Переключатель «Пассивный (только принимает)».
@@ -144,6 +146,7 @@ private:
     /// Огибающая сигнала формулой: непрерывный, гауссов, прямоугольный (`tpl::SignalShape`).
     QComboBox *m_shape = nullptr;
     /// Амплитуда сигнала формулой (безразмерная).
+    QLineEdit *m_ampExpr = nullptr; ///< своя огибающая Amp(t, f) — SignalShape::Expression
     QDoubleSpinBox *m_amp = nullptr;
     /// Фаза сигнала формулой, градусы (в модели — радианы).
     QDoubleSpinBox *m_phase = nullptr;

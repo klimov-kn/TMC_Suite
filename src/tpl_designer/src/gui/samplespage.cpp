@@ -9,6 +9,7 @@
 #include "geometryview.h"
 #include "issuedialog.h"
 #include "kernelnames.h"
+#include "kitcard.h"
 #include "taskfiles.h"
 #include "dtheme.h"
 
@@ -201,7 +202,8 @@ SamplesPage::SamplesPage(QWidget *parent)
     m_sections = new QListWidget;
     m_sections->setObjectName(QStringLiteral("samplesSections"));
     m_sections->setMinimumWidth(190);
-    m_sections->setMaximumWidth(260);
+    m_sections->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_sections->setMaximumWidth(340);
     split->addWidget(m_sections);
 
     // --- плитки ---
@@ -329,13 +331,22 @@ SamplesPage::SamplesPage(QWidget *parent)
 
     scroll->setWidget(card);
     m_cardStack->addWidget(scroll);
+
+    auto *kitScroll = new QScrollArea;
+    kitScroll->setWidgetResizable(true);
+    kitScroll->setFrameShape(QFrame::NoFrame);
+    kitScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_kitCard = new KitCard;
+    connect(m_kitCard, &KitCard::openRequested, this, &SamplesPage::openRequested);
+    kitScroll->setWidget(m_kitCard);
+    m_cardStack->addWidget(kitScroll);
     m_cardStack->setMinimumWidth(430);
     split->addWidget(m_cardStack);
 
     split->setStretchFactor(0, 0);
     split->setStretchFactor(1, 3);
     split->setStretchFactor(2, 4);
-    split->setSizes({210, 520, 560});
+    split->setSizes({240, 500, 560});
     root->addWidget(split, 1);
 
     m_rebuildTimer = new QTimer(this);
@@ -362,6 +373,7 @@ SamplesPage::SamplesPage(QWidget *parent)
     });
     connect(m_gallery, &QListWidget::itemDoubleClicked, this, [this] { onOpen(); });
 
+    m_kits = loadKits();
     reloadUserSamples();
 }
 
@@ -403,6 +415,18 @@ void SamplesPage::rebuildEntries()
         e.summary = s.summary;
         e.standard = s.standard;
         e.kernel = s.kernel;
+        m_entries << e;
+    }
+    for (int i = 0; i < m_kits.size(); ++i) {
+        const Kit &k = m_kits.at(i);
+        Entry e;
+        e.kitIndex = i;
+        e.key = QStringLiteral("k:") + k.id;
+        e.id = k.id;
+        e.section = QStringLiteral("kits");
+        e.title = k.title;
+        e.summary = k.summary;
+        e.standard = tpl::tr("Комплект из ролика, заданий: %1", "Kit from a video, tasks: %1").arg(k.tasks.size());
         m_entries << e;
     }
     for (int i = 0; i < m_user.size(); ++i) {
@@ -447,10 +471,17 @@ void SamplesPage::rebuildSections()
         tpl::tr("Все встроенные образцы", "All built-in samples"));
     for (const Section &s : sections())
         add(s.id, s.title, inSection(s.id).size(), s.summary);
+    if (!m_kits.isEmpty()) {
+        add(QStringLiteral("kits"), tpl::tr("Комплекты из роликов", "Kits from videos"), m_kits.size(),
+            tpl::tr("Наборы заданий, которые считают целиком: волноводные узлы, антенны, ЭПР, георадар, плазма",
+                    "Sets of tasks computed as a whole: waveguide components, antennas, RCS, ground radar, plasma"));
+    }
     add(QStringLiteral("user"), tpl::tr("Мои образцы", "My samples"), m_user.size(),
         tpl::tr("Свои задания, сохранённые из мастера кнопкой «Сохранить как образец»", "Your own tasks, saved from the wizard with the “Save as sample” button"));
     if (!m_sections->currentItem())
         m_sections->setCurrentRow(0);
+    // Ширина — по самому длинному названию: на английском они длиннее.
+    m_sections->setMinimumWidth(std::clamp(m_sections->sizeHintForColumn(0) + 24, 190, 340));
     m_loading = false;
 }
 
@@ -523,6 +554,20 @@ void SamplesPage::renderSomeThumbs()
         const Entry &e = m_entries.value(it->data(Qt::UserRole).toInt());
         if (m_thumbs.contains(e.key))
             continue;
+        if (e.kitIndex >= 0) {
+            QPixmap pm;
+            pm.loadFromData(kitPicture(m_kits.at(e.kitIndex), 0), "PNG");
+            const qreal dpr = devicePixelRatioF();
+            if (!pm.isNull())
+                pm = pm.scaled((QSizeF(kThumb) * dpr).toSize(), Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            pm.setDevicePixelRatio(dpr);
+            if (pm.isNull())
+                pm = placeholder();
+            m_thumbs.insert(e.key, pm);
+            it->setIcon(QIcon(pm));
+            ++done;
+            continue;
+        }
         const Sample *s = e.user ? nullptr : tpl::samples::find(e.id);
         const Build b = buildFor(e, s ? defaults(*s) : Values{});
         const QPixmap pm = GeometryView::render(b.project, kThumb);
@@ -536,7 +581,8 @@ void SamplesPage::renderSomeThumbs()
 
 const Sample *SamplesPage::currentSample() const
 {
-    if (m_current < 0 || m_current >= m_entries.size() || m_entries.at(m_current).user)
+    if (m_current < 0 || m_current >= m_entries.size() || m_entries.at(m_current).user
+        || m_entries.at(m_current).kitIndex >= 0)
         return nullptr;
     return tpl::samples::find(m_entries.at(m_current).id);
 }
@@ -547,6 +593,12 @@ void SamplesPage::showEntry(int entryIndex)
         return;
     m_current = entryIndex;
     const Entry &e = m_entries.at(entryIndex);
+    if (e.kitIndex >= 0) {
+        m_rebuildTimer->stop();
+        m_kitCard->setKit(m_kits.at(e.kitIndex));
+        m_cardStack->setCurrentIndex(2);
+        return;
+    }
     const Sample *s = currentSample();
     m_values = s ? defaults(*s) : Values{};
 
@@ -648,7 +700,7 @@ void SamplesPage::rebuildParams()
 
 void SamplesPage::rebuildBuild()
 {
-    if (m_current < 0)
+    if (m_current < 0 || m_entries.at(m_current).kitIndex >= 0)
         return;
     m_build = buildFor(m_entries.at(m_current), m_values);
     m_view = m_build.project;
@@ -770,7 +822,7 @@ void SamplesPage::onResetParams()
 
 void SamplesPage::onOpen()
 {
-    if (m_current < 0)
+    if (m_current < 0 || m_entries.at(m_current).kitIndex >= 0) // двойной щелчок по плитке комплекта
         return;
     m_rebuildTimer->stop();
     rebuildBuild(); // вдруг параметр поменяли только что и таймер ещё не сработал

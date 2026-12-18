@@ -7,8 +7,10 @@
 
 #include "cp1251.h"
 #include "emitter.h"
+#include "epstabledialog.h"
 #include "physics.h"
 #include "sigfile.h"
+#include "spinkeep.h"
 #include "signalgallery.h"
 #include "signalpreview.h"
 #include "dtheme.h"
@@ -142,7 +144,18 @@ void PortDialog::buildPlacement(QWidget *parent)
         "in the port plane. Clear the check box to set eps by hand."));
     pf->addRow(QString(), m_epsAuto);
     m_eps = spin(p.eps, 0.001, 10000.0, QString(), 4);
-    pf->addRow(tpl::tr("Проницаемость на входе:", "Permittivity at the port:"), m_eps);
+    auto *epsRow = new QWidget;
+    auto *er = new QHBoxLayout(epsRow);
+    er->setContentsMargins(0, 0, 0, 0);
+    m_epsByFreq = p.epsTable;
+    m_epsTable = new QPushButton(tpl::tr("По частотам…", "Per frequency…"));
+    er->addWidget(m_eps, 1);
+    er->addWidget(m_epsTable);
+    pf->addRow(tpl::tr("Проницаемость на входе:", "Permittivity at the port:"), epsRow);
+    connect(m_epsTable, &QPushButton::clicked, this, [this] {
+        if (EpsTableDialog::edit(this, m_name->text(), m_project.freqs, m_eps->value(), &m_epsByFreq))
+            refresh();
+    });
 
     m_epsHint = new QLabel;
     m_epsHint->setProperty("mute", true);
@@ -224,8 +237,17 @@ void PortDialog::buildExcitation(QWidget *parent)
     m_shape->addItem(tpl::tr("Непрерывный сигнал", "Continuous signal"), int(SignalShape::Continuous));
     m_shape->addItem(tpl::tr("Гауссов импульс", "Gaussian pulse"), int(SignalShape::Gaussian));
     m_shape->addItem(tpl::tr("Прямоугольный импульс", "Rectangular pulse"), int(SignalShape::Rectangular));
+    m_shape->addItem(tpl::tr("Своя огибающая Amp(t, f)", "Own envelope Amp(t, f)"), int(SignalShape::Expression));
     m_shape->setCurrentIndex(m_shape->findData(int(p.signal.shape)));
     ff->addRow(tpl::tr("Форма сигнала:", "Signal shape:"), m_shape);
+    m_ampExpr = new QLineEdit(p.signal.ampExpr);
+    m_ampExpr->setObjectName(QStringLiteral("ampExpr"));
+    m_ampExpr->setPlaceholderText(tpl::tr("например (1-exp(-(t/0.8)*(t/0.8)))", "e.g. (1-exp(-(t/0.8)*(t/0.8)))"));
+    m_ampExpr->setToolTip(tpl::tr("Огибающая, на которую ядро умножает несущую: формула от t (нс) и f (ГГц). "
+        "Уходит в задание как есть. Плавное включение: (1-exp(-(t/0.8)*(t/0.8))).",
+        "The envelope the kernel multiplies the carrier by: a formula of t (ns) and f (GHz). "
+        "It goes to the task as is. Smooth switch-on: (1-exp(-(t/0.8)*(t/0.8)))."));
+    ff->addRow(QStringLiteral("Amp(t, f) ="), m_ampExpr);
 
     // Единиц напряжения в языке нет — амплитуда безразмерна. Врать про вольты нельзя.
     m_amp = spin(p.signal.amplitude, -1e6, 1e6, QString(), 4);
@@ -318,6 +340,7 @@ void PortDialog::buildExcitation(QWidget *parent)
     connect(m_byFormula, &QRadioButton::toggled, this, touch);
     connect(m_shape, &QComboBox::currentIndexChanged, this, touch);
     connect(m_amp, &QDoubleSpinBox::valueChanged, this, touch);
+    connect(m_ampExpr, &QLineEdit::textChanged, this, touch);
     connect(m_phase, &QDoubleSpinBox::valueChanged, this, touch);
     connect(m_center, &QDoubleSpinBox::valueChanged, this, touch);
     connect(m_duration, &QDoubleSpinBox::valueChanged, this, touch);
@@ -390,12 +413,16 @@ void PortDialog::refresh()
     const bool byFile = m_byFile->isChecked();
     m_sourceStack->setCurrentIndex(byFile ? 1 : 0);
     m_sourceStack->setEnabled(active);
-    m_mode->setEnabled(active);
+    // Тип волны — у любого входа: пассивный согласован со своей волной так же, как активный.
+    m_mode->setEnabled(true);
     m_byFormula->setEnabled(active);
     m_byFile->setEnabled(active);
 
     const auto shape = SignalShape(m_shape->currentData().toInt());
-    const bool pulse = (shape != SignalShape::Continuous);
+    const bool pulse = shape == SignalShape::Gaussian || shape == SignalShape::Rectangular;
+    const bool ownAmp = shape == SignalShape::Expression;
+    m_ampExpr->setEnabled(ownAmp);
+    m_amp->setEnabled(!ownAmp); // амплитуда — внутри формулы
     m_center->setEnabled(pulse);
     m_duration->setEnabled(pulse);
 
@@ -449,7 +476,9 @@ void PortDialog::refresh()
 
     // Что именно уйдёт в файл задания — текстом, без догадок.
     if (!active) {
-        m_formula->setText(tpl::tr("В файл: Amp = 0; окно за концом счёта", "To file: Amp = 0; window after the end of the run"));
+        m_formula->setText(tpl::tr("В файл: волна %1; Amp = 0; окно за концом счёта", "To file: wave %1; Amp = 0; window after the end of the run")
+                               .arg(p.mode == PortMode::Plane ? QStringLiteral("MAGNETIC")
+                                                              : QStringLiteral("METAL")));
     } else if (byFile) {
         const SigPlan plan = sigPlan(m_project, p);
         const TimeWindow win = portWindow(p, m_project.timeMax);
@@ -484,6 +513,13 @@ void PortDialog::refresh()
         m_eps->setValue(portMediumEps(m_project, port()));
     }
     m_eps->setEnabled(!autoEps);
+    const bool byFreq = !autoEps && !m_epsByFreq.isEmpty();
+    if (byFreq) {
+        const QSignalBlocker block(m_eps);
+        m_eps->setValue(m_epsByFreq.first().y());
+    }
+    m_eps->setEnabled(!autoEps && !byFreq);
+    m_epsTable->setEnabled(!autoEps);
     const double eps = std::max(m_eps->value(), 0.001);
     QString epsText =
         eps == 1.0
@@ -495,6 +531,10 @@ void PortDialog::refresh()
                   .arg(eps - 1.0, 0, 'g', 6);
     if (autoEps)
         epsText = tpl::tr("Взята из фигуры под входом. ", "Taken from the shape under the port. ") + epsText;
+    if (byFreq)
+        epsText = tpl::tr("%1. На каждом шаге в файл уйдёт своя добавка (eps-1).",
+                          "%1. The file gets its own increment (eps-1) at each step.")
+                      .arg(EpsTableDialog::summary(m_epsByFreq));
     m_epsHint->setText(epsText);
 
     // Отсечка — по апертуре этого порта: у произвольной геометрии «ширины волновода» нет.
@@ -508,6 +548,12 @@ void PortDialog::refresh()
                            .arg(a, 0, 'g', 5)
                            .arg(fc10, 0, 'f', 3)
                            .arg(fc20, 0, 'f', 3);
+        if (PortMode(m_mode->currentData().toInt()) == PortMode::Plane)
+            text = tpl::tr("Апертура %1 мм: у плоской волны нижней отсечки нет, высшие волны "
+                           "появляются с %2 ГГц.",
+                           "Aperture %1 mm: a plane wave has no lower cutoff, higher modes appear "
+                           "from %2 GHz.")
+                       .arg(a, 0, 'g', 5).arg(fc10, 0, 'f', 3);
         if (eps != 1.0)
             text += tpl::tr(" Отсечка посчитана с учётом заполнения eps = %1.", " The cutoff accounts for the filling eps = %1.").arg(eps);
         m_cutoff->setText(text);
@@ -520,7 +566,10 @@ void PortDialog::refresh()
     QString hint;
     bool warnColor = false;
     if (!active) {
-        hint = tpl::tr("Пассивный порт глушится и окном, и нулевой амплитудой.", "A passive port is muted both by the window and by zero amplitude.");
+        hint = tpl::tr("Пассивный порт глушится и окном, и нулевой амплитудой. Тип волны ему "
+                       "нужен: он поглощает именно эту волну, от другой отражает.",
+                       "A passive port is muted both by the window and by zero amplitude. It still "
+                       "needs the wave type: it absorbs exactly that wave and reflects any other.");
     } else if (byFile) {
         QStringList parts;
         const double want = wantedFreq();
@@ -566,6 +615,11 @@ void PortDialog::refresh()
                        "⚠ A sharp window chops the carrier — the spectrum will spread. For a smooth "
                        "pulse take the Gaussian shape.");
         warnColor = true;
+    } else if (shape == SignalShape::Expression) {
+        hint = tpl::tr("Ядро умножит несущую на эту формулу. t — в нс, f — частота шага, ГГц; "
+                       "окно — весь счёт.",
+                       "The kernel multiplies the carrier by this formula. t is in ns, f is the step "
+                       "frequency, GHz; the window is the whole run.");
     } else if (shape == SignalShape::Gaussian) {
         hint = tpl::tr("Длительность задаёт огибающая, окно остаётся широким: "
                        "сужать окно нельзя — оно режет резко.",
@@ -594,17 +648,19 @@ Port PortDialog::port() const
     Port p = m_port;
     p.name = m_name->text();
     p.side = PortSide(m_side->currentData().toInt());
-    p.from = m_from->value();
-    p.to = m_to->value();
+    p.from = takeSpin(m_from, m_port.from);
+    p.to = takeSpin(m_to, m_port.to);
     p.active = m_active->isChecked();
     p.mode = PortMode(m_mode->currentData().toInt());
     // В режиме «по среде» поле показывает eps среды — её же держим и в p.eps, чтобы
     // график и подсказки, читающие p.eps, видели то, что уйдёт в файл.
     p.epsAuto = m_epsAuto->isChecked();
-    p.eps = m_eps->value();
+    p.epsTable = p.epsAuto ? QVector<QPointF>() : m_epsByFreq;
+    p.eps = p.epsTable.isEmpty() ? takeSpin(m_eps, m_port.eps) : p.epsTable.first().y();
 
     p.signal.source = m_byFile->isChecked() ? SignalSource::File : SignalSource::Formula;
     p.signal.shape = SignalShape(m_shape->currentData().toInt());
+    p.signal.ampExpr = m_ampExpr->text().trimmed();
     p.signal.amplitude = m_amp->value();
     p.signal.phase = m_phase->value() * M_PI / 180.0;
     p.signal.center = m_center->value();

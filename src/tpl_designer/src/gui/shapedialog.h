@@ -36,7 +36,7 @@ public:
     /// @param[in] s       фигура (копируется).
     /// @param[in] kernel  ядро задания; группа плазмы доступна только для X.
     /// @param[in] parent  родительское окно; `nullptr` — без родителя.
-    ShapeDialog(const tpl::Shape &s, tpl::Kernel kernel, QWidget *parent = nullptr);
+    ShapeDialog(const tpl::Shape &s, const tpl::Project &project, QWidget *parent = nullptr);
 
     /// @brief Собирает фигуру из полей окна (поверх исходной копии).
     /// @return Отредактированная фигура; углы сектора — в радианах, координаты — в мм.
@@ -53,12 +53,19 @@ private:
     /// @param[in] s  фигура.
     void load(const tpl::Shape &s);
     /// Пересчитать подсказку под полем формулы: разбор, диапазон, имя файла.
+    /// @brief Показывает предупреждение, если магнитная стенка или поглотитель тоньше 2·DELTA.
+    void updateWallHint();
     void updateFormulaHint();
 
     /// Исходная копия фигуры; поля, которых нет в окне, переходят в результат как есть.
     tpl::Shape m_shape;
     /// Ядро задания (H или X).
+    /// Задание: ядро, частоты для таблицы eps, шаг сетки для толщины стенки.
+    const tpl::Project &m_project;
     tpl::Kernel m_kernel;
+    QVector<QPointF> m_epsByFreq;      ///< своя eps на каждой частоте (Shape::epsTable)
+    QPushButton *m_epsTable = nullptr; ///< «По частотам…»
+    QLabel *m_wallHint = nullptr;      ///< тонкая магнитная стенка или поглотитель
 
     /// Название фигуры.
     QLineEdit *m_name = nullptr;

@@ -10,6 +10,7 @@
 #include "filemaker.h"
 #include "cp1251.h"
 #include "emitter.h"
+#include "epstabledialog.h"
 #include "geometryview.h"
 #include "import3ddialog.h"
 #include "meshio.h"
@@ -25,6 +26,7 @@
 #include "sigfile.h"
 #include "settingsdialog.h"
 #include "shapedialog.h"
+#include "spinkeep.h"
 #include "sysmemory.h"
 #include "taskfiles.h"
 #include "usersamples.h"
@@ -468,6 +470,10 @@ QWidget *MainWindow::buildSetupPage()
     l->addWidget(freq);
     l->addStretch();
 
+    // Время счёта — когда число набрано, а не на каждой цифре: набирая «10», человек
+    // проходит через «1», и окно снятия успевало уехать в 0…1 нс (дефект 198).
+    m_time->setKeyboardTracking(false);
+
     const auto touch = [this] { pullFromForm(); };
     connect(m_name, &QLineEdit::textChanged, this, touch);
     connect(m_kernel, &QComboBox::currentIndexChanged, this, touch);
@@ -812,7 +818,15 @@ QWidget *MainWindow::buildGeometryPage()
         if (m_syncingSelection)
             return;
         m_syncingSelection = true;
-        m_view->setSelectedIds(selectedShapeIds());
+        // Вход в списке — тоже объект: раньше щелчок по нему снимал выделение вовсе.
+        const QList<QListWidgetItem *> items = m_legend->selectedItems();
+        const int only = items.size() == 1 ? items.first()->data(Qt::UserRole).toInt() : -1;
+        const bool port = std::any_of(m_project.ports.cbegin(), m_project.ports.cend(),
+                                      [only](const Port &p) { return p.id == only; });
+        if (port)
+            m_view->setSelection({Selection::PortBody, only, -1});
+        else
+            m_view->setSelectedIds(selectedShapeIds());
         m_syncingSelection = false;
         updateMergeButton();
     });
@@ -918,6 +932,15 @@ QWidget *MainWindow::buildOutputPage()
     sf->addRow(m_sWide);
     sf->addRow(tpl::tr("Окно снятия от:", "Recording window from:"), m_sMin);
     sf->addRow(tpl::tr("Окно снятия до:", "Recording window to:"), m_sMax);
+    auto *wh = new QLabel(tpl::tr("Пока окно не трогали, оно едет за временем счёта: последняя четверть, но не "
+        "меньше 3 нс. Введённое «от» программа не меняет: если оно дальше «до», до конца "
+        "счёта сдвигается «до».",
+        "Until you edit it, the window follows the run time: the last quarter, but at least "
+        "3 ns. The \"from\" you enter is kept: if it is beyond \"to\", it is \"to\" that "
+        "moves to the end of the run."));
+    wh->setProperty("mute", true);
+    wh->setWordWrap(true);
+    sf->addRow(QString(), wh);
     auto *sh = new QLabel(tpl::tr("Файл .s ДОПИСЫВАЕТСЯ, а не перезаписывается — удаляйте его перед прогоном.", "The .s file is APPENDED, not overwritten — delete it before the run."));
     sh->setProperty("mute", true);
     sh->setWordWrap(true);
@@ -981,6 +1004,8 @@ QWidget *MainWindow::buildOutputPage()
     connect(m_timing, &QCheckBox::toggled, this, touch);
     connect(m_fieldsOn, &QCheckBox::toggled, this, touch);
     connect(m_fieldsFirst, &QRadioButton::toggled, this, touch);
+    for (auto *s : {m_sMin, m_sMax, m_pMin, m_pMax})
+        s->setKeyboardTracking(false); // по окончании ввода — см. m_time
     for (auto *s : {m_sMin, m_sMax, m_pMin, m_pMax})
         connect(s, &QDoubleSpinBox::valueChanged, this, touch);
 
@@ -1256,6 +1281,10 @@ bool MainWindow::loadFromFile(const QString &path)
                .arg(m_project.shapes.size())
                .arg(m_project.ports.size())
                .arg(m_project.freqs.size());
+    msg += m_project.kernel == Kernel::X ? tpl::tr("  ядро: X-мода\n", "  kernel: X-mode\n")
+                                         : tpl::tr("  ядро: H-мода\n", "  kernel: H-mode\n");
+    if (mediumDependsOnFreq(m_project))
+        msg += tpl::tr("  среда: eps своя на каждой частоте\n", "  medium: its own eps at each frequency\n");
     if (!m_project.variants.isEmpty())
         msg += tpl::tr("  вариантов геометрии: %1\n", "  geometry variants: %1\n").arg(m_project.variants.size());
     if (r.wasMacro) {
@@ -1342,6 +1371,7 @@ void MainWindow::pushToForm()
     m_pMin->setValue(m_project.output.patternTMin);
     m_pMax->setValue(m_project.output.patternTMax);
     m_timing->setChecked(m_project.output.timingReport);
+    m_formFreqs = collectFreqs();
     m_loading = false;
 
     // Блокировки зависимых полей ставим ЗДЕСЬ, а не только на смене поля:
@@ -1418,13 +1448,27 @@ void MainWindow::pullFromForm()
     if (m_loading)
         return;
 
+    // Каким всё было до правки — по этому видно, что именно ввёл человек.
+    const double tOld = m_project.timeMax;
+    const OutputSettings old = m_project.output;
+
     m_project.name = m_name->text();
     m_project.kernel = Kernel(m_kernel->currentData().toInt());
     m_project.unit = LengthUnit(m_unit->currentData().toInt());
-    m_project.box = {m_xMin->value(), m_xMax->value(), m_yMin->value(), m_yMax->value()};
-    m_project.delta = m_delta->value();
-    m_project.timeMax = m_time->value();
-    m_project.freqs = collectFreqs();
+    // takeSpin: в поле три знака, в задании бывает больше (DELTA = 0.29459). Правка
+    // имени не должна округлять сетку.
+    const Box b = m_project.box;
+    m_project.box = {takeSpin(m_xMin, b.xMin), takeSpin(m_xMax, b.xMax),
+                     takeSpin(m_yMin, b.yMin), takeSpin(m_yMax, b.yMax)};
+    m_project.delta = takeSpin(m_delta, m_project.delta);
+    m_project.timeMax = takeSpin(m_time, m_project.timeMax);
+    // Частоты — только если правили сами поля частот: у прочитанного задания сетка
+    // бывает неровной, и «от, до, шаг» её не выражают.
+    const QVector<double> freqs = collectFreqs();
+    if (freqs != m_formFreqs) {
+        m_project.freqs = freqs;
+        m_formFreqs = freqs;
+    }
     m_project.chunking.enabled = m_chunkOn->isChecked();
     m_project.chunking.freqsPerTask = m_chunkSize->value();
 
@@ -1435,13 +1479,13 @@ void MainWindow::pullFromForm()
                                                          : OutputSettings::Fields::FirstStep;
     m_project.output.sMatrix = m_sMatrix->isChecked();
     m_project.output.sMatrixFile = m_sFile->text();
-    m_project.output.sMatrixTMin = m_sMin->value();
-    m_project.output.sMatrixTMax = m_sMax->value();
+    m_project.output.sMatrixTMin = takeSpin(m_sMin, old.sMatrixTMin);
+    m_project.output.sMatrixTMax = takeSpin(m_sMax, old.sMatrixTMax);
     m_project.output.sMatrixLimitWideband = m_sWide->isChecked();
     m_project.output.directionalPattern = m_pattern->isChecked();
     m_project.output.patternFile = m_patternFile->text();
-    m_project.output.patternTMin = m_pMin->value();
-    m_project.output.patternTMax = m_pMax->value();
+    m_project.output.patternTMin = takeSpin(m_pMin, old.patternTMin);
+    m_project.output.patternTMax = takeSpin(m_pMax, old.patternTMax);
     m_project.output.timingReport = m_timing->isChecked();
 
     // Окно снятия обязано лежать внутри времени счёта — иначе ядро посчитает, а файл
@@ -1450,33 +1494,30 @@ void MainWindow::pullFromForm()
     // получил ошибку в другом разделе, про которую не думал. Поэтому окно едет за
     // временем САМО, по тому же правилу, что и в библиотеке образцов: последняя
     // четверть счёта, но не меньше трёх наносекунд.
-    followTimeWindow();
+    followTimeWindow(tOld, old);
 
     updateEnabledStates();
     refreshAll();
 }
 
-/// Подтянуть окна снятия под время счёта, если они за него вышли.
+/// Согласовать окна снятия со временем счёта (правило — tpl::fitRecordWindow).
 ///
-/// Трогаем ТОЛЬКО то, что перестало помещаться: окно, которое человек выставил внутри
-/// счёта, остаётся как есть. Иначе правка времени затирала бы осмысленный выбор.
-void MainWindow::followTimeWindow()
+/// Трогаем ТОЛЬКО то, что перестало помещаться или стояло по правилу: окно, которое
+/// человек выставил внутри счёта, остаётся как есть. Иначе правка времени затирала бы
+/// осмысленный выбор.
+void MainWindow::followTimeWindow(double tOld, const OutputSettings &old)
 {
     const double t = m_project.timeMax;
     if (t <= 0.0)
         return;
-    const double win = std::max(3.0, t * 0.25);
-    const auto fix = [&](double *lo, double *hi, QDoubleSpinBox *loBox, QDoubleSpinBox *hiBox) {
-        if (*hi <= t && *lo < *hi)
-            return;
-        *lo = std::max(0.0, t - win);
-        *hi = t;
-        QSignalBlocker b1(loBox), b2(hiBox);
-        loBox->setValue(*lo);
-        hiBox->setValue(*hi);
-    };
-    fix(&m_project.output.sMatrixTMin, &m_project.output.sMatrixTMax, m_sMin, m_sMax);
-    fix(&m_project.output.patternTMin, &m_project.output.patternTMax, m_pMin, m_pMax);
+    OutputSettings &o = m_project.output;
+    fitRecordWindow(tOld, t, old.sMatrixTMin, old.sMatrixTMax, &o.sMatrixTMin, &o.sMatrixTMax);
+    fitRecordWindow(tOld, t, old.patternTMin, old.patternTMax, &o.patternTMin, &o.patternTMax);
+    const QSignalBlocker b1(m_sMin), b2(m_sMax), b3(m_pMin), b4(m_pMax);
+    m_sMin->setValue(o.sMatrixTMin);
+    m_sMax->setValue(o.sMatrixTMax);
+    m_pMin->setValue(o.patternTMin);
+    m_pMax->setValue(o.patternTMax);
 
     // Окно ДН ядро дотягивает до целого числа периодов и при конце не раньше TIME не
     // закрывает — файлов ДН не будет (Б-13). «До конца счёта» для ДН — это на период
@@ -1522,6 +1563,13 @@ void MainWindow::refreshAll()
                     "tasks</a>.")
                 .arg(n).arg(tpl::kMaxFreqs).arg(tpl::formatCompact(step)));
         m_freqInfo->setStyleSheet(QStringLiteral("color:%1;").arg(dtheme::danger().name()));
+    } else if (n > 1 && !needsMacro(m_project)) {
+        m_freqInfo->setText(
+            tpl::tr("%1 точек, шагов расчёта %2. Получите один файл %3.tpl: eps на каждом шаге "
+                    "своя, поэтому шаги выписаны подряд.",
+                    "%1 points, %2 run steps. You get one file %3.tpl: eps differs from step to "
+                    "step, so the steps are written out one after another.")
+                .arg(n).arg(steps).arg(m_project.name.toHtmlEscaped()));
     } else if (n > 1) {
         m_freqInfo->setText(
             tpl::tr("%1 точек, шагов расчёта %2. Получите ДВА файла: %3.tpl и "
@@ -1651,6 +1699,8 @@ void MainWindow::refreshLegend()
             what = tpl::tr("eps из файла %1.eps", "eps from file %1.eps").arg(epsProfileFile(s));
         else if (s.hasEpsProfile())
             what = tpl::tr("eps по формуле", "eps by formula");
+        else if (hasEpsTable(s))
+            what = QStringLiteral("eps: %1").arg(EpsTableDialog::summary(s.epsTable));
         else if (s.material == Material::Dielectric)
             what = QStringLiteral("eps = %1").arg(s.eps);
         else
@@ -1761,7 +1811,7 @@ void MainWindow::updateDiagnostics()
         it->setForeground(dtheme::danger());
     }
     for (const QString &w : collapseIssues(d.warnings)) {
-        auto *it = new QListWidgetItem(tpl::tr("Внимание: ", "Warning:") + w, m_diag);
+        auto *it = new QListWidgetItem(tpl::tr("Внимание: ", "Warning: ") + w, m_diag);
         it->setForeground(dtheme::warn());
     }
     if (d.errors.isEmpty() && d.warnings.isEmpty()) {
@@ -1908,6 +1958,9 @@ void MainWindow::refreshSummary()
                        .arg(epsProfileFile(sh));
         else if (sh.hasEpsProfile())
             what = tpl::tr("eps по формуле: %1", "eps by formula: %1").arg(sh.epsProfile.formula);
+        else if (hasEpsTable(sh))
+            what = tpl::tr("диэлектрик, eps своя на каждом шаге: %1", "dielectric, its own eps at each step: %1")
+                       .arg(EpsTableDialog::summary(sh.epsTable));
         else if (sh.material == Material::Dielectric)
             what = tpl::tr("диэлектрик, eps = %1 (в файл уйдёт добавка %2)", "dielectric, eps = %1 (the file gets the increment %2)")
                        .arg(sh.eps).arg(sh.eps - 1.0);
@@ -1965,6 +2018,9 @@ void MainWindow::refreshSummary()
             case SignalShape::Gaussian:
                 sig = tpl::tr("АКТИВНЫЙ, гауссов импульс, длительность %1 нс, центр %2 нс", "ACTIVE, Gaussian pulse, duration %1 ns, center %2 ns")
                           .arg(p.signal.duration).arg(p.signal.center);
+                break;
+            case SignalShape::Expression:
+                sig = tpl::tr("АКТИВНЫЙ, своя огибающая Amp = %1", "ACTIVE, own envelope Amp = %1").arg(p.signal.ampExpr);
                 break;
             case SignalShape::Rectangular:
                 sig = tpl::tr("АКТИВНЫЙ, прямоугольный импульс %1 нс", "ACTIVE, rectangular pulse %1 ns").arg(p.signal.duration);
@@ -2195,7 +2251,7 @@ void MainWindow::onEditRequested(int id)
     for (int i = 0; i < m_project.shapes.size(); ++i) {
         if (m_project.shapes.at(i).id != id)
             continue;
-        ShapeDialog dlg(m_project.shapes.at(i), m_project.kernel, this);
+        ShapeDialog dlg(m_project.shapes.at(i), m_project, this);
         if (dlg.exec() == QDialog::Accepted) {
             snapshot();
             m_project.shapes[i] = dlg.shape();
@@ -2238,6 +2294,10 @@ void MainWindow::onEditRequested(int id)
 
 void MainWindow::onGenerate()
 {
+    // Недонабранное число в поле без слежения за клавишами ещё не в проекте.
+    for (auto *s : {m_time, m_sMin, m_sMax, m_pMin, m_pMax})
+        s->interpretText();
+
     const Diagnostics d = validate(m_project);
     if (!d.ok()) {
         IssueDialog::report(this, tpl::tr("Нельзя создать файл", "Cannot create the file"),

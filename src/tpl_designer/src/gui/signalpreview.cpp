@@ -141,6 +141,9 @@ double SignalPreview::sampleAt(double t) const
     if (m_port.signal.shape == SignalShape::Gaussian && m_port.signal.duration > 0.0) {
         const double x = (t - m_port.signal.center) / m_port.signal.duration;
         amp *= std::exp(-x * x);
+    } else if (m_port.signal.shape == SignalShape::Expression) {
+        amp = m_amp.eval({{QStringLiteral("t"), t},
+                          {QStringLiteral("f"), m_project.freqs.first()}}).value_or(0.0);
     }
     // t в нс, f в ГГц: 2*pi*f*t даёт радианы без множителей.
     return amp * std::sin(2 * kPi * m_project.freqs.first() * t + m_port.signal.phase);
@@ -158,6 +161,7 @@ void SignalPreview::resample()
 
     const bool file = m_port.signal.source == SignalSource::File;
     const ExprProgram prog = file ? waveProgram(m_port.signal.wave) : ExprProgram();
+    m_amp = ExprProgram::compile(m_port.signal.ampExpr); // разбираем один раз на график
     const TimeWindow win = portWindow(m_port, m_project.timeMax);
 
     // Выборок — не меньше четырёх на период верхней частоты сигнала.

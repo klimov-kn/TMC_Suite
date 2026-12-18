@@ -1397,6 +1397,10 @@ QString ampExpression(const Signal &s)
                               .arg(formatCompact(s.center), formatCompact(s.duration));
         return QStringLiteral("%1*exp(-%2*%3)").arg(formatCompact(s.amplitude), x, x);
     }
+    case SignalShape::Expression:
+        // Как написал человек: выражение уже на языке ядра. Числа с экспонентой ядро не
+        // понимает — их переписываем полной записью.
+        return plainLiterals(s.ampExpr.trimmed());
     }
     return QStringLiteral("1");
 }
@@ -1422,7 +1426,8 @@ TimeWindow portWindow(const Port &p, double timeMax)
     switch (p.signal.shape) {
     case SignalShape::Continuous:
     case SignalShape::Gaussian:
-        return {0.0, timeMax}; // у гаусса окно широкое — длительность задаёт огибающая
+    case SignalShape::Expression:
+        return {0.0, timeMax}; // окно широкое — длительность задаёт огибающая
     case SignalShape::Rectangular:
         return {p.signal.center - p.signal.duration / 2.0,
                 p.signal.center + p.signal.duration / 2.0};
@@ -1433,7 +1438,10 @@ TimeWindow portWindow(const Port &p, double timeMax)
 bool needsMacro(const Project &p)
 {
     // Угловой свип — тот же свип, только по углу: шаг описывается один раз.
-    return p.freqs.size() > 1 || p.sweep.active();
+    if (p.sweep.active())
+        return true;
+    // Среда своя на каждой частоте: одного тела на все шаги нет, шаги пишутся явно.
+    return p.freqs.size() > 1 && !mediumDependsOnFreq(p);
 }
 
 namespace {
@@ -1689,8 +1697,94 @@ bool hasOverlappingConcentration(const Project &p, const Shape &s)
 
 } // namespace
 
+/// Частота, на которой среда задания самая плотная (наибольшая eps).
+///
+/// По ней проверяют задание, у которого eps своя на каждой частоте: волна там короче и
+/// идёт дольше, то есть требования к сетке и времени счёта — самые строгие.
+/// @param[in] p  задание с таблицами eps
+/// @return Частота из списка задания, ГГц.
+static double densestFreq(const Project &p)
+{
+    double best = p.freqs.value(0), top = -1e300;
+    for (double f : p.freqs) {
+        double eps = -1e300;
+        for (const Shape &s : p.shapes) {
+            if (hasEpsTable(s))
+                eps = std::max(eps, valueAtFreq(s.epsTable, s.eps, f));
+        }
+        if (eps > top) {
+            top = eps;
+            best = f;
+        }
+    }
+    return best;
+}
+
+/// @brief Проверяет задание, в котором среда меняется от частоты к частоте.
+///
+/// Общие проверки идут по шагу с наибольшей eps (\ref densestFreq), а то, что ядро
+/// отвергает на каждом шаге отдельно (eps входа <= 0), — по всем частотам.
+/// @param[in] p  задание с таблицами eps
+/// @return Ошибки и предупреждения.
+static Diagnostics validateByFreq(const Project &p)
+{
+    Diagnostics d = validate(projectAtFreq(p, densestFreq(p)));
+
+    const auto missing = [&](const QVector<QPointF> &table, const QString &who) {
+        QStringList list;
+        for (double f : p.freqs) {
+            if (!tableHasFreq(table, f))
+                list << formatFreq(f);
+        }
+        if (list.isEmpty())
+            return;
+        const int n = int(list.size());
+        if (list.size() > 6) {
+            list = list.mid(0, 6);
+            list << QStringLiteral("...");
+        }
+        d.warnings << tpl::tr("%1: eps задана по частотам, но для %2 (%3 ГГц) числа нет — "
+                              "взято значение между соседними точками таблицы",
+                              "%1: eps is given per frequency, but there is no value for %2 "
+                              "(%3 GHz) - a value between the neighbouring table points is taken")
+                          .arg(who, plural(n, tpl::tr("частоты", "frequency"),
+                                           tpl::tr("частот", "frequencies"),
+                                           tpl::tr("частот", "frequencies")),
+                               list.join(QStringLiteral(", ")));
+    };
+    for (const Shape &s : p.shapes) {
+        if (hasEpsTable(s))
+            missing(s.epsTable, tpl::tr("«%1»", "'%1'").arg(s.name));
+    }
+    for (const Port &q : p.ports) {
+        if (!q.epsAuto && !q.epsTable.isEmpty())
+            missing(q.epsTable, tpl::tr("порт «%1»", "port '%1'").arg(q.name));
+        for (double f : p.freqs) {
+            const Project at = projectAtFreq(p, f);
+            double eps = 1.0;
+            for (const Port &r : at.ports) {
+                if (r.id == q.id)
+                    eps = portEps(at, r);
+            }
+            if (eps > 0.0)
+                continue;
+            const QString text = tpl::tr("у порта «%1» на частоте %2 ГГц проницаемость входа %3 — "
+                                         "ядро отвергнет файл. Она должна быть больше нуля",
+                                         "port '%1' has the port permittivity %3 at %2 GHz - the "
+                                         "kernel will reject the file. It must be greater than zero")
+                                     .arg(q.name, formatFreq(f), formatNumber(eps));
+            d.errors << text;
+            break;
+        }
+    }
+    return d;
+}
+
 Diagnostics validate(const Project &p)
 {
+    if (mediumDependsOnFreq(p))
+        return validateByFreq(p);
+
     // Порядок проверок: задание в целом (имя, частоты, сетка, область, потолки пакета,
     // память ДН), имена выходных файлов, номера блоков, фигуры (геометрия, плазма,
     // профиль eps), порты (апертура, eps входа, плоскость, окно, сигнал из файла),
@@ -2198,18 +2292,36 @@ Diagnostics validate(const Project &p)
                                       "will not enter the computation").arg(title);
         }
 
-        // tpl-guide 5.2: у MAGNETIC и ABSORBER размеры обязаны превышать 2*DELTA,
-        // а сама фигура — отстоять от границы коробки не меньше чем на шаг сетки.
-        // Предупреждение, а не запрет: в авторских заданиях встречаются стенки в один шаг.
-        const bool strict = (s.material == Material::Magnetic || s.material == Material::Absorber)
-                            && !s.plasma.any();
-        if (strict && s.kind == ShapeKind::Rectangle && p.delta > 0.0) {
-            if (s.xMax - s.xMin <= 2 * p.delta || s.yMax - s.yMin <= 2 * p.delta)
-                d.warnings << tpl::tr("«%1»: у магнитной стенки и поглотителя обе стороны "
-                                      "должны быть больше 2*DELTA (%2 мм)",
-                                      "'%1': both sides of a magnetic wall or absorber must be "
-                                      "greater than 2*DELTA (%2 mm)")
-                                  .arg(title, formatNumber(2 * p.delta));
+        // Толщина магнитной стенки и поглотителя. Тоньше двух узлов ядро не размещает
+        // вовсе (шаг останавливается), а просто тонкая стенка пропускает волну — числа
+        // измерены, см. kWallCells.
+        bool alongX = true;
+        const WallThickness wall = wallThickness(p, s, &alongX);
+        if (wall != WallThickness::Ok) {
+            const double size = alongX ? s.xMax - s.xMin : s.yMax - s.yMin;
+            const QString axis = alongX ? QStringLiteral("X") : QStringLiteral("Y");
+            const QString what = s.material == Material::Magnetic
+                                     ? tpl::tr("магнитная стенка", "magnetic wall")
+                                     : tpl::tr("поглотитель", "absorber");
+            if (wall == WallThickness::Rejected) {
+                e << tpl::tr("«%1» (%2): размер по %3 всего %4 мм. Ядро остановит "
+                             "расчёт: между крайними узлами должно быть не меньше двух "
+                             "шагов сетки. Задайте не меньше 2*DELTA = %5 мм",
+                             "'%1' (%2): the size along %3 is only %4 mm. The kernel will stop the "
+                             "run: there must be at least two grid steps between the outermost "
+                             "nodes. Set at least 2*DELTA = %5 mm")
+                         .arg(title, what, axis, formatNumber(size),
+                              formatNumber(kWallCells * p.delta));
+            } else {
+                d.warnings << tpl::tr("«%1» (%2) тоньше 2*DELTA (%3 мм по %4 при шаге %5 мм) — "
+                                      "волна протекает сквозь стенку сильнее: в один шаг "
+                                      "около -80 дБ, в два — около -95 дБ",
+                                      "'%1' (%2) is thinner than 2*DELTA (%3 mm along %4 at a "
+                                      "step of %5 mm) - the wave leaks through the wall more: "
+                                      "about -80 dB for one step, about -95 dB for two")
+                                  .arg(title, what, formatNumber(size), axis,
+                                       formatNumber(p.delta));
+            }
             // ⚠️ Отступа от границы области здесь НЕ требуем, хотя tpl-guide 5.2 о нём
             // говорит. Поглотитель по смыслу и стоит вплотную к границе — он её и
             // изображает, — и все авторские задания написаны именно так
@@ -2286,6 +2398,22 @@ Diagnostics validate(const Project &p)
             && p2.signal.source == SignalSource::Formula && p2.signal.duration <= 0.0)
             e << tpl::tr("у порта «%1» нулевая длительность импульса",
                          "port '%1' has a zero pulse duration").arg(p2.name);
+        if (p2.active && p2.signal.shape == SignalShape::Expression
+            && p2.signal.source == SignalSource::Formula) {
+            const ExprProgram amp = ExprProgram::compile(p2.signal.ampExpr);
+            const QStringList bad = amp.unknown({{QStringLiteral("t"), 0.0},
+                                                 {QStringLiteral("f"), 0.0}});
+            if (p2.signal.ampExpr.trimmed().isEmpty() || !amp.valid())
+                e << tpl::tr("у порта «%1» не разобрать выражение амплитуды «%2»",
+                             "port '%1': the amplitude expression '%2' cannot be parsed")
+                         .arg(p2.name, p2.signal.ampExpr.trimmed());
+            else if (!bad.isEmpty())
+                e << tpl::tr("у порта «%1» в выражении амплитуды неизвестные имена: %2. "
+                             "Можно t (нс) и f (ГГц)",
+                             "port '%1': unknown names in the amplitude expression: %2. "
+                             "t (ns) and f (GHz) are allowed")
+                         .arg(p2.name, bad.join(QStringLiteral(", ")));
+        }
         const TimeWindow w = portWindow(p2, p.timeMax);
         if (!p2.active && w.tMin <= p.timeMax)
             e << tpl::tr("пассивный порт «%1» возбудится: окно с %2 нс, а счёт до %3 нс",
@@ -3039,7 +3167,9 @@ MacroFiles emitSweepMacro(const Project &p)
 QString emitMono(const Project &p)
 {
     if (p.sweep.active())
-        return emitSweepMono(p);
+        return emitSweepMono(mediumDependsOnFreq(p) ? projectAtFreq(p, p.freqs.value(0)) : p);
+
+    const bool ownMedium = mediumDependsOnFreq(p);
 
     QString out = header(p);
     out += QLatin1Char('\n');
@@ -3072,7 +3202,8 @@ QString emitMono(const Project &p)
                        : tpl::tr("! ===== %1, FREQ = %2 ГГц =====\n",
                                  "! ===== %1, FREQ = %2 GHz =====\n")
                              .arg(c.title, formatFreq(f));
-            out += stepLines(p, a).join(QLatin1Char('\n'));
+            // Среда, зависящая от частоты, в файле — просто другое число на каждом шаге.
+            out += stepLines(ownMedium ? projectAtFreq(p, f) : p, a).join(QLatin1Char('\n'));
             out += QStringLiteral("\n\n");
             firstOverall = false;
         }
@@ -3085,7 +3216,7 @@ QString emitMono(const Project &p)
 MacroFiles emitMacro(const Project &p)
 {
     if (p.sweep.active())
-        return emitSweepMacro(p);
+        return emitSweepMacro(mediumDependsOnFreq(p) ? projectAtFreq(p, p.freqs.value(0)) : p);
 
     MacroFiles f;
     f.stepHName = p.name + QStringLiteral("_step.h");
