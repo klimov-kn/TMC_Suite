@@ -367,7 +367,8 @@ void FieldDocument::readTopology(bool force)
         m_topologyError.clear();
         // Границы — с шагом сетки файла поля (ReadTpl: dDelta = pDoc->GetdDelta()).
         const double d = delta > 0 ? delta : m_topology.delta();
-        m_bounds = buildBoundaries(m_topology.blocks(), d, true);
+        m_bounds = buildBoundaries(m_topology.blocks(), d, true, m_topology.xMin(),
+                                   m_topology.yMin());
         m_boundsDelta = delta;
     }
     Q_EMIT topologyChanged();

@@ -140,7 +140,7 @@ struct TopPort
 ///
 /// Границы одного блока (CTmcBoundaryTpl).
 ///
-/// Строится `buildBoundaries()`; координаты уже сдвинуты на `x0`, `y0` блока.
+/// Строится `buildBoundaries()`; координаты сдвинуты на `x0`, `y0` блока и отсчитаны от первого узла сетки.
 /// @see https://www.tamic.ru/docs/code/fieldview.html#boundaries
 struct BlockBoundary
 {
@@ -254,10 +254,13 @@ private:
 /// @param[in] blocks          блоки файла топологии
 /// @param[in] delta           шаг сетки файла поля, м (ширина полосы)
 /// @param[in] plasmaOutlines  `true` — добавить контуры плазменных блоков (`*_N`, `*_B`, `*_Y`, `FILE_N/_B/_Y`)
-/// @return Границы в порядке блоков.
+/// @param[in] gridX0          координата первого узла сетки по X (`#TMCGROFLD_Xmin`), м
+/// @param[in] gridY0          координата первого узла сетки по Y (`#TMCGROFLD_Ymin`), м
+/// @return Границы в порядке блоков, координаты — от первого узла сетки, как у поля.
 /// @see https://www.tamic.ru/docs/code/fieldview.html#boundaries
 std::vector<BlockBoundary> buildBoundaries(const std::vector<TopBlock> &blocks, double delta,
-                                           bool plasmaOutlines);
+                                           bool plasmaOutlines, double gridX0 = 0.0,
+                                           double gridY0 = 0.0);
 
 /// @brief Какие типы блоков показывать.
 ///

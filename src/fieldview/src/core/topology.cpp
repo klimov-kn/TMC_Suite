@@ -433,7 +433,7 @@ const std::vector<double> &TopologyFile::grid(int type) const
 }
 
 std::vector<BlockBoundary> buildBoundaries(const std::vector<TopBlock> &blocks, double delta,
-                                           bool plasmaOutlines)
+                                           bool plasmaOutlines, double gridX0, double gridY0)
 {
     std::vector<BlockBoundary> out;
     out.reserve(blocks.size());
@@ -481,18 +481,27 @@ std::vector<BlockBoundary> buildBoundaries(const std::vector<TopBlock> &blocks, 
                 setRectStat(bl, delta, &b);
             }
         }
+        // В .tt блоки записаны в координатах задания, а поле рисуется от первого узла сетки
+        // (m_xMin = j0*Delta). При X_MIN или Y_MIN, не равных нулю, разница — начало сетки:
+        // без её вычитания топология стояла сдвинутой относительно поля на X_MIN, Y_MIN.
+        // У привязки начало координат задания сдвигается вместе с блоком.
+        const double x0 = bl.x0 - gridX0, y0 = bl.y0 - gridY0;
+        for (TopSize *t : {&b.linkX0, &b.linkY0}) {
+            t->x1 -= gridX0; t->x2 -= gridX0;
+            t->y1 -= gridY0; t->y2 -= gridY0;
+        }
         // TranslateX0Y0 (контуры плазмы из оригинала размеров не имеют).
         if (b.nType == kTypePlasma)
             b.sizes.clear();
         for (TopQuad &q : b.quads) {
             for (int k = 0; k < 4; ++k) {
-                q.x[k] += bl.x0;
-                q.y[k] += bl.y0;
+                q.x[k] += x0;
+                q.y[k] += y0;
             }
         }
         for (TopSize &t : b.sizes) {
-            t.x1 += bl.x0; t.x2 += bl.x0;
-            t.y1 += bl.y0; t.y2 += bl.y0;
+            t.x1 += x0; t.x2 += x0;
+            t.y1 += y0; t.y2 += y0;
         }
         // ReadTpl: нумерация портов по порядку блоков.
         if (isInputType(b.nType))
