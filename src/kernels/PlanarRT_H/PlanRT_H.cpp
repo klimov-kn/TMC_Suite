@@ -11,6 +11,7 @@
 #include "PlanRT_HDoc.h"
 #include "PlanRT_HView.h"
 #include "Pl_iofor.h"
+#include <TmcShellKeys.h>	// дефект 193
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -104,7 +105,9 @@ BOOL CPlanRT_HApp::InitInstance()
 
 	// Parse command line for standard shell commands, DDE, file open
 
-	Set_CommandLine_Flags( theApp.m_lpCmdLine );
+	CString csCmdLine = TmcRestoreShellKeys( theApp.m_lpCmdLine );	// дефект 193: keys from Git Bash
+	Set_CommandLine_Flags( csCmdLine.GetBuffer( 0 ) );
+	csCmdLine.ReleaseBuffer();
 	InitGpuSetting( GetProfileInt( PLANRT_H_RAZDEL_INI, PLANRT_H_COMPUTEGPU_INI, 0 ) != 0 );	// GPU: Config -> Compute on GPU
 
 	CCommandLineInfo cmdInfo;

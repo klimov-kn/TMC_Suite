@@ -52,7 +52,7 @@ public:
 	BOOL GetSoundEffect( void );
 	BOOL GetFieldFlag( void );
 	BOOL GetSinchronizationFieldOutput( void );
-	void PutTopol( void );
+	void PutTopol( BOOL bRun );
 	void OnOffSoundEffects( void );
 	void OnOffSinchronizationFieldOutput( void );
 	void OnOffFieldOutput( void  );
@@ -69,6 +69,8 @@ private:
 	void PutSmatrix( void );
 	BOOL IsFieldFileRead( void );
 	void PutTopology( void );
+	void PutTopologyAsked( void );
+	volatile BOOL m_bTopologyAsked;	// defect 205: the window asks the calculation thread to write the topology file
 	void PutStepEndSound( void );
 	void RunBlockNode1( void );
 	void RunBlockNode( void );

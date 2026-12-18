@@ -843,11 +843,7 @@ void CPlanRT_HView::OnViewTopology()
 	// TODO: Add your command handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
-	if( pDoc->IsRun() )	// N-9: the arrays of the running step are not read from the window
-	{
-		AfxMessageBox( "The topology file is written when the calculation is stopped or finished." );
-		return;
-	};
+	// defect 205: during the calculation only the flag is switched here, the file is written by the calculation thread
 	pDoc->PutTopology();
 	WriteFile();
 	return;

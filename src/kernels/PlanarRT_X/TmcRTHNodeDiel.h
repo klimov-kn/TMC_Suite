@@ -111,6 +111,18 @@ public:
 	BOOL IsInputBlock( void );
 	int GetBlockNumber( void ) { return nBlock; }
 	double GetWidthWaveg( void ) { return dWidthWaveg; }
+	/// @brief —реда сечени€ порта в том виде, в каком еЄ считает схема, Ч дл€ поправки рассогласовани€ в TMCROS (дефект 190).
+	///
+	/// ЅерЄтс€ у узлов сразу за плоскостью порта (внутрь области): по ним идЄт волна порта.
+	/// @param[in]  prYNode  параметры узлов сетки после `SetDielInNodeList`
+	/// @param[in]  nX       узлов по X
+	/// @param[in]  nNodes   узлов всего
+	/// @param[out] pnPlane  1 Ч порт плоской волны (`MAGNETIC`), 0 Ч волноводной
+	/// @param[out] pdW      шлейф среды порта по параметру W (`dYInput`)
+	/// @param[out] pdY      три числа среды: шлейф eps или плазмы; сумма и отношение ветвей подмагничивани€ (у H Ч нули)
+	/// @param[out] pnEven   1 Ч среда одинакова по всей апертуре
+	/// @return TRUE Ч порт отличаетс€ от волноводного порта в вакууме (данные нужны).
+	BOOL GetPortMedium( const _real *prYNode, int nX, TmcIdx nNodes, int *pnPlane, double *pdW, double *pdY, int *pnEven );
 	CString GetSigFreqList( void ) { return csSigFreq; }
 
 // Attributes

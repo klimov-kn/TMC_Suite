@@ -8,6 +8,7 @@
 #include <malloc.h>
 #include "Pl_iofor.h"
 #include "TmcGpuX.h"	// GPU
+#include <TmcMagWalls.h>	// defect 191
 
 static CTmcGpuX g_cGpuX;	// GPU: the grid on the video card while RunKernel runs
 
@@ -144,6 +145,7 @@ static char THIS_FILE[] = __FILE__;
 
 CTmcRTHRectNode::CTmcRTHRectNode()
 {
+	m_bTopologyAsked = FALSE;
 	bIsReadData = FALSE;
 	nTCurrent = 0;
 	nTMax     = 0;
@@ -328,6 +330,7 @@ void CTmcRTHRectNode::RunStep( void )
 	m_cTiming.cur.nTDone = nTCurrent;			// TIMING
 	m_cTiming.EndRunStep( ( cError.IsError() || cIndan.IsError() ) ? 4 :
 		( ( ( nTMax > 0 )&&( nTCurrent >= nTMax ) ) ? 2 : 3 ), qTmStep );	// TIMING
+	PutTopologyAsked();	// defect 205: asked for at the very end of the step
 	bIsRunStep1Run = FALSE;
 	bIsReadData = FALSE;
 	return;
@@ -695,6 +698,7 @@ void CTmcRTHRectNode::RunKernel( void )
 			m_cTiming.Add( TMCT_STATUS, qTmSt );	// TIMING
 			ii = 0;
 		};
+		PutTopologyAsked();	// defect 205
 		if( bGpu ) RunKernel1TGpu();	// GPU
 		else RunKernel1T();
 	};
@@ -1026,6 +1030,7 @@ void CTmcRTHRectNode::InitDielArray( void )
 	m_cTiming.cur.nBlocks = nDiel;				// TIMING
 	__int64 qTm = TmcTimingNow();				// TIMING
 	SetDielTopology();
+	if( !IsError() ) TmcJoinMagneticWalls( pcNodeDiel, nDiel );	// defect 191: walls that touch or overlap
 	m_cTiming.Add( TMCT_BLOCKGEOM, qTm );			// TIMING
 	qTm = TmcTimingNow();						// TIMING
 	SetDielInNodeList();
@@ -2478,12 +2483,23 @@ void CTmcRTHRectNode::PutTopology()
 	return;
 }
 
-void CTmcRTHRectNode::PutTopol()
+// defect 205: the request of the window, carried out by the calculation thread (its arrays are not read from the window)
+void CTmcRTHRectNode::PutTopologyAsked()
 {
+	if( !m_bTopologyAsked ) return;
+	m_bTopologyAsked = FALSE;
 	PutTopology();
+	return;
+}
+
+// bRun - the calculation is running: only the flag is switched, the file is written by the calculation thread
+void CTmcRTHRectNode::PutTopol( BOOL bRun )
+{
+	if( !bRun ) PutTopology();
 	cIndan.GetOutput()->bOutTopology = !cIndan.GetOutput()->bOutTopology;
 	PutSinchronizFlag( cIndan.GetOutput()->bOutTopology, cIndan.GetOutput()->bOutField, cIndan.GetOutput()->bOutFieldSinchronization);
-	PutTopology();
+	if( bRun ) m_bTopologyAsked = cIndan.GetOutput()->bOutTopology;
+	else PutTopology();
 	return;
 }
 
@@ -2629,6 +2645,16 @@ void CTmcRTHRectNode::PutPortInfo( void )
 			pcNodeDiel[i].GetWidthWaveg(),
 			cParam.rFreq,
 			pcNodeDiel[i].IsSignalFromFile() ? 1 : 0 );
+		//  defect 190: the medium of the port - plane wave 1/0, stub by W, node stub, branches of B (sum, ratio),
+		//  even 1/0. Only for a multi-frequency file and only when the port is not a plain one in the
+		//  vacuum: the other .t files stay as they were, the old programs read the first five numbers.
+		if( nWide > 0 )
+		{
+			int nPlane, nEven;
+			double dW, dY[3];
+			if( pcNodeDiel[i].GetPortMedium( prYNode, nX, nNumNode, &nPlane, &dW, dY, &nEven ) )
+				fprintf( fp, " %d %.17lg %.17lg %.17lg %.17lg %d", nPlane, dW, dY[0], dY[1], dY[2], nEven );
+		};
 	};
 	return;		// T-5: the file stays open
 }
