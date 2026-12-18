@@ -34,7 +34,7 @@
 //----------------------------------------------------------------------------
 
 // Подпись кликабельной ссылки в окне About.
-static const TCHAR TMC_DOCLINK_CAPTION[] = _T("Открыть руководство пользователя");
+static const wchar_t TMC_DOCLINK_CAPTION[] = L"Открыть руководство пользователя";	// wide: the text does not depend on the system code page
 
 // Адрес сайта с онлайн-документацией (фолбэк, если локальная не найдена).
 // При необходимости поменять на актуальный раздел документации сайта.
@@ -155,12 +155,12 @@ inline void TmcDoc_Open(CWnd* pParent, LPCTSTR relPage)
         return;
     }
 
-    CString msg =
-        _T("Локальная документация не найдена.\n")
-        _T("Возможно, она была удалена или перемещена после установки.\n\n")
-        _T("Открыть онлайн-версию документации на сайте?");
+    const wchar_t *msg =
+        L"Локальная документация не найдена.\n"
+        L"Возможно, она была удалена или перемещена после установки.\n\n"
+        L"Открыть онлайн-версию документации на сайте?";
 
-    int r = ::MessageBox(hWnd, msg, _T("Документация TMC Suite"),
+    int r = ::MessageBoxW(hWnd, msg, L"TMC Suite",
                          MB_ICONQUESTION | MB_YESNO);
     if (r == IDYES)
     {
@@ -178,7 +178,24 @@ inline void TmcDoc_InitLink(CWnd* pDlg, UINT idLink, CFont& linkFont)
     CWnd* pCtl = pDlg->GetDlgItem(idLink);
     if (pCtl == NULL) return;
 
-    pCtl->SetWindowText(TMC_DOCLINK_CAPTION);
+    // The dialog is an ANSI one: its controls keep text in the system code page, and Russian
+    // text becomes "?" where that page is not 1251. The control is replaced by a Unicode one
+    // with the same id, place and style, so the click and colour handlers work as before.
+    RECT rc;
+    pCtl->GetWindowRect(&rc);
+    ::MapWindowPoints(NULL, pDlg->GetSafeHwnd(), (LPPOINT)&rc, 2);
+    HFONT hOldFont = (HFONT)::SendMessage(pCtl->GetSafeHwnd(), WM_GETFONT, 0, 0);
+    HWND hLink = ::CreateWindowExW((DWORD)::GetWindowLong(pCtl->GetSafeHwnd(), GWL_EXSTYLE), L"STATIC",
+        TMC_DOCLINK_CAPTION, (DWORD)::GetWindowLong(pCtl->GetSafeHwnd(), GWL_STYLE),
+        rc.left, rc.top, rc.right - rc.left, rc.bottom - rc.top,
+        pDlg->GetSafeHwnd(), (HMENU)(UINT_PTR)idLink, ::GetModuleHandle(NULL), NULL);
+    if (hLink != NULL)
+    {
+        ::SendMessage(hLink, WM_SETFONT, (WPARAM)hOldFont, 0);
+        pCtl->DestroyWindow();
+        pCtl = pDlg->GetDlgItem(idLink);
+        if (pCtl == NULL) return;
+    }
 
     LOGFONT lf;
     ::ZeroMemory(&lf, sizeof(lf));

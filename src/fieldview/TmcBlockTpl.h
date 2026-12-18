@@ -12,6 +12,8 @@ class CTmcBlockTpl : public CTmcRTH_BlockList
 public:
 	CTmcBlockTpl();
 	int GetnX( void );
+	double GetdGridX0( void ) { return dXmin; }	// origin of the grid in the coordinates of the .tpl
+	double GetdGridY0( void ) { return dYmin; }
 	double * GetpdSurfaceByType( int nType );
 	int HasPlasma( void );
 	void DeleteData( void );

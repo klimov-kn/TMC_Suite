@@ -86,7 +86,7 @@ void CTmcBoundaryTpl::DeleteData()
 	return;
 }
 
-void CTmcBoundaryTpl::SetBlockList(CTmcRTH_BlockList *pcBlList, CTmcLibError &cError, double dDelta)
+void CTmcBoundaryTpl::SetBlockList(CTmcRTH_BlockList *pcBlList, CTmcLibError &cError, double dDelta, double dGridX0, double dGridY0)
 {
 	if( cError.IsError() ) return;
 	if( pcBlList == NULL )
@@ -113,6 +113,13 @@ void CTmcBoundaryTpl::SetBlockList(CTmcRTH_BlockList *pcBlList, CTmcLibError &cE
 	cTopSizeLinklListY0.SetdY1( 0.0 );
 	cTopSizeLinklListY0.SetdY2( dY0 );
 	cTopSizeLinklListY0.SetdSize( dY0 );
+
+	// The blocks of .tt are in the coordinates of the .tpl, the field is drawn from the first node of the
+	// grid: without the origin of the grid the topology was shifted from the field by X_MIN, Y_MIN.
+	dX0 -= dGridX0;
+	dY0 -= dGridY0;
+	cTopSizeLinklListX0.TranslateX0Y0( -dGridX0, -dGridY0 );
+	cTopSizeLinklListY0.TranslateX0Y0( -dGridX0, -dGridY0 );
 
 	if( strncmp( csBlock, CTMCRTH_INDANBLCK_RECTSTAT, strlen(CTMCRTH_INDANBLCK_RECTSTAT)) == 0 )
 	{

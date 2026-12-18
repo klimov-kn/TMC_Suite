@@ -3179,7 +3179,7 @@ void CFldViewView::ReadTpl()
 
 	for( i = 0, j = 0, pcBlList = (CTmcRTH_BlockList *)(&cBlockTpl); i < nBoundBlockTpl; i++ )
 	{
-		pcBoundBlockTpl[i].SetBlockList( pcBlList, cError, dDelta);
+		pcBoundBlockTpl[i].SetBlockList( pcBlList, cError, dDelta, cBlockTpl.GetdGridX0(), cBlockTpl.GetdGridY0() );
 		if( cError.IsError() ) 
 		{
 			RedrawWindow();

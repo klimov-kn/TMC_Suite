@@ -49,7 +49,7 @@ public:
 	CString GetcsEpsExpr( void );
 	int GetnPoint( void );
 	int GetnType( void );
-	void SetBlockList(CTmcRTH_BlockList *pcBlList, CTmcLibError &cError, double dDelta);
+	void SetBlockList(CTmcRTH_BlockList *pcBlList, CTmcLibError &cError, double dDelta, double dGridX0, double dGridY0);
 	virtual ~CTmcBoundaryTpl();
 
 	// Generated message map functions
