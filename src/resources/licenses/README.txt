@@ -1,4 +1,4 @@
-TMC Suite 5.0 (Qt6, Windows x64) — сторонние компоненты и их лицензии
+TMC Suite 5.1 (Qt6, Windows x64) — сторонние компоненты и их лицензии
 ======================================================================
 
 Собственная лицензия TMC Suite — LICENSE_ru.txt в папке программы.
@@ -39,7 +39,7 @@ Qt и Open CASCADE подключены динамически (отдельны
 
 Third-party components (English)
 --------------------------------
-The table above lists every third-party component shipped with TMC Suite 5.0 (Qt6) and the
+The table above lists every third-party component shipped with TMC Suite 5.1 (Qt6) and the
 file in this folder that contains its license. Qt (LGPL-3.0) and Open CASCADE (LGPL-2.1 with
 exception) are unmodified and dynamically linked; the corresponding sources of the shipped
 versions are available at the links above.

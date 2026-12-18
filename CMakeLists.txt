@@ -9,7 +9,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 project(TMC_Suite_Qt
-        VERSION 5.0.0
+        VERSION 5.1.0
         DESCRIPTION "TMC Suite: Windows-версия на Qt 6"
         LANGUAGES CXX)
 
@@ -73,8 +73,8 @@ endif()
 # Ресурс версии exe (Т-36): «Свойства -> Подробно» в проводнике, установщик и
 # антивирусы видят программу, версию и автора. Только ASCII: windres читает .rc
 # в кодовой странице системы.
-set(TMC_PACKAGE_VERSION_RC "5,0,0,0")
-set(TMC_PACKAGE_VERSION_STR "5.0.0.0")
+set(TMC_PACKAGE_VERSION_RC "5,1,0,0")
+set(TMC_PACKAGE_VERSION_STR "5.1.0.0")
 function(tmc_win_version_rc out prog)
   set(desc "TMC Suite ${prog}")
   if(prog STREQUAL "planarrt_h")

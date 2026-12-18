@@ -11,6 +11,93 @@
 
 ---
 
+## [5.1.0] — 2026-12-18
+
+Библиотека комплектов заданий в TPL Designer и исправления дефектов 190–194, 196–205. Формулы узлов прежние; результаты
+меняются только там, где действовали дефекты 190 и 191.
+
+### Добавлено
+
+- **TPL Designer:** раздел библиотеки «Комплекты из роликов» — 15 наборов заданий с паспортом, картинками и пакетным
+  файлом, который считает весь набор: `run_all.bat` (Windows), `run_all.sh` (Linux, macOS). Состав: волноводные узлы в Н- и
+  Е-плоскости, щелевой мост, рупоры, антенна Лалезари, фильтр на диафрагмах, линии передачи, круговая диаграмма,
+  безэховая камера, георадар, ЭПР, токамак, факел ракетного двигателя, гиперзвуковой аппарат в плазме.
+- **TPL Designer:** своя огибающая сигнала `Amp(t, f)`; таблица «ε по частотам» для многошаговых заданий.
+
+### Изменено
+
+- **Установщик 5.1** обновляет версию 5.0 на месте: настройки и файлы заданий сохраняются, руководства прежней версии
+  заменяются новыми.
+- Руководство пользователя (русское и английское) дополнено комплектами и исправлениями этой версии.
+
+### Исправлено
+
+- **`#190`** · TMCROS, ядра — Поправка многочастотной S-матрицы считала порт вакуумным: если у порта диэлектрик, плазма, подмагниченная плазма, параметр W или плоская волна, исправленная матрица была не точнее исходной. **Исправлено:** Ядра пишут среду порта в строку `#TMC_GROTS_Port`, TMCROS считает поправку по ней. Ошибка S21: плазма −30,4 → −105,9 дБ, подмагниченная плазма −14,0 → −65,9 дБ, диэлектрик ε = 2,2 −28,9 → −105,6 дБ.
+- **`#191`** · Ядра — Две стенки `MAGNETIC`, которые соприкасаются или перекрываются: фаза отражения в их общем углу неверна, часть расчётов расходилась. **Исправлено:** Тип общих узлов назначается по всем стенкам сразу. Задания с одной стенкой не изменились. **Задания с несколькими соприкасающимися стенками нужно пересчитать**.
+- **`#192`** · Ядра — В пакетном режиме (`/Ar`, `/Arb`) полоса хода показывала 100 % уже после первого шага. **Исправлено:** Полоса идёт по всем шагам задания.
+- **`#193`** · Ядра — Ключи `/Ar`, `/Arb`, `/GPU`, `/CPU` не действовали при запуске из Git Bash: оболочка превращает их в путь. **Исправлено:** Ключ восстанавливается.
+- **`#194`** · FieldView — При `X_MIN` или `Y_MIN`, не равных нулю, контуры топологии были сдвинуты относительно поля. **Исправлено:** Контуры рисуются от начала сетки.
+- **`#196`** · TPL Designer — У пассивного входа нельзя было задать тип волны (всегда H10): S-матрица устройства в Е-плоскости была неверна. **Исправлено:** Тип волны доступен у любого входа.
+- **`#197`** · TPL Designer — Поле «Окно снятия от» S-матрицы не принимало ввод. **Исправлено:** Ввод работает.
+- **`#198`** · TPL Designer — Окно снятия S-матрицы не шло за временем счёта при вводе по одной цифре. **Исправлено:** Окно пересчитывается по окончательному значению.
+- **`#199`** · TPL Designer — Панель свойств прямоугольника в X-моде уходила за край окна. **Исправлено:** Панель помещается в окно.
+- **`#200`** · TPL Designer — Колесо мыши при прокрутке страницы меняло число в поле под курсором. **Исправлено:** Колесо прокручивает страницу и не меняет поля.
+- **`#201`** · TPL Designer — Тонкий прямоугольник при привязке к углу области молча не создавался. **Исправлено:** Фигура сохраняется; если размер нулевой — сообщение.
+- **`#202`** · TPL Designer — Многошаговое задание с разной ε по шагам открывалось как несколько геометрий, с чужими областью и шагом. **Исправлено:** Одна геометрия и таблица «ε по частотам».
+- **`#203`** · TPL Designer — О слишком тонкой магнитной стенке (через неё проходит волна) становилось известно только при расчёте. **Исправлено:** Предупреждение сразу, кнопка «2·DELTA», ограничение толщины при перетаскивании.
+- **`#204`** · TPL Designer — Щелчок по входу в списке объектов снимал выделение. **Исправлено:** Вход остаётся выделенным.
+- **`#205`** · Ядра — Во время счёта кнопка «Output topology» («Вывод топологии») не переключалась: вместо этого появлялось сообщение о записи файла. **Исправлено:** Кнопка снова переключается в любой момент и без сообщения; файл `.tt` при включении пишет поток расчёта.
+
+### Известные ограничения
+
+- Две стенки `MAGNETIC`, которые касаются одной точкой наискосок, считаются как раньше: результат зависит от порядка блоков.
+- Поправка многочастотной S-матрицы приближённая, если среда неоднородна по сечению порта или порты разной ширины
+  либо в разных средах: TMCROS предупреждает об этом.
+
+Те же исправления ядер, TMCROS и FieldView для издания на MFC — в версии 1.3.1 (ветка `mfc`).
+
+### English
+
+A library of task kits in TPL Designer and fixes of defects 190–194, 196–205. The node formulas are the same; the results
+change only where defects 190 and 191 had an effect.
+
+**Added**
+
+- **TPL Designer:** the “Kits from videos” section of the sample library: 15 sets of tasks with a datasheet, pictures and a
+  script that computes the whole set: `run_all.bat` (Windows), `run_all.sh` (Linux, macOS).
+- **TPL Designer:** own signal envelope `Amp(t, f)`; an “ε by frequency” table for multi-step tasks.
+
+**Changed**
+
+- **The 5.1 installer** updates version 5.0 in place: the settings and task files are kept, the old manuals are replaced.
+- The user manuals (Russian and English) describe the kits and the fixes of this version.
+
+**Fixed**
+
+- **`#190`** · TMCROS, kernels — the multi-frequency S-matrix correction treated every port as a vacuum one. It now takes into account a dielectric, plasma, magnetized plasma, the W parameter and a plane wave; the S21 error drops from −30.4 to −105.9 dB for plasma and from −14.0 to −65.9 dB for magnetized plasma.
+- **`#191`** · Kernels — `MAGNETIC` walls that touch or overlap gave a wrong reflection phase in their common corner, and some runs diverged. They are now computed as one wall; tasks with a single wall have not changed. **Recompute the tasks with several touching walls**.
+- **`#192`** · Kernels — in batch mode the progress bar showed 100 % after the first step. It now covers all steps.
+- **`#193`** · Kernels — the keys `/Ar`, `/Arb`, `/GPU`, `/CPU` did not work when started from Git Bash.
+- **`#194`** · FieldView — the topology contours were shifted from the field when `X_MIN` or `Y_MIN` is not zero.
+- **`#196`** · TPL Designer — the wave type could not be set for a passive port.
+- **`#197`** · TPL Designer — the start of the S-matrix window did not accept input.
+- **`#198`** · TPL Designer — the S-matrix window did not follow the computation time typed digit by digit.
+- **`#199`** · TPL Designer — the property panel of a rectangle went beyond the window in X-mode.
+- **`#200`** · TPL Designer — the mouse wheel changed the numbers in the fields while the page was scrolled.
+- **`#201`** · TPL Designer — a thin rectangle snapped to a corner of the domain was silently lost.
+- **`#202`** · TPL Designer — a multi-step task with a different ε at each step was opened as several geometries. It is now one geometry with an “ε by frequency” table.
+- **`#203`** · TPL Designer — there was no early warning about a magnetic wall that is too thin. The program now warns at once and offers a thickness of 2·`DELTA`.
+- **`#204`** · TPL Designer — a click on a port in the object list cleared the selection.
+- **`#205`** · Kernels — the “Output topology” button could not be switched during a calculation: a message about writing the file was shown instead. It can be switched at any moment again, and the `.tt` file is written by the calculation thread.
+
+**Known limitations**
+
+- Two `MAGNETIC` walls that touch diagonally at a single point are computed as before: the result depends on the order of blocks.
+- The multi-frequency S-matrix correction is approximate if the medium is not uniform across the port, or if the ports have
+  different widths or media: TMCROS warns about it.
+
+---
+
 ## [5.0.0] — 2026-10-30
 
 Издание на Qt 6: новый интерфейс всех программ при том же расчётном коде. Результаты расчёта совпадают

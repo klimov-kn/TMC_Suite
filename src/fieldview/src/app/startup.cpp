@@ -133,7 +133,7 @@ void setupApplication(QApplication &app)
     QApplication::setOrganizationName(QStringLiteral("TMC Suite"));
 #endif
     QApplication::setApplicationDisplayName(QStringLiteral("FieldView"));
-    QApplication::setApplicationVersion(QStringLiteral("5.0"));
+    QApplication::setApplicationVersion(QStringLiteral("5.1"));
     theme::apply(app);
 }
 

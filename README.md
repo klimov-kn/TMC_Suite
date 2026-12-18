@@ -24,7 +24,7 @@ fields, and provides interactive viewers to explore the results.
 The package consists of **7 programs** and **6 libraries** sharing a single source tree. Version 5
 is the Qt 6 edition: the interface is new, while the computational code is that of the MFC edition,
 so the file formats stay compatible. The last MFC edition is version
-[1.3](../../releases/tag/v1.3), its code is in the [`mfc`](../../tree/mfc) branch.
+[1.3.1](../../releases/tag/v1.3.1), its code is in the [`mfc`](../../tree/mfc) branch.
 
 ## Components
 
@@ -62,10 +62,10 @@ so the file formats stay compatible. The last MFC edition is version
 
 ## Installation
 
-Both builds are in [Releases](../../releases). Windows 10 or 11, 64-bit; about 220 MB of disk space.
+Both builds are in [Releases](../../releases). Windows 10 or 11, 64-bit; about 240 MB of disk space.
 Nothing else has to be installed: everything the programs need is inside.
 
-**Installer** — `TMC_Suite_5.0_Qt6_Setup.exe`:
+**Installer** — `TMC_Suite_5.1_Qt6_Setup.exe`:
 
 1. Run the file. If SmartScreen appears, press **More info**, then **Run anyway**: the installer is
    not signed with a paid certificate.
@@ -73,7 +73,7 @@ Nothing else has to be installed: everything the programs need is inside.
    (no rights needed, `%LOCALAPPDATA%\Programs\TMC Suite Qt`).
 3. Follow the wizard. If the package is already installed, the wizard offers to update it.
 
-**Archive, no installation** — `TMC_Suite_5.0_win64.zip`: unpack it to any folder you can write to
+**Archive, no installation** — `TMC_Suite_5.1_win64.zip`: unpack it to any folder you can write to
 and start the programs from there, for example `TplDesigner.exe` or `planarrt_h.exe`. Examples and
 manuals in Russian and English are inside.
 
@@ -133,6 +133,17 @@ Tasks with field output are sped up less: the whole grid is copied from the card
 
 Simulations are described in **`.tpl`** text files (the TAMIC input language): geometry, materials,
 sources, frequency sweeps and output requests. TPL Designer creates such files in a visual editor.
+
+## What's new in 5.1
+
+- **Kits from videos** in the TPL Designer sample library: 15 sets of ready tasks (waveguide components, horns, filters,
+  an anechoic chamber, ground-penetrating radar, RCS, plasma) with the main results and a script that computes the whole set.
+- **Multi-frequency S-matrix** is exact for ports in a dielectric and in plasma as well, not only in a vacuum.
+- **`MAGNETIC` walls that touch each other** are computed as one wall. Recompute the tasks with such walls.
+- **15 fixed defects** (Nos. 190–194, 196–205) in the kernels, TMCROS, FieldView and TPL Designer — see
+  [`CHANGELOG.md`](CHANGELOG.md).
+
+![Kits from videos in TPL Designer](.github/images/tpl_designer_kits_en.png)
 
 ## What's new in 5.0
 
@@ -206,7 +217,7 @@ C++ · Qt 6 · Windows (64 бита)
 
 Пакет состоит из **7 программ** и **6 библиотек** с единым деревом исходников. Версия 5 — издание
 на Qt 6: интерфейс новый, а расчётный код — из издания на MFC, поэтому форматы файлов совместимы.
-Последнее издание на MFC — версия [1.3](../../releases/tag/v1.3), её код — в ветке
+Последнее издание на MFC — версия [1.3.1](../../releases/tag/v1.3.1), её код — в ветке
 [`mfc`](../../tree/mfc).
 
 ## Состав
@@ -245,10 +256,10 @@ C++ · Qt 6 · Windows (64 бита)
 
 ## Установка
 
-Обе поставки — в разделе [Releases](../../releases). Нужны Windows 10 или 11, 64 бита, и около 220 МБ
+Обе поставки — в разделе [Releases](../../releases). Нужны Windows 10 или 11, 64 бита, и около 240 МБ
 на диске. Больше ничего ставить не надо: всё необходимое для работы программ уже внутри.
 
-**Установщик** — `TMC_Suite_5.0_Qt6_Setup.exe`:
+**Установщик** — `TMC_Suite_5.1_Qt6_Setup.exe`:
 
 1. Запустите файл. Если появится окно SmartScreen, нажмите **Подробнее**, затем **Выполнить в любом
    случае**: установщик не подписан платным сертификатом.
@@ -257,7 +268,7 @@ C++ · Qt 6 · Windows (64 бита)
    `%LOCALAPPDATA%\Programs\TMC Suite Qt`).
 3. Следуйте шагам мастера. Если пакет уже установлен, мастер предложит обновить его.
 
-**Архив без установки** — `TMC_Suite_5.0_win64.zip`: распакуйте в любую папку, куда можно писать, и
+**Архив без установки** — `TMC_Suite_5.1_win64.zip`: распакуйте в любую папку, куда можно писать, и
 запускайте программы прямо оттуда, например `TplDesigner.exe` или `planarrt_h.exe`. Внутри — примеры и
 руководства на русском и английском.
 
@@ -318,6 +329,17 @@ C++ · Qt 6 · Windows (64 бита)
 Задачи описываются в текстовых файлах **`.tpl`** (входной язык TAMIC): геометрия, материалы,
 источники, частотные развёртки и запросы на вывод. TPL Designer создаёт такие файлы в визуальном
 редакторе.
+
+## Что нового в версии 5.1
+
+- **Комплекты из роликов** в библиотеке образцов TPL Designer: 15 наборов готовых заданий (волноводные узлы, рупоры,
+  фильтры, безэховая камера, георадар, ЭПР, плазма) с главными результатами и пакетным файлом, который считает весь набор.
+- **Многочастотная S-матрица** точна и для портов в диэлектрике и в плазме, а не только в вакууме.
+- **Соприкасающиеся стенки `MAGNETIC`** считаются как одна стенка. Задания с такими стенками нужно пересчитать.
+- **15 исправленных дефектов** (№ 190–194, 196–205) в ядрах, TMCROS, FieldView и TPL Designer — см.
+  [`CHANGELOG.md`](CHANGELOG.md).
+
+![Комплекты из роликов в TPL Designer](.github/images/tpl_designer_kits_ru.png)
 
 ## Что нового в версии 5.0
 

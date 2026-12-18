@@ -32,11 +32,11 @@ cp "$HERE/NOTICE" "$OUT/NOTICE.txt"
 mkdir -p "$OUT/licenses"
 cp -r "$HERE/src/resources/licenses/." "$OUT/licenses/"
 # Руководство пользователя пакета (собирает tools/build_manual_pdf.py).
-MANUAL="$TMC_ROOT/docs/user-manual/TMC_Suite_5.0_Руководство_пользователя.pdf"
+MANUAL="$TMC_ROOT/docs/user-manual/TMC_Suite_5.1_Руководство_пользователя.pdf"
 [ -f "$MANUAL" ] && cp "$MANUAL" "$OUT/"
 # Английское руководство (tools/build_manual_pdf.py --lang en); программы открывают PDF
 # на языке интерфейса (gui_common/aboutbox.cpp, findManual).
-MANUAL_EN="$TMC_ROOT/docs/user-manual/en/TMC_Suite_5.0_User_Manual.pdf"
+MANUAL_EN="$TMC_ROOT/docs/user-manual/en/TMC_Suite_5.1_User_Manual.pdf"
 [ -f "$MANUAL_EN" ] && cp "$MANUAL_EN" "$OUT/"
 # Примеры для первого расчёта (руководство пользователя, «Знакомство с пакетом»):
 # демо-задания всех программ и многочастотный пример (только входные файлы).
@@ -51,6 +51,8 @@ for exe in *.exe; do
   windeployqt --release --no-translations --no-system-d3d-compiler --compiler-runtime \
     --no-opengl-sw "$exe" > /dev/null
 done
+# Расчёт без окон: пакетные файлы комплектов (run_all) включают его, если модуль есть в поставке.
+cp "$QT/plugins/platforms/qoffscreen.dll" platforms/
 # Перевод стандартных окон Qt (выбор шрифта, файла, цвета) на русский.
 mkdir -p translations
 cp "$QT/translations/qtbase_ru.qm" translations/

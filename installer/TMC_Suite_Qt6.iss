@@ -1,5 +1,5 @@
 ﻿; ============================================================================
-;  TMC_Suite_Qt6.iss — установщик TMC Suite 5.0 (Qt6, Windows x64)
+;  TMC_Suite_Qt6.iss — установщик TMC Suite 5.1 (Qt6, Windows x64)
 ;  Компилятор: Inno Setup 6.7 и новее (ISCC.exe). Кодировка: UTF-8 с BOM.
 ;
 ;  Что упаковывается: ВСЯ папка поставки ..\dist\TMC_Suite_Qt6_win64
@@ -17,7 +17,7 @@
 ; ============================================================================
 
 #define AppName      "TMC Suite"
-#define AppVer       "5.0"
+#define AppVer       "5.1"
 #define AppPublisher "К. Н. Климов"
 #define AppURL       "http://www.tamic.ru"
 #define AppYear      "2026"
@@ -49,7 +49,7 @@ AppPublisherURL={#AppURL}
 AppSupportURL={#AppURL}
 AppUpdatesURL={#AppURL}
 AppCopyright=© {#AppYear} К. Н. Климов и коллектив TAMIC
-VersionInfoVersion=5.0.0.0
+VersionInfoVersion=5.1.0.0
 VersionInfoProductName={#AppName}
 VersionInfoProductVersion={#AppVer}
 VersionInfoDescription={#AppName} Setup
@@ -200,6 +200,10 @@ Name: "assocdn";     Description: "{cm:TaskAssocDn}";     GroupDescription: "{cm
 Name: "assocfield";  Description: "{cm:TaskAssocField}";  GroupDescription: "{cm:GroupAssoc}"
 Name: "assoccommon"; Description: "{cm:TaskAssocCommon}"; GroupDescription: "{cm:GroupAssocCommon}"; Flags: unchecked
 
+[InstallDelete]
+; обновление с 5.0: руководства прежней версии заменяются руководствами этой
+Type: files; Name: "{app}\TMC_Suite_5.0_*.pdf"
+
 [Files]
 ; --- значки-ссылки последней страницы (во временную папку, не устанавливаются; make_link_icons.py) ---
 ; Первыми в архиве: архив сплошной (SolidCompression), и ExtractTemporaryFile файла из конца
@@ -222,8 +226,8 @@ Name: "{group}\{cm:IconDn}";      Filename: "{app}\tmc_dn.exe";      WorkingDir:
 Name: "{group}\{cm:IconField}";   Filename: "{app}\fieldview.exe";   WorkingDir: "{userdocs}"
 Name: "{group}\{cm:IconTpl}";     Filename: "{app}\TplDesigner.exe"; WorkingDir: "{userdocs}"
 ; ярлык руководства — на языке мастера (английский PDF есть в поставке — tools/package_win.sh)
-Name: "{group}\{cm:IconManual}";  Filename: "{app}\TMC_Suite_5.0_Руководство_пользователя.pdf"; Languages: ru
-Name: "{group}\{cm:IconManual}";  Filename: "{app}\TMC_Suite_5.0_User_Manual.pdf"; Languages: en
+Name: "{group}\{cm:IconManual}";  Filename: "{app}\TMC_Suite_5.1_Руководство_пользователя.pdf"; Languages: ru
+Name: "{group}\{cm:IconManual}";  Filename: "{app}\TMC_Suite_5.1_User_Manual.pdf"; Languages: en
 Name: "{group}\{cm:IconSamples}"; Filename: "{app}\samples"
 Name: "{group}\{cm:IconLicense}"; Filename: "{app}\LICENSE_ru.txt"; Languages: ru
 Name: "{group}\{cm:IconLicense}"; Filename: "{app}\LICENSE_en.txt"; Languages: en
