@@ -3844,6 +3844,46 @@ void CTmcRTHNodeDiel::OutputUpUo( double dUp, double dUo, CTmcLibError &cError1)
 
 }
 
+// defect 190: the medium of the port for the mismatch correction of TMCROS
+BOOL CTmcRTHNodeDiel::GetPortMedium( const _real *prYNode, int nX, TmcIdx nNodes, int *pnPlane, double *pdW, double *pdY, int *pnEven )
+{
+	TmcIdx i, n, nIn;
+	double dS[3];
+	BOOL bFirst = TRUE;
+
+	*pnPlane = ( strcmp( csEpsExpr, CTMCRTH_INDANBLCK_TYPEMAG) == 0 ) ? 1 : 0;
+	*pdW = dYInput;
+	pdY[0] = pdY[1] = pdY[2] = 0.0;
+	*pnEven = 1;
+	if( ( pcNodeDielOne == NULL )||( prYNode == NULL ) ) return *pnPlane != 0;
+
+	// The neighbour inside the domain - the same as u3 of ExciteInputs.
+	switch( nType )
+	{
+		case CTMCRTH_BLCKNTYPE_INPXLEFT:  nIn = 1;   break;
+		case CTMCRTH_BLCKNTYPE_INPXRIGHT: nIn = -1;  break;
+		case CTMCRTH_BLCKNTYPE_INPYTOP:   nIn = -nX; break;
+		default:                          nIn = nX;  break;
+	};
+	for( i = 1; i < nNumNode - 1; i++ )			// the edge nodes lie on the walls
+	{
+		n = pcNodeDielOne[i].nNodeGlobal + nIn;
+		if( ( n < 0 )||( n >= nNodes ) ) continue;
+		dS[0] = prYNode[ n*6 + 1 ];
+		dS[1] = prYNode[ n*6 + 3 ];
+		dS[2] = prYNode[ n*6 + 4 ];
+		if( dS[1] == 0.0 ) dS[2] = 0.0;			// without B the ratio of the branches means nothing
+		if( bFirst )
+		{
+			pdY[0] = dS[0]; pdY[1] = dS[1]; pdY[2] = dS[2];
+			bFirst = FALSE;
+		}
+		else if( ( dS[0] != pdY[0] )||( dS[1] != pdY[1] )||( dS[2] != pdY[2] ) ) *pnEven = 0;
+		if( i == nNumNode/2 ) { pdY[0] = dS[0]; pdY[1] = dS[1]; pdY[2] = dS[2]; };	// the middle of the aperture
+	};
+	return ( *pnPlane != 0 )||( *pdW != 0.0 )||( pdY[0] != 0.0 )||( pdY[1] != 0.0 )||( *pnEven == 0 );
+}
+
 double CTmcRTHNodeDiel::SetInputAdmitance( double dFreq, double dDelta )
 {
 	double dY1, dA_111;

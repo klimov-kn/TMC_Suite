@@ -123,7 +123,7 @@ public:
 	/// @return TRUE — синхронный вывод.
 	BOOL GetSinchronizationFieldOutput( void );
 	/// @brief Переключает вывод топологии и записывает файл топологии.
-	void PutTopol( void );
+	void PutTopol( BOOL bRun );
 	/// @brief Переключает звуковые сигналы.
 	void OnOffSoundEffects( void );
 	/// @brief Переключает синхронный вывод поля.
@@ -159,6 +159,8 @@ private:
 	/// где Y = `prYNode[2n]`.
 	/// @see https://www.tamic.ru/docs/code/kernel-h.html#output
 	void PutTopology( void );
+	void PutTopologyAsked( void );
+	volatile BOOL m_bTopologyAsked;	// defect 205: the window asks the calculation thread to write the topology file
 	/// @brief Подаёт звуковой сигнал конца шага или всего расчёта (не в пакетном режиме).
 	void PutStepEndSound( void );
 	/// @brief Вызывает `RunBlockNode1` всех блоков (граничные условия подтакта 1).

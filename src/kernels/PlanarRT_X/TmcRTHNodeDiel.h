@@ -306,6 +306,18 @@ public:
 	/// @brief Возвращает ширину апертуры порта.
 	/// @return (число узлов порта - 1) * Delta, м; для прочих блоков 1.
 	double GetWidthWaveg( void ) { return dWidthWaveg; }
+	/// @brief Среда сечения порта в том виде, в каком её считает схема, — для поправки рассогласования в TMCROS (дефект 190).
+	///
+	/// Берётся у узлов сразу за плоскостью порта (внутрь области): по ним идёт волна порта.
+	/// @param[in]  prYNode  параметры узлов сетки после `SetDielInNodeList`
+	/// @param[in]  nX       узлов по X
+	/// @param[in]  nNodes   узлов всего
+	/// @param[out] pnPlane  1 — порт плоской волны (`MAGNETIC`), 0 — волноводной
+	/// @param[out] pdW      шлейф среды порта по параметру W (`dYInput`)
+	/// @param[out] pdY      три числа среды: шлейф eps или плазмы; сумма и отношение ветвей подмагничивания (у H — нули)
+	/// @param[out] pnEven   1 — среда одинакова по всей апертуре
+	/// @return TRUE — порт отличается от волноводного порта в вакууме (данные нужны).
+	BOOL GetPortMedium( const _real *prYNode, int nX, TmcIdx nNodes, int *pnPlane, double *pdW, double *pdY, int *pnEven );
 	/// @brief Возвращает список частот из строки `#FREQ` файла `.sig`.
 	/// @return Частоты через пробел в единицах FREQ_UNIT задания; пусто — списка нет.
 	CString GetSigFreqList( void ) { return csSigFreq; }

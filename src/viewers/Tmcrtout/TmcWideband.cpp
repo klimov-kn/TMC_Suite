@@ -251,6 +251,16 @@ void CTmcWideband::ReadHeader()
 				dPortDelta[nPort] = dD;
 				dPortAperture[nPort] = dA;
 				dPortFreq[nPort] = dF;
+				//  defect 190: the medium of the port, written only when it is not a plain port in the vacuum
+				bPortMedium[nPort] = ( sscanf( szLine + strlen(TMC_GROTS_FLOUTPort_ID),
+					"%*d %*lg %*lg %*lg %*d %d %lg %lg %lg %lg %d", &nPortPlane[nPort], &dPortW[nPort],
+					&dPortY[nPort][0], &dPortY[nPort][1], &dPortY[nPort][2], &nPortEven[nPort] ) == 6 );
+				if( !bPortMedium[nPort] )
+				{
+					nPortPlane[nPort] = 0;
+					nPortEven[nPort] = 1;
+					dPortW[nPort] = dPortY[nPort][0] = dPortY[nPort][1] = dPortY[nPort][2] = 0.0;
+				};
 				nPort++;
 			};
 		};
@@ -785,12 +795,12 @@ void CTmcWideband::FindFrequencies()
 //  Port mismatch. The kernel sets the port admittance once, from FREQ, so
 //  at every other frequency the port itself reflects. The same formula as
 //  in CTmcRTHNodeDiel::SetInputAdmitance.
-//  Б-22 (1), ответ автора 29.10.2026 — ОГРАНИЧЕНИЯ поправки (оставлены как есть, это свойство
-//  многочастотного режима): (1) Y(f) порта — по ширине апертуры без W порта и без магнитных стенок,
-//  которые учитывает нагрузка порта в ядре; (2) FixMismatch ставит Gamma возбуждённого порта на оба
+//  Б-22 (1), ответ автора 29.10.2026 — ОГРАНИЧЕНИЯ поправки. (1) Y(f) порта здесь —
+//  волноводная волна в вакууме; порт плоской волны, с параметром W или в среде считает PortTransfer
+//  (17.12.2026, дефект 190); (2) FixMismatch ставит Gamma возбуждённого порта на оба
 //  порта (чётная/нечётная волны) — точно только для одинаковых портов и симметричного устройства
 //  (S11 = S22); у портов разной ширины или несимметричной структуры поправка приближённая. Предупреждение
-//  о таких заданиях — в TPL Designer. В будущем — многоканальный вход (частотный мультиплексор со своей
+//  о таких заданиях — в TPL Designer и здесь. В будущем — многоканальный вход (частотный мультиплексор со своей
 //  согласованной Y на каждую частоту) и многоканальное возбуждение; тогда эта поправка не нужна.
 double CTmcWideband::PortGamma( double dF, int nPort1 )
 {
@@ -844,6 +854,86 @@ double CTmcWideband::PortGamma( double dF, int nPort1 )
 //  excitations, and the correction then applies to the assembled matrix.
 //  With a single column the symmetric case is what can be done honestly;
 //  for anything else only the reflection of the excited port is fixed.
+//  defect 190. cos(alpha) + cos(beta) of the medium: a stub y (eps y > 0, plasma y < 0) or the magnetized plasma,
+//  (7.40) of the thesis - the same expression as in CTmcRTHNodeDiel::SetAbsorberLoadByMedium.
+/// @brief Сумма `cos(alpha) + cos(beta)` сеточной волны в среде узла: шлейф `dY` или, при `dB1 != 0`, подмагниченная плазма по (7.40).
+/// @param[in] dY  шлейф среды (eps — больше 0, плазма — меньше 0)
+/// @param[in] dB1 удвоенная сумма проводимостей ветвей подмагничивания; 0 — их нет
+/// @param[in] dB2 удвоенное отношение этих ветвей
+/// @param[in] dA  электрическая длина линии `theta`, рад
+/// @return Сумма косинусов фазовых сдвигов на шаг вдоль и поперёк порта.
+static double TmcWbCosSum( double dY, double dB1, double dB2, double dA )
+{
+	double cw = cos( dA );
+	if( dB1 == 0.0 ) return ( 2.0 + fabs( dY )/2.0 )*cw - dY/2.0;
+	{
+		double y5 = -dY, y67 = dB1/2.0, q = dB2/2.0;
+		double S = 4.0 + y5 + y67;
+		double A = 2.0*( 1.0 - 2.0*y67/S - 2.0*y5*q/S ), B = 2.0*( y5/S + y67*q/S - q ), C = 4.0*q/S, D = 2.0/S;
+		return ( cos( 2.0*dA ) + B*cw + A/2.0 )/( 2.0*D*cw - C );
+	};
+}
+
+BOOL CTmcWideband::PortTransfer( double dF, int nPort1, double *pdT )
+{
+	double dA, dCosB, dArg, dY0, dY1, dU, dR;
+
+	if( ( nPort1 < 0 )||( nPort1 >= nPort ) ) return FALSE;
+	if( ( dPortDelta[nPort1] <= 0.0 )||( dPortAperture[nPort1] <= 0.0 )||( dPortFreq[nPort1] <= 0.0 ) ) return FALSE;
+
+	// Поперёк порта: у волноводной волны — полволны на апертуру, у плоской поле не меняется.
+	dCosB = nPortPlane[nPort1] ? 1.0 : cos( TMC_WB_PI*dPortDelta[nPort1]/dPortAperture[nPort1] );
+
+	// Нагрузка порта — как её поставило ядро: по W на частоте FREQ.
+	dA = sqrt( 2.0 )*TMC_WB_PI*dPortDelta[nPort1]*dPortFreq[nPort1]/TMC_WB_C0;
+	dArg = TmcWbCosSum( dPortW[nPort1], 0.0, 0.0, dA ) - dCosB;
+	if( ( fabs( sin( dA ) ) < 1e-30 )||!( ( dArg >= -1.0 )&&( dArg <= 1.0 ) ) ) return FALSE;
+	dY1 = sin( acos( dArg ) )/sin( dA );
+
+	// Волна канала на частоте dF — по среде узлов за портом.
+	dA = sqrt( 2.0 )*TMC_WB_PI*dPortDelta[nPort1]*dF/TMC_WB_C0;
+	if( fabs( sin( dA ) ) < 1e-30 ) return FALSE;
+	dR = TmcWbCosSum( dPortY[nPort1][0], dPortY[nPort1][1], dPortY[nPort1][2], dA );
+	dArg = dR - dCosB;
+	if( !( ( dArg > -1.0 )&&( dArg < 1.0 ) ) )
+	{
+		char szE[256];
+		sprintf( szE, "Wideband: frequency %lg Hz is below the cutoff of port %d (aperture %lg m)", dF, nPort1 + 1, dPortAperture[nPort1] );
+		PutErrorMessage( szE );
+		return FALSE;
+	};
+	dY0 = sin( acos( dArg ) )/sin( dA );
+
+	// Y_eff/y0 = ( y1 + (X_W - X_s)/(j*sin(theta)) )/y0 = dU - j*dR
+	dU = dY1/dY0;
+	dR = ( TmcWbCosSum( dPortW[nPort1], 0.0, 0.0, dA ) - dR )/sin( dA )/dY0;
+	pdT[0] = 0.5*( 1.0 + dU );	pdT[1] = 0.5*dR;	// t11 = ( 1 - Y_eff/y0 + 2*y1/y0 )/2
+	pdT[2] = 0.5*( 1.0 - dU );	pdT[3] = 0.5*dR;	// t12 = ( 1 - Y_eff/y0 )/2
+	pdT[4] = 0.5*( 1.0 - dU );	pdT[5] = -0.5*dR;	// t21 = ( 1 + Y_eff/y0 - 2*y1/y0 )/2
+	pdT[6] = 0.5*( 1.0 + dU );	pdT[7] = -0.5*dR;	// t22 = ( 1 + Y_eff/y0 )/2
+	return TRUE;
+}
+
+/// @brief Дробно-линейное преобразование `(t21 + t22*m)/(t11 + t12*m)` с комплексными коэффициентами (дефект 190).
+/// @param[in]  dRe     действительная часть `m`
+/// @param[in]  dIm     мнимая часть `m`
+/// @param[in]  pdT     `t11, t12, t21, t22` парами Re, Im
+/// @param[out] pdOutRe действительная часть результата
+/// @param[out] pdOutIm мнимая часть результата; при знаменателе ~0 результат равен `m`
+static void TmcWbTransfer( double dRe, double dIm, const double *pdT, double *pdOutRe, double *pdOutIm )
+{
+	double dNumRe = pdT[4] + pdT[6]*dRe - pdT[7]*dIm;
+	double dNumIm = pdT[5] + pdT[6]*dIm + pdT[7]*dRe;
+	double dDenRe = pdT[0] + pdT[2]*dRe - pdT[3]*dIm;
+	double dDenIm = pdT[1] + pdT[2]*dIm + pdT[3]*dRe;
+	double dDen = dDenRe*dDenRe + dDenIm*dDenIm;
+
+	if( dDen < 1e-300 ) { *pdOutRe = dRe; *pdOutIm = dIm; return; };
+	*pdOutRe = ( dNumRe*dDenRe + dNumIm*dDenIm )/dDen;
+	*pdOutIm = ( dNumIm*dDenRe - dNumRe*dDenIm )/dDen;
+	return;
+}
+
 /// @brief Дробно-линейное преобразование коэффициента отражения: `(m + G)/(1 + G*m)` для комплексного `m` и действительного `G`.
 /// @param[in]  dRe     действительная часть `m`
 /// @param[in]  dIm     мнимая часть `m`
@@ -869,13 +959,24 @@ static void TmcWbBilinear( double dRe, double dIm, double dG,
 
 void CTmcWideband::FixMismatch( _complex *pcCol, int nExcited, double dF )
 {
-	double dG = PortGamma( dF, nExcited );
-	if( dG == 0.0 ) return;
+	//  defect 190: a port in a medium, of a plane wave or with W - by the medium; a plain port in the vacuum - as before.
+	BOOL bMed = ( nExcited >= 0 )&&( nExcited < nPort )&&bPortMedium[nExcited];
+	double dT[8], dG = 0.0;
+	if( bMed )
+	{
+		if( !PortTransfer( dF, nExcited, dT ) ) return;
+	}
+	else
+	{
+		dG = PortGamma( dF, nExcited );
+		if( dG == 0.0 ) return;
+	};
 
 	if( nInput != 2 )
 	{
 		double dR, dI;
-		TmcWbBilinear( pcCol[nExcited].x, pcCol[nExcited].y, dG, &dR, &dI );
+		if( bMed ) TmcWbTransfer( pcCol[nExcited].x, pcCol[nExcited].y, dT, &dR, &dI );
+		else TmcWbBilinear( pcCol[nExcited].x, pcCol[nExcited].y, dG, &dR, &dI );
 		pcCol[nExcited].x = ( _real )dR;
 		pcCol[nExcited].y = ( _real )dI;
 		return;
@@ -888,8 +989,16 @@ void CTmcWideband::FixMismatch( _complex *pcCol, int nExcited, double dF )
 		double dGeR, dGeI, dGoR, dGoI;
 
 		// Чётная (S11 + S21) и нечётная (S11 - S21) волны симметричного двухполюсника; Gamma — возбуждённого порта.
-		TmcWbBilinear( dSrR + dStR, dSrI + dStI, dG, &dGeR, &dGeI );
-		TmcWbBilinear( dSrR - dStR, dSrI - dStI, dG, &dGoR, &dGoI );
+		if( bMed )
+		{
+			TmcWbTransfer( dSrR + dStR, dSrI + dStI, dT, &dGeR, &dGeI );
+			TmcWbTransfer( dSrR - dStR, dSrI - dStI, dT, &dGoR, &dGoI );
+		}
+		else
+		{
+			TmcWbBilinear( dSrR + dStR, dSrI + dStI, dG, &dGeR, &dGeI );
+			TmcWbBilinear( dSrR - dStR, dSrI - dStI, dG, &dGoR, &dGoI );
+		};
 
 		pcCol[nExcited].x = ( _real )( 0.5*( dGeR + dGoR ) );
 		pcCol[nExcited].y = ( _real )( 0.5*( dGeI + dGoI ) );
@@ -916,6 +1025,24 @@ void CTmcWideband::MakeAndSave()
 		if( nExc >= 0 ) break;
 	};
 	if( nExc < 0 ) { PutErrorMessage("Wideband: no excited port"); return; };
+
+	//  defect 190: what the mismatch correction can not do - say it, do not give it out as exact.
+	for( k = 0; k < nPort; k++ )
+	{
+		CString csW;
+		if( !nPortEven[k] )
+			csW.Format( "Wideband: the medium across port %d is not uniform - the mismatch correction uses the medium "
+				"of the middle of the aperture and is approximate", k + 1 );
+		else if( ( nInput == 2 )&&( nPort == 2 )&&( k == 1 )&&
+			( ( fabs( dPortAperture[0] - dPortAperture[1] ) > 1e-6*dPortAperture[0] )||( nPortPlane[0] != nPortPlane[1] )||
+			( dPortW[0] != dPortW[1] )||( dPortY[0][0] != dPortY[1][0] )||( dPortY[0][1] != dPortY[1][1] )||
+			( dPortY[0][2] != dPortY[1][2] ) ) )
+			csW.Format( "Wideband: the ports are different (aperture, wave or medium) - the mismatch correction is "
+				"exact only for equal ports and is approximate here" );
+		if( csW.GetLength() < 1 ) continue;
+		if( csWarning.GetLength() > 0 ) csWarning += "; ";
+		csWarning += csW;
+	};
 
 	pcCol = new _complex[nInput];
 	pcInc = new _complex[nFreq];

@@ -30,6 +30,7 @@
 //    1. reads the header written by the kernel:
 //         #TMC_GROTS_Wideband 1
 //         #TMC_GROTS_Port <block> <delta,m> <aperture,m> <freq,Hz> <from file>
+//                         [<plane wave> <W stub> <node stub> <B sum> <B ratio> <even>]
 //       no such header (an old file) -- nothing happens, the caller keeps
 //       the usual single-frequency path;
 //    2. tells a pulse from a continuous multi-tone by the level of the
@@ -210,10 +211,23 @@ private:
 	/// @param[in] nPort номер порта в порядке строк `#TMC_GROTS_Port`, 0..`nPort`-1
 	/// @return Коэффициент отражения (действительный); 0 — номер вне диапазона, данных порта нет или ошибка.
 	/// @see https://www.tamic.ru/docs/code/tmcros.html#mismatch
-	/// @note Б-22 (1), ответ автора 29.10.2026: Y(f) — без W порта и без магнитных стенок, которые
-	///       учитывает нагрузка порта в ядре; ограничение оставлено и описано (свойство многочастотного режима).
+	/// @note Только волноводная волна в вакууме. Порт плоской волны, с параметром W или в среде считает
+	///       `PortTransfer` (дефект 190, 17.12.2026); до этого поправка и для них бралась по вакуумной формуле (Б-22 (1)).
 	/// @see https://www.tamic.ru/docs/theory/ports.html#mismatch
 	double PortGamma( double dF, int nPort );
+	/// @brief Пересчёт волн порта со средой, плоской волной или ненулевым W: `A = t11*A' + t12*B'`, `B = t21*A' + t22*B'` (дефект 190).
+	///
+	/// `A'`, `B'` — волны, записанные ядром, `A`, `B` — истинные. Проводимость волны порта
+	/// `y0 = sin(alpha)/sin(theta)` считается по среде узлов за портом (у подмагниченной плазмы — по (7.40)),
+	/// нагрузка `y1` — по W порта на частоте `FREQ`, как в ядре. Разность ветвей среды узла порта и
+	/// узлов канала — реактивная добавка `(X_W - X_s)/(j*sin(theta))` к нагрузке, где
+	/// `X = cos(alpha) + cos(pi*Delta/b)`. Без неё у подмагниченной плазмы и при W, не равном среде, поправка
+	/// неверна даже с точной `y0`.
+	/// @param[in]  dF    частота, Гц
+	/// @param[in]  nPort номер порта в порядке строк `#TMC_GROTS_Port`
+	/// @param[out] pdT   `t11, t12, t21, t22` парами Re, Im — 8 чисел
+	/// @return TRUE — посчитано; FALSE — частота ниже отсечки порта (ошибка записана) или данных нет.
+	BOOL PortTransfer( double dF, int nPort, double *pdT );
 	/// @brief Снимает рассогласование порта со столбца S на частоте `dF`.
 	///
 	/// Двухпортовая структура считается симметричной (`S22 = S11`, `S12 = S21`), и оба порта
@@ -287,6 +301,16 @@ private:
 	double dPortAperture[TMC_WIDEBAND_MAXFREQ];
 	/// Частота, на которой ядро согласовало порт (FREQ шага), Гц.
 	double dPortFreq[TMC_WIDEBAND_MAXFREQ];
+	/// TRUE — в строке порта есть среда (порт не «волноводный в вакууме»), см. `PortTransfer`.
+	BOOL bPortMedium[TMC_WIDEBAND_MAXFREQ];
+	/// 1 — порт плоской волны.
+	int nPortPlane[TMC_WIDEBAND_MAXFREQ];
+	/// Шлейф среды узла порта (по параметру W).
+	double dPortW[TMC_WIDEBAND_MAXFREQ];
+	/// Среда узлов за портом: шлейф eps или плазмы, сумма и отношение ветвей подмагничивания.
+	double dPortY[TMC_WIDEBAND_MAXFREQ][3];
+	/// 1 — среда одинакова по всей апертуре.
+	int nPortEven[TMC_WIDEBAND_MAXFREQ];
 };
 
 /////////////////////////////////////////////////////////////////////////////
