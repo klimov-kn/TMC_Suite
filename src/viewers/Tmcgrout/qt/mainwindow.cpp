@@ -30,12 +30,14 @@
 #include "mousewatchdog.h"
 #include "windowplacement.h"
 #include "curvewindow.h"
+#include "liverefresh.h"
 
 // Классы, перенесённые из Windows-версии: документ, вид и рамка окна.
 #include "TMCGROUTDoc.h"
 #include "TMCGROUTView.h"
 #include "MainFrm.h"
 #include "TmcPhaseView.h"
+#include "docstamp.h"
 #include "resource.h"
 
 // Д-8: способ разворота фазы в графиках-выражениях (tmcgrexpression.cpp Windows-версии):
@@ -361,6 +363,14 @@ void MainWindow::createMenus()
     });
     config->addAction(phaseAction);
     createPhaseMenu(config, phaseAction);
+    // Пока ядро считает, файлы проверяются раз в секунду — тем же кодом вида, что и раз в 10 с.
+    new LiveRefresh(config, AfxGetApp()->GetProfileInt("Settings", "LiveRefresh", 1) == 1,
+        [this]() {
+            for (TmcDocumentWindow *d : m_documents)
+                if (d->sub->isVisible())
+                    static_cast<CScrollView *>(d->view)->OnTimer(1);
+        },
+        [](bool on) { AfxGetApp()->WriteProfileInt("Settings", "LiveRefresh", on ? 1 : 0); }, this);
 
     m_windowMenu = menuBar()->addMenu(QStringLiteral("&Window"));
     QAction *newWindow = new QAction(QStringLiteral("&New Window"), this);
@@ -432,13 +442,12 @@ void MainWindow::createPhaseMenu(QMenu *config, QAction *unwrapAction)
     connect(m_phaseDifference, &QAction::triggered, this, &MainWindow::showPhaseDifference);
 }
 
-void MainWindow::showPhaseDifference()
+/// @brief Собирает фазы показываемых кривых документа: абсцисса — частота, ГГц; фаза — градусы.
+/// @param[in] doc  графики документа
+/// @return Кривые с данными в порядке документа; имя — подпись или номер кривой.
+static std::vector<PhaseCurve> phaseCurves(const TMC_GR_DOC &doc)
 {
-    TmcDocumentWindow *d = activeDocument();
-    if (!d)
-        return;
     std::vector<PhaseCurve> curves;
-    const TMC_GR_DOC &doc = d->doc->grdoc;
     for (int i = 0; i < doc.nGraph; ++i) {
         const TMC_GR_DOC1 &g = doc.psGraph[i];
         if (!g.OutFlag || g.nPoint <= 0 || !g.pFreq)
@@ -452,12 +461,17 @@ void MainWindow::showPhaseDifference()
         c.phase = TmcPhaseCurve(g, g.nPoint, false, false);
         curves.push_back(c);
     }
-    if (curves.empty()) {
-        QMessageBox::information(this, windowTitle(),
-            tmci18n::tr("В окне нет кривых с данными.", "The window has no curves with data."));
+    return curves;
+}
+
+void MainWindow::showPhaseDifference()
+{
+    TmcDocumentWindow *d = activeDocument();
+    if (!d)
         return;
-    }
-    (new PhaseDifferenceWindow(curves, tmci18n::tr("Частота, ГГц", "Frequency, GHz"),
+    const auto source = [d]() { return phaseCurves(d->doc->grdoc); };
+    const auto stamp = [d]() { return tmcDocStamp(d->doc->grdoc); };
+    (new PhaseDifferenceWindow(source, stamp, tmci18n::tr("Частота, ГГц", "Frequency, GHz"),
          tmci18n::tr("arg A - arg B. Плюс: фаза A опережает фазу B (множитель времени exp(+jwt)).",
                      "arg A - arg B. Positive: the phase of A leads that of B (time factor exp(+jwt))."),
          this))->show();

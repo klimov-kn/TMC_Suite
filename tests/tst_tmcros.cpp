@@ -30,6 +30,8 @@ private slots:
     void unwrapTouchesOnlyPhase();
     /// @brief Окно разности: сигнал, запаздывающий на 50°, даёт +50°; разные частоты — отказ с замечанием.
     void phaseDifferenceWindow();
+    /// @brief Ядро дописывает `.t`: сигнал, развёрнутая фаза и окно разности достраиваются сами.
+    void followsCalculation();
 
 private:
     /// @brief Записывает файл `.t`: вход 1 — сигнал Up, вход 2 — сигнал Uo.
@@ -196,6 +198,42 @@ void TestTmcros::phaseDifferenceWindow()
     QVERIFY(d->plot()->series().isEmpty());
     QVERIFY(!d->note().isEmpty());
     QVERIFY(!d->grab().isNull());
+}
+
+void TestTmcros::followsCalculation()
+{
+    writeSignals("full.t", 3e9, 3e9, 0, 0);
+    QFile ready(m_dir.filePath(QStringLiteral("full.t")));
+    QVERIFY(ready.open(QIODevice::ReadOnly));
+    const QList<QByteArray> lines = ready.readAll().split('\n');
+    const QString data = m_dir.filePath(QStringLiteral("live.t")), doc = m_dir.filePath(QStringLiteral("live.tos"));
+    probe::writeText(data, lines.mid(0, 3 + 500).join('\n') + '\n');
+    probe::writeText(doc, "#TMCGROTS\r\nlive.t A 1 1 0 1 0\r\nlive.t B 1 2 0 1 0\r\n");
+    MainWindow w;
+    w.show();
+    w.openDocument(doc);
+    CTMCGROUTView *v = probe::activeView(w);
+    probe::action(w, "actionPhaseUnwrap")->setChecked(true);
+    probe::setYType(v, TMC_GROTS_TYPE_PHAS_G);
+    probe::action(w, "actionPhaseDifference")->trigger();
+    PhaseDifferenceWindow *d = w.findChild<PhaseDifferenceWindow *>();
+    QCOMPARE(v->tmcgrwin.psGraph[0].nPoint, 500);
+
+    // Файл остаётся открытым на запись, как у ядра: каждая порция сбрасывается на диск.
+    QFile kernel(data);
+    QVERIFY(kernel.open(QIODevice::Append));
+    for (int part = 1; part <= 3; ++part) {
+        // Последняя строка порции не дописана — она должна быть пропущена, а не испортить график.
+        kernel.write(lines.mid(3 + 500 * part, 500).join('\n') + "\n 99999 1e-8 7 0.1");
+        kernel.flush();
+        QTRY_COMPARE_WITH_TIMEOUT(v->tmcgrwin.psGraph[0].nPoint, 500 * (part + 1), 4000);
+        kernel.write("\n");
+        kernel.flush();
+        QTRY_COMPARE_WITH_TIMEOUT(d->plot()->series()[0].y.size(), size_t(500 * (part + 1)), 4000);
+        for (int j = 400; j < v->tmcgrwin.psGraph[0].nPoint; ++j)
+            QVERIFY(std::fabs(v->tmcgrwin.psGraph[0].pPoint[j].y - v->tmcgrwin.psGraph[0].pPoint[400].y) < 0.5);
+    }
+    probe::action(w, "actionPhaseUnwrap")->setChecked(false);
 }
 
 /// @brief Точка входа: настройки — во временной папке, окна — вне экрана.

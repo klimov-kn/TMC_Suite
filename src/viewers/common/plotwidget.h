@@ -51,9 +51,11 @@ public:
     /// @param[in] x  подпись оси X с единицами
     /// @param[in] y  подпись оси Y с единицами
     void setAxisNames(const QString &x, const QString &y);
-    /// @brief Заменяет кривые и показывает их целиком.
-    /// @param[in] series  кривые
-    void setSeries(const QList<PlotSeries> &series);
+    /// @brief Заменяет кривые.
+    /// @param[in] series    кривые
+    /// @param[in] keepZoom  true — масштаб, выбранный колесом, сохраняется (обновление данных);
+    ///                      false — показать кривые целиком
+    void setSeries(const QList<PlotSeries> &series, bool keepZoom = false);
     /// @brief Возвращает показанные кривые.
     /// @return Кривые в порядке легенды.
     const QList<PlotSeries> &series() const { return m_series; }
@@ -108,4 +110,6 @@ private:
     QString m_yName;
     /// Видимая область в единицах осей.
     QRectF m_range;
+    /// Масштаб изменён колесом: обновление данных его не сбрасывает.
+    bool m_zoomed = false;
 };

@@ -6,11 +6,12 @@ add_library(tmc_viewer_math STATIC
 target_include_directories(tmc_viewer_math PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(tmc_viewer_math PRIVATE -Wall -Wextra)
 
-# Окна с графиком: разность фаз и другие дополнительные окна.
+# Окна с графиком: разность фаз и другие дополнительные окна; слежение за расчётом.
 if(TMC_BUILD_GUI)
   add_library(tmc_viewer_ui STATIC
       plotwidget.cpp
-      curvewindow.cpp)
+      curvewindow.cpp
+      liverefresh.cpp)
   target_link_libraries(tmc_viewer_ui PUBLIC tmc_viewer_math tmc_ui_base tmc_i18n Qt6::Widgets)
   target_compile_options(tmc_viewer_ui PRIVATE -Wall -Wextra)
 endif()

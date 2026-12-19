@@ -1051,3 +1051,4 @@ Copy image	Копировать рисунок	common/curvewindow.cpp
 Copy data	Копировать данные	common/curvewindow.cpp
 user X unit: phase is not unwrapped	единицы X пользователя: фаза не разворачивается	tmcgrout/TmcPhaseView.cpp
 frequency step is too coarse for unwrapping	шаг по частоте слишком велик для разворота фазы	tmcgrout/TmcPhaseView.cpp
+Follow the calculation (refresh every second)	Следить за расчётом (обновление каждую секунду)	common/liverefresh.cpp

@@ -29,6 +29,7 @@
 #include <QDir>
 #include "mousewatchdog.h"
 #include "windowplacement.h"
+#include "liverefresh.h"
 
 // Классы, перенесённые из Windows-версии: документ, вид и рамка окна.
 // c2darray.h идёт первым: документ держит указатель на решётку излучателей,
@@ -413,6 +414,15 @@ void MainWindow::createMenus()
     for (const MenuItem &it : kColorMenu)
         color->addAction(makeAction(it.id, QString::fromLatin1(it.text)));
     config->addAction(makeAction(ID_CONFIG_FONT, QStringLiteral("&Font")));
+    config->addSeparator();
+    // Пока ядро считает, файлы проверяются раз в секунду — тем же кодом вида, что и раз в 10 с.
+    new LiveRefresh(config, AfxGetApp()->GetProfileInt("Settings", "LiveRefresh", 1) == 1,
+        [this]() {
+            for (TmcDocumentWindow *d : m_documents)
+                if (d->sub->isVisible())
+                    static_cast<CScrollView *>(d->view)->OnTimer(1);
+        },
+        [](bool on) { AfxGetApp()->WriteProfileInt("Settings", "LiveRefresh", on ? 1 : 0); }, this);
 
     m_windowMenu = menuBar()->addMenu(QStringLiteral("&Window"));
     QAction *newWindow = new QAction(QStringLiteral("&New Window"), this);

@@ -73,10 +73,13 @@ void PlotWidget::setAxisNames(const QString &x, const QString &y)
     update();
 }
 
-void PlotWidget::setSeries(const QList<PlotSeries> &series)
+void PlotWidget::setSeries(const QList<PlotSeries> &series, bool keepZoom)
 {
     m_series = series;
-    resetRange();
+    if (keepZoom && m_zoomed)
+        update();
+    else
+        resetRange();
 }
 
 void PlotWidget::resetRange()
@@ -96,6 +99,7 @@ void PlotWidget::resetRange()
     fixRange(y0, y1);
     const double pad = 0.04 * (y1 - y0);   // кривая не сливается с рамкой
     m_range = QRectF(x0, y0 - pad, x1 - x0, y1 - y0 + 2 * pad);
+    m_zoomed = false;
     update();
 }
 
@@ -268,8 +272,10 @@ void PlotWidget::wheelEvent(QWheelEvent *e)
         n.setHeight(m_range.height() * k);
     }
     // Дальше предела точности числа деления оси сливаются — увеличивать нечего.
-    if (n.width() > 1e-9 * std::fabs(c.x()) && n.height() > 1e-9 * std::fabs(c.y()) && n.width() < 1e12 && n.height() < 1e12)
+    if (n.width() > 1e-9 * std::fabs(c.x()) && n.height() > 1e-9 * std::fabs(c.y()) && n.width() < 1e12 && n.height() < 1e12) {
         m_range = n;
+        m_zoomed = true;
+    }
     e->accept();
     update();
 }

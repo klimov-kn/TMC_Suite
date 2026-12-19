@@ -49,7 +49,7 @@ if(TMC_BUILD_GUI)
       ${WIN_APP}/TmcGroutColorGraphDialog.cpp
       ${WIN_APP}/TmcGrParColTypWid.cpp)
   target_include_directories(tmc_dn_view PUBLIC ${WIN_APP} ${WIN_CALC})
-  target_link_libraries(tmc_dn_view PUBLIC tmc_dn_core tmc_gui_common)
+  target_link_libraries(tmc_dn_view PUBLIC tmc_dn_core tmc_gui_common tmc_viewer_ui)
   target_compile_options(tmc_dn_view PRIVATE ${TMC_PRELUDE_FLAGS})
 
   # Разметка диалогов. Файлы .ui и dialog_registry.cpp порождены из ресурсов

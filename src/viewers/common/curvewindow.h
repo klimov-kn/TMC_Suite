@@ -3,13 +3,14 @@
 /// @file curvewindow.h
 /// @brief Окно с графиком и кнопками копирования; окно «Разность фаз двух кривых».
 ///
-/// Часть модуля «Общие средства вьюверов», библиотека `tmc_viewer_ui`. Окна получают копию
-/// данных и от документа не зависят: его можно закрыть. Только поток интерфейса.
+/// Часть модуля «Общие средства вьюверов», библиотека `tmc_viewer_ui`. Окно следит за данными
+/// документа: пока ядро считает, график достраивается. Только поток интерфейса.
 /// @see https://www.tamic.ru/docs/code/viewers-common.html#windows
 #pragma once
 
 #include <QDialog>
 
+#include <functional>
 #include <vector>
 
 #include "plotwidget.h"
@@ -46,8 +47,17 @@ public:
     /// @brief Возвращает замечание.
     /// @return Текст; пустой — замечания нет.
     QString note() const;
+    /// @brief Включает обновление окна вслед за данными документа.
+    ///
+    /// Отпечаток данных сравнивается раз в секунду; `refresh` вызывается, когда он изменился.
+    /// @param[in] stamp    отпечаток данных (`tmcDocStamp`); 0 — данные сейчас недоступны
+    /// @param[in] refresh  чтение данных и перестроение графика
+    /// @warning Источник данных должен жить не меньше окна.
+    void follow(std::function<size_t()> stamp, std::function<void()> refresh);
 
 private:
+    /// Отпечаток показанных данных.
+    size_t m_stamp = 0;
     /// График.
     PlotWidget *m_plot;
     /// Строка элементов выбора.
@@ -75,19 +85,27 @@ class PhaseDifferenceWindow : public CurveWindow
     Q_OBJECT
 
 public:
-    /// @brief Строит окно для первых двух кривых.
-    /// @param[in] curves    кривые (не менее одной)
+    /// Источник кривых: читает их из документа заново.
+    using Source = std::function<std::vector<PhaseCurve>()>;
+
+    /// @brief Строит окно для первых двух кривых и следит за их данными.
+    /// @param[in] source    источник кривых; может вернуть пустой набор
+    /// @param[in] stamp     отпечаток данных источника (см. `follow`)
     /// @param[in] xName     подпись оси X с единицами
     /// @param[in] signNote  пояснение знака разности
     /// @param[in] parent    окно программы
-    PhaseDifferenceWindow(const std::vector<PhaseCurve> &curves, const QString &xName,
+    PhaseDifferenceWindow(const Source &source, const std::function<size_t()> &stamp, const QString &xName,
                           const QString &signNote, QWidget *parent);
 
-private slots:
-    /// @brief Пересчитывает разность для выбранных кривых.
-    void rebuild();
-
 private:
+    /// @brief Перечитывает кривые; выбор A и B сохраняется по номеру.
+    void reload();
+    /// @brief Пересчитывает разность для выбранных кривых.
+    /// @param[in] keepZoom  true — сохранить масштаб, выбранный колесом
+    void rebuild(bool keepZoom);
+
+    /// Источник кривых.
+    Source m_source;
     /// Кривые.
     std::vector<PhaseCurve> m_curves;
     /// Пояснение знака.

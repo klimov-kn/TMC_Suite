@@ -13,6 +13,8 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QSignalBlocker>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include <cmath>
@@ -73,9 +75,23 @@ QString CurveWindow::note() const
     return m_note->text();
 }
 
-PhaseDifferenceWindow::PhaseDifferenceWindow(const std::vector<PhaseCurve> &curves, const QString &xName,
+void CurveWindow::follow(std::function<size_t()> stamp, std::function<void()> refresh)
+{
+    m_stamp = stamp();
+    QTimer *timer = new QTimer(this);
+    connect(timer, &QTimer::timeout, this, [this, stamp, refresh]() {
+        const size_t now = stamp();
+        if (now == 0 || now == m_stamp)
+            return;
+        m_stamp = now;
+        refresh();
+    });
+    timer->start(1000);
+}
+
+PhaseDifferenceWindow::PhaseDifferenceWindow(const Source &source, const std::function<size_t()> &stamp, const QString &xName,
                                              const QString &signNote, QWidget *parent)
-    : CurveWindow(QStringLiteral("Phase difference of two curves"), parent), m_curves(curves), m_signNote(signNote)
+    : CurveWindow(QStringLiteral("Phase difference of two curves"), parent), m_source(source), m_signNote(signNote)
 {
     setObjectName(QStringLiteral("phaseDifference"));
     plot()->setAxisNames(xName, tmci18n::tr("Разность фаз, град", "Phase difference, deg"));
@@ -83,11 +99,6 @@ PhaseDifferenceWindow::PhaseDifferenceWindow(const std::vector<PhaseCurve> &curv
     m_b = new QComboBox(this);
     m_a->setObjectName(QStringLiteral("curveA"));
     m_b->setObjectName(QStringLiteral("curveB"));
-    for (const PhaseCurve &c : m_curves) {
-        m_a->addItem(c.name);
-        m_b->addItem(c.name);
-    }
-    m_b->setCurrentIndex(m_curves.size() > 1 ? 1 : 0);
     m_continuous = new QCheckBox(QStringLiteral("Continuous"), this);
     m_continuous->setObjectName(QStringLiteral("continuous"));
     controls()->addWidget(new QLabel(QStringLiteral("A:"), this));
@@ -95,17 +106,38 @@ PhaseDifferenceWindow::PhaseDifferenceWindow(const std::vector<PhaseCurve> &curv
     controls()->addWidget(new QLabel(QStringLiteral("B:"), this));
     controls()->addWidget(m_b, 1);
     controls()->addWidget(m_continuous);
-    connect(m_a, &QComboBox::currentIndexChanged, this, &PhaseDifferenceWindow::rebuild);
-    connect(m_b, &QComboBox::currentIndexChanged, this, &PhaseDifferenceWindow::rebuild);
-    connect(m_continuous, &QCheckBox::toggled, this, &PhaseDifferenceWindow::rebuild);
-    rebuild();
+    reload();
+    connect(m_a, &QComboBox::currentIndexChanged, this, [this]() { rebuild(false); });
+    connect(m_b, &QComboBox::currentIndexChanged, this, [this]() { rebuild(false); });
+    connect(m_continuous, &QCheckBox::toggled, this, [this]() { rebuild(false); });
+    follow(stamp, [this]() { reload(); });
 }
 
-void PhaseDifferenceWindow::rebuild()
+void PhaseDifferenceWindow::reload()
+{
+    m_curves = m_source();
+    const int count = int(m_curves.size());
+    int index = 0;   // по умолчанию A — первая кривая, B — вторая
+    for (QComboBox *box : {m_a, m_b}) {
+        const QSignalBlocker quiet(box);
+        const int chosen = box->currentIndex() >= 0 ? box->currentIndex() : index;
+        box->clear();
+        for (const PhaseCurve &c : m_curves)
+            box->addItem(c.name);
+        box->setCurrentIndex(qMin(chosen, count - 1));
+        ++index;
+    }
+    rebuild(true);
+}
+
+void PhaseDifferenceWindow::rebuild(bool keepZoom)
 {
     const int ia = m_a->currentIndex(), ib = m_b->currentIndex();
-    if (ia < 0 || ib < 0)
+    if (ia < 0 || ib < 0) {
+        plot()->setSeries({});
+        setNote(tmci18n::tr("Кривых с данными пока нет.", "There are no curves with data yet."));
         return;
+    }
     const PhaseCurve &a = m_curves[size_t(ia)], &b = m_curves[size_t(ib)];
     // Фазы сигналов разных частот расходятся со временем сами по себе: их разность смысла не имеет.
     if (std::fabs(a.freq - b.freq) > 1e-6 * std::max(a.freq, b.freq)) {
@@ -126,7 +158,7 @@ void PhaseDifferenceWindow::rebuild()
         tmcphase::unwrap(s.y, 360);
     else
         s.jump = 180;
-    plot()->setSeries({s});
+    plot()->setSeries({s}, keepZoom);
     setNote(any ? m_signNote
                 : tmci18n::tr("У кривых нет общего участка с определённой фазой.",
                               "The curves have no common range with a defined phase."));
