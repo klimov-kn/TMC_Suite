@@ -24,6 +24,8 @@ private slots:
     void initTestCase();
     /// @brief Все величины оси Y совпадают с версией 5.1.0.
     void legacyGraphsUnchanged();
+    /// @brief График вместе с подписями кривых подгоняется под окно и под лист.
+    void fitsWindow();
     /// @brief Вид +-180°: фаза каждого элемента S равна заданной.
     void wrappedPhase();
     /// @brief Непрерывный вид: наклон фазы равен -2*pi*L/c без скачков; в радианах — то же.
@@ -83,6 +85,15 @@ void TestTmcgrout::initTestCase()
                      "known.s S12 1 1 1 2 1\r\n"
                      "known.s S22 1 2 1 2 1\r\n"
                      "{[*2;1;1;1*known.s]} E21 1 1 1 1 1\r\n");
+}
+
+void TestTmcgrout::fitsWindow()
+{
+    MainWindow w;
+    w.show();
+    w.openDocument(m_doc);
+    const QString wrong = probe::checkAutoFit(w);
+    QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
 }
 
 void TestTmcgrout::legacyGraphsUnchanged()
@@ -362,6 +373,7 @@ int main(int argc, char *argv[])
     QTemporaryDir settings;
     probe::setup(settings.path(), "TMCGROUT");
     QApplication app(argc, argv);
+    theme::apply();   // шрифты программы: без них текст рисуется квадратиками
     TestTmcgrout t;
     return QTest::qExec(&t, argc, argv);
 }

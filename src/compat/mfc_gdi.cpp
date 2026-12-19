@@ -570,6 +570,22 @@ BOOL CDC::TextOut(int x, int y, const CString& text)
 
 
 
+CSize CDC::GetTextExtent(const char* text, int len) const
+{
+    if (!text || !m_painter)
+        return CSize(0, 0);
+    // Шрифт в QPainter уже поставлен последним TextOut; мерить нужно им же.
+    const QFontMetrics fm(m_painter->font(), m_painter->device());
+    const double sx = scaleX() != 0.0 ? std::fabs(scaleX()) : 1.0;
+    const double sy = scaleY() != 0.0 ? std::fabs(scaleY()) : 1.0;
+    return CSize(int(std::ceil(fm.horizontalAdvance(fromCp1251(text, len)) / sx)), int(std::ceil(fm.height() / sy)));
+}
+
+CSize CDC::GetTextExtent(const CString& text) const
+{
+    return GetTextExtent(text.GetString(), -1);
+}
+
 BOOL CDC::GetTextMetrics(TEXTMETRIC* tm) const
 {
     if (!tm || !m_painter)

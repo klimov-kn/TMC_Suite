@@ -9,7 +9,7 @@ cmake -S . -B build/obj_tests -G Ninja -DCMAKE_BUILD_TYPE=Release -DTMC_BUILD_TE
   "-DTMC_OUT=$(pwd -W)/build/obj_tests/out" "-DOpenCASCADE_DIR=$OCCT" > build/test-win.log 2>&1 \
   || { tail -30 build/test-win.log; exit 1; }
 cmake --build build/obj_tests -j "${TMC_JOBS:-8}" --target tmc_tests >> build/test-win.log 2>&1 \
-  || { grep -nE "error|FAILED" build/test-win.log | head -40; exit 1; }
+  || { grep -nE "error|FAILED|undefined reference|cannot" build/test-win.log | head -40; exit 1; }
 grep -n "warning:" build/test-win.log
 rm -f build/obj_tests/tests/tst_*.log
 ctest --test-dir build/obj_tests "$@"

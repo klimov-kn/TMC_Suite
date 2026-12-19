@@ -29,6 +29,7 @@
 #include <QDir>
 #include "mousewatchdog.h"
 #include "windowplacement.h"
+#include "autofit.h"
 #include "liverefresh.h"
 #include "phasewindows.h"
 
@@ -396,6 +397,11 @@ void MainWindow::createMenus()
                                       it.shortcut ? QString::fromLatin1(it.shortcut) : QString()));
 
     view->addSeparator();
+    AutoFitScroll::addAction(view, AfxGetApp()->GetProfileInt("Settings", "AutoFit", 1) == 1, [this](bool on) {
+        AfxGetApp()->WriteProfileInt("Settings", "AutoFit", on ? 1 : 0);
+        for (TmcDocumentWindow *d : m_documents)
+            d->widget->viewport()->update();
+    });
     QAction *statusAction = new QAction(QStringLiteral("&Status Bar"), this);
     statusAction->setCheckable(true);
     statusAction->setChecked(true);
@@ -662,6 +668,11 @@ void MainWindow::openDocument(const QString &path, const QString &newTitle)
 
     d->widget = new DnViewWidget(this);
     d->widget->setView(d->view);
+    CTMCGROUTView *v = d->view;
+    new AutoFitScroll(d->widget, [v]() { const CSize s = v->FitSize(); return QSize(s.cx, s.cy); }, [v]() {
+        const CSize total = v->GetTotalSize();
+        v->SetScrollSizes(MM_HIMETRIC, total, CSize(total.cx / 2, total.cy / 2), CSize(total.cx / 50, total.cy / 50));
+    });
     connect(d->widget, &MfcViewWidget::statusTextChanged, this, &MainWindow::onStatusText);
 
     d->sub = m_mdi->addSubWindow(d->widget);

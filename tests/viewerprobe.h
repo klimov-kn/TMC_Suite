@@ -15,12 +15,14 @@
 #include <QMdiArea>
 #include <QMdiSubWindow>
 #include <QMenu>
+#include <QScrollBar>
 #include <QTemporaryDir>
 #include <QtTest>
 
 #include <cmath>
 
 #include "mfcviewwidget.h"
+#include "printsupport.h"
 #include "tmc_mfc_doc.h"
 #include "theme.h"
 
@@ -122,6 +124,100 @@ inline QString compareWithReference(const char *name, const QString &text)
             return QStringLiteral("%1, строка %2: эталон «%3», получено «%4»")
                 .arg(QString::fromLatin1(name)).arg(i + 1).arg(a.value(i), b.value(i));
     return QString();
+}
+
+/// @brief Задаёт размер главного окна и ждёт, пока график перерисуется.
+/// @param[in] w       главное окно
+/// @param[in] width   ширина, пиксели
+/// @param[in] height  высота, пиксели
+inline void resizeTo(MainWindow &w, int width, int height)
+{
+    w.resize(width, height);
+    for (int i = 0; i < 5; ++i) {
+        QTest::qWait(20);
+        QApplication::processEvents();
+    }
+}
+
+/// @brief Проверяет подгон графика под окно: размеры, выключение, двойной щелчок, печать.
+/// @param[in] w  показанное главное окно с открытым документом
+/// @return Пустая строка — всё верно; иначе описание ошибки.
+inline QString checkAutoFit(MainWindow &w)
+{
+    CTMCGROUTView *v = activeView(w);
+    MfcViewWidget *host = qobject_cast<MfcViewWidget *>(w.findChild<QMdiArea *>()->activeSubWindow()->widget());
+    QAction *fit = action(w, "actionAutoFit");
+    if (!fit || !fit->isChecked())
+        return QStringLiteral("подгон по умолчанию выключен");
+    int last = 0;
+    for (const QSize size : {QSize(1700, 1000), QSize(1100, 700), QSize(800, 520)}) {
+        resizeTo(w, size.width(), size.height());
+        const QSize view = host->viewport()->size();
+        const CSize need = v->FitSize();
+        if (need.cx > view.width() || need.cy > view.height())
+            return QStringLiteral("окно %1: рисунок %2 x %3 не помещается в %4 x %5").arg(size.width()).arg(need.cx).arg(need.cy).arg(view.width()).arg(view.height());
+        if (host->horizontalScrollBar()->maximum() || host->verticalScrollBar()->maximum())
+            return QStringLiteral("окно %1: лишняя полоса прокрутки").arg(size.width());
+        if (last && v->tmcgrwin.sGrView.nXmax >= last)
+            return QStringLiteral("окно уменьшено, а график нет");
+        last = v->tmcgrwin.sGrView.nXmax;
+        // Правый край картинки пуст: подпись не обрезана.
+        const QImage img = host->viewport()->grab().toImage();
+        for (int y = 0; y < img.height(); ++y)
+            if (img.pixelColor(img.width() - 1, y) != img.pixelColor(img.width() - 1, 0))
+                return QStringLiteral("окно %1: рисунок доходит до правого края").arg(size.width());
+    }
+    // Небольшое окно: между соседними числами оси X есть просвет.
+    const CString format = v->csXAxiesFormat;
+    v->csXAxiesFormat = "%.6lf";
+    resizeTo(w, 620, 480);
+    const QImage img = host->viewport()->grab().toImage();
+    const double mm = host->logicalDpiX() / 2540.0;
+    const int top = int(v->tmcgrwin.sGrView.nYmax * mm) + 3, right = int(v->tmcgrwin.sGrView.nXmax * mm);
+    int blank = 0, run = 0;
+    for (int x = int(v->tmcgrwin.sGrView.nXmin * mm) + 2; x < right; ++x) {
+        bool ink = false;
+        for (int y = top; y < qMin(top + 12, img.height()); ++y)
+            ink = ink || img.pixelColor(x, y) != img.pixelColor(img.width() - 1, img.height() - 1);
+        blank = ink ? 0 : blank + 1;
+        run = blank >= 4 ? 0 : run + 1;
+        if (run > 90)   // самое длинное число, «-180.000000», — 77 точек
+            return QStringLiteral("числа оси X сливаются");
+    }
+    v->csXAxiesFormat = format;
+    // Узкое окно: подписи не потеряны, до них можно прокрутить.
+    resizeTo(w, 330, 300);
+    const QSize view = host->viewport()->size();
+    const CSize need = v->FitSize();
+    if (view.width() + host->horizontalScrollBar()->maximum() < need.cx || view.height() + host->verticalScrollBar()->maximum() < need.cy)
+        return QStringLiteral("узкое окно: до подписей не прокрутить");
+
+    // Печать с развёрнутого окна помещается на лист, экран после неё не меняется.
+    resizeTo(w, 1700, 1000);
+    const int screen = v->tmcgrwin.sGrView.nXmax;
+    QTemporaryDir dir;
+    if (!tmcprint::printViewToPdf(v, dir.filePath(QStringLiteral("p.pdf"))))
+        return QStringLiteral("печать не удалась");
+    if (v->graphFit.Width(v->tmcgrwin.sGrView.nXmax) > 22000)
+        return QStringLiteral("печать: рисунок шире листа: %1").arg(v->graphFit.Width(v->tmcgrwin.sGrView.nXmax));
+    host->viewport()->repaint();
+    if (v->tmcgrwin.sGrView.nXmax != screen)
+        return QStringLiteral("после печати график на экране изменился");
+
+    // Подгон выключен: размер меняется только двойным щелчком вне графика, как в 5.1.
+    fit->setChecked(false);
+    resizeTo(w, 900, 600);
+    if (v->tmcgrwin.sGrView.nXmax != screen)
+        return QStringLiteral("подгон выключен, а график изменился");
+    v->OnViewResizectrlr();
+    if (v->tmcgrwin.sGrView.nXmax >= screen)
+        return QStringLiteral("двойной щелчок не подогнал график");
+    fit->setChecked(true);
+    resizeTo(w, 1100, 700);
+    QTest::mouseDClick(host->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(5, 5));
+    QTest::mouseRelease(host->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(5, 5));
+    QApplication::processEvents();
+    return v->FitSize().cx <= host->viewport()->width() ? QString() : QStringLiteral("после двойного щелчка рисунок не помещается");
 }
 
 /// @brief Копирует файл из `tests/data` в рабочую папку (вьювер пишет рядом с файлом свой документ).

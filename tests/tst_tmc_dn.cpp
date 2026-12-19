@@ -23,6 +23,8 @@ private slots:
     void initTestCase();
     /// @brief Все величины оси Y совпадают с версией 5.1.0.
     void legacyGraphsUnchanged();
+    /// @brief График вместе с подписями кривых подгоняется под окно и под лист.
+    void fitsWindow();
     /// @brief Фазовая диаграмма трёх излучателей равна аргументу суммы полей; градусы и радианы согласованы.
     void phasePattern();
     /// @brief Один излучатель в начале координат — фаза постоянна; сдвинутый — k*d*sin(угла) без скачков.
@@ -77,6 +79,15 @@ CTMCGROUTView *TestTmcDn::openAndWait(MainWindow &w, const QString &path)
     }, 20000);
     QTest::qWait(300);   // последняя перерисовка из потока расчёта
     return done ? v : nullptr;
+}
+
+void TestTmcDn::fitsWindow()
+{
+    MainWindow w;
+    QVERIFY(openAndWait(w, m_array));
+    w.show();
+    const QString wrong = probe::checkAutoFit(w);
+    QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
 }
 
 void TestTmcDn::legacyGraphsUnchanged()
@@ -198,6 +209,7 @@ int main(int argc, char *argv[])
     QTemporaryDir settings;
     probe::setup(settings.path(), "TMC_DN");
     QApplication app(argc, argv);
+    theme::apply();   // шрифты программы: без них текст рисуется квадратиками
     TestTmcDn t;
     return QTest::qExec(&t, argc, argv);
 }

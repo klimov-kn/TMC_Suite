@@ -22,6 +22,8 @@ private slots:
     void initTestCase();
     /// @brief Все величины оси Y совпадают с версией 5.1.0.
     void legacyGraphsUnchanged();
+    /// @brief График вместе с подписями кривых подгоняется под окно и под лист.
+    void fitsWindow();
     /// @brief Фаза TMCROS равна минус фазе сигнала: у прошедшей волны +beta*L (обратный знак к TMCGROUT).
     void phaseSignIsOppositeToSmatrix();
     /// @brief Флажок разворота: у сигнала со сдвигом частоты фаза уходит по прямой, скачков нет, конец прежний.
@@ -57,6 +59,15 @@ void TestTmcros::initTestCase()
                      "line.t In1 1 1 1 1 1\r\n"
                      "line.t Out1 1 1 1 2 1\r\n"
                      "line.t Out2 1 2 1 2 1\r\n");
+}
+
+void TestTmcros::fitsWindow()
+{
+    MainWindow w;
+    w.show();
+    w.openDocument(m_doc);
+    const QString wrong = probe::checkAutoFit(w);
+    QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
 }
 
 void TestTmcros::legacyGraphsUnchanged()
@@ -245,6 +256,7 @@ int main(int argc, char *argv[])
     QTemporaryDir settings;
     probe::setup(settings.path(), "TMCROS");
     QApplication app(argc, argv);
+    theme::apply();   // шрифты программы: без них текст рисуется квадратиками
     TestTmcros t;
     return QTest::qExec(&t, argc, argv);
 }

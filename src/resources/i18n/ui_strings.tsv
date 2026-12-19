@@ -180,6 +180,7 @@ Computation in progress. Stop and close?	Идёт расчёт. Останови
 Creating a new task will become available together with the characteristics dialog.	Создание нового задания появится вместе с диалогом характеристик.	tmc_dn/mainwindow.cpp
 
 # Ход расчёта (PlanarRT, правая часть строки состояния). Перед этапом обычно стоит «Step N · » — см. # --- Фаза во вьюверах (viewers/common, меню Config)
+Fit the graph to the window	Подгонять график под окно
 Phase view	Вид фазы	tmcgrout/mainwindow.cpp
 As before	Как раньше	tmcgrout/mainwindow.cpp
 -180 ... +180 deg	-180 … +180 град	tmcgrout/mainwindow.cpp
