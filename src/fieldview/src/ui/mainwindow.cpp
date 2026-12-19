@@ -335,6 +335,22 @@ void MainWindow::buildActions()
     cmd(QStringLiteral("ID_FIELD_SMOOTH"), QStringLiteral("Плавная шкала (256 уровней)"),
         QStringLiteral("Плавная шкала или 20 уровней цвета (256 Resolution)"), {},
         [](FieldPane *p) { p->toggle(p->settings().field.smooth); }, [](FieldPane *p) { return p->settings().field.smooth; });
+    cmd(QStringLiteral("ID_FIELD_PHASE"), QStringLiteral("Фаза: циклическая шкала ±180°"),
+        QStringLiteral("Файл фазы .FAZ: −180° и +180° — один цвет, ложной границы между ними нет"), {},
+        [](FieldPane *p) { p->toggle(p->settings().field.phaseCyclic); },
+        [](FieldPane *p) { return p->settings().field.phaseCyclic; }, [](FieldPane *p) { return p->isPhaseFile(); });
+    const char *unitIds[3] = {"ID_FIELD_PHASE_AUTO", "ID_FIELD_PHASE_DEG", "ID_FIELD_PHASE_RAD"};
+    const char *unitText[3] = {"Единицы фазы: определить по размаху", "Единицы фазы: градусы", "Единицы фазы: радианы"};
+    for (int i = 0; i < 3; ++i) {
+        cmd(QString::fromLatin1(unitIds[i]), QString::fromUtf8(unitText[i]),
+            QStringLiteral("В каких единицах записана фаза в файле .FAZ (ANGLE_UNIT задания)"), {},
+            [i](FieldPane *p) {
+                ViewSettings s = p->settings();
+                s.field.phaseUnits = i;
+                p->applySettings(s);
+            },
+            [i](FieldPane *p) { return p->settings().field.phaseUnits == i; }, [](FieldPane *p) { return p->isPhaseFile(); });
+    }
     cmd(QStringLiteral("ID_FIELD_ZPERFRAME"), QStringLiteral("Пределы по текущему такту"),
         QStringLiteral("Новое: пределы шкалы по текущему такту (иначе — по всем показанным)"), {},
         [](FieldPane *p) { p->toggle(p->settings().field.zPerFrame); }, [](FieldPane *p) { return p->settings().field.zPerFrame; });
@@ -517,6 +533,13 @@ void MainWindow::buildMenus()
     }
     sc->addSeparator();
     sc->addAction(A("ID_FIELD_SMOOTH"));
+    sc->addSeparator();
+    sc->addAction(A("ID_FIELD_PHASE"));
+    auto *pug = new QActionGroup(this);
+    for (const char *id : {"ID_FIELD_PHASE_AUTO", "ID_FIELD_PHASE_DEG", "ID_FIELD_PHASE_RAD"}) {
+        sc->addAction(A(id));
+        pug->addAction(A(id));
+    }
     fld->addAction(A("ID_FIELD_ZPERFRAME"));
     view->addSeparator();
     QMenu *zoom = view->addMenu(QStringLiteral("&Масштаб (Zoom)"));

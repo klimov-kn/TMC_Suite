@@ -125,6 +125,8 @@ ViewSettings ViewSettings::load()
     v.field.zPerFrame = s.value(QStringLiteral("TMC_GraphOutFld_ZPerFrame"), false).toBool();
     v.field.heightScale = qBound(0.05, s.value(QStringLiteral("TMC_GraphOutFld_HeightScale"), 1.0).toDouble(), 10.0);
     v.field.gain = qBound(1.0, s.value(QStringLiteral("TMC_GraphOutFld_Gain"), 1.0).toDouble(), 100.0);
+    v.field.phaseCyclic = s.value(QStringLiteral("TMC_GraphOutFld_PhaseCyclic"), false).toBool();
+    v.field.phaseUnits = qBound(0, s.value(QStringLiteral("TMC_GraphOutFld_PhaseUnits"), 0).toInt(), 2);
     colorsFromString(s.value(QStringLiteral("TMC_GraphOutFld_ColorZField")).toString(), &v.field.custom);
     layerFromString(s.value(QStringLiteral("TMC_GraphOutFld_EpsParam")).toString(), &v.eps);
     v.eps.type = qBound(0, s.value(QStringLiteral("TMC_GraphOutFld_EpsType"), 0).toInt(), 3);
@@ -203,6 +205,8 @@ void ViewSettings::save() const
     s.setValue(QStringLiteral("TMC_GraphOutFld_ZPerFrame"), field.zPerFrame);
     s.setValue(QStringLiteral("TMC_GraphOutFld_HeightScale"), field.heightScale);
     s.setValue(QStringLiteral("TMC_GraphOutFld_Gain"), field.gain);
+    s.setValue(QStringLiteral("TMC_GraphOutFld_PhaseCyclic"), field.phaseCyclic);
+    s.setValue(QStringLiteral("TMC_GraphOutFld_PhaseUnits"), field.phaseUnits);
     s.setValue(QStringLiteral("TMC_GraphOutFld_ColorZField"), colorsToString(field.custom));
     s.setValue(QStringLiteral("TMC_GraphOutFld_EpsParam"), layerToString(eps));
     s.setValue(QStringLiteral("TMC_GraphOutFld_EpsType"), eps.type);

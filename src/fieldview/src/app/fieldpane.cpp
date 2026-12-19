@@ -586,10 +586,19 @@ void FieldPane::updateFieldRange()
         fs.zMin = zmin;
         fs.zMax = zmax;
     }
+    // Фаза: пределы — ровно один оборот, лишние обороты убирает шейдер. Радианы узнаются по
+    // размаху: в градусах фаза поля выходит за +-2*pi почти всегда, в радианах — никогда.
+    m_phasePeriod = 0;
+    if (fs.phaseCyclic && isPhaseFile()) {
+        const bool radians = fs.phaseUnits == 2 || (fs.phaseUnits == 0 && have && m_accAbs <= 2 * M_PI * 1.0001);
+        m_phasePeriod = radians ? 2 * M_PI : 360.0;
+        m_zMin = zmin = -m_phasePeriod / 2;
+        m_zMax = zmax = m_phasePeriod / 2;
+    }
     // Нормировка для шейдера: zmin -> h = -1, zmax -> h = +1.
     L.k = float(2.0 / (zmax - zmin));
     L.off = float(-2.0 * zmin / (zmax - zmin) - 1.0);
-    L.colorMode = fs.modulus ? 1 : 0;
+    L.colorMode = m_phasePeriod > 0 ? 2 : fs.modulus ? 1 : 0;
     L.levels = fs.smooth ? 0 : 20;
     L.surface = fs.surface;
     L.line = fs.line;
@@ -599,12 +608,17 @@ void FieldPane::updateFieldRange()
     // Каркас поверх заливки: в рельефе — линии сетки графиков, на плоской карте — тоньше.
     L.wireColor = fs.dim3d ? withAlpha(theme::line().lighter(125), 0.9) : withAlpha(theme::line().lighter(150), 0.45);
     L.zLift2D = 0.0f;
-    const QImage pal = scaleImage(eff, fs.custom, 256);
+    const QImage pal = m_phasePeriod > 0 ? cyclicImage(256) : scaleImage(eff, fs.custom, 256);
     if (pal != L.palette || eff != m_fieldScale) {
         L.palette = pal;
         ++L.paletteVersion;
     }
     m_fieldScale = eff;
+}
+
+bool FieldPane::isPhaseFile() const
+{
+    return QFileInfo(m_doc->path()).suffix().compare(QStringLiteral("FAZ"), Qt::CaseInsensitive) == 0;
 }
 
 bool FieldPane::hasPlasma() const
@@ -890,7 +904,7 @@ void FieldPane::updateGeometry()
                 const float v = (*m_scene.field.values)[size_t(i) * size_t(nX) + size_t(j)];
                 const double x = m_scene.x0 + m_scene.sx * j / double(nX - 1);
                 const double y = m_scene.y0 + m_scene.sy * i / double(nY - 1);
-                const double z = m_s.field.dim3d && std::isfinite(v) ? zf(v) : 0.0;
+                const double z = m_s.field.dim3d && std::isfinite(v) ? zf(m_phasePeriod > 0 ? std::remainder(double(v), m_phasePeriod) : v) : 0.0;
                 return QVector3D(float(x), float(y), float(z + 0.012));
             };
             // Метка — ромб на четырёх соседних узлах и вертикальный штрих над узлом.
@@ -914,6 +928,8 @@ void FieldPane::updateGeometry()
                 m_probeValue = (*ex)[idx];
             else if (m_current && idx < m_current->values.size())
                 m_probeValue = m_current->values[idx];
+            if (m_phasePeriod > 0)   // число — в тех же пределах, что и шкала
+                m_probeValue = std::remainder(m_probeValue, m_phasePeriod);
             m_probeOk = true;
             m_scene.labels.push_back({top, num(m_probeValue), theme::accent3(), 0});
         }
@@ -1045,7 +1061,7 @@ void FieldPane::updateHud(bool infoOnly)
     // --- Шкалы (справа).
     // Шкала справа: полоса цветов (сверху — максимум), подписи max, середины и min.
     const auto scaleSprite = [&](Sprite &sp, bool show, ScaleKind kind, const Colors20 &custom, int levels,
-                                 bool modulus, double lo, double hi, const QString &unit, double rightEdge) {
+                                 bool modulus, double lo, double hi, const QString &unit, double rightEdge, bool cyclic) {
         sp.visible = false;
         if (!show)
             return 0.0;
@@ -1073,8 +1089,9 @@ void FieldPane::updateHud(bool infoOnly)
         for (int k = 0; k < steps; ++k) {
             double t = 1.0 - (k + 0.5) / steps;   // сверху — максимум
             if (levels > 1)
-                t = std::min(std::floor(t * (levels - 1)), double(levels - 1)) / (levels - 1);
-            p.setBrush(scaleColor(kind, t, custom));
+                t = cyclic ? (std::floor(t * levels) + 0.5) / levels
+                           : std::min(std::floor(t * (levels - 1)), double(levels - 1)) / (levels - 1);
+            p.setBrush(cyclic ? cyclicColor(t) : scaleColor(kind, t, custom));
             p.drawRect(QRectF(bar.left(), bar.top() + k / dpr, bar.width(), 1.0 / dpr + 0.01));
         }
         p.setBrush(Qt::NoBrush);
@@ -1097,11 +1114,12 @@ void FieldPane::updateHud(bool infoOnly)
     };
     const bool fieldShown = m_scene.field.visible && m_current;
     const double w1 = scaleSprite(m_sprites[2], fieldShown, m_fieldScale, m_s.field.custom, m_scene.field.levels,
-                                  m_s.field.modulus, m_zMin, m_zMax,
-                                  m_s.field.modulus ? QStringLiteral("|E|") : QStringLiteral("E"), W - 12);
+                                  m_s.field.modulus && m_phasePeriod == 0, m_zMin, m_zMax,
+                                  m_phasePeriod == 360 ? QString::fromUtf8("φ, °") : m_phasePeriod > 0 ? QString::fromUtf8("φ, рад")
+                                  : m_s.field.modulus ? QStringLiteral("|E|") : QStringLiteral("E"), W - 12, m_phasePeriod > 0);
     static const char *epsUnits[] = {"ε", "N, м⁻³", "Y", "B, Тл"};
     scaleSprite(m_sprites[3], m_scene.eps.visible, m_epsScale, m_s.eps.custom, m_scene.eps.levels, false, m_eMin,
-                m_eMax, QString::fromUtf8(epsUnits[effectiveEpsType()]), W - 12 - (w1 > 0 ? w1 + 8 : 0));
+                m_eMax, QString::fromUtf8(epsUnits[effectiveEpsType()]), W - 12 - (w1 > 0 ? w1 + 8 : 0), false);
 
     // --- Ошибка (как OnDraw: «Error : …»).
     {
@@ -1194,8 +1212,8 @@ std::vector<LevelInfo> FieldPane::fieldLevels() const
     for (int i = 0; i < 20; ++i) {
         const double t = i / 19.0;
         LevelInfo l;
-        l.color = scaleColor(m_fieldScale, t, m_s.field.custom);
-        l.value = m_s.field.modulus ? t * m_zMax : m_zMin + t * (m_zMax - m_zMin);
+        l.color = m_phasePeriod > 0 ? cyclicColor(t) : scaleColor(m_fieldScale, t, m_s.field.custom);
+        l.value = m_s.field.modulus && m_phasePeriod == 0 ? t * m_zMax : m_zMin + t * (m_zMax - m_zMin);
         out.push_back(l);
     }
     return out;

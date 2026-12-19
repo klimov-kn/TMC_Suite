@@ -5,6 +5,8 @@
 /// Пара — `grid.frag`. Узлы сетки (u, v от 0 до 1) лежат в видеопамяти один раз, значение узла `value`
 /// приходит каждый кадр. Высота h = value*k + off (как ZtoGLWinCoord Windows-FieldView), параметр цвета
 /// t от 0 до 1 — (h + 1)/2 или |h| (как SetColor), при заданном числе уровней — ступенчатый.
+/// Режим цвета 2 (фаза): h приводится к одному обороту, а положение на шкале передаётся точкой
+/// окружности vCyc — между узлами +179° и -179° оно идёт через 180°, а не через всю шкалу.
 /// Выход: t (для шкалы во фрагментном шейдере) и точка сцены (для затенения склонов).
 /// @see https://www.tamic.ru/docs/code/fieldview.html#shaders
 // Слой сетки (поле или ε): координаты узла (u, v) лежат в видеопамяти один раз,
@@ -16,11 +18,12 @@ layout(location = 1) in float value;  // значение поля (или eps) 
 
 layout(location = 0) out float vT;    // параметр цвета 0..1
 layout(location = 1) out vec3 vPos;   // точка сцены (для нормали в grid.frag)
+layout(location = 2) out vec2 vCyc;   // фаза: (cos, sin) угла 2*pi*t
 
 layout(std140, binding = 0) uniform buf {
     mat4 mvp;
     vec4 rect;   // x0, y0, sx, sy — размещение сетки в сцене
-    vec4 map;    // k, off (h = v·k + off); режим цвета (0: (h+1)/2, 1: |h|); уровней (0 — плавно)
+    vec4 map;    // k, off (h = v·k + off); режим цвета (0: (h+1)/2, 1: |h|, 2: фаза); уровней (0 — плавно)
     vec4 misc;   // множитель высоты (0 — плоско); подъём; непрозрачность; 1 — цвет по шкале
     vec4 color;  // цвет каркаса (если не по шкале)
     vec4 extra;  // x — сила затенения склонов
@@ -29,7 +32,13 @@ layout(std140, binding = 0) uniform buf {
 void main()
 {
     float h = value * map.x + map.y;
-    float t = map.z > 0.5 ? abs(h) : (h + 1.0) * 0.5;
+    vCyc = vec2(1.0, 0.0);
+    if (map.z > 1.5) {
+        float turn = fract((h + 1.0) * 0.5);
+        h = turn * 2.0 - 1.0;
+        vCyc = vec2(cos(6.28318530718 * turn), sin(6.28318530718 * turn));
+    }
+    float t = map.z > 0.5 && map.z < 1.5 ? abs(h) : (h + 1.0) * 0.5;
     t = clamp(t, 0.0, 1.0);
     if (map.w > 1.5) {
         // Дискретные уровни, как 20 цветов Windows-версии: i = (int)(t·19).

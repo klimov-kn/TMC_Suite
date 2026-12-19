@@ -1056,3 +1056,9 @@ Phase pattern...	Фазовая диаграмма…	tmc_dn/mainwindow.cpp
 Phase pattern	Фазовая диаграмма	tmc_dn/phasewindows.cpp
 Emitter phases...	Фазы излучателей…	tmc_dn/mainwindow.cpp
 Emitter phases	Фазы излучателей	tmc_dn/phasewindows.cpp
+Phase: cyclic scale ±180°	Фаза: циклическая шкала ±180°	fieldview_rhi/ui/mainwindow.cpp
+Phase file .FAZ: −180° and +180° have one color, no false boundary between them	Файл фазы .FAZ: −180° и +180° — один цвет, ложной границы между ними нет	fieldview_rhi/ui/mainwindow.cpp
+Phase unit: detect by range	Единицы фазы: определить по размаху	fieldview_rhi/ui/mainwindow.cpp
+Phase unit: degrees	Единицы фазы: градусы	fieldview_rhi/ui/mainwindow.cpp
+Phase unit: radians	Единицы фазы: радианы	fieldview_rhi/ui/mainwindow.cpp
+Unit of the phase in the .FAZ file (ANGLE_UNIT of the task)	В каких единицах записана фаза в файле .FAZ (ANGLE_UNIT задания)	fieldview_rhi/ui/mainwindow.cpp

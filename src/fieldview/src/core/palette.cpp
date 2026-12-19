@@ -146,6 +146,25 @@ QImage scaleImage(ScaleKind k, const Colors20 &custom, int width)
     return img;
 }
 
+QColor cyclicColor(double t)
+{
+    static const QVector<QColor> st = {hex("#27306e"), hex("#2f8fd0"), hex("#7fe0d0"), hex("#f4f1e4"),
+                                       hex("#f2b45a"), hex("#c24a4f"), hex("#27306e")};
+    const double pos = (t - std::floor(t)) * (st.size() - 1);
+    const int i = std::min(int(pos), int(st.size()) - 2);
+    const double f = pos - i;
+    const Lab a = toOklab(st[i]), b = toOklab(st[i + 1]);
+    return fromOklab({a.L + (b.L - a.L) * f, a.a + (b.a - a.a) * f, a.b + (b.b - a.b) * f});
+}
+
+QImage cyclicImage(int width)
+{
+    QImage img(width, 1, QImage::Format_RGBA8888);
+    for (int x = 0; x < width; ++x)
+        img.setPixelColor(x, 0, cyclicColor(double(x) / (width - 1)));
+    return img;
+}
+
 QColor defaultTopologyColor(int slot)
 {
     switch (slot) {

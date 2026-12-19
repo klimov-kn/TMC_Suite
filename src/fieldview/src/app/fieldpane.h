@@ -118,6 +118,12 @@ public:
     bool followLive() const { return m_follow; }
 
     // --- Текущие пределы и шкала (для диалога, окна уровней, экспорта).
+    /// @brief Сообщает, что показан файл фазы (`.FAZ`).
+    /// @return `true` — циклическую шкалу можно включить.
+    bool isPhaseFile() const;
+    /// @brief Возвращает оборот циклической шкалы, действующей сейчас.
+    /// @return 360 — градусы, 2*pi — радианы, 0 — шкала обычная.
+    double phasePeriod() const { return m_phasePeriod; }
     /// @brief Возвращает действующий нижний предел шкалы поля.
     /// @return Значение поля (единицы файла).
     double fieldZMin() const { return m_zMin; }
@@ -339,6 +345,8 @@ private:
     ///@}
     /// Значение поля в точке (в исходной точности, если есть).
     double m_probeValue = 0;
+    /// Оборот циклической шкалы фазы: 360, 2*pi или 0 (обычная шкала).
+    double m_phasePeriod = 0;
     /// Значение в точке вычислено.
     bool m_probeOk = false;
 };
