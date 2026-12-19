@@ -136,5 +136,12 @@ endfunction()
 
 add_subdirectory(src)
 
+# Проверки вьюверов (tests/): только по запросу, в поставку не входят.
+option(TMC_BUILD_TESTS "Собирать проверки (tests/, build/test_win.sh)" OFF)
+if(TMC_BUILD_TESTS AND TMC_BUILD_GUI)
+  enable_testing()
+  add_subdirectory(tests)
+endif()
+
 message(STATUS "TMC Suite Qt ${PROJECT_VERSION}: тип сборки ${CMAKE_BUILD_TYPE}, "
                "GUI=${TMC_BUILD_GUI}")

@@ -1,0 +1,32 @@
+# Проверки вьюверов (Qt Test + CTest). Собираются только с -DTMC_BUILD_TESTS=ON (build/test_win.sh).
+#
+# Каждая проверка — отдельная программа: у вьюверов одинаковые имена классов (CTMCGROUTView и др.),
+# в одну программу их не собрать.
+
+find_package(Qt6 REQUIRED COMPONENTS Test)
+add_custom_target(tmc_tests)
+
+# tmc_add_test(<имя> FILES <файлы> LIBS <библиотеки> [PRELUDE])
+#   PRELUDE — подставить преамбулу слоя MFC (проверка включает заголовки вьювера).
+function(tmc_add_test name)
+  cmake_parse_arguments(A "PRELUDE" "" "FILES;LIBS" ${ARGN})
+  add_executable(${name} ${A_FILES})
+  target_include_directories(${name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+  target_link_libraries(${name} PRIVATE ${A_LIBS} Qt6::Test)
+  target_compile_definitions(${name} PRIVATE
+      TMC_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data"
+      TMC_TEST_REF="${CMAKE_CURRENT_SOURCE_DIR}/ref")
+  if(A_PRELUDE)
+    target_compile_options(${name} PRIVATE
+        -include ${CMAKE_SOURCE_DIR}/src/compat/include/tmc_win_prelude.h)
+  endif()
+  add_dependencies(tmc_tests ${name})
+  add_test(NAME ${name} COMMAND ${name})
+  set_tests_properties(${name} PROPERTIES TIMEOUT 180
+      ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_PLUGIN_PATH=${QT6_INSTALL_PREFIX}/${QT6_INSTALL_PLUGINS}")
+endfunction()
+
+tmc_add_test(tst_smatrix PRELUDE FILES tst_smatrix.cpp LIBS ${TMC_MATH_LINK} tmc_platform Qt6::Core)
+tmc_add_test(tst_tmcgrout PRELUDE FILES tst_tmcgrout.cpp LIBS tmcgrout_gui)
+tmc_add_test(tst_tmcros PRELUDE FILES tst_tmcros.cpp LIBS tmcros_gui)
+tmc_add_test(tst_tmc_dn PRELUDE FILES tst_tmc_dn.cpp LIBS tmc_dn_gui)
