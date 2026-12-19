@@ -204,6 +204,26 @@ Phase unit: detect by range	Единицы фазы: определить по �
 Phase unit: degrees	Единицы фазы: градусы	fieldview_rhi/ui/mainwindow.cpp
 Phase unit: radians	Единицы фазы: радианы	fieldview_rhi/ui/mainwindow.cpp
 Unit of the phase in the .FAZ file (ANGLE_UNIT of the task)	В каких единицах записана фаза в файле .FAZ (ANGLE_UNIT задания)	fieldview_rhi/ui/mainwindow.cpp
+Smith chart...	Диаграмма Смита…	tmcgrout/mainwindow.cpp
+Smith chart	Диаграмма Смита	common/smithwindow.cpp
+Impedance grid Z	Сетка сопротивлений Z	common/smithwindow.cpp
+Admittance grid Y	Сетка проводимостей Y	common/smithwindow.cpp
+Both grids Z and Y	Обе сетки, Z и Y	common/smithwindow.cpp
+VSWR circle:	Окружность КСВ:	common/smithwindow.cpp
+Circle of constant VSWR; 1 - no circle	Окружность постоянного КСВ; 1 — окружности нет	common/smithwindow.cpp
+Z0, ohm:	Z₀, Ом:	common/smithwindow.cpp
+Wave impedance of the port, the same for all frequencies; needed only to show R and X in ohms. 0 - not set	Волновое сопротивление входа, одно на все частоты; нужно только для показа R и X в омах. 0 — не задано	common/smithwindow.cpp
+Calculated by PlanarRT_X	Расчёт ядром PlanarRT_X	common/smithwindow.cpp
+PlanarRT_X writes the reflection of the field H: a metal wall gives +1. The box changes the sign, so that a short circuit is on the left as usual	PlanarRT_X записывает отражение поля H: металлическая стенка даёт +1. Флажок меняет знак, и короткое замыкание оказывается слева, как обычно	common/smithwindow.cpp
+Remove markers	Убрать маркеры	common/smithwindow.cpp
+Print...	Печать…	common/smithwindow.cpp
+Curve	Кривая	common/smithwindow.cpp
+f, GHz	f, ГГц	common/smithwindow.cpp
+Angle, deg	Угол, град	common/smithwindow.cpp
+VSWR	КСВ	common/smithwindow.cpp
+Return loss, dB	Возвратные потери, дБ	common/smithwindow.cpp
+R, ohm	R, Ом	common/smithwindow.cpp
+X, ohm	X, Ом	common/smithwindow.cpp
 
 #TEMPLATES
 Preparing the grid	Подготовка сетки	planarrt_common/mainwindow.cpp

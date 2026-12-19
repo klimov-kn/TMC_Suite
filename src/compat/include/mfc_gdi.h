@@ -33,6 +33,7 @@
 #include <vector>
 
 /// Предварительные объявления классов Qt (заголовки Qt здесь не подключаются).
+class QColor;
 class QPainter;
 class QPaintDevice;
 class CPalette;
@@ -242,6 +243,11 @@ public:
     /// @return `kNone` в базовом классе; наследники возвращают свой вид.
     virtual Kind kind() const { return kNone; }
 };
+
+/// @brief Возвращает цвет, которым линия действительно рисуется на экране (стандартные цвета — в палитре темы).
+/// @param[in] color  цвет пера
+/// @return Цвет Qt; нужен окнам, которые рисуют те же кривые без `CDC`.
+QColor TmcPenColor(COLORREF color);
 
 /// @brief Перо GDI: стиль, толщина и цвет линии.
 class CPen : public CGdiObject

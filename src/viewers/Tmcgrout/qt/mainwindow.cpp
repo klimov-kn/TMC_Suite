@@ -30,6 +30,7 @@
 #include "mousewatchdog.h"
 #include "windowplacement.h"
 #include "curvewindow.h"
+#include "smithwindow.h"
 #include "autofit.h"
 #include "liverefresh.h"
 
@@ -326,6 +327,10 @@ void MainWindow::createMenus()
                                       it.shortcut ? QString::fromLatin1(it.shortcut) : QString()));
 
     view->addSeparator();
+    m_smithChart = view->addAction(QStringLiteral("Smith chart..."));
+    m_smithChart->setObjectName(QStringLiteral("actionSmithChart"));
+    connect(m_smithChart, &QAction::triggered, this, &MainWindow::showSmithChart);
+    view->addSeparator();
     AutoFitScroll::addAction(view, AfxGetApp()->GetProfileInt("Settings", "AutoFit", 1) == 1, [this](bool on) {
         AfxGetApp()->WriteProfileInt("Settings", "AutoFit", on ? 1 : 0);
         for (TmcDocumentWindow *d : m_documents)
@@ -481,6 +486,55 @@ void MainWindow::showPhaseDifference()
          tmci18n::tr("arg A - arg B. Плюс: фаза A опережает фазу B (множитель времени exp(+jwt)).",
                      "arg A - arg B. Positive: the phase of A leads that of B (time factor exp(+jwt))."),
          this))->show();
+}
+
+/// @brief Собирает кривые отражения документа: вход и мода приёмника совпадают с возбуждёнными.
+/// @param[in] doc  графики документа
+/// @return Показываемые кривые с данными; остальные показываемые — в списке имён `skipped`.
+static SmithData smithCurves(const TMC_GR_DOC &doc)
+{
+    SmithData data;
+    for (int i = 0; i < doc.nGraph; ++i) {
+        const TMC_GR_DOC1 &g = doc.psGraph[i];
+        if (!g.OutFlag || g.nPoint <= 0 || !g.pFreq)
+            continue;
+        SmithCurve c;
+        c.id = i;
+        c.name = QString::fromLocal8Bit(g.szGrapPodp ? g.szGrapPodp : "");
+        if (c.name.trimmed().isEmpty())
+            c.name = QString::number(i + 1);
+        // У выражения над S-параметрами есть модуль и фаза, но сопротивления оно не имеет.
+        if (!g.pSmatr || g.pcExpr || g.nInp1 != g.nInp2 || g.nMod1 != g.nMod2) {
+            data.skipped << c.name;
+            continue;
+        }
+        c.color = TmcPenColor(COLORREF(g.LineColor));
+        for (int j = 0; j < g.nPoint; ++j) {
+            c.freq.push_back(g.pFreq[j] * 1e-9);
+            c.gamma.emplace_back(double(g.pSmatr[j].x), double(g.pSmatr[j].y));
+        }
+        data.curves << c;
+    }
+    return data;
+}
+
+void MainWindow::showSmithChart()
+{
+    TmcDocumentWindow *d = activeDocument();
+    if (!d)
+        return;
+    CWinApp *app = AfxGetApp();
+    SmithSettings settings;
+    settings.grid = app->GetProfileInt("Settings", "SmithGrid", settings.grid);
+    settings.vswr = atof(app->GetProfileString("Settings", "SmithVswr", "2"));
+    settings.z0 = atof(app->GetProfileString("Settings", "SmithZ0", "0"));
+    const auto save = [app](const SmithSettings &s) {
+        app->WriteProfileInt("Settings", "SmithGrid", s.grid);
+        app->WriteProfileString("Settings", "SmithVswr", QByteArray::number(s.vswr).constData());
+        app->WriteProfileString("Settings", "SmithZ0", QByteArray::number(s.z0, 'g', 10).constData());
+    };
+    (new SmithWindow([d]() { return smithCurves(d->doc->grdoc); }, [d]() { return tmcDocStamp(d->doc->grdoc); },
+                     settings, save, this))->show();
 }
 
 void MainWindow::createToolBar()
@@ -724,6 +778,7 @@ void MainWindow::updateMenuForDocument()
         it.value()->setEnabled(always || hasDoc);
     }
     m_phaseDifference->setEnabled(hasDoc);
+    m_smithChart->setEnabled(hasDoc);
 }
 
 void MainWindow::updateCommandStates()

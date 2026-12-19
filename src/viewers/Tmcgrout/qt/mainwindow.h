@@ -88,6 +88,9 @@ private slots:
     /// @brief Команда Config > Phase difference of two curves: окно разности фаз кривых активного документа.
     /// @see https://www.tamic.ru/docs/code/tmcgrout.html#phase-view
     void showPhaseDifference();
+    /// @brief Команда View > Smith chart: окно диаграммы Смита для кривых отражения активного документа.
+    /// @see https://www.tamic.ru/docs/code/tmcgrout.html#smith
+    void showSmithChart();
 
 private:
     /// @brief Строит подменю Config > Phase view и пункт окна разности фаз; читает сохранённый вид фазы.
@@ -143,6 +146,8 @@ private:
     CMainFrame          *m_frame = nullptr;   // строка состояния для кода из MFC-версии
     /// Пункт окна разности фаз; доступен, когда есть активный документ.
     QAction             *m_phaseDifference = nullptr;
+    /// Пункт диаграммы Смита; доступен, когда есть активный документ.
+    QAction             *m_smithChart = nullptr;
     /// Меню Window.
     QMenu               *m_windowMenu = nullptr;
 };

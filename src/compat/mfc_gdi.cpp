@@ -202,6 +202,11 @@ QString fromCp1251(const char* s, int len)
 
 } // namespace
 
+QColor TmcPenColor(COLORREF color)
+{
+    return themed(color, kRoleStroke);
+}
+
 CDC::CDC()
     : m_painter(0), m_device(0),
       m_mapMode(MM_TEXT),

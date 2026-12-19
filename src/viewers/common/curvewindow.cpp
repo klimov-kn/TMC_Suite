@@ -76,15 +76,14 @@ QString CurveWindow::note() const
     return m_note->text();
 }
 
-void CurveWindow::follow(std::function<size_t()> stamp, std::function<void()> refresh)
+void followData(QObject *owner, std::function<size_t()> stamp, std::function<void()> refresh)
 {
-    m_stamp = stamp();
-    QTimer *timer = new QTimer(this);
-    connect(timer, &QTimer::timeout, this, [this, stamp, refresh]() {
+    QTimer *timer = new QTimer(owner);
+    QObject::connect(timer, &QTimer::timeout, owner, [shown = stamp(), stamp, refresh]() mutable {
         const size_t now = stamp();
-        if (now == 0 || now == m_stamp)
+        if (now == 0 || now == shown)
             return;
-        m_stamp = now;
+        shown = now;
         refresh();
     });
     timer->start(1000);

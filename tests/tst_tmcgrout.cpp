@@ -7,12 +7,14 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QTableWidget>
 #include <QWheelEvent>
 
 #include "TmcPhaseView.h"
 #include "curvewindow.h"
 #include "knowndevices.h"
 #include "phasetools.h"
+#include "smithwindow.h"
 
 /// @brief Проверки окна TMCGROUT.
 class TestTmcgrout : public QObject
@@ -54,6 +56,16 @@ private slots:
     void noDocument();
     /// @brief Окно разности фаз: arg S12 - arg S21 равна 0,5 рад; B = A даёт ноль.
     void phaseDifferenceWindow();
+    /// @brief Диаграмма Смита: только S11 и S22 из пяти кривых; КСВ маркера равен прежнему графику.
+    void smithChart();
+    /// @brief Элемент S невозбуждённого входа: фазы нет, на диаграмме Смита он назван нерассчитанным.
+    void notCalculatedElement();
+    /// @brief Диаграмма Смита растёт вслед за расчётом, маркер остаётся на своей частоте.
+    void smithFollowsCalculation();
+    /// @brief Металлическая стенка в расчётах обоих ядер — короткое замыкание (для X-ядра — с флажком).
+    void smithShortCircuitOfKernels();
+    /// @brief Документ без данных: окно открывается и сообщает об этом.
+    void smithWithoutData();
 
 private:
     /// @brief Открывает документ и включает вид фазы пунктом меню.
@@ -362,6 +374,117 @@ void TestTmcgrout::phaseDifferenceWindow()
     for (const double y : d->plot()->series()[0].y)
         QVERIFY(std::fabs(y) < 1e-9);
     QVERIFY(!d->grab().isNull());
+}
+
+void TestTmcgrout::smithChart()
+{
+    MainWindow w;
+    CTMCGROUTView *v = openWithView(w, m_doc, "actionPhaseViewLegacy");
+    probe::action(w, "actionSmithChart")->trigger();
+    SmithWindow *s = w.findChild<SmithWindow *>();
+    QVERIFY(s && s->isVisible());
+    QCOMPARE(s->chart()->curves().size(), 2);
+    QCOMPARE(s->chart()->curves()[0].id, 0);
+    QCOMPARE(s->chart()->curves()[1].id, 3);
+    for (const char *name : {"S21", "S12", "E21"})
+        QVERIFY(s->note().contains(QLatin1String(name)));
+
+    probe::setYType(v, TMC_GR_TYPE_WSVR);
+    for (const int j : {0, 17, 40}) {
+        s->chart()->addMarker(0, 1 + 0.05 * j);
+        s->chart()->addMarker(3, 1 + 0.05 * j);
+    }
+    const QTableWidget *t = s->findChild<QTableWidget *>();
+    QCOMPARE(t->rowCount(), 6);
+    for (int k = 0; k < 6; ++k) {
+        const int j = k < 2 ? 0 : k < 4 ? 17 : 40;
+        QVERIFY(std::fabs(t->item(k, 6)->text().toDouble() - v->tmcgrwin.psGraph[k % 2 ? 3 : 0].pPoint[j].y) < 1e-3);
+        const std::complex<double> truth = k % 2 ? known::line2x2::s(2, 2, 1e9 + 5e7 * j) : known::line2x2::s(1, 1, 1e9 + 5e7 * j);
+        QVERIFY(std::fabs(tmcphase::wrapSigned(t->item(k, 3)->text().toDouble() - std::arg(truth) * 180 / known::kPi, 360)) < 0.01);
+    }
+}
+
+void TestTmcgrout::notCalculatedElement()
+{
+    // Возбуждался только вход 1, как в большинстве заданий: S12 и S22 в файле не заполнены.
+    const QString path = m_dir.filePath(QStringLiteral("one_port.s")), doc = m_dir.filePath(QStringLiteral("one_port.soc"));
+    QByteArray name = path.toLocal8Bit();
+    for (int k = 0; k < 3; ++k) {
+        _complex column[2];
+        for (int row = 0; row < 2; ++row) {
+            column[row].x = known::line2x2::s(row + 1, 1, 1e9 + 5e7 * k).real();
+            column[row].y = known::line2x2::s(row + 1, 1, 1e9 + 5e7 * k).imag();
+        }
+        QCOMPARE(save_S_matrix_element(1, name.data(), column, 1e9 + 5e7 * k, 2), 0);
+    }
+    probe::writeText(doc, "#TMCGROUT\r\none_port.s S11 1 1 1 1 1\r\none_port.s S22 1 2 1 2 1\r\n"
+                          "{[*1;1;1;1*one_port.s]} E11 1 1 1 1 1\r\n");
+    MainWindow w;
+    CTMCGROUTView *v = openWithView(w, doc, "actionPhaseViewLegacy");
+    for (const double p : TmcPhaseCurve(v->GetDocument()->grdoc.psGraph[1], 3, false, false))
+        QVERIFY2(std::isnan(p), qPrintable(QString::number(p)));
+    probe::action(w, "actionSmithChart")->trigger();
+    SmithWindow *s = w.findChild<SmithWindow *>();
+    QCOMPARE(s->chart()->curves().size(), 1);
+    QCOMPARE(s->chart()->curves()[0].name, QStringLiteral("S11"));
+    QVERIFY(s->note().contains(QStringLiteral("S22")));
+    QVERIFY(s->note().contains(QStringLiteral("E11")));   // у выражения сопротивления нет
+}
+
+void TestTmcgrout::smithFollowsCalculation()
+{
+    const QString data = m_dir.filePath(QStringLiteral("smith.s")), doc = m_dir.filePath(QStringLiteral("smith.soc"));
+    QVERIFY(known::writeS2x2(data, 1e9, 5e7, 2, known::line2x2::s));
+    probe::writeText(doc, "#TMCGROUT\r\nsmith.s S11 1 1 1 1 1\r\n");
+    MainWindow w;
+    openWithView(w, doc, "actionPhaseViewLegacy");
+    probe::action(w, "actionSmithChart")->trigger();
+    SmithWindow *s = w.findChild<SmithWindow *>();
+    QCOMPARE(s->chart()->curves()[0].gamma.size(), size_t(2));
+    s->chart()->addMarker(0, 1.05);
+    for (int step = 3; step <= 5; ++step) {   // каждая посчитанная частота добавляет точку
+        QVERIFY(known::writeS2x2(data, 1e9 + 5e7 * (step - 1), 5e7, 1, known::line2x2::s));
+        QTRY_COMPARE_WITH_TIMEOUT(s->chart()->curves()[0].gamma.size(), size_t(step), 4000);
+    }
+    QCOMPARE(s->chart()->markers()[0].freq, 1.05);
+    QVERIFY(std::abs(s->chart()->curves()[0].gamma.back() - known::line2x2::s(1, 1, 1.2e9)) < 1e-6);
+}
+
+void TestTmcgrout::smithShortCircuitOfKernels()
+{
+    // Стенка в 150 мм от входа: в H-ядре METAL (канал 60 мм, волна H10), в X-ядре MAGNETIC (волна ТЕМ).
+    const double c = known::kC, f = 3.6e9, length = 0.150;
+    const double betaH = 2 * known::kPi / c * std::sqrt(f * f - std::pow(c / 0.12, 2)), betaX = 2 * known::kPi / c * f;
+    for (const bool x : {false, true}) {
+        const QString name = x ? QStringLiteral("short_x") : QStringLiteral("short_h");
+        const QString data = m_dir.filePath(name + QStringLiteral(".s")), doc = m_dir.filePath(name + QStringLiteral(".soc"));
+        QVERIFY(QFile::copy(QStringLiteral(TMC_TEST_DATA "/") + name + QStringLiteral(".s"), data));
+        probe::writeText(doc, "#TMCGROUT\r\n" + name.toLatin1() + ".s S11 1 1 1 1 1\r\n");
+        MainWindow w;
+        openWithView(w, doc, "actionPhaseViewLegacy");
+        probe::action(w, "actionSmithChart")->trigger();
+        SmithWindow *s = w.findChild<SmithWindow *>();
+        s->findChild<QCheckBox *>(QStringLiteral("xKernel"))->setChecked(x);
+        QCOMPARE(s->chart()->curves().size(), 1);
+        // Перенос плоскости отсчёта к стенке.
+        const tmcsmith::Complex g = s->chart()->curves()[0].gamma[0] * std::polar(1.0, 2 * (x ? betaX : betaH) * length);
+        QVERIFY2(std::abs(g + 1.0) < 0.03, qPrintable(QStringLiteral("%1: %2 %3").arg(name).arg(g.real()).arg(g.imag())));
+    }
+}
+
+void TestTmcgrout::smithWithoutData()
+{
+    const QString doc = m_dir.filePath(QStringLiteral("nodata.soc"));
+    probe::writeText(doc, "#TMCGROUT\r\nmissing.s M 1 1 1 1 1\r\n");
+    MainWindow w;
+    openWithView(w, doc, "actionPhaseViewLegacy");
+    probe::action(w, "actionSmithChart")->trigger();
+    SmithWindow *s = w.findChild<SmithWindow *>();
+    QVERIFY(s->chart()->curves().isEmpty());
+    QVERIFY(!s->note().isEmpty());
+    QVERIFY(!s->grab().isNull());
+    MainWindow empty;
+    QVERIFY(!probe::action(empty, "actionSmithChart")->isEnabled());
 }
 
 /// @brief Точка входа: настройки — во временной папке, окна — вне экрана.

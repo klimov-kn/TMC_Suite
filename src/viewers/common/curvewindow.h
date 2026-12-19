@@ -22,6 +22,13 @@ class QHBoxLayout;
 class QLabel;
 QT_END_NAMESPACE
 
+/// @brief Обновляет окно вслед за данными документа: отпечаток сравнивается раз в секунду.
+/// @param[in] owner    окно; вместе с ним прекращается и слежение
+/// @param[in] stamp    отпечаток данных (`tmcDocStamp`); 0 — данные сейчас недоступны
+/// @param[in] refresh  вызывается, когда отпечаток изменился
+/// @warning Источник данных должен жить не меньше окна.
+void followData(QObject *owner, std::function<size_t()> stamp, std::function<void()> refresh);
+
 /// @brief Окно с графиком: строка выбора сверху, график, замечание, координаты, кнопки копирования.
 ///
 /// Немодальное; удаляется при закрытии.
@@ -48,16 +55,11 @@ public:
     /// @return Текст; пустой — замечания нет.
     QString note() const;
     /// @brief Включает обновление окна вслед за данными документа.
-    ///
-    /// Отпечаток данных сравнивается раз в секунду; `refresh` вызывается, когда он изменился.
-    /// @param[in] stamp    отпечаток данных (`tmcDocStamp`); 0 — данные сейчас недоступны
+    /// @param[in] stamp    отпечаток данных (см. `followData`)
     /// @param[in] refresh  чтение данных и перестроение графика
-    /// @warning Источник данных должен жить не меньше окна.
-    void follow(std::function<size_t()> stamp, std::function<void()> refresh);
+    void follow(std::function<size_t()> stamp, std::function<void()> refresh) { followData(this, stamp, refresh); }
 
 private:
-    /// Отпечаток показанных данных.
-    size_t m_stamp = 0;
     /// График.
     PlotWidget *m_plot;
     /// Строка элементов выбора.
