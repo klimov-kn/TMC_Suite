@@ -36,11 +36,12 @@ if(TMC_BUILD_GUI)
       ${WIN_APP}/DialogTtoS.cpp
       ${WIN_APP}/TmcGroutColorGraphDialog.cpp
       ${WIN_APP}/TMCGROUTDIALOGView.cpp
-      ${WIN_APP}/TmcGrParColTypWid.cpp)
+      ${WIN_APP}/TmcGrParColTypWid.cpp
+      ${WIN_APP}/TmcSignalPhase.cpp)      # непрерывная фаза сигнала
   # tmcgrparcoltypwid1.cpp в Windows-проект (TMCROS.vcxproj) не входит — там
   # осталась старая копия диалога, ссылающаяся на несуществующий ресурс.
   target_include_directories(tmcros_view PUBLIC ${WIN_APP})
-  target_link_libraries(tmcros_view PUBLIC tmcros_core tmc_gui_common)
+  target_link_libraries(tmcros_view PUBLIC tmcros_core tmc_gui_common tmc_viewer_ui)
   target_compile_options(tmcros_view PRIVATE ${TMC_PRELUDE_FLAGS})
 
   # Разметка диалогов. Файлы .ui и dialog_registry.cpp порождены из ресурсов

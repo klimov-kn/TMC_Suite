@@ -86,6 +86,10 @@ private slots:
     /// @param[in] text текст
     void onStatusText(int pane, const QString &text);
 
+    /// @brief Команда Config > Phase difference of two curves: окно разности фаз сигналов активного документа.
+    /// @see https://www.tamic.ru/docs/code/tmcros.html#phase-unwrap
+    void showPhaseDifference();
+
 private:
     /// @brief Строит меню File, Edit, View, Config, Window, Help по таблицам команд; добавляет список недавних файлов, выбор языка и флажок разворота фазы.
     void createMenus();
@@ -134,6 +138,8 @@ private:
     QLabel              *m_statusExtra = nullptr;
     /// Рамка `CMainFrame` — главное окно для кода вьювера; владеет главное окно.
     CMainFrame          *m_frame = nullptr;   // строка состояния для кода из MFC-версии
+    /// Пункт окна разности фаз; доступен, когда есть активный документ.
+    QAction             *m_phaseDifference = nullptr;
     /// Меню Window.
     QMenu               *m_windowMenu = nullptr;
 };

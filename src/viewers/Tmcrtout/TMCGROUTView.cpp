@@ -18,6 +18,7 @@
 #include "DialogDoc.h"
 #include "DialogTtoS.h"
 #include "TmcGroutColorGraphDialog.h"
+#include "TmcSignalPhase.h"
 
 
 #ifdef _DEBUG
@@ -933,6 +934,9 @@ void CTMCGROUTView::PrepareDoubleGraph()
 		};
 	};
 	};
+
+	// Флажок «Разворот фазы» (меню Config): скачки на полный оборот убираются с построенных точек.
+	if( TmcSignalUnwrapActive( tmcgrwin.nYType ) ) TmcSignalUnwrap( pDoc->grdoc, tmcgrwin, &yMin, &yMax );
 
 	if( tmcgrwin.sGrWin.nAFlagX )
 	{

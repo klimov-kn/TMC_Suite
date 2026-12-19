@@ -28,17 +28,19 @@
 #include "i18n/tmci18n.h"
 #include "mousewatchdog.h"
 #include "windowplacement.h"
+#include "curvewindow.h"
 
 // Классы, перенесённые из Windows-версии: документ, вид и рамка окна.
 #include "TMCGROUTDoc.h"
 #include "TMCGROUTView.h"
 #include "MainFrm.h"
+#include "TmcSignalPhase.h"
 #include "resource.h"
 
 // Д-8: способ разворота фазы в графиках-выражениях (tmcgrexpression.cpp Windows-версии):
 // 0 — фаза монотонно убывает (по умолчанию, как было), 1 — стандартный разворот с порогом π.
 /// Способ разворота фазы кривых-выражений (определён в `tmcgrexpression.cpp`); меняет флажок меню Config.
-/// У TMCROS на графики не влияет (вид не вызывает функции фазы выражений).
+/// Он же включает непрерывную фазу сигнала на графике «Phase» (`TmcSignalPhase.h`).
 extern int g_nTmcPhaseUnwrap;
 
 // Разметка диалогов из dialogs/dialog_registry.cpp (порождён rc2ui):
@@ -355,6 +357,9 @@ void MainWindow::createMenus()
             dispatch(ID_VIEW_GRAPHICS);   // перерисовать графики активного окна
     });
     config->addAction(phaseAction);
+    m_phaseDifference = config->addAction(QStringLiteral("Phase difference of two curves..."));
+    m_phaseDifference->setObjectName(QStringLiteral("actionPhaseDifference"));
+    connect(m_phaseDifference, &QAction::triggered, this, &MainWindow::showPhaseDifference);
 
     m_windowMenu = menuBar()->addMenu(QStringLiteral("&Window"));
     QAction *newWindow = new QAction(QStringLiteral("&New Window"), this);
@@ -370,6 +375,38 @@ void MainWindow::createMenus()
 
     QMenu *help = menuBar()->addMenu(QStringLiteral("&Help"));
     help->addAction(makeAction(ID_APP_ABOUT, QStringLiteral("&About TMCROS...")));
+}
+
+void MainWindow::showPhaseDifference()
+{
+    TmcDocumentWindow *d = activeDocument();
+    if (!d)
+        return;
+    std::vector<PhaseCurve> curves;
+    const TMC_GR_DOC &doc = d->doc->grdoc;
+    for (int i = 0; i < doc.nGraph; ++i) {
+        const TMC_GR_DOC1 &g = doc.psGraph[i];
+        if (!g.OutFlag || g.nPoint <= 0 || !g.pFreq || !g.pSmatr)
+            continue;
+        PhaseCurve c;
+        c.name = QString::fromLocal8Bit(g.szGrapPodp ? g.szGrapPodp : "");
+        if (c.name.trimmed().isEmpty())
+            c.name = QString::number(i + 1);
+        for (int j = 0; j < g.nPoint; ++j)
+            c.x.push_back(g.pFreq[j] * 1e9);
+        c.phase = TmcSignalPhaseCurve(g);
+        c.freq = g.dFreq;
+        curves.push_back(c);
+    }
+    if (curves.empty()) {
+        QMessageBox::information(this, windowTitle(),
+            tmci18n::tr("В окне нет кривых с данными.", "The window has no curves with data."));
+        return;
+    }
+    (new PhaseDifferenceWindow(curves, tmci18n::tr("Время, нс", "Time, ns"),
+         tmci18n::tr("Фаза A минус фаза B, знак — как на графике фазы TMCROS. Плюс: сигнал A запаздывает.",
+                     "Phase of A minus phase of B, signed as on the TMCROS phase graph. Positive: signal A lags."),
+         this))->show();
 }
 
 void MainWindow::createToolBar()
@@ -603,6 +640,7 @@ void MainWindow::updateMenuForDocument()
                              id == ID_APP_EXIT || id == ID_APP_ABOUT);
         it.value()->setEnabled(always || hasDoc);
     }
+    m_phaseDifference->setEnabled(hasDoc);
 }
 
 void MainWindow::updateCommandStates()
