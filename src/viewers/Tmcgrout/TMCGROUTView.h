@@ -53,6 +53,15 @@ public:
 	/// @return Документ; принадлежит главному окну.
 	CTMCGROUTDoc* GetDocument();
 
+	/// @brief Перестраивает график после смены вида фазы (`g_nTmcPhaseView`).
+	///
+	/// Включает автодиапазон Y (у видов разные величины и единицы) и записывает документ, как
+	/// другие команды масштаба. Если ось Y показывает не фазу, окно меняется только при
+	/// `bShowPhase` — ось переключается на фазу в градусах.
+	/// @param[in] bShowPhase TRUE — показать фазу, даже если выбрана другая величина
+	/// @see https://www.tamic.ru/docs/code/tmcgrout.html#phase-view
+	void TmcPhaseViewChanged( BOOL bShowPhase );
+
 // Operations
 public:
 

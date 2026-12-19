@@ -6,6 +6,7 @@
 #include "aboutbox.h"
 #include "mainwindow.h"
 
+#include <QActionGroup>
 #include <QApplication>
 #include <QCloseEvent>
 #include <QFileDialog>
@@ -28,11 +29,13 @@
 #include "i18n/tmci18n.h"
 #include "mousewatchdog.h"
 #include "windowplacement.h"
+#include "curvewindow.h"
 
 // Классы, перенесённые из Windows-версии: документ, вид и рамка окна.
 #include "TMCGROUTDoc.h"
 #include "TMCGROUTView.h"
 #include "MainFrm.h"
+#include "TmcPhaseView.h"
 #include "resource.h"
 
 // Д-8: способ разворота фазы в графиках-выражениях (tmcgrexpression.cpp Windows-версии):
@@ -357,6 +360,7 @@ void MainWindow::createMenus()
             dispatch(ID_VIEW_GRAPHICS);   // перерисовать графики активного окна
     });
     config->addAction(phaseAction);
+    createPhaseMenu(config, phaseAction);
 
     m_windowMenu = menuBar()->addMenu(QStringLiteral("&Window"));
     QAction *newWindow = new QAction(QStringLiteral("&New Window"), this);
@@ -372,6 +376,91 @@ void MainWindow::createMenus()
 
     QMenu *help = menuBar()->addMenu(QStringLiteral("&Help"));
     help->addAction(makeAction(ID_APP_ABOUT, QStringLiteral("&About TMCGROUT...")));
+}
+
+void MainWindow::createPhaseMenu(QMenu *config, QAction *unwrapAction)
+{
+    /// @brief Пункт подменю: вид фазы, имя объекта, подпись.
+    struct Item
+    {
+        /// Вид фазы.
+        TmcPhaseView view;
+        /// Имя объекта действия.
+        const char *name;
+        /// Подпись.
+        const char *text;
+    };
+    static const Item items[] = {
+        { TMC_PHASE_LEGACY,     "actionPhaseViewLegacy",     "As before" },
+        { TMC_PHASE_WRAPPED,    "actionPhaseViewWrapped",    "-180 ... +180 deg" },
+        { TMC_PHASE_CONTINUOUS, "actionPhaseViewContinuous", "Continuous" },
+        { TMC_PHASE_DELAY,      "actionPhaseViewDelay",      "Group delay, ns" },
+        { TMC_PHASE_DEVIATION,  "actionPhaseViewDeviation",  "Deviation from linear phase" },
+    };
+    const int saved = AfxGetApp()->GetProfileInt("Settings", "PhaseView", TMC_PHASE_LEGACY);
+    g_nTmcPhaseView = saved >= TMC_PHASE_LEGACY && saved <= TMC_PHASE_DEVIATION ? saved : TMC_PHASE_LEGACY;
+
+    QMenu *menu = config->addMenu(QStringLiteral("Phase view"));
+    QActionGroup *group = new QActionGroup(this);
+    for (const Item &it : items) {
+        QAction *a = menu->addAction(QString::fromLatin1(it.text));
+        a->setObjectName(QString::fromLatin1(it.name));
+        a->setCheckable(true);
+        a->setChecked(it.view == g_nTmcPhaseView);
+        group->addAction(a);
+        const int view = it.view;
+        connect(a, &QAction::triggered, this, [this, view, unwrapAction]() {
+            g_nTmcPhaseView = view;
+            AfxGetApp()->WriteProfileInt("Settings", "PhaseView", view);
+            unwrapAction->setEnabled(view == TMC_PHASE_LEGACY);
+            // Настройка общая: перестраиваются все окна; ось на фазу переключает только активное.
+            TmcDocumentWindow *active = activeDocument();
+            for (TmcDocumentWindow *d : m_documents) {
+                if (!d->sub->isVisible())
+                    continue;
+                d->view->TmcPhaseViewChanged(d == active && view != TMC_PHASE_LEGACY);
+                d->widget->viewport()->update();
+            }
+            updateCommandStates();
+        });
+    }
+    // Остальные виды разворачивают фазу сами — прежний флажок на них не действует.
+    unwrapAction->setEnabled(g_nTmcPhaseView == TMC_PHASE_LEGACY);
+
+    m_phaseDifference = config->addAction(QStringLiteral("Phase difference of two curves..."));
+    m_phaseDifference->setObjectName(QStringLiteral("actionPhaseDifference"));
+    connect(m_phaseDifference, &QAction::triggered, this, &MainWindow::showPhaseDifference);
+}
+
+void MainWindow::showPhaseDifference()
+{
+    TmcDocumentWindow *d = activeDocument();
+    if (!d)
+        return;
+    std::vector<PhaseCurve> curves;
+    const TMC_GR_DOC &doc = d->doc->grdoc;
+    for (int i = 0; i < doc.nGraph; ++i) {
+        const TMC_GR_DOC1 &g = doc.psGraph[i];
+        if (!g.OutFlag || g.nPoint <= 0 || !g.pFreq)
+            continue;
+        PhaseCurve c;
+        c.name = QString::fromLocal8Bit(g.szGrapPodp ? g.szGrapPodp : "");
+        if (c.name.trimmed().isEmpty())
+            c.name = QString::number(i + 1);
+        for (int j = 0; j < g.nPoint; ++j)
+            c.x.push_back(g.pFreq[j] * 1e-9);
+        c.phase = TmcPhaseCurve(g, g.nPoint, false, false);
+        curves.push_back(c);
+    }
+    if (curves.empty()) {
+        QMessageBox::information(this, windowTitle(),
+            tmci18n::tr("В окне нет кривых с данными.", "The window has no curves with data."));
+        return;
+    }
+    (new PhaseDifferenceWindow(curves, tmci18n::tr("Частота, ГГц", "Frequency, GHz"),
+         tmci18n::tr("arg A - arg B. Плюс: фаза A опережает фазу B (множитель времени exp(+jwt)).",
+                     "arg A - arg B. Positive: the phase of A leads that of B (time factor exp(+jwt))."),
+         this))->show();
 }
 
 void MainWindow::createToolBar()
@@ -405,8 +494,11 @@ void MainWindow::onStatusText(int pane, const QString &text)
 {
     if (pane <= 0)
         m_statusMain->setText(text);
-    else
-        m_statusExtra->setText(text);
+    else {
+        // После «; » вид добавляет замечание к величине Y — оно переводится отдельно.
+        const int cut = int(text.indexOf(QLatin1String("; ")));
+        m_statusExtra->setText(cut < 0 ? text : text.left(cut + 2) + tmci18n::translate(text.mid(cut + 2)));
+    }
 }
 
 TmcDocumentWindow *MainWindow::activeDocument() const
@@ -606,6 +698,7 @@ void MainWindow::updateMenuForDocument()
                              id == ID_APP_EXIT || id == ID_APP_ABOUT);
         it.value()->setEnabled(always || hasDoc);
     }
+    m_phaseDifference->setEnabled(hasDoc);
 }
 
 void MainWindow::updateCommandStates()

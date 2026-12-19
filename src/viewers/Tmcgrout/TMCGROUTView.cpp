@@ -16,6 +16,7 @@
 #include "TMCGROUTDIALOGView.h"
 #include "DialogDoc.h"
 #include "TmcGroutColorGraphDialog.h"
+#include "TmcPhaseView.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -347,7 +348,7 @@ void CTMCGROUTView::onDrowAxies( CDC *pDC )
    {
 	   if(tmcgrwin.nYType == gr_typY[i].nType ) j = i;
    };
-   text.Format("%s", gr_typY[j].pszYname );
+   text.Format("%s", TmcPhaseViewName( gr_typY[j].pszYname, tmcgrwin.nYType, tmcgrwin.nXType ) );
    VTextOut( pDC, tmcgrwin.sGrView.nXmin+500, -tmcgrwin.sGrView.nYmin+1000,text);
 	
 
@@ -503,7 +504,7 @@ void CTMCGROUTView::OnDrawMouseScrol(CDC* pDC)
 	   {
 		   if(tmcgrwin.nYType == gr_typY[i].nType ) j = i;
 	   };
-	   text.Format("%s = %lg", gr_typY[j].pszYname, MouseYCoord );
+	   text.Format("%s = %lg", TmcPhaseViewName( gr_typY[j].pszYname, tmcgrwin.nYType, tmcgrwin.nXType ), MouseYCoord );
 	   VTextOut( pDC, rectOutXY.TopLeft().x, rectOutXY.BottomRight().y - 700,text);
 	}
 	else
@@ -762,6 +763,13 @@ void CTMCGROUTView::PrepareDoubleGraph()
 			
 		};
 	};
+	};
+
+	// Другой вид фазы (меню Config): ординаты и диапазон Y пересчитываются; при виде «как раньше» — нет.
+	if( TmcPhaseViewActive( tmcgrwin.nYType, tmcgrwin.nXType ) )
+	{
+		TmcPhaseViewApply( pDoc->grdoc, tmcgrwin, &yMin, &yMax );
+		PutStatistics1();
 	};
 
 	if( tmcgrwin.sGrWin.nAFlagX )
@@ -2097,7 +2105,7 @@ void CTMCGROUTView::PutTrace1()
 	{
 		if(tmcgrwin.nYType == gr_typY[i].nType ) j = i;
 	};
-	text1.Format("%s=%lg", gr_typY[j].pszYname, MouseYCoord );
+	text1.Format("%s=%lg", TmcPhaseViewName( gr_typY[j].pszYname, tmcgrwin.nYType, tmcgrwin.nXType ), MouseYCoord );
 	
 	csBuf.Format("%s; %s", text, text1);
 
@@ -2118,8 +2126,11 @@ void CTMCGROUTView::PutStatistics1()
 	{
 		if(tmcgrwin.nYType == gr_typY[i].nType ) j = i;
 	};
-	csBuf.Format("%s", gr_typY[j].pszYname );
+	csBuf.Format("%s", TmcPhaseViewName( gr_typY[j].pszYname, tmcgrwin.nYType, tmcgrwin.nXType ) );
 	
+	const char *pszNote = TmcPhaseViewNote( tmcgrwin.nYType, tmcgrwin.nXType );
+	if( pszNote[0] != '\0' ) csBuf += CString( "; " ) + pszNote;
+
 	PutStatistics( csBuf );
 	
 	return;
@@ -2292,6 +2303,20 @@ void CTMCGROUTView::OnViewAutoysize()
 	RedrawViewGr();	
 	
 	return;
+}
+
+void CTMCGROUTView::TmcPhaseViewChanged( BOOL bShowPhase )
+{
+	BOOL bPhase = ( tmcgrwin.nYType == TMC_GR_TYPE_SFD )||( tmcgrwin.nYType == TMC_GR_TYPE_SFR );
+	if( !bPhase && !bShowPhase ) return;
+
+	CTMCGROUTDoc* pDoc = GetDocument();
+	ASSERT_VALID(pDoc);
+	if( !bPhase ) tmcgrwin.nYType = pDoc->grdoc.nYType = TMC_GR_TYPE_SFD;
+	tmcgrwin.sGrWin.nAFlagY = pDoc->grdoc.nAFlagY = TRUE;
+	pDoc->WriteDocFile();
+
+	RedrawViewGr();
 }
 
 void CTMCGROUTView::OnUpdateViewAutoysize(CCmdUI* pCmdUI) 

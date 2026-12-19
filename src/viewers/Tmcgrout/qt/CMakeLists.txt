@@ -27,9 +27,10 @@ if(TMC_BUILD_GUI)
       ${WIN_APP}/TMCGROUTDIALOGView.cpp    # диалог Viewport
       ${WIN_APP}/DialogDoc.cpp             # диалог Characteristics
       ${WIN_APP}/TmcGroutColorGraphDialog.cpp
-      ${WIN_APP}/TmcGrParColTypWid.cpp)
+      ${WIN_APP}/TmcGrParColTypWid.cpp
+      ${WIN_APP}/TmcPhaseView.cpp)        # вид фазы: +-180, непрерывная, задержка, отклонение
   target_include_directories(tmcgrout_view PUBLIC ${WIN_APP})
-  target_link_libraries(tmcgrout_view PUBLIC tmcgrout_core tmc_gui_common)
+  target_link_libraries(tmcgrout_view PUBLIC tmcgrout_core tmc_gui_common tmc_viewer_ui)
   target_compile_options(tmcgrout_view PRIVATE ${TMC_PRELUDE_FLAGS})
 endif()
 

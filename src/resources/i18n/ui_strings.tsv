@@ -1037,3 +1037,17 @@ In{%s}%s;	В{%s}%s;	win_src/kernels/planarrt_h+x/
 In{%s}%s	В{%s}%s	win_src/kernels/planarrt_h+x/
 GB	ГБ	gui_common/compute/tmccompute.cpp (размер памяти: число + « GB»)
 MB	МБ	gui_common/compute/tmccompute.cpp (размер памяти: число + « MB»)
+
+# --- Фаза во вьюверах (viewers/common, меню Config)
+Phase view	Вид фазы	tmcgrout/mainwindow.cpp
+As before	Как раньше	tmcgrout/mainwindow.cpp
+-180 ... +180 deg	-180 … +180 град	tmcgrout/mainwindow.cpp
+Continuous	Непрерывная	tmcgrout/mainwindow.cpp, common/curvewindow.cpp
+Group delay, ns	Групповая задержка, нс	tmcgrout/mainwindow.cpp
+Deviation from linear phase	Отклонение от линейной фазы	tmcgrout/mainwindow.cpp
+Phase difference of two curves...	Разность фаз двух кривых…	tmcgrout,tmcros/mainwindow.cpp
+Phase difference of two curves	Разность фаз двух кривых	common/curvewindow.cpp
+Copy image	Копировать рисунок	common/curvewindow.cpp
+Copy data	Копировать данные	common/curvewindow.cpp
+user X unit: phase is not unwrapped	единицы X пользователя: фаза не разворачивается	tmcgrout/TmcPhaseView.cpp
+frequency step is too coarse for unwrapping	шаг по частоте слишком велик для разворота фазы	tmcgrout/TmcPhaseView.cpp

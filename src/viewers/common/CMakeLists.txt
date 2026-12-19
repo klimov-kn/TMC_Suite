@@ -1,6 +1,16 @@
-# Общие средства вьюверов: операции с фазой и другие вычисления над уже загруженными данными.
-# Без Qt и без слоя MFC — проверяются отдельно (tests/).
+# Общие средства вьюверов: вычисления над уже загруженными данными и окна для их показа.
+
+# Операции с фазой. Без Qt и без слоя MFC — проверяются отдельно (tests/).
 add_library(tmc_viewer_math STATIC
     phasetools.cpp)
 target_include_directories(tmc_viewer_math PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(tmc_viewer_math PRIVATE -Wall -Wextra)
+
+# Окна с графиком: разность фаз и другие дополнительные окна.
+if(TMC_BUILD_GUI)
+  add_library(tmc_viewer_ui STATIC
+      plotwidget.cpp
+      curvewindow.cpp)
+  target_link_libraries(tmc_viewer_ui PUBLIC tmc_viewer_math tmc_ui_base tmc_i18n Qt6::Widgets)
+  target_compile_options(tmc_viewer_ui PRIVATE -Wall -Wextra)
+endif()

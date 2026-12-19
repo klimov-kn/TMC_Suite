@@ -5,7 +5,13 @@
 /// Часть проверок (`tests`).
 #include "viewerprobe.h"
 
+#include <QCheckBox>
+#include <QComboBox>
+
+#include "TmcPhaseView.h"
+#include "curvewindow.h"
 #include "knowndevices.h"
+#include "phasetools.h"
 
 /// @brief Проверки окна TMCGROUT.
 class TestTmcgrout : public QObject
@@ -17,8 +23,39 @@ private slots:
     void initTestCase();
     /// @brief Все величины оси Y совпадают с версией 5.1.0.
     void legacyGraphsUnchanged();
+    /// @brief Вид +-180°: фаза каждого элемента S равна заданной.
+    void wrappedPhase();
+    /// @brief Непрерывный вид: наклон фазы равен -2*pi*L/c без скачков; в радианах — то же.
+    void continuousPhase();
+    /// @brief Групповая задержка S21 и выражения — L/c, S11 — 2L/c, S22 — 0.
+    void groupDelay();
+    /// @brief Линейная фаза даёт нулевое отклонение.
+    void deviationFromLinear();
+    /// @brief Меню: ось переключается на фазу, вид запоминается, возврат «как раньше» даёт прежний график.
+    void menuSwitchesView();
+    /// @brief Вид фазы не действует на КСВ, L и |S|.
+    void otherAxesUntouched();
+    /// @brief В единицах X пользователя разворота нет, приведение к +-180° есть.
+    void userUnits();
+    /// @brief Редкий шаг по частоте отмечается в строке состояния, обычный — нет.
+    void coarseStepIsReported();
+    /// @brief Точка S = 0, одна точка и пустой документ не дают нечисел и не роняют программу.
+    void degenerateData();
+    /// @brief Окно разности фаз: arg S12 - arg S21 равна 0,5 рад; B = A даёт ноль.
+    void phaseDifferenceWindow();
 
 private:
+    /// @brief Открывает документ и включает вид фазы пунктом меню.
+    /// @param[in] w     главное окно
+    /// @param[in] doc   документ
+    /// @param[in] name  имя объекта пункта меню
+    /// @return Вид документа.
+    CTMCGROUTView *openWithView(MainWindow &w, const QString &doc, const char *name);
+    /// @brief Возвращает заданную задержку элемента, с.
+    /// @param[in] graph  номер кривой документа `known.soc`
+    /// @return 2L/c, L/c или 0.
+    static double delayOf(int graph);
+
     /// Временная папка: данные, документ, настройки.
     QTemporaryDir m_dir;
     /// Документ с пятью кривыми.
@@ -55,6 +92,193 @@ void TestTmcgrout::legacyGraphsUnchanged()
     }
     const QString diff = probe::compareWithReference("tmcgrout_5.1.0.txt", all);
     QVERIFY2(diff.isEmpty(), qPrintable(diff));
+}
+
+CTMCGROUTView *TestTmcgrout::openWithView(MainWindow &w, const QString &doc, const char *name)
+{
+    w.show();
+    w.openDocument(doc);
+    CTMCGROUTView *v = probe::activeView(w);
+    probe::setYType(v, TMC_GR_TYPE_SFD);
+    probe::action(w, name)->trigger();
+    return v;
+}
+
+double TestTmcgrout::delayOf(int graph)
+{
+    const double tau = known::line2x2::kLength / known::kC;
+    return graph == 0 ? 2 * tau : graph == 3 ? 0.0 : tau;
+}
+
+void TestTmcgrout::wrappedPhase()
+{
+    MainWindow w;
+    CTMCGROUTView *v = openWithView(w, m_doc, "actionPhaseViewWrapped");
+    const int rows[] = {1, 2, 1, 2}, cols[] = {1, 1, 2, 2};
+    for (int i = 0; i < 4; ++i) {
+        for (int j = 0; j < 41; ++j) {
+            const double truth = std::arg(known::line2x2::s(rows[i], cols[i], 1e9 + 5e7 * j)) * 180 / known::kPi;
+            const double got = v->tmcgrwin.psGraph[i].pPoint[j].y;
+            QVERIFY(got > -180.0 && got <= 180.0);
+            QVERIFY2(std::fabs(tmcphase::wrapSigned(got - truth, 360)) < 1e-3,
+                     qPrintable(QStringLiteral("кривая %1 точка %2: %3, ждали %4").arg(i).arg(j).arg(got).arg(truth)));
+        }
+    }
+    QVERIFY(v->tmcgrwin.sGrWin.Ymin >= -180.0 && v->tmcgrwin.sGrWin.Ymax <= 180.0);
+}
+
+void TestTmcgrout::continuousPhase()
+{
+    MainWindow w;
+    CTMCGROUTView *v = openWithView(w, m_doc, "actionPhaseViewContinuous");
+    for (const bool radians : {false, true}) {
+        probe::setYType(v, radians ? TMC_GR_TYPE_SFR : TMC_GR_TYPE_SFD);
+        const double turn = radians ? 2 * known::kPi : 360.0;
+        for (int i = 0; i < 5; ++i) {
+            const TMC_POINT *p = v->tmcgrwin.psGraph[i].pPoint;
+            for (int j = 0; j < 41; ++j)
+                QVERIFY2(std::fabs(p[j].y - p[0].y + turn * delayOf(i) * 5e7 * j) < 1e-5 * turn,
+                         qPrintable(QStringLiteral("кривая %1 точка %2").arg(i).arg(j)));
+        }
+    }
+}
+
+void TestTmcgrout::groupDelay()
+{
+    MainWindow w;
+    CTMCGROUTView *v = openWithView(w, m_doc, "actionPhaseViewDelay");
+    for (int i = 0; i < 5; ++i)
+        for (int j = 0; j < 41; ++j)
+            QVERIFY2(std::fabs(v->tmcgrwin.psGraph[i].pPoint[j].y - 1e9 * delayOf(i)) < 1e-3,
+                     qPrintable(QStringLiteral("кривая %1 точка %2: %3").arg(i).arg(j).arg(v->tmcgrwin.psGraph[i].pPoint[j].y)));
+    QCOMPARE(QString::fromLatin1(TmcPhaseViewName("old", TMC_GR_TYPE_SFD, TMC_GR_TYPE_FGHz)), QStringLiteral("Group delay - ns"));
+}
+
+void TestTmcgrout::deviationFromLinear()
+{
+    MainWindow w;
+    CTMCGROUTView *v = openWithView(w, m_doc, "actionPhaseViewDeviation");
+    for (int i = 0; i < 5; ++i)
+        for (int j = 0; j < 41; ++j)
+            QVERIFY(std::fabs(v->tmcgrwin.psGraph[i].pPoint[j].y) < 1e-2);
+}
+
+void TestTmcgrout::menuSwitchesView()
+{
+    MainWindow w;
+    w.show();
+    w.openDocument(m_doc);
+    CTMCGROUTView *v = probe::activeView(w);
+    probe::action(w, "actionPhaseViewLegacy")->trigger();
+    probe::setYType(v, TMC_GR_TYPE_SFD);
+    const QString before = probe::dump(v);
+
+    probe::setYType(v, TMC_GR_TYPE_SM);
+    probe::action(w, "actionPhaseViewContinuous")->trigger();
+    QCOMPARE(v->tmcgrwin.nYType, TMC_GR_TYPE_SFD);
+    QVERIFY(!probe::action(w, "actionPhaseUnwrap")->isEnabled());
+    QCOMPARE(AfxGetApp()->GetProfileInt("Settings", "PhaseView", 0), UINT(TMC_PHASE_CONTINUOUS));
+    {
+        MainWindow second;
+        QVERIFY(probe::action(second, "actionPhaseViewContinuous")->isChecked());
+        QVERIFY(!probe::action(second, "actionPhaseUnwrap")->isEnabled());
+    }
+    QVERIFY(probe::dump(v) != before);
+
+    probe::action(w, "actionPhaseViewLegacy")->trigger();
+    QCOMPARE(probe::dump(v), before);
+    QVERIFY(probe::action(w, "actionPhaseUnwrap")->isEnabled());
+}
+
+void TestTmcgrout::otherAxesUntouched()
+{
+    MainWindow w;
+    CTMCGROUTView *v = openWithView(w, m_doc, "actionPhaseViewLegacy");
+    QString before, after;
+    for (int y : {TMC_GR_TYPE_WSVR, TMC_GR_TYPE_L, TMC_GR_TYPE_SM}) {
+        probe::setYType(v, y);
+        before += probe::dump(v);
+    }
+    probe::action(w, "actionPhaseViewDelay")->trigger();
+    for (int y : {TMC_GR_TYPE_WSVR, TMC_GR_TYPE_L, TMC_GR_TYPE_SM}) {
+        probe::setYType(v, y);
+        after += probe::dump(v);
+    }
+    QCOMPARE(after, before);
+}
+
+void TestTmcgrout::userUnits()
+{
+    MainWindow w;
+    CTMCGROUTView *v = openWithView(w, m_doc, "actionPhaseViewLegacy");
+    v->tmcgrwin.nXType = TMC_GR_TYPE_F_USER;
+    v->RedrawViewGr();
+    const QString before = probe::dump(v);
+    probe::action(w, "actionPhaseViewContinuous")->trigger();
+    QCOMPARE(probe::dump(v), before);
+    QVERIFY(TmcPhaseViewNote(TMC_GR_TYPE_SFD, TMC_GR_TYPE_F_USER)[0] != 0);
+    probe::action(w, "actionPhaseViewWrapped")->trigger();
+    for (int j = 0; j < 41; ++j)
+        QVERIFY(std::fabs(v->tmcgrwin.psGraph[1].pPoint[j].y) <= 180.0);
+}
+
+void TestTmcgrout::coarseStepIsReported()
+{
+    MainWindow w;
+    openWithView(w, m_doc, "actionPhaseViewContinuous");
+    QCOMPARE(TmcPhaseViewNote(TMC_GR_TYPE_SFD, TMC_GR_TYPE_FGHz)[0], '\0');
+    // Шаг 250 МГц: фаза S21 меняется на 150° между точками.
+    const QString sparse = m_dir.filePath(QStringLiteral("sparse.s"));
+    QVERIFY(known::writeS2x2(sparse, 1e9, 2.5e8, 9, known::line2x2::s));
+    const QString doc = m_dir.filePath(QStringLiteral("sparse.soc"));
+    probe::writeText(doc, "#TMCGROUT\r\nsparse.s S21 1 2 1 1 1\r\n");
+    openWithView(w, doc, "actionPhaseViewContinuous");
+    QVERIFY(TmcPhaseViewNote(TMC_GR_TYPE_SFD, TMC_GR_TYPE_FGHz)[0] != 0);
+}
+
+void TestTmcgrout::degenerateData()
+{
+    const auto zeroInside = [](int row, int col, double f) {
+        return f > 1.08e9 && f < 1.12e9 ? std::complex<double>() : known::line2x2::s(row, col, f);
+    };
+    QVERIFY(known::writeS2x2(m_dir.filePath(QStringLiteral("zero.s")), 1e9, 5e7, 9, zeroInside));
+    QVERIFY(known::writeS2x2(m_dir.filePath(QStringLiteral("one.s")), 1e9, 5e7, 1, known::line2x2::s));
+    const QString doc = m_dir.filePath(QStringLiteral("edge.soc"));
+    probe::writeText(doc, "#TMCGROUT\r\nzero.s Z 1 2 1 1 1\r\none.s O 1 2 1 1 1\r\nmissing.s M 1 2 1 1 1\r\n");
+    MainWindow w;
+    for (const char *name : {"actionPhaseViewWrapped", "actionPhaseViewContinuous", "actionPhaseViewDelay", "actionPhaseViewDeviation"}) {
+        CTMCGROUTView *v = openWithView(w, doc, name);
+        for (int i = 0; i < v->tmcgrwin.nGraph; ++i)
+            for (int j = 0; j < v->tmcgrwin.psGraph[i].nPoint; ++j)
+                QVERIFY(std::isfinite(v->tmcgrwin.psGraph[i].pPoint[j].y));
+        QVERIFY(v->tmcgrwin.sGrWin.Ymin < v->tmcgrwin.sGrWin.Ymax);
+        w.grab();
+    }
+    MainWindow empty;
+    empty.show();
+    probe::action(empty, "actionPhaseViewDelay")->trigger();
+    QVERIFY(!probe::action(empty, "actionPhaseDifference")->isEnabled());
+}
+
+void TestTmcgrout::phaseDifferenceWindow()
+{
+    MainWindow w;
+    openWithView(w, m_doc, "actionPhaseViewLegacy");
+    probe::action(w, "actionPhaseDifference")->trigger();
+    PhaseDifferenceWindow *d = w.findChild<PhaseDifferenceWindow *>();
+    QVERIFY(d);
+    d->findChild<QComboBox *>(QStringLiteral("curveA"))->setCurrentIndex(2);
+    d->findChild<QComboBox *>(QStringLiteral("curveB"))->setCurrentIndex(1);
+    QCOMPARE(d->plot()->series().size(), 1);
+    QCOMPARE(d->plot()->series()[0].y.size(), size_t(41));
+    for (const double y : d->plot()->series()[0].y)
+        QVERIFY2(std::fabs(y - 0.5 * 180 / known::kPi) < 1e-3, qPrintable(QString::number(y)));
+    QVERIFY(d->plot()->dataAsText().count(QLatin1Char('\n')) == 42);
+    d->findChild<QComboBox *>(QStringLiteral("curveA"))->setCurrentIndex(1);
+    d->findChild<QCheckBox *>(QStringLiteral("continuous"))->setChecked(true);
+    for (const double y : d->plot()->series()[0].y)
+        QVERIFY(std::fabs(y) < 1e-9);
+    QVERIFY(!d->grab().isNull());
 }
 
 /// @brief Точка входа: настройки — во временной папке, окна — вне экрана.

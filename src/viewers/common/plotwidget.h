@@ -1,0 +1,111 @@
+// plotwidget.h — простой график для дополнительных окон вьюверов.
+//
+// Главный график вьюверов рисует код Windows-версии и здесь не используется. Этот виджет
+// нужен окнам, которые показывают производные величины: разность фаз, фазовую диаграмму.
+
+/// @file plotwidget.h
+/// @brief График нескольких кривых: оси, сетка, легенда, координаты под мышью, масштаб, копирование.
+///
+/// Часть модуля «Общие средства вьюверов», библиотека `tmc_viewer_ui`. Только поток интерфейса.
+/// @see https://www.tamic.ru/docs/code/viewers-common.html#plot
+#pragma once
+
+#include <QColor>
+#include <QList>
+#include <QRectF>
+#include <QString>
+#include <QWidget>
+
+#include <vector>
+
+/// @brief Одна кривая графика.
+struct PlotSeries
+{
+    /// Имя в легенде и в скопированной таблице.
+    QString name;
+    /// Цвет линии.
+    QColor color;
+    /// Абсциссы.
+    std::vector<double> x;
+    /// Ординаты, столько же; NaN — разрыв линии.
+    std::vector<double> y;
+    /// Шаг ординаты, больше которого точки не соединяются (переход +-180°); 0 — соединяются все.
+    double jump = 0;
+};
+
+/// @brief Виджет графика.
+///
+/// Колесо — масштаб около указателя, с Ctrl — только по X, с Shift — только по Y; двойной щелчок —
+/// весь график.
+/// @note Потоки: только поток интерфейса.
+class PlotWidget : public QWidget
+{
+    Q_OBJECT
+
+public:
+    /// @brief Создаёт пустой график.
+    /// @param[in] parent  родитель
+    explicit PlotWidget(QWidget *parent = nullptr);
+
+    /// @brief Задаёт подписи осей.
+    /// @param[in] x  подпись оси X с единицами
+    /// @param[in] y  подпись оси Y с единицами
+    void setAxisNames(const QString &x, const QString &y);
+    /// @brief Заменяет кривые и показывает их целиком.
+    /// @param[in] series  кривые
+    void setSeries(const QList<PlotSeries> &series);
+    /// @brief Возвращает показанные кривые.
+    /// @return Кривые в порядке легенды.
+    const QList<PlotSeries> &series() const { return m_series; }
+    /// @brief Возвращает видимую область в единицах осей.
+    /// @return Прямоугольник; `top` — нижняя граница Y.
+    QRectF range() const { return m_range; }
+    /// @brief Показывает все кривые целиком (по точкам с конечными значениями).
+    void resetRange();
+    /// @brief Возвращает таблицу кривых для вставки в редактор таблиц.
+    /// @return Текст с табуляциями: у каждой кривой свои столбцы X и Y; разрыв — пустая ячейка.
+    QString dataAsText() const;
+
+    /// @brief Желаемый размер.
+    /// @return 760 x 460 точек.
+    QSize sizeHint() const override { return QSize(760, 460); }
+    /// @brief Наименьший размер, при котором подписи осей помещаются.
+    /// @return 320 x 220 точек.
+    QSize minimumSizeHint() const override { return QSize(320, 220); }
+
+signals:
+    /// @brief Указатель над областью графика.
+    /// @param[in] x  значение оси X
+    /// @param[in] y  значение оси Y
+    void cursorMoved(double x, double y);
+
+protected:
+    /// @brief Рисует сетку, подписи, кривые и легенду.
+    void paintEvent(QPaintEvent *) override;
+    /// @brief Сообщает координаты под указателем.
+    /// @param[in] e  событие мыши
+    void mouseMoveEvent(QMouseEvent *e) override;
+    /// @brief Показывает весь график.
+    void mouseDoubleClickEvent(QMouseEvent *) override;
+    /// @brief Меняет масштаб около указателя.
+    /// @param[in] e  событие колеса
+    void wheelEvent(QWheelEvent *e) override;
+
+private:
+    /// @brief Область кривых внутри виджета.
+    /// @return Прямоугольник, точки экрана.
+    QRectF plotRect() const;
+    /// @brief Переводит точку экрана в значения осей.
+    /// @param[in] p  точка виджета
+    /// @return Значения осей.
+    QPointF toValue(const QPointF &p) const;
+
+    /// Кривые.
+    QList<PlotSeries> m_series;
+    /// Подпись оси X.
+    QString m_xName;
+    /// Подпись оси Y.
+    QString m_yName;
+    /// Видимая область в единицах осей.
+    QRectF m_range;
+};
