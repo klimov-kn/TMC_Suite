@@ -71,5 +71,5 @@ void TmcPhaseViewApply( const TMC_GR_DOC &doc, TMC_GR_WINDOW &win, double *pdMin
 /// @param[in] nPoint   число точек
 /// @param[in] radians  true — радианы, false — градусы
 /// @param[in] user     true — ось X в единицах пользователя: фаза кривой-выражения без разворота
-/// @return Фаза по точкам; NaN — фаза не определена (S = 0 или не число).
+/// @return Фаза по точкам; NaN — фаза не определена (S = 0 или элемент не рассчитан).
 std::vector<double> TmcPhaseCurve( const TMC_GR_DOC1 &g, int nPoint, bool radians, bool user );

@@ -19,6 +19,12 @@ const double kNan = std::numeric_limits<double>::quiet_NaN();
 
 } // namespace
 
+bool calculated(double re, double im)
+{
+    // Порог с большим запасом ниже FLT_MAX: |S| физического устройства несравнимо меньше.
+    return std::fabs(re) < 1e30 && std::fabs(im) < 1e30 && (re != 0 || im != 0);
+}
+
 double wrapSigned(double value, double period)
 {
     if (!std::isfinite(value))

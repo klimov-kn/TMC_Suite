@@ -23,6 +23,15 @@ namespace tmcphase {
 /// Набор значений по точкам графика.
 using Values = std::vector<double>;
 
+/// @brief Проверяет, что комплексный элемент S рассчитан.
+///
+/// Библиотека sfile95 хранит элемент невозбуждённого входа как FLT_MAX, а ядро на частоте с
+/// ошибкой расчёта пишет нули.
+/// @param[in] re  действительная часть
+/// @param[in] im  мнимая часть
+/// @return true — число конечно, не ноль и не FLT_MAX.
+bool calculated(double re, double im);
+
 /// @brief Приводит фазу к одному обороту вокруг нуля: (-period/2, period/2].
 /// @param[in] value   фаза
 /// @param[in] period  полный оборот в тех же единицах (360 или 2*pi)

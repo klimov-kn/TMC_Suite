@@ -67,7 +67,7 @@ std::vector<double> TmcPhaseCurve( const TMC_GR_DOC1 &g, int nPoint, bool radian
     for( int j = 0; j < nPoint; j++ )
     {
         const double x = double( g.pSmatr[j].x ), y = double( g.pSmatr[j].y );
-        if( std::isfinite( x ) && std::isfinite( y ) && ( x != 0 || y != 0 ) )
+        if( tmcphase::calculated( x, y ) )
             p[size_t( j )] = std::atan2( y, x ) * period / ( 2 * 3.14159265358979323846 );
     }
     tmcphase::unwrap( p, period );
