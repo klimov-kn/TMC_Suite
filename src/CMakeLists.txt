@@ -126,6 +126,7 @@ if(TMC_BUILD_GUI)
   add_subdirectory(gui_common)    # тема, общие виджеты, ресурсы
   add_subdirectory(gui_common/compute)  # Config -> Compute (GPU): карты OpenCL, самотест, настройка
 endif()
+add_subdirectory(viewers/common)        # общие средства вьюверов: фаза, окно графика
 # Графические программы TMC Suite.
 # Каждая программа: ядро (модули расчёта и файлов из MFC-версии) + интерфейс на Qt.
 add_subdirectory(viewers/Tmcrtout/qt)     # вьювер S-матриц (сигнал во времени)

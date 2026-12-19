@@ -11,4 +11,9 @@ cmake -S . -B build/obj_tests -G Ninja -DCMAKE_BUILD_TYPE=Release -DTMC_BUILD_TE
 cmake --build build/obj_tests -j "${TMC_JOBS:-8}" --target tmc_tests >> build/test-win.log 2>&1 \
   || { grep -nE "error|FAILED" build/test-win.log | head -40; exit 1; }
 grep -n "warning:" build/test-win.log
-ctest --test-dir build/obj_tests --output-on-failure "$@"
+rm -f build/obj_tests/tests/tst_*.log
+ctest --test-dir build/obj_tests "$@"
+rc=$?
+grep -hA3 "^FAIL!\|^QFATAL" build/obj_tests/tests/tst_*.log
+cat build/obj_tests/tests/tst_*.log | awk '/^Totals:/ {p+=$2; f+=$4} END {print "Проверок: пройдено " p ", не пройдено " f}'
+exit $rc

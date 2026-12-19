@@ -21,11 +21,13 @@ function(tmc_add_test name)
         -include ${CMAKE_SOURCE_DIR}/src/compat/include/tmc_win_prelude.h)
   endif()
   add_dependencies(tmc_tests ${name})
-  add_test(NAME ${name} COMMAND ${name})
+  # Журнал — в файл: в перенаправленный вывод Qt Test под Windows не пишет. Сбои показывает test_win.sh.
+  add_test(NAME ${name} COMMAND ${name} -o ${CMAKE_CURRENT_BINARY_DIR}/${name}.log,txt)
   set_tests_properties(${name} PROPERTIES TIMEOUT 180
       ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_PLUGIN_PATH=${QT6_INSTALL_PREFIX}/${QT6_INSTALL_PLUGINS}")
 endfunction()
 
+tmc_add_test(tst_phasetools FILES tst_phasetools.cpp LIBS tmc_viewer_math Qt6::Core)
 tmc_add_test(tst_smatrix PRELUDE FILES tst_smatrix.cpp LIBS ${TMC_MATH_LINK} tmc_platform Qt6::Core)
 tmc_add_test(tst_tmcgrout PRELUDE FILES tst_tmcgrout.cpp LIBS tmcgrout_gui)
 tmc_add_test(tst_tmcros PRELUDE FILES tst_tmcros.cpp LIBS tmcros_gui)
