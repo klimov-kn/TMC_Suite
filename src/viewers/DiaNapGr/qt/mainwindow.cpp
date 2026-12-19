@@ -30,6 +30,7 @@
 #include "mousewatchdog.h"
 #include "windowplacement.h"
 #include "liverefresh.h"
+#include "phasewindows.h"
 
 // Классы, перенесённые из Windows-версии: документ, вид и рамка окна.
 // c2darray.h идёт первым: документ держит указатель на решётку излучателей,
@@ -39,6 +40,10 @@
 #include "TMCGROUTView.h"
 #include "MainFrm.h"
 #include "resource.h"
+#include "docstamp.h"
+
+/// 1 — идёт расчёт ДН в отдельном потоке: данные документа читать нельзя (определён в `TMCGROUTView.cpp`).
+extern volatile LONG g_lTmcDnCalcRunning;
 
 // Разметка диалогов из dialogs/dialog_registry.cpp (порождён rc2ui):
 // заполняет таблицы слоя совместимости — «диалог -> разметка» и
@@ -415,6 +420,12 @@ void MainWindow::createMenus()
         color->addAction(makeAction(it.id, QString::fromLatin1(it.text)));
     config->addAction(makeAction(ID_CONFIG_FONT, QStringLiteral("&Font")));
     config->addSeparator();
+    m_phasePattern = config->addAction(QStringLiteral("Phase pattern..."));
+    m_phasePattern->setObjectName(QStringLiteral("actionPhasePattern"));
+    connect(m_phasePattern, &QAction::triggered, this, &MainWindow::showPhasePattern);
+    m_emitters = config->addAction(QStringLiteral("Emitter phases..."));
+    m_emitters->setObjectName(QStringLiteral("actionEmitters"));
+    connect(m_emitters, &QAction::triggered, this, &MainWindow::showEmitters);
     // Пока ядро считает, файлы проверяются раз в секунду — тем же кодом вида, что и раз в 10 с.
     new LiveRefresh(config, AfxGetApp()->GetProfileInt("Settings", "LiveRefresh", 1) == 1,
         [this]() {
@@ -438,6 +449,68 @@ void MainWindow::createMenus()
 
     QMenu *help = menuBar()->addMenu(QStringLiteral("&Help"));
     help->addAction(makeAction(ID_APP_ABOUT, QStringLiteral("&About TMC_DN...")));
+}
+
+/// @brief Читает рассчитанные решётки показываемых кривых документа.
+/// @param[in] doc  документ
+/// @return Решётки в порядке документа; пусто — идёт расчёт или данных нет. Кривые-выражения
+///         пропускаются: своей решётки и фазы у них нет.
+static std::vector<ArrayData> documentArrays(CTMCGROUTDoc *doc)
+{
+    std::vector<ArrayData> out;
+    if (g_lTmcDnCalcRunning != 0 || !doc->pcDirectionalPattern)
+        return out;
+    for (int i = 0; i < doc->grdoc.nGraph; ++i) {
+        const auto &g = doc->grdoc.psGraph[i];
+        c2DArray &a = doc->pcDirectionalPattern[i];
+        if (!g.OutFlag || g.nPoint <= 0 || g.pcExpr || a.IsError())
+            continue;
+        ArrayData d;
+        d.name = QString::fromLocal8Bit(g.szGrapPodp ? g.szGrapPodp : "");
+        if (d.name.trimmed().isEmpty())
+            d.name = QString::number(i + 1);
+        for (int k = 0; k < a.GetnAngle(); ++k) {
+            d.angle.push_back(a.GetdAngle(k) * 180 / 3.14159265358979323846);
+            // В нуле диаграммы arg F — шум округления, а не фаза.
+            d.phase.push_back(a.GetdAmplitudeDiagrNapr(k) > 1e-9 ? a.GetdFazaDiagrNapr(k) : qQNaN());
+        }
+        for (int k = 0; k < a.GetnIzl(); ++k) {
+            double x = 0, y = 0, amplitude = 0, phase = 0;
+            a.GetIzl(k, &x, &y, &amplitude, &phase);
+            d.x.push_back(x);
+            d.y.push_back(y);
+            d.amplitude.push_back(amplitude);
+            d.excitation.push_back(phase);
+        }
+        out.push_back(d);
+    }
+    return out;
+}
+
+/// @brief Вычисляет отпечаток решёток документа для слежения за данными.
+/// @param[in] doc  документ
+/// @return Отпечаток данных графиков и фаз возбуждения; 0 — идёт расчёт.
+static size_t documentStamp(CTMCGROUTDoc *doc)
+{
+    if (g_lTmcDnCalcRunning != 0)
+        return 0;
+    size_t h = tmcDocStamp(doc->grdoc);
+    // Общий сдвиг фаз возбуждения модуль ДН не меняет — фазы учитываются отдельно.
+    for (const ArrayData &a : documentArrays(doc))
+        h = qHashBits(a.phase.data(), a.phase.size() * sizeof(double), qHashBits(a.excitation.data(), a.excitation.size() * sizeof(double), h));
+    return h ? h : 1;
+}
+
+void MainWindow::showPhasePattern()
+{
+    if (TmcDocumentWindow *d = activeDocument())
+        (new PhasePatternWindow([d]() { return documentArrays(d->doc); }, [d]() { return documentStamp(d->doc); }, this))->show();
+}
+
+void MainWindow::showEmitters()
+{
+    if (TmcDocumentWindow *d = activeDocument())
+        (new EmitterWindow([d]() { return documentArrays(d->doc); }, [d]() { return documentStamp(d->doc); }, this))->show();
 }
 
 void MainWindow::createToolBar()
@@ -649,6 +722,8 @@ void MainWindow::updateMenuForDocument()
                              id == ID_APP_EXIT || id == ID_APP_ABOUT);
         it.value()->setEnabled(always || hasDoc);
     }
+    m_phasePattern->setEnabled(hasDoc);
+    m_emitters->setEnabled(hasDoc);
 }
 
 void MainWindow::updateCommandStates()

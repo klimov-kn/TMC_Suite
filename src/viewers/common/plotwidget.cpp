@@ -224,6 +224,13 @@ void PlotWidget::paintEvent(QPaintEvent *)
             lastY = y;
         }
         flush();
+        if (s.dots) {
+            p.setBrush(s.color);
+            for (size_t i = 0; i < std::min(s.x.size(), s.y.size()); ++i)
+                if (std::isfinite(s.x[i]) && std::isfinite(s.y[i]) && m_range.left() <= s.x[i] && s.x[i] <= m_range.right())
+                    p.drawEllipse(QPointF(px(s.x[i]), py(s.y[i])), 3, 3);
+            p.setBrush(Qt::NoBrush);
+        }
     }
     p.restore();
 

@@ -98,6 +98,13 @@ private slots:
     /// @param[in] text текст
     void onStatusText(int pane, const QString &text);
 
+    /// @brief Команда Config > Phase pattern: окно фазовой диаграммы решёток активного документа.
+    /// @see https://www.tamic.ru/docs/code/tmc-dn.html#phase
+    void showPhasePattern();
+    /// @brief Команда Config > Emitter phases: окно фаз и амплитуд излучателей активного документа.
+    /// @see https://www.tamic.ru/docs/code/tmc-dn.html#phase
+    void showEmitters();
+
 private:
     /// @brief Строит меню File, Edit, View (с подменю Zoom и Translate, флажками строки состояния и панели), Config (язык, редактор, цвета, шрифт), Window, Help по таблицам команд.
     void createMenus();
@@ -141,6 +148,10 @@ private:
     CMainFrame          *m_frame = nullptr;   // строка состояния для кода из MFC-версии
     /// Хозяин строки состояния рамки (`StatusBarHost`); владеет главное окно.
     class MfcQtHost     *m_statusHost = nullptr;  // хозяин этой строки состояния
+    /// Пункт окна фазовой диаграммы; доступен, когда есть активный документ.
+    QAction             *m_phasePattern = nullptr;
+    /// Пункт окна фаз излучателей; доступен, когда есть активный документ.
+    QAction             *m_emitters = nullptr;
     /// Меню Window.
     QMenu               *m_windowMenu = nullptr;
 };

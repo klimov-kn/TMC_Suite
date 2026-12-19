@@ -62,6 +62,7 @@ if(TMC_BUILD_GUI)
   add_library(tmc_dn_gui STATIC
       mainwindow.cpp
       dnviewwidget.cpp          # виджет-хозяин, безопасный для потока расчёта
+      phasewindows.cpp          # фазовая диаграмма, фазы излучателей
       dialogs/dialog_registry.cpp
       ${TMC_DN_DIALOG_UI}
       resources/tmc_dn.qrc)

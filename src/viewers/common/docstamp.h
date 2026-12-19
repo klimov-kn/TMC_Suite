@@ -3,8 +3,8 @@
 /// @file docstamp.h
 /// @brief Признак изменения данных документа: по нему дополнительные окна узнают, что пора обновиться.
 ///
-/// Часть модуля «Общие средства вьюверов». Подключается там, где известны `TMC_GR_DOC` и
-/// класс выражений вьювера (`TMCGROUTDoc.h`).
+/// Часть модуля «Общие средства вьюверов». Подключается там, где известен документ
+/// вьювера (`TMCGROUTDoc.h`).
 /// @see https://www.tamic.ru/docs/code/viewers-common.html#live
 #pragma once
 
@@ -13,14 +13,16 @@
 #include <cstring>
 
 /// @brief Вычисляет отпечаток данных всех кривых документа.
+/// @tparam Doc  `TMC_GR_DOC` или его вариант в TMC_DN
 /// @param[in] doc  графики документа
 /// @return Число, которое меняется вместе с данными, подписями и видимостью кривых; не 0.
-inline size_t tmcDocStamp(const TMC_GR_DOC &doc)
+template <class Doc>
+size_t tmcDocStamp(const Doc &doc)
 {
     size_t h = 1;
     const auto add = [&h](const void *data, size_t bytes) { h = data ? qHashBits(data, bytes, h) : h * 31 + 7; };
     for (int i = 0; i < doc.nGraph && doc.psGraph; ++i) {
-        const TMC_GR_DOC1 &g = doc.psGraph[i];
+        const auto &g = doc.psGraph[i];
         const size_t n = g.nPoint > 0 ? size_t(g.nPoint) : 0;
         add(&g.nPoint, sizeof g.nPoint);
         add(&g.OutFlag, sizeof g.OutFlag);

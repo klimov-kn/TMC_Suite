@@ -874,6 +874,13 @@ double c2DArray::GetdAmplitudeDiagrNapr(int i)
 	return pdRealDN[ i ];
 }
 
+double c2DArray::GetdFazaDiagrNapr(int i)
+{
+	if( bIsError ) return 0.0;
+	if( (i < 0)||(nAngle <= i)||( pdImageDN == NULL ) ) return 0.0;
+	return pdImageDN[ i ];
+}
+
 void c2DArray::ResizeAngle(double dAngleMin, double dAngleMax)
 {
 	if( bIsError ) return;
