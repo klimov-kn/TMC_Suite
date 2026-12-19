@@ -34,6 +34,7 @@ CurveWindow::CurveWindow(const QString &title, QWidget *parent)
     m_controls = new QHBoxLayout;
     all->addLayout(m_controls);
     m_plot = new PlotWidget(this);
+    m_plot->setSmallestSpanY(1e-6);   // углы в градусах: меньше — шум округления
     all->addWidget(m_plot, 1);
     m_note = new QLabel(this);
     m_note->setObjectName(QStringLiteral("note"));

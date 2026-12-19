@@ -96,6 +96,11 @@ void PlotWidget::resetRange()
         }
     }
     fixRange(x0, x1);
+    if (y1 >= y0 && y1 - y0 < m_smallestSpanY) {
+        const double middle = (y0 + y1) / 2;
+        y0 = middle - m_smallestSpanY / 2;
+        y1 = middle + m_smallestSpanY / 2;
+    }
     fixRange(y0, y1);
     const double pad = 0.04 * (y1 - y0);   // кривая не сливается с рамкой
     m_range = QRectF(x0, y0 - pad, x1 - x0, y1 - y0 + 2 * pad);
@@ -127,7 +132,7 @@ QRectF PlotWidget::plotRect() const
 {
     const int line = fontMetrics().height();
     const double left = 12 + fontMetrics().horizontalAdvance(QStringLiteral("-0.000000"));
-    return QRectF(left, 2 * line, width() - left - 16, height() - 5 * line);
+    return QRectF(left, 2 * line, width() - left - 16, height() - 5 * line - 8);
 }
 
 QPointF PlotWidget::toValue(const QPointF &p) const
@@ -182,6 +187,8 @@ void PlotWidget::paintEvent(QPaintEvent *)
     p.setRenderHint(QPainter::Antialiasing);
     for (const PlotSeries &s : m_series) {
         p.setPen(QPen(s.color, 1.6));
+        const size_t count = std::min(s.x.size(), s.y.size());
+        const bool crowded = s.dots && double(count) > r.width() / 7;   // кружки касаются друг друга
         QPolygonF run;
         double lo = 0, hi = 0, lastY = 0;
         int column = 0;
@@ -200,7 +207,7 @@ void PlotWidget::paintEvent(QPaintEvent *)
                 p.drawPolyline(run);
             run.clear();
         };
-        for (size_t i = 0; i < std::min(s.x.size(), s.y.size()); ++i) {
+        for (size_t i = 0; !crowded && i < count; ++i) {
             const double x = s.x[i], y = s.y[i];
             if (!std::isfinite(x) || !std::isfinite(y)) {
                 flush();
@@ -226,9 +233,10 @@ void PlotWidget::paintEvent(QPaintEvent *)
         flush();
         if (s.dots) {
             p.setBrush(s.color);
-            for (size_t i = 0; i < std::min(s.x.size(), s.y.size()); ++i)
+            const double radius = crowded ? 0.8 : 3;
+            for (size_t i = 0; i < count; ++i)
                 if (std::isfinite(s.x[i]) && std::isfinite(s.y[i]) && m_range.left() <= s.x[i] && s.x[i] <= m_range.right())
-                    p.drawEllipse(QPointF(px(s.x[i]), py(s.y[i])), 3, 3);
+                    p.drawEllipse(QPointF(px(s.x[i]), py(s.y[i])), radius, radius);
             p.setBrush(Qt::NoBrush);
         }
     }

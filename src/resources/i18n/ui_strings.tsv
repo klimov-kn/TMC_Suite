@@ -179,7 +179,32 @@ Where is TPL Designer?	Где находится TPL Designer?	planarrt_common/m
 Computation in progress. Stop and close?	Идёт расчёт. Остановить и закрыть?	planarrt_common/mainwindow.cpp, win_src/kernels/*/childfrm.cpp, mainfrm.cpp
 Creating a new task will become available together with the characteristics dialog.	Создание нового задания появится вместе с диалогом характеристик.	tmc_dn/mainwindow.cpp
 
-# Ход расчёта (PlanarRT, правая часть строки состояния). Перед этапом обычно стоит «Step N · » — см. #TEMPLATES
+# Ход расчёта (PlanarRT, правая часть строки состояния). Перед этапом обычно стоит «Step N · » — см. # --- Фаза во вьюверах (viewers/common, меню Config)
+Phase view	Вид фазы	tmcgrout/mainwindow.cpp
+As before	Как раньше	tmcgrout/mainwindow.cpp
+-180 ... +180 deg	-180 … +180 град	tmcgrout/mainwindow.cpp
+Continuous	Непрерывная	tmcgrout/mainwindow.cpp, common/curvewindow.cpp
+Group delay, ns	Групповая задержка, нс	tmcgrout/mainwindow.cpp
+Deviation from linear phase	Отклонение от линейной фазы	tmcgrout/mainwindow.cpp
+Phase difference of two curves...	Разность фаз двух кривых…	tmcgrout,tmcros/mainwindow.cpp
+Phase difference of two curves	Разность фаз двух кривых	common/curvewindow.cpp
+Copy image	Копировать рисунок	common/curvewindow.cpp
+Copy data	Копировать данные	common/curvewindow.cpp
+user X unit: phase is not unwrapped	единицы X пользователя: фаза не разворачивается	tmcgrout/TmcPhaseView.cpp
+frequency step is too coarse for unwrapping	шаг по частоте слишком велик для разворота фазы	tmcgrout/TmcPhaseView.cpp
+Follow the calculation (refresh every second)	Следить за расчётом (обновление каждую секунду)	common/liverefresh.cpp
+Phase pattern...	Фазовая диаграмма…	tmc_dn/mainwindow.cpp
+Phase pattern	Фазовая диаграмма	tmc_dn/phasewindows.cpp
+Emitter phases...	Фазы излучателей…	tmc_dn/mainwindow.cpp
+Emitter phases	Фазы излучателей	tmc_dn/phasewindows.cpp
+Phase: cyclic scale ±180°	Фаза: циклическая шкала ±180°	fieldview_rhi/ui/mainwindow.cpp
+Phase file .FAZ: −180° and +180° have one color, no false boundary between them	Файл фазы .FAZ: −180° и +180° — один цвет, ложной границы между ними нет	fieldview_rhi/ui/mainwindow.cpp
+Phase unit: detect by range	Единицы фазы: определить по размаху	fieldview_rhi/ui/mainwindow.cpp
+Phase unit: degrees	Единицы фазы: градусы	fieldview_rhi/ui/mainwindow.cpp
+Phase unit: radians	Единицы фазы: радианы	fieldview_rhi/ui/mainwindow.cpp
+Unit of the phase in the .FAZ file (ANGLE_UNIT of the task)	В каких единицах записана фаза в файле .FAZ (ANGLE_UNIT задания)	fieldview_rhi/ui/mainwindow.cpp
+
+#TEMPLATES
 Preparing the grid	Подготовка сетки	planarrt_common/mainwindow.cpp
 Calculation	Расчёт	planarrt_common/mainwindow.cpp
 Building the blocks	Построение блоков	planarrt_common/mainwindow.cpp
@@ -1037,28 +1062,3 @@ In{%s}%s;	В{%s}%s;	win_src/kernels/planarrt_h+x/
 In{%s}%s	В{%s}%s	win_src/kernels/planarrt_h+x/
 GB	ГБ	gui_common/compute/tmccompute.cpp (размер памяти: число + « GB»)
 MB	МБ	gui_common/compute/tmccompute.cpp (размер памяти: число + « MB»)
-
-# --- Фаза во вьюверах (viewers/common, меню Config)
-Phase view	Вид фазы	tmcgrout/mainwindow.cpp
-As before	Как раньше	tmcgrout/mainwindow.cpp
--180 ... +180 deg	-180 … +180 град	tmcgrout/mainwindow.cpp
-Continuous	Непрерывная	tmcgrout/mainwindow.cpp, common/curvewindow.cpp
-Group delay, ns	Групповая задержка, нс	tmcgrout/mainwindow.cpp
-Deviation from linear phase	Отклонение от линейной фазы	tmcgrout/mainwindow.cpp
-Phase difference of two curves...	Разность фаз двух кривых…	tmcgrout,tmcros/mainwindow.cpp
-Phase difference of two curves	Разность фаз двух кривых	common/curvewindow.cpp
-Copy image	Копировать рисунок	common/curvewindow.cpp
-Copy data	Копировать данные	common/curvewindow.cpp
-user X unit: phase is not unwrapped	единицы X пользователя: фаза не разворачивается	tmcgrout/TmcPhaseView.cpp
-frequency step is too coarse for unwrapping	шаг по частоте слишком велик для разворота фазы	tmcgrout/TmcPhaseView.cpp
-Follow the calculation (refresh every second)	Следить за расчётом (обновление каждую секунду)	common/liverefresh.cpp
-Phase pattern...	Фазовая диаграмма…	tmc_dn/mainwindow.cpp
-Phase pattern	Фазовая диаграмма	tmc_dn/phasewindows.cpp
-Emitter phases...	Фазы излучателей…	tmc_dn/mainwindow.cpp
-Emitter phases	Фазы излучателей	tmc_dn/phasewindows.cpp
-Phase: cyclic scale ±180°	Фаза: циклическая шкала ±180°	fieldview_rhi/ui/mainwindow.cpp
-Phase file .FAZ: −180° and +180° have one color, no false boundary between them	Файл фазы .FAZ: −180° и +180° — один цвет, ложной границы между ними нет	fieldview_rhi/ui/mainwindow.cpp
-Phase unit: detect by range	Единицы фазы: определить по размаху	fieldview_rhi/ui/mainwindow.cpp
-Phase unit: degrees	Единицы фазы: градусы	fieldview_rhi/ui/mainwindow.cpp
-Phase unit: radians	Единицы фазы: радианы	fieldview_rhi/ui/mainwindow.cpp
-Unit of the phase in the .FAZ file (ANGLE_UNIT of the task)	В каких единицах записана фаза в файле .FAZ (ANGLE_UNIT задания)	fieldview_rhi/ui/mainwindow.cpp
