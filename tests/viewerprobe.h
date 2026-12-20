@@ -398,7 +398,9 @@ inline QString checkMarkers(MainWindow &w, int curve)
     QTest::mousePress(area, Qt::LeftButton, Qt::ControlModifier, corner);
     dragTo(area, opposite);
     QTest::mouseRelease(area, Qt::LeftButton, Qt::ControlModifier, opposite);
-    if (m->count() != 0 || !(v->tmcgrwin.sGrWin.Xmin > left))
+    const double start2 = zoomed.frame.xmin + (corner.x() - zoomed.frame.left) / (zoomed.frame.right - zoomed.frame.left) * (zoomed.frame.xmax - zoomed.frame.xmin);
+    if (m->count() != 0 || !(v->tmcgrwin.sGrWin.Xmin > left)
+        || std::fabs(v->tmcgrwin.sGrWin.Xmin - start2) > 0.02 * (zoomed.frame.xmax - zoomed.frame.xmin))
         return QStringLiteral("Ctrl + нажатие вдали от кривых пропало");
     v->OnViewResizewindow();
     delete w.findChild<MarkerWindow *>();

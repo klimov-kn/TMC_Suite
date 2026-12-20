@@ -34,6 +34,8 @@ private slots:
     void fitsWindow();
     /// @brief Маркеры на графике: мышь, клавиши, таблица, прежнее поведение без маркеров.
     void markers();
+    /// @brief Маркеры: правый щелчок мимо них открывает окно, прокрутка учтена, отсчёты входят в размер рисунка.
+    void markersLayout();
     /// @brief Вид +-180°: фаза каждого элемента S равна заданной.
     void wrappedPhase();
     /// @brief Непрерывный вид: наклон фазы равен -2*pi*L/c без скачков; в радианах — то же.
@@ -137,6 +139,90 @@ void TestTmcgrout::markers()
     w.openDocument(m_doc);
     const QString wrong = probe::checkMarkers(w, 0);
     QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
+}
+
+void TestTmcgrout::markersLayout()
+{
+    MainWindow w;
+    w.show();
+    w.openDocument(m_doc);
+    CTMCGROUTView *v = probe::activeView(w);
+    MfcViewWidget *host = probe::activeHost(w);
+    QWidget *area = host->viewport();
+    auto *m = host->findChild<GraphMarkers *>();
+    const auto settle = [&]() {
+        for (int i = 0; i < 4; ++i) {
+            area->repaint();
+            QTest::qWait(5);
+        }
+    };
+    probe::setYType(v, TMC_GR_TYPE_SFD);
+    probe::resizeTo(w, 1000, 700);
+    const tmcmark::Curve c = m->graph().curves[1];
+    const double param = c.param[12];
+
+    // Правый щелчок мимо маркера открывает «Область просмотра» и маркер не убирает.
+    m->add(1, param);
+    bool opened = false;
+    QTimer::singleShot(300, [&opened]() {
+        if (QWidget *dialog = QApplication::activeModalWidget()) {
+            opened = true;
+            dialog->close();
+        }
+    });
+    const tmcmark::Frame f = m->graph().frame;
+    QTest::mouseClick(area, Qt::RightButton, Qt::NoModifier, QPoint(int(f.right) - 30, int(f.bottom) - 20));
+    QTRY_VERIFY(opened);
+    QCOMPARE(m->count(), 1);
+
+    // Маркер левее видимого участка на графике не рисуется (слева от осей пусто).
+    const float from = v->tmcgrwin.sGrWin.Xmin;
+    const auto leftSide = [&]() { return area->grab(QRect(0, 0, int(f.left) - 2, area->height())).toImage(); };
+    v->tmcgrwin.sGrWin.nAFlagX = FALSE;
+    v->tmcgrwin.sGrWin.Xmin = float(c.x(12) + 0.02 * (f.xmax - f.xmin));
+    settle();
+    const QImage with = leftSide();
+    m->clear();
+    settle();
+    QVERIFY(with == leftSide());
+    v->tmcgrwin.sGrWin.Xmin = from;
+
+    // Отсчёты входят в размер рисунка: до них можно прокрутить, после удаления маркеров размер прежний.
+    // Остаётся одна кривая с короткой подписью: отсчёты шире неё.
+    probe::action(w, "actionAutoFit")->setChecked(false);
+    for (const int other : {0, 2, 3, 4})
+        v->GetDocument()->grdoc.psGraph[other].OutFlag = FALSE;
+    settle();
+    const CSize before = v->FitSize();
+    for (int i = 0; i < 40; ++i) {
+        m->add(1, c.param[i]);
+        v->tmcgrwin.psGraph[1].pPoint[i].y = -1.23456e-5f;
+    }
+    settle();
+    QVERIFY2(v->FitSize().cx > before.cx, qPrintable(QStringLiteral("%1 и %2").arg(v->FitSize().cx).arg(before.cx)));
+    QVERIFY2(v->FitSize().cy > before.cy + 200, qPrintable(QStringLiteral("%1 и %2").arg(v->FitSize().cy).arg(before.cy)));
+    m->clear();
+    settle();
+    QCOMPARE(v->FitSize().cx, before.cx);
+    QCOMPARE(v->FitSize().cy, before.cy);
+
+    // Прокрученный график: маркер встаёт под указателем.
+    probe::setYType(v, TMC_GR_TYPE_SFD);
+    v->SetScrollSizes(MM_HIMETRIC, CSize(60000, 40000));
+    QVERIFY2(host->horizontalScrollBar()->maximum() > 20 && host->verticalScrollBar()->maximum() > 20,
+             qPrintable(QStringLiteral("%1 и %2").arg(host->horizontalScrollBar()->maximum()).arg(host->verticalScrollBar()->maximum())));
+    host->horizontalScrollBar()->setValue(20);
+    host->verticalScrollBar()->setValue(20);
+    settle();
+    const tmcmark::Frame g = m->graph().frame;
+    const tmcmark::Curve d = m->graph().curves[1];
+    const QPoint click(qRound(g.px(d.x(12))) - host->horizontalScrollBar()->value(), qRound(g.py(d.y(12))) - host->verticalScrollBar()->value());
+    QVERIFY(area->rect().contains(click));
+    QTest::mouseClick(area, Qt::LeftButton, Qt::ControlModifier, click);
+    QCOMPARE(m->count(), 1);
+    const double where = m->readings(m->graph())[0].x;
+    QVERIFY2(std::fabs(g.px(where) - g.px(d.x(12))) < 3, qPrintable(QStringLiteral("%1 вместо %2").arg(where).arg(d.x(12))));
+    probe::action(w, "actionAutoFit")->setChecked(true);
 }
 
 void TestTmcgrout::fitsWindow()

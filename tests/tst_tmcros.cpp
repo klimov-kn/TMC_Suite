@@ -293,6 +293,10 @@ void TestTmcros::markersGivePeriod()
         QVERIFY(std::fabs(r[1].param - r[0].param - 10 * period) <= 5.1e-12);
     }
     QVERIFY2(status.last()[0].toString().contains(QStringLiteral("1/Δt = 0.29985")), qPrintable(status.last()[0].toString()));
+    // Маркер раньше первого: промежуток отрицателен, частота — нет.
+    m->add(0, 2.25 * period);
+    QVERIFY2(status.last()[0].toString().contains(QStringLiteral("1/Δt = 1.5")), qPrintable(status.last()[0].toString()));
+    m->remove(2);
     // Другая величина оси Y: маркер остаётся в том же времени и показывает её значение.
     const double at = m->readings(m->graph())[1].param;
     QSignalSpy changed(m, &GraphMarkers::changed);
