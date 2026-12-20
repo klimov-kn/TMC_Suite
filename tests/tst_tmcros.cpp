@@ -15,6 +15,7 @@
 #include "knowndevices.h"
 #include "phasetools.h"
 #include "spectrumwindow.h"
+#include "i18n/tmci18n.h"
 
 /// @brief Проверки окна TMCROS.
 class TestTmcros : public QObject
@@ -396,7 +397,34 @@ void TestTmcros::spectrumRatioIsTransmission()
     QVERIFY(std::any_of(r.y.begin(), r.y.end(), [](double v) { return std::fabs(v) < 0.1; }));
     s->findChild<QComboBox *>(QStringLiteral("reference"))->setCurrentIndex(1);
     QVERIFY(s->plot()->series()[0].name.startsWith(QStringLiteral("In / ")));
+    // Данные обновились: делитель остаётся выбранным, масштаб — прежним.
+    const QPointF at(s->plot()->rect().center());
+    QWheelEvent wheel(at, at, QPoint(), QPoint(0, 240), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+    QApplication::sendEvent(s->plot(), &wheel);
+    const QRectF zoomed = s->plot()->range();
+    probe::activeView(w)->GetDocument()->grdoc.psGraph[2].OutFlag = FALSE;
+    QTRY_COMPARE_WITH_TIMEOUT(s->plot()->series().size(), 1, 6000);
+    QCOMPARE(s->plot()->series()[0].name, QStringLiteral("In / Back"));
+    QCOMPARE(s->plot()->range(), zoomed);
+    // Порог отношения и уровень полосы — разные числа в одном поле.
+    auto *level = s->findChild<QDoubleSpinBox *>(QStringLiteral("level"));
+    level->setValue(-30);
     s->findChild<QComboBox *>(QStringLiteral("view"))->setCurrentIndex(SPECTRUM_VIEW_DB);
+    QCOMPARE(level->value(), -3.0);
+    level->setValue(-6);
+    s->findChild<QComboBox *>(QStringLiteral("view"))->setCurrentIndex(SPECTRUM_VIEW_RATIO);
+    QCOMPARE(level->value(), -30.0);
+    s->findChild<QComboBox *>(QStringLiteral("view"))->setCurrentIndex(SPECTRUM_VIEW_DB);
+    QCOMPARE(level->value(), -6.0);
+    level->setValue(-3);
+    // Неровный шаг отсчётов назван в пояснении.
+    const QString interpolated = tmci18n::tr("интерполяцией", "interpolated");
+    QVERIFY(!s->note().contains(interpolated));
+    delete s;
+    const TMC_GR_DOC1 &a = probe::activeView(w)->GetDocument()->grdoc.psGraph[0];
+    a.pFreq[a.nPoint - 2] = a.pFreq[a.nPoint - 2] * 0.6 + a.pFreq[a.nPoint - 1] * 0.4;
+    probe::action(w, "actionSpectrum")->trigger();
+    QVERIFY(w.findChild<SpectrumWindow *>()->note().contains(interpolated));
 }
 
 void TestTmcros::spectrumFollowsCalculation()

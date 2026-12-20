@@ -187,6 +187,25 @@ void TestTmcgrout::markersLayout()
     QVERIFY(with == leftSide());
     v->tmcgrwin.sGrWin.Xmin = from;
 
+    // Маркер не уходит за край видимого участка, даже если указатель ушёл.
+    v->tmcgrwin.sGrWin.Xmax = float(c.x(20));
+    settle();
+    m->add(1, param);
+    const tmcmark::Frame half = m->graph().frame;
+    const QPoint grip(qRound(half.px(c.x(12))), qRound(half.py(c.y(12))) - 5);
+    QTest::mousePress(area, Qt::LeftButton, Qt::NoModifier, grip);
+    probe::dragTo(area, QPoint(int(half.right) + 100, grip.y()));
+    QTest::mouseRelease(area, Qt::LeftButton, Qt::NoModifier, QPoint(int(half.right) + 100, grip.y()));
+    QCOMPARE(m->count(), 1);
+    QVERIFY2(std::fabs(m->readings(m->graph())[0].x - c.x(20)) < 1e-3, qPrintable(QString::number(m->readings(m->graph())[0].x)));
+    // Второе нажатие двойного щелчка по маркеру — тоже его, а не графика.
+    const QPointF on(qRound(half.px(c.x(20))), qRound(half.py(c.y(20))) - 5);
+    QMouseEvent twice(QEvent::MouseButtonDblClick, on, area->mapToGlobal(on), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QVERIFY(static_cast<QObject *>(m)->eventFilter(area, &twice));
+    QTest::mouseRelease(area, Qt::LeftButton, Qt::NoModifier, on.toPoint());
+    m->clear();
+    v->tmcgrwin.sGrWin.Xmax = float(f.xmax);
+
     // Отсчёты входят в размер рисунка: до них можно прокрутить, после удаления маркеров размер прежний.
     // Остаётся одна кривая с короткой подписью: отсчёты шире неё.
     probe::action(w, "actionAutoFit")->setChecked(false);
@@ -194,6 +213,9 @@ void TestTmcgrout::markersLayout()
         v->GetDocument()->grdoc.psGraph[other].OutFlag = FALSE;
     settle();
     const CSize before = v->FitSize();
+    m->add(1, c.param[40]);
+    settle();
+    const CSize one = v->FitSize();
     for (int i = 0; i < 40; ++i) {
         m->add(1, c.param[i]);
         v->tmcgrwin.psGraph[1].pPoint[i].y = -1.23456e-5f;
@@ -205,6 +227,10 @@ void TestTmcgrout::markersLayout()
     settle();
     QCOMPARE(v->FitSize().cx, before.cx);
     QCOMPARE(v->FitSize().cy, before.cy);
+    m->add(1, c.param[40]);   // ширина прежних длинных отсчётов забыта
+    settle();
+    QCOMPARE(v->FitSize().cx, one.cx);
+    m->clear();
 
     // Прокрученный график: маркер встаёт под указателем.
     probe::setYType(v, TMC_GR_TYPE_SFD);
