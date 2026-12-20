@@ -32,11 +32,11 @@ cp "$HERE/NOTICE" "$OUT/NOTICE.txt"
 mkdir -p "$OUT/licenses"
 cp -r "$HERE/src/resources/licenses/." "$OUT/licenses/"
 # Руководство пользователя пакета (собирает tools/build_manual_pdf.py).
-MANUAL="$TMC_ROOT/docs/user-manual/TMC_Suite_5.1_Руководство_пользователя.pdf"
+MANUAL="$TMC_ROOT/docs/user-manual/TMC_Suite_5.2_Руководство_пользователя.pdf"
 [ -f "$MANUAL" ] && cp "$MANUAL" "$OUT/"
 # Английское руководство (tools/build_manual_pdf.py --lang en); программы открывают PDF
 # на языке интерфейса (gui_common/aboutbox.cpp, findManual).
-MANUAL_EN="$TMC_ROOT/docs/user-manual/en/TMC_Suite_5.1_User_Manual.pdf"
+MANUAL_EN="$TMC_ROOT/docs/user-manual/en/TMC_Suite_5.2_User_Manual.pdf"
 [ -f "$MANUAL_EN" ] && cp "$MANUAL_EN" "$OUT/"
 # Примеры для первого расчёта (руководство пользователя, «Знакомство с пакетом»):
 # демо-задания всех программ и многочастотный пример (только входные файлы).

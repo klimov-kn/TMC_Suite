@@ -34,6 +34,10 @@ tmc_add_test(tst_matchtools FILES tst_matchtools.cpp LIBS tmc_viewer_math Qt6::C
 tmc_add_test(tst_lobetools FILES tst_lobetools.cpp LIBS tmc_viewer_math Qt6::Core)
 tmc_add_test(tst_markertools FILES tst_markertools.cpp LIBS tmc_viewer_math Qt6::Core)
 tmc_add_test(tst_spectrumtools FILES tst_spectrumtools.cpp LIBS tmc_viewer_math Qt6::Core)
+tmc_add_test(tst_translations FILES tst_translations.cpp LIBS Qt6::Core)
+target_compile_definitions(tst_translations PRIVATE
+    TMC_UI_STRINGS="${CMAKE_SOURCE_DIR}/src/resources/i18n/ui_strings.tsv"
+    TMC_PACKAGE_VERSION="${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}")
 tmc_add_test(tst_smithwindow FILES tst_smithwindow.cpp LIBS tmc_viewer_ui)
 tmc_add_test(tst_polarwindow FILES tst_polarwindow.cpp LIBS tmc_viewer_ui)
 tmc_add_test(tst_smatrix PRELUDE FILES tst_smatrix.cpp LIBS ${TMC_MATH_LINK} tmc_platform Qt6::Core)

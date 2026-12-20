@@ -11,7 +11,10 @@
 
 ---
 
-## [Не выпущено]
+## [5.2.0] — 2026-12-19
+
+Новые средства просмотра результатов во вьюверах и FieldView. Счётные ядра, формулы и форматы файлов не изменились:
+результаты те же, что в 5.1.
 
 ### Добавлено
 
@@ -30,6 +33,11 @@
   маркеры «угол – уровень»; копирование и печать.
 - **TMC_DN:** «Файл» → «Открыть все частоты…» открывает одним документом все файлы `<имя>_<частота>MHz.DAT`
   многочастотного расчёта. Документ `<имя>_all.dop` создаётся рядом, существующие документы не изменяются.
+- **TMCGROUT, TMCROS, TMC_DN:** маркеры на графике. Ctrl + щелчок ставит маркер на кривую, перетаскивание и Ctrl + стрелки
+  ведут его по ней, правый щелчок убирает. Под подписями кривых — значения и разности с маркером 1, они же печатаются.
+  Окно «Маркеры» (Ctrl+M): таблица, поиск наибольшего и наименьшего значения на видимом участке.
+- **TMCROS:** спектр сигнала (меню «Настройки»): амплитуда, децибелы, отношение спектров двух сигналов, полоса по заданному
+  уровню, окна Ханна и Блэкмана, участок по времени или между маркерами. Между маркерами показывается и 1/Δt.
 - **TMCROS:** непрерывная фаза сигнала и окно разности фаз.
 - **TMC_DN:** окна «Фазовая диаграмма» и «Фазы излучателей».
 - **FieldView:** циклическая шкала фазы ±180° для файлов `.FAZ` — без ложной границы между −180° и +180°; выбор градусов
@@ -47,6 +55,13 @@
 - **TMCGROUT, TMCROS, TMC_DN:** слежение за расчётом — графики и новые окна обновляются по мере записи результатов.
 - **TMCGROUT, TMCROS, TMC_DN:** график вместе с подписями кривых сам подгоняется под размер окна, при печати — под лист;
   двойной щелчок работает по-прежнему. Выключается в меню «Вид» («Подгонять график под окно»).
+- Руководство пользователя (русское и английское): новая глава «Графики вьюверов», разделы FieldView о профиле, сигнале в
+  точке и разности расчётов.
+
+### Изменено
+
+- **Установщик 5.2** обновляет версии 5.0 и 5.1 на месте: настройки и файлы заданий сохраняются, руководства прежней версии
+  заменяются новыми.
 
 ### Исправлено
 
@@ -57,6 +72,32 @@
 - **FieldView:** если «Значение в точке» было включено при прошлом запуске, точка стояла в углу поля; теперь — в середине.
 
 Данные, формулы и шкалы прежних графиков не изменились.
+
+### English
+
+New tools for viewing the results in the viewers and FieldView. The kernels, formulas and file formats have not changed:
+the results are the same as in 5.1.
+
+**Added**
+
+- **TMCGROUT, TMCROS, TMC_DN:** markers on the graph: Ctrl + click places one, dragging and Ctrl + arrows move it along the
+  curve, a right click removes it. Values and differences from marker 1 are shown and printed; the Markers window (Ctrl+M)
+  has a table and finds the largest and smallest value in the visible range.
+- **TMCGROUT, TMCROS, TMC_DN:** the graphs and the new windows follow a running calculation; the graph fits the window.
+- **TMCROS:** signal spectrum: amplitude, decibels, the ratio of two spectra, band width, Hann and Blackman windows, a part
+  of the signal by time or between markers; continuous phase and phase difference.
+- **TMCGROUT:** phase views (±180°, continuous, group delay, deviation from linear), phase difference, the Smith chart,
+  matching analysis (resonances, band, loaded Q, z(f), power balance, matching network).
+- **TMC_DN:** polar pattern with beam width and side lobes, all the frequencies of a multi-frequency calculation in one
+  document, phase pattern, emitter phases.
+- **FieldView:** field profile along a line, signal at a point, difference of two calculations, full screen (F11), a
+  blue-green-red scale, a cyclic phase scale.
+
+**Fixed**
+
+- **TMCGROUT, TMCROS, TMC_DN:** axis numbers no longer overlap in a small window.
+- **FieldView:** an occasional crash on closing with open fields; Russian messages in the English interface; a field opened in
+  an empty frame without height; “Value at Point” placed in the corner of the field.
 
 ---
 

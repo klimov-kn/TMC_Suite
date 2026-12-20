@@ -1498,7 +1498,7 @@ void MainWindow::about()
     const QString backend = p ? p->view()->backendName() : QString();
     text->setText(QStringLiteral(
         "<div style='font-size:22px;font-weight:800'>FieldView</div>"
-        "<div style='color:#9fb0c8'>Просмотр полей пакета TMC Suite — версия 5.1</div><br>"
+        "<div style='color:#9fb0c8'>Просмотр полей пакета TMC Suite — версия 5.2</div><br>"
         "Поле, посчитанное ядрами PlanarRT_H и PlanarRT_X, рельефом и картой по тактам,<br>"
         "топология модели, слой ε и плазма (N, Y, B).<br><br>"
         "Вывод — Qt RHI%1 (вместо OpenGL 1.x).<br>"

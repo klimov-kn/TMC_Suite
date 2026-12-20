@@ -179,7 +179,7 @@ Where is TPL Designer?	Где находится TPL Designer?	planarrt_common/m
 Computation in progress. Stop and close?	Идёт расчёт. Остановить и закрыть?	planarrt_common/mainwindow.cpp, win_src/kernels/*/childfrm.cpp, mainfrm.cpp
 Creating a new task will become available together with the characteristics dialog.	Создание нового задания появится вместе с диалогом характеристик.	tmc_dn/mainwindow.cpp
 
-# Ход расчёта (PlanarRT, правая часть строки состояния). Перед этапом обычно стоит «Step N · » — см. # --- Фаза во вьюверах (viewers/common, меню Config)
+# --- Фаза во вьюверах (viewers/common, меню Config)
 Fit the graph to the window	Подгонять график под окно
 Phase view	Вид фазы	tmcgrout/mainwindow.cpp
 As before	Как раньше	tmcgrout/mainwindow.cpp
@@ -262,7 +262,8 @@ The beam width is measured at this level; the dashed circle shows it	По это
 Centre, dB below:	Центр, дБ ниже:	common/polarwindow.cpp
 Width at level, dB:	Ширина по уровню, дБ:	common/polarwindow.cpp
 Level, dB	Уровень, дБ	common/polarwindow.cpp
-#TEMPLATES
+
+# Ход расчёта (PlanarRT, правая часть строки состояния). Перед этапом обычно стоит «Step N · » — см. #TEMPLATES
 Preparing the grid	Подготовка сетки	planarrt_common/mainwindow.cpp
 Calculation	Расчёт	planarrt_common/mainwindow.cpp
 Building the blocks	Построение блоков	planarrt_common/mainwindow.cpp
@@ -996,7 +997,7 @@ OpenGL (not verified)	OpenGL (не проверен)	fieldview_rhi/app/startup.c
 #TEMPLATES
 # Шаблоны: %1…%9 (Qt) и %d/%s/%lg/%.0f/%I64d (ядро). Порядок важен — берётся ПЕРВЫЙ подошедший,
 # поэтому строки отсортированы по длине постоянного текста: длинные (более точные) выше общих вроде «Error: %s».
-<div style='font-size:22px;font-weight:800'>FieldView</div><div style='color:#9fb0c8'>TMC Suite field viewer — version 5.0</div><br>The field computed by the PlanarRT_H and PlanarRT_X kernels, as relief and map by frames,<br>the model topology, the ε layer and plasma (N, Y, B).<br><br>Rendering — Qt RHI%1 (instead of OpenGL 1.x).<br>Successor of Tamic Rt Output Field Viewer 4.1, © 2004 Tamic_soft group.<br>Package author — K. N. Klimov.<br><br><a href='https://www.tamic.ru'>www.tamic.ru</a>	<div style='font-size:22px;font-weight:800'>FieldView</div><div style='color:#9fb0c8'>Просмотр полей пакета TMC Suite — версия 5.0</div><br>Поле, посчитанное ядрами PlanarRT_H и PlanarRT_X, рельефом и картой по тактам,<br>топология модели, слой ε и плазма (N, Y, B).<br><br>Вывод — Qt RHI%1 (вместо OpenGL 1.x).<br>Наследник Tamic Rt Output Field Viewer 4.1, © 2004 Tamic_soft group.<br>Автор пакета — К. Н. Климов.<br><br><a href='https://www.tamic.ru'>www.tamic.ru</a>	fieldview_rhi/ui/mainwindow.cpp
+<div style='font-size:22px;font-weight:800'>FieldView</div><div style='color:#9fb0c8'>TMC Suite field viewer — version 5.2</div><br>The field computed by the PlanarRT_H and PlanarRT_X kernels, as relief and map by frames,<br>the model topology, the ε layer and plasma (N, Y, B).<br><br>Rendering — Qt RHI%1 (instead of OpenGL 1.x).<br>Successor of Tamic Rt Output Field Viewer 4.1, © 2004 Tamic_soft group.<br>Package author — K. N. Klimov.<br><br><a href='https://www.tamic.ru'>www.tamic.ru</a>	<div style='font-size:22px;font-weight:800'>FieldView</div><div style='color:#9fb0c8'>Просмотр полей пакета TMC Suite — версия 5.2</div><br>Поле, посчитанное ядрами PlanarRT_H и PlanarRT_X, рельефом и картой по тактам,<br>топология модели, слой ε и плазма (N, Y, B).<br><br>Вывод — Qt RHI%1 (вместо OpenGL 1.x).<br>Наследник Tamic Rt Output Field Viewer 4.1, © 2004 Tamic_soft group.<br>Автор пакета — К. Н. Климов.<br><br><a href='https://www.tamic.ru'>www.tamic.ru</a>	fieldview_rhi/ui/mainwindow.cpp
 Xmax < Xmin for block %d, or the rectangular is behind borders of a box, i.e. it is necessary to change X_min and X_max of a rectangular or displacement on an axis X in section #LINK_LIST	Xmax < Xmin для блока %d, или прямоугольник выходит за границы области: измените X_min и X_max прямоугольника или смещение по оси X в разделе #LINK_LIST	win_src/kernels/planarrt_h+x/
 Ymax < Ymin for block %d, or the rectangular is behind borders of a box, i.e. it is necessary to change Y_min and Y_max of a rectangular or displacement on an axis Y in section #LINK_LIST	Ymax < Ymin для блока %d, или прямоугольник выходит за границы области: измените Y_min и Y_max прямоугольника или смещение по оси Y в разделе #LINK_LIST	win_src/kernels/planarrt_h+x/
 <br><span style="color:%1">Test grid %2×%2: the video card is about <b style="color:%3">×%4</b> faster than the processor (%5 threads); memory bandwidth %6 GB/s.</span>	<br><span style="color:%1">Тестовая сетка %2×%2: видеокарта примерно в <b style="color:%3">×%4</b> быстрее процессора (%5 потоков); пропускная способность памяти %6 ГБ/с.</span>	gui_common/compute/computedialog.cpp (часть общего HTML подробностей)

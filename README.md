@@ -65,7 +65,7 @@ so the file formats stay compatible. The last MFC edition is version
 Both builds are in [Releases](../../releases). Windows 10 or 11, 64-bit; about 240 MB of disk space.
 Nothing else has to be installed: everything the programs need is inside.
 
-**Installer** — `TMC_Suite_5.1_Qt6_Setup.exe`:
+**Installer** — `TMC_Suite_5.2_Qt6_Setup.exe`:
 
 1. Run the file. If SmartScreen appears, press **More info**, then **Run anyway**: the installer is
    not signed with a paid certificate.
@@ -73,7 +73,7 @@ Nothing else has to be installed: everything the programs need is inside.
    (no rights needed, `%LOCALAPPDATA%\Programs\TMC Suite Qt`).
 3. Follow the wizard. If the package is already installed, the wizard offers to update it.
 
-**Archive, no installation** — `TMC_Suite_5.1_win64.zip`: unpack it to any folder you can write to
+**Archive, no installation** — `TMC_Suite_5.2_win64.zip`: unpack it to any folder you can write to
 and start the programs from there, for example `TplDesigner.exe` or `planarrt_h.exe`. Examples and
 manuals in Russian and English are inside.
 
@@ -133,6 +133,17 @@ Tasks with field output are sped up less: the whole grid is copied from the card
 
 Simulations are described in **`.tpl`** text files (the TAMIC input language): geometry, materials,
 sources, frequency sweeps and output requests. TPL Designer creates such files in a visual editor.
+
+## What's new in 5.2
+
+- **Markers** on the graphs of TMCROS, TMCGROUT and TMC_DN: values, differences, the largest and smallest value, a table.
+- **The graphs follow the calculation** and fit the window.
+- **TMCROS:** signal spectrum and comparison of spectra.
+- **TMCGROUT:** Smith chart, resonances, band, quality factor, power balance, matching network, group delay.
+- **TMC_DN:** polar pattern, beam width, side lobes, all the frequencies at once.
+- **FieldView:** field profile along a line, signal at a point, difference of two calculations, full screen.
+
+The kernels, formulas and file formats have not changed.
 
 ## What's new in 5.1
 
@@ -259,7 +270,7 @@ C++ · Qt 6 · Windows (64 бита)
 Обе поставки — в разделе [Releases](../../releases). Нужны Windows 10 или 11, 64 бита, и около 240 МБ
 на диске. Больше ничего ставить не надо: всё необходимое для работы программ уже внутри.
 
-**Установщик** — `TMC_Suite_5.1_Qt6_Setup.exe`:
+**Установщик** — `TMC_Suite_5.2_Qt6_Setup.exe`:
 
 1. Запустите файл. Если появится окно SmartScreen, нажмите **Подробнее**, затем **Выполнить в любом
    случае**: установщик не подписан платным сертификатом.
@@ -268,7 +279,7 @@ C++ · Qt 6 · Windows (64 бита)
    `%LOCALAPPDATA%\Programs\TMC Suite Qt`).
 3. Следуйте шагам мастера. Если пакет уже установлен, мастер предложит обновить его.
 
-**Архив без установки** — `TMC_Suite_5.1_win64.zip`: распакуйте в любую папку, куда можно писать, и
+**Архив без установки** — `TMC_Suite_5.2_win64.zip`: распакуйте в любую папку, куда можно писать, и
 запускайте программы прямо оттуда, например `TplDesigner.exe` или `planarrt_h.exe`. Внутри — примеры и
 руководства на русском и английском.
 
@@ -329,6 +340,17 @@ C++ · Qt 6 · Windows (64 бита)
 Задачи описываются в текстовых файлах **`.tpl`** (входной язык TAMIC): геометрия, материалы,
 источники, частотные развёртки и запросы на вывод. TPL Designer создаёт такие файлы в визуальном
 редакторе.
+
+## Что нового в версии 5.2
+
+- **Маркеры** на графиках TMCROS, TMCGROUT и TMC_DN: значения, разности, наибольшее и наименьшее значение, таблица.
+- **Графики следят за расчётом** и подгоняются под окно.
+- **TMCROS:** спектр сигнала и сравнение спектров.
+- **TMCGROUT:** диаграмма Смита, резонансы, полоса, добротность, баланс мощности, согласующая цепь, групповая задержка.
+- **TMC_DN:** полярная диаграмма, ширина луча, боковые лепестки, все частоты сразу.
+- **FieldView:** профиль поля вдоль линии, сигнал в точке, разность двух расчётов, поле во весь экран.
+
+Счётные ядра, формулы и форматы файлов не изменились.
 
 ## Что нового в версии 5.1
 

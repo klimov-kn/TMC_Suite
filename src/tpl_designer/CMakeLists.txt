@@ -18,7 +18,7 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
 # Версия дизайнера = версия пакета (используется в пакете .app на macOS).
-set(PROJECT_VERSION 5.1.0)
+set(PROJECT_VERSION 5.2.0)
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets OpenGL OpenGLWidgets)
 
