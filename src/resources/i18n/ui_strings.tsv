@@ -939,6 +939,28 @@ Fill from Scale:	Заполнить из шкалы:	fieldview_rhi/ui/autocolord
 “Glow”	«Свечение»	fieldview_rhi/ui/autocolordialog.cpp
 Original (FieldView 4.1)	Исходные (FieldView 4.1)	fieldview_rhi/ui/autocolordialog.cpp
 
+# Профиль, сигнал, разность, полный экран
+&Difference from Another Calculation…	&Разность с другим расчётом…	fieldview_rhi/ui/mainwindow.cpp
+P&rofile along a Line…	П&рофиль вдоль линии…	fieldview_rhi/ui/mainwindow.cpp
+S&ignal at a Point…	С&игнал в точке…	fieldview_rhi/ui/mainwindow.cpp
+Scale: Blue-Green-Red	Шкала: сине-зелёно-красная	fieldview_rhi/ui/mainwindow.cpp
+&Full Screen	Во весь &экран	fieldview_rhi/ui/mainwindow.cpp
+Blue-Green-Red	Сине-зелёно-красная	fieldview_rhi/ui/parametersdialog.cpp, autocolordialog.cpp
+Subtract the field of another file on the same grid from this window's field	Вычесть из поля этого окна поле другого файла на той же сетке	fieldview_rhi/ui/mainwindow.cpp
+Field graph along a line; Ctrl and the left mouse button draw it on the field	График поля вдоль линии; Ctrl и левая кнопка мыши проводят её на поле	fieldview_rhi/ui/mainwindow.cpp
+Field graph at a point versus time over all frames; Shift+click chooses the point	График поля в точке от времени по всем тактам; Shift+щелчок выбирает точку	fieldview_rhi/ui/mainwindow.cpp
+The field only, without the menu and toolbars; F11 or Esc to leave	Только поле, без меню и панелей; выход — F11 или Esc	fieldview_rhi/ui/mainwindow.cpp
+Subtract the Field in File	Вычесть поле из файла	fieldview_rhi/ui/mainwindow.cpp
+This is the same file. Choose a file of another calculation.	Это тот же файл. Выберите файл другого расчёта.	fieldview_rhi/ui/mainwindow.cpp
+Profile along a line	Профиль вдоль линии	fieldview/ui/fieldcurves.cpp
+Signal at a point	Сигнал в точке	fieldview/ui/fieldcurves.cpp
+Along X	Вдоль X	fieldview/ui/fieldcurves.cpp
+Along Y	Вдоль Y	fieldview/ui/fieldcurves.cpp
+Keep for comparison	Оставить для сравнения	fieldview/ui/fieldcurves.cpp
+Remove kept	Убрать оставленные	fieldview/ui/fieldcurves.cpp
+Ctrl + left mouse button on the field draws the line	Ctrl + левая кнопка мыши на поле проводит линию	fieldview/ui/fieldcurves.cpp
+Shift + click on the field chooses the point	Shift + щелчок на поле выбирает точку	fieldview/ui/fieldcurves.cpp
+
 # Надписи, которые FieldView РИСУЕТ в области вида (QPainter) — фильтром виджетов не ловятся; для справки
 The field file has not been created yet	Файл поля ещё не создан	fieldview_rhi/app/fieldpane.cpp
 Error reading the field file	Ошибка чтения файла поля	fieldview_rhi/app/fieldpane.cpp

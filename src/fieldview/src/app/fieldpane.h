@@ -12,6 +12,7 @@
 #pragma once
 
 #include "fielddocument.h"
+#include "fieldtools.h"
 #include "fieldrhiview.h"
 #include "scenedata.h"
 #include "viewsettings.h"
@@ -83,6 +84,9 @@ public:
     /// @brief Возвращает текст «nT = …; t = …» для строки состояния.
     /// @return Текст.
     QString statsText() const { return m_stats; }      // панель 1 (PutStatistics1)
+    /// @brief Возвращает размер окна, открытого не во всю область документов.
+    /// @return Размер, логические пиксели.
+    QSize sizeHint() const override { return {720, 520}; }
     /// @brief Возвращает строки сведений, нарисованные в левом верхнем углу (без имени файла).
     /// @return Строки сверху вниз; пусто — такта нет.
     QStringList infoLines() const { return m_info; }
@@ -127,6 +131,12 @@ public:
     /// @brief Возвращает оборот циклической шкалы, действующей сейчас.
     /// @return 360 — градусы, 2*pi — радианы, 0 — шкала обычная.
     double phasePeriod() const { return m_phasePeriod; }
+    /// @brief Возвращает оборот фазы в единицах файла независимо от выбранной шкалы.
+    /// @return 360 — градусы, 2*pi — радианы, 0 — файл не фазовый.
+    double phaseTurnInFile() const { return m_phaseTurn; }
+    /// @brief Возвращает обозначение показанной величины с единицами.
+    /// @return «E», «phi, °», «phi, рад»; у разности — с приставкой «Delta».
+    QString valueName() const;
     /// @brief Возвращает действующий нижний предел шкалы поля.
     /// @return Значение поля (единицы файла).
     double fieldZMin() const { return m_zMin; }
@@ -160,6 +170,33 @@ public:
     /// @brief Объясняет, почему слой eps недоступен.
     /// @return Текст для пользователя; пусто — доступен.
     QString epsUnavailableReason() const;
+
+    // --- Линия профиля и точка сигнала (окна «Профиль вдоль линии», «Сигнал в точке»).
+    /// @brief Показывает или убирает линию профиля; при первом показе она идёт по середине окна данных вдоль X.
+    /// @param[in] on  `true` — линия нарисована, Ctrl с левой кнопкой мыши проводит её заново
+    void setLineShown(bool on);
+    /// @brief Проводит линию профиля между узлами.
+    /// @param[in] a  начало; номера узлов обрезаются до сетки
+    /// @param[in] b  конец; совпадает с началом — линия не меняется
+    void setLine(GridNode a, GridNode b);
+    /// @brief Проводит линию вдоль оси через всё окно данных, сохраняя место середины прежней линии.
+    /// @param[in] alongX  `true` — вдоль X, `false` — вдоль Y
+    void setLineAlong(bool alongX);
+    /// @brief Возвращает начало линии профиля.
+    /// @return Узел сетки файла.
+    GridNode lineStart() const { return m_lineA; }
+    /// @brief Возвращает конец линии профиля.
+    /// @return Узел сетки файла.
+    GridNode lineEnd() const { return m_lineB; }
+    /// @brief Возвращает значения показанного такта вдоль линии профиля.
+    /// @return Отсчёты от начала к концу; пусто — такта нет.
+    std::vector<LinePoint> lineValues() const;
+    /// @brief Возвращает узел «значения в точке».
+    /// @return Узел сетки файла.
+    GridNode probeNode() const { return m_probeNode; }
+    /// @brief Ставит «значение в точке» в узел и включает его показ.
+    /// @param[in] n  узел сетки файла
+    void setProbeNode(GridNode n);
 
     // --- Команды (имена — как обработчики CFldViewView).
     /// @brief Переключает флаг настроек и перестраивает сцену.
@@ -263,6 +300,8 @@ private:
     /// @param[in] y  координата, м
     /// @return `ky * 2,5 * ((y - yMin) / (yMax - yMin) - 0,5)`.
     double sceneY(double y) const;
+    /// @brief Добавляет в цветную геометрию линию профиля и надписи её концов.
+    void addLineGeometry();
     /// @brief Рисует надписи сцены в картинку размера окна (проекция точек текущей камерой).
     void drawLabelsSprite();
 
@@ -352,6 +391,17 @@ private:
     double m_probeValue = 0;
     /// Оборот циклической шкалы фазы: 360, 2*pi или 0 (обычная шкала).
     double m_phasePeriod = 0;
+    /// Оборот фазы в единицах файла: 360, 2*pi или 0 (не фаза).
+    double m_phaseTurn = 0;
+    /// Узел «значения в точке».
+    GridNode m_probeNode;
+    /// Линия профиля показана.
+    bool m_lineShown = false;
+    /// @name Линия профиля
+    ///@{
+    /// Начало и конец, узлы сетки файла; совпадают — линия ещё не проведена.
+    GridNode m_lineA, m_lineB;
+    ///@}
     /// Значение в точке вычислено.
     bool m_probeOk = false;
 };

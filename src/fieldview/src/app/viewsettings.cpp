@@ -59,7 +59,7 @@ QString layerToString(const LayerSettings &l)
 
 /// @brief Читает общие настройки слоя из строки (меньше 10 слов — ничего не меняет).
 ///
-/// Непрозрачность обрезается до 0 … 100, шкала — до 0 … 3; нечисловые пределы
+/// Непрозрачность обрезается до 0 … 100, шкала — до 0 … 4; нечисловые пределы
 /// включают автоматические пределы.
 /// @param[in]     s  строка
 /// @param[in,out] l  настройки слоя
@@ -84,7 +84,7 @@ void layerFromString(const QString &s, LayerSettings *l)
         l->zAuto = true;
     }
     l->drawZSize = p[7].toInt();
-    l->scale = ScaleKind(qBound(0, p[8].toInt(), 3));
+    l->scale = ScaleKind(qBound(0, p[8].toInt(), 4));
     l->smooth = p[9].toInt();
 }
 

@@ -227,6 +227,10 @@ public:
     /// @param[out] exact  значения в исходной точности; `nullptr` — не нужны
     /// @return `true` — кадр прочитан.
     bool readFrame(int i, FieldFrame *out, QString *error, std::vector<double> *exact = nullptr) const;
+    /// @brief Читает значение одного узла из всех кадров серии, не загружая кадры целиком.
+    /// @param[in] node  номер узла `i * nX + j`
+    /// @return Значения по порядку кадров; NaN — значение не прочитано.
+    std::vector<double> readNode(size_t node) const;
 
 private:
     /// Путь к файлу серии.

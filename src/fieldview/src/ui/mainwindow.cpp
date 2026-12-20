@@ -9,8 +9,12 @@
 #include "aboutbox.h"
 #include "i18n/tmci18n.h"
 #endif
+#include "differencedocument.h"
 #include "fielddocument.h"
 #include "fieldpane.h"
+#ifdef TMC_FV_CURVES
+#include "fieldcurves.h"
+#endif
 #include "gifwriter.h"
 #include "icons.h"
 #include "parametersdialog.h"
@@ -54,6 +58,7 @@
 #include <QSpinBox>
 #include <QStatusBar>
 #include <QTableWidget>
+#include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
 #include <QUrl>
@@ -105,6 +110,25 @@ QIcon syncIcon(bool on)
 const QString kFilter = QStringLiteral(
     "Файлы поля (*.ex *.ey *.hz *.em *.tf *.AMP *.FAZ *.frames *.tt);;Поле в такт (*.ex *.tf);;"
     "Амплитуда и фаза (*.AMP *.FAZ);;Серия тактов (*.ex.frames);;Все файлы (*.*)");
+
+#ifdef TMC_FV_CURVES
+/// @brief Показывает окно с графиком; у окна документа такое окно одно.
+/// @tparam Window  класс окна
+/// @param[in] pane  окно документа
+/// @param[in] name  имя объекта окна
+template <class Window>
+void showCurves(FieldPane *pane, const char *name)
+{
+    QDialog *w = pane->findChild<QDialog *>(QString::fromLatin1(name), Qt::FindDirectChildrenOnly);
+    if (!w) {
+        w = new Window(pane);
+        w->resize(860, 560);
+    }
+    w->show();
+    w->raise();
+    w->activateWindow();
+}
+#endif
 
 } // namespace
 
@@ -211,6 +235,9 @@ void MainWindow::buildActions()
     // --- File.
     appCmd(QStringLiteral("ID_FILE_OPEN"), QStringLiteral("&Открыть…"), QStringLiteral("Открыть файл поля (File → Open)"),
            {K(K::Open)}, [this]() { fileOpen(); });
+    cmd(QStringLiteral("ID_FILE_DIFFERENCE"), QStringLiteral("&Разность с другим расчётом…"),
+        QStringLiteral("Вычесть из поля этого окна поле другого файла на той же сетке"), {}, [this](FieldPane *) { fileDifference(); },
+        nullptr, [](FieldPane *p) { return p->document()->hasData() && !p->document()->isDifference(); });
     cmd(QStringLiteral("ID_FILE_CLOSE"), QStringLiteral("&Закрыть"), QStringLiteral("Закрыть окно документа (File → Close)"),
         {K(Qt::CTRL | Qt::Key_F4)}, [this](FieldPane *) { m_mdi->closeActiveSubWindow(); });
     cmd(QStringLiteral("ID_FILE_SAVE_IMAGE"), QStringLiteral("Сохранить &изображение…"),
@@ -324,12 +351,23 @@ void MainWindow::buildActions()
         QStringLiteral("Метка и значение поля в точке; стрелки двигают точку, Shift+щелчок ставит её (Field → Value)"),
         {K(Qt::ALT | Qt::Key_A)}, [](FieldPane *p) { p->toggle(p->settings().probe); },
         [](FieldPane *p) { return p->settings().probe; });
+#ifdef TMC_FV_CURVES
+    const PaneBool hasField = [](FieldPane *p) { return p->document()->hasData(); };
+    cmd(QStringLiteral("ID_FIELD_PROFILE"), QStringLiteral("П&рофиль вдоль линии…"),
+        QStringLiteral("График поля вдоль линии; Ctrl и левая кнопка мыши проводят её на поле"), {K(Qt::CTRL | Qt::Key_L)},
+        [](FieldPane *p) { showCurves<LineProfileWindow>(p, "lineProfile"); }, nullptr, hasField);
+    cmd(QStringLiteral("ID_FIELD_SIGNAL"), QStringLiteral("С&игнал в точке…"),
+        QStringLiteral("График поля в точке от времени по всем тактам; Shift+щелчок выбирает точку"), {K(Qt::CTRL | Qt::Key_I)},
+        [](FieldPane *p) { showCurves<PointSignalWindow>(p, "pointSignal"); }, nullptr, hasField);
+#endif
     cmd(QStringLiteral("ID_FIELD_MODUL"), QStringLiteral("&Модуль"), QStringLiteral("Поле: показывать модуль |E| (Field → Modul)"),
         {K(Qt::ALT | Qt::Key_M)}, [](FieldPane *p) { p->toggle(p->settings().field.modulus); },
         [](FieldPane *p) { return p->settings().field.modulus; });
-    const char *scaleIds[4] = {"ID_FIELD_SCALE_AUTO", "ID_FIELD_SCALE_WAVE", "ID_FIELD_SCALE_GLOW", "ID_FIELD_SCALE_CUSTOM"};
-    const char *scaleText[4] = {"Шкала: авто", "Шкала «Волна»", "Шкала «Свечение»", "Шкала: 20 цветов уровней"};
-    for (int i = 0; i < 4; ++i) {
+    const char *scaleIds[5] = {"ID_FIELD_SCALE_AUTO", "ID_FIELD_SCALE_WAVE", "ID_FIELD_SCALE_GLOW", "ID_FIELD_SCALE_CUSTOM",
+                               "ID_FIELD_SCALE_RAINBOW"};
+    const char *scaleText[5] = {"Шкала: авто", "Шкала «Волна»", "Шкала «Свечение»", "Шкала: 20 цветов уровней",
+                                "Шкала: сине-зелёно-красная"};
+    for (int i = 0; i < 5; ++i) {
         cmd(QString::fromLatin1(scaleIds[i]), QString::fromUtf8(scaleText[i]), QStringLiteral("Новое: цветовая шкала поля"), {},
             [i](FieldPane *p) {
                 ViewSettings s = p->settings();
@@ -453,6 +491,18 @@ void MainWindow::buildActions()
         [](FieldPane *p) { p->document()->clearHistory(); }, nullptr,
         [](FieldPane *p) { return p->frameCount() > 1 && !p->document()->isSeriesFile(); });
 
+    // --- Полный экран.
+    appCmd(QStringLiteral("ID_VIEW_FULLSCREEN"), QStringLiteral("Во весь &экран"),
+           QStringLiteral("Только поле, без меню и панелей; выход — F11 или Esc"), {K(Qt::Key_F11)},
+           [this]() { setFieldFullScreen(!m_fullScreen); })
+        ->setCheckable(true);
+    auto *leave = new QAction(this);
+    leave->setObjectName(QStringLiteral("leaveFullScreen"));
+    leave->setShortcut(K(Qt::Key_Escape));
+    leave->setEnabled(false);
+    connect(leave, &QAction::triggered, this, [this]() { setFieldFullScreen(false); });
+    addAction(leave);
+
     // --- Window.
     appCmd(QStringLiteral("ID_WINDOW_NEW"), QStringLiteral("&Новое окно"), QStringLiteral("Ещё одно окно того же документа (Window → New Window)"),
            {}, [this]() { newWindow(); });
@@ -476,6 +526,7 @@ void MainWindow::buildMenus()
     const auto A = [this](const char *id) { return m_actions.value(QString::fromLatin1(id)); };
     QMenu *file = menuBar()->addMenu(QStringLiteral("&Файл"));
     file->addAction(A("ID_FILE_OPEN"));
+    file->addAction(A("ID_FILE_DIFFERENCE"));
     file->addAction(A("ID_FILE_CLOSE"));
     file->addSeparator();
     file->addAction(A("ID_FILE_SAVE_IMAGE"));
@@ -529,11 +580,15 @@ void MainWindow::buildMenus()
     fld->addAction(A("ID_VIEW_FIELD_SIZE"));
     fld->addAction(A("ID_FIELD_L"));
     fld->addAction(A("ID_FIELD_VALUE"));
+#ifdef TMC_FV_CURVES
+    fld->addAction(A("ID_FIELD_PROFILE"));
+    fld->addAction(A("ID_FIELD_SIGNAL"));
+#endif
     fld->addAction(A("ID_FIELD_MODUL"));
     fld->addSeparator();
     QMenu *sc = fld->addMenu(QStringLiteral("Цветовая шкала"));
     auto *scg = new QActionGroup(this);
-    for (const char *id : {"ID_FIELD_SCALE_AUTO", "ID_FIELD_SCALE_WAVE", "ID_FIELD_SCALE_GLOW", "ID_FIELD_SCALE_CUSTOM"}) {
+    for (const char *id : {"ID_FIELD_SCALE_AUTO", "ID_FIELD_SCALE_WAVE", "ID_FIELD_SCALE_GLOW", "ID_FIELD_SCALE_RAINBOW", "ID_FIELD_SCALE_CUSTOM"}) {
         sc->addAction(A(id));
         scg->addAction(A(id));
     }
@@ -584,6 +639,7 @@ void MainWindow::buildMenus()
     view->addSeparator();
     view->addAction(A("ID_VIEW_PROPORTIONALLY"));
     view->addSeparator();
+    view->addAction(A("ID_VIEW_FULLSCREEN"));
     QMenu *panels = view->addMenu(QStringLiteral("Панели"));
     // Заполняется в buildToolbars / buildStatusBar / buildLevelsDock.
     panels->setObjectName(QStringLiteral("panelsMenu"));
@@ -715,10 +771,16 @@ void MainWindow::buildToolbars()
     m_animBar->addAction(A("ID_VIEW_PARAMETERS"));
     m_animBar->addAction(A("ID_FIELD_MODUL"));
     m_animBar->addAction(A("ID_FIELD_VALUE"));
+#ifdef TMC_FV_CURVES
+    m_animBar->addAction(A("ID_FIELD_PROFILE"));
+    m_animBar->addAction(A("ID_FIELD_SIGNAL"));
+#endif
     m_animBar->addAction(A("ID_FIELD_L"));
     m_animBar->addSeparator();
     m_animBar->addAction(A("ID_FILE_SAVE_IMAGE"));
     m_animBar->addAction(A("ID_EXPORT_ANIMATION"));
+    m_animBar->addSeparator();
+    m_animBar->addAction(A("ID_VIEW_FULLSCREEN"));
 
     if (QMenu *panels = menuBar()->findChild<QMenu *>(QStringLiteral("panelsMenu"))) {
         QAction *t1 = m_mainBar->toggleViewAction();
@@ -907,20 +969,24 @@ void MainWindow::updateWindowMenu()
 
 // --- Файлы ---------------------------------------------------------------------
 
-FieldPane *MainWindow::openFile(const QString &path)
+std::shared_ptr<FieldDocument> MainWindow::findDocument(const QString &path) const
 {
-    const QString abs = QFileInfo(path).absoluteFilePath();
     for (QMdiSubWindow *w : m_mdi->subWindowList()) {
         auto *p = qobject_cast<FieldPane *>(w->widget());
-        if (p && QFileInfo(p->document()->path()) == QFileInfo(abs)) {
-            m_mdi->setActiveSubWindow(w);
-            return p;
-        }
+        if (!p)
+            continue;
+        std::vector<std::shared_ptr<FieldDocument>> docs{p->document()};
+        if (const auto d = std::dynamic_pointer_cast<DifferenceDocument>(p->document()))
+            docs = {d->first(), d->second()};
+        for (const auto &d : docs)
+            if (QFileInfo(d->path()) == QFileInfo(path))
+                return d;
     }
-    // Файл ещё не открыт ни в одном окне — новый документ и окно с сохранёнными настройками.
-    auto doc = std::make_shared<FieldDocument>();
-    doc->open(abs);
-    auto *pane = new FieldPane(doc, ViewSettings::load());
+    return nullptr;
+}
+
+void MainWindow::addPane(FieldPane *pane)
+{
     QMdiSubWindow *sub = m_mdi->addSubWindow(pane);
     sub->setWindowTitle(pane->title());
     sub->setWindowIcon(appIcon());
@@ -931,9 +997,119 @@ FieldPane *MainWindow::openFile(const QString &path)
         sub->show();
     m_mdi->setActiveSubWindow(sub);
     connectPane(pane);
-    addRecent(abs);
     updateActions();
     updateStatus();
+}
+
+FieldPane *MainWindow::openDifference(FieldPane *pane, const QString &path)
+{
+    const QString abs = QFileInfo(path).absoluteFilePath();
+    const std::shared_ptr<FieldDocument> a = pane->document();
+    std::shared_ptr<FieldDocument> b = findDocument(abs);
+    if (!b) {
+        b = std::make_shared<FieldDocument>();
+        b->open(abs);
+    }
+    for (QMdiSubWindow *w : m_mdi->subWindowList()) {
+        auto *p = qobject_cast<FieldPane *>(w->widget());
+        const auto d = p ? std::dynamic_pointer_cast<DifferenceDocument>(p->document()) : nullptr;
+        if (d && d->first() == a && d->second() == b) {
+            m_mdi->setActiveSubWindow(w);
+            return p;
+        }
+    }
+    // Вид — как у окна A; пределы шкалы свои: разность обычно намного слабее поля.
+    ViewSettings s = pane->settings();
+    s.field.zAuto = true;
+    s.field.gain = 1;
+    auto *out = new FieldPane(std::make_shared<DifferenceDocument>(a, b), s);
+    addPane(out);
+    return out;
+}
+
+void MainWindow::fileDifference()
+{
+    FieldPane *p = activePane();
+    if (!p)
+        return;
+    const QString f = QFileDialog::getOpenFileName(this, QStringLiteral("Вычесть поле из файла"),
+                                                   QFileInfo(p->document()->path()).absolutePath(), kFilter);
+    if (f.isEmpty())
+        return;
+    if (QFileInfo(f) == QFileInfo(p->document()->path())) {
+        QMessageBox::information(this, QStringLiteral("FieldView"), QStringLiteral("Это тот же файл. Выберите файл другого расчёта."));
+        return;
+    }
+    openDifference(p, f);
+}
+
+void MainWindow::setFieldFullScreen(bool on)
+{
+    if (on == m_fullScreen)
+        return;
+    QMdiSubWindow *sub = m_mdi->activeSubWindow();
+    if (on) {
+        m_normalGeometry = saveGeometry();
+        m_normalState = saveState();
+        m_normalStatusBar = !statusBar()->isHidden();
+        m_normalMaximized = !sub || sub->isMaximized();
+        m_fullScreen = true;
+        // Меню сжимается, а не скрывается: у развёрнутого окна поля в нём кнопки, без него область MDI рисует заголовок.
+        menuBar()->setMaximumHeight(0);
+        statusBar()->hide();
+        for (QWidget *w : std::initializer_list<QWidget *>{m_mainBar, m_animBar, m_levelsDock})
+            w->hide();
+        if (sub)
+            sub->showMaximized();
+        showFullScreen();
+        if (!m_fullScreenHint) {
+            m_fullScreenHint = new QLabel(this);
+            m_fullScreenHint->setObjectName(QStringLiteral("fullScreenHint"));
+            m_fullScreenHint->setAttribute(Qt::WA_TransparentForMouseEvents);
+            m_fullScreenHint->setStyleSheet(QStringLiteral("background:%1; color:%2; border:1px solid %3; padding:8px 18px; border-radius:8px;")
+                                                .arg(theme::surface().name(), theme::text().name(), theme::line().name()));
+        }
+        m_fullScreenHint->setText(uiText("Выход из полного экрана — F11 или Esc", "Press F11 or Esc to leave full screen"));
+        m_fullScreenHint->adjustSize();
+        m_fullScreenHint->move((width() - m_fullScreenHint->width()) / 2, 24);
+        m_fullScreenHint->show();
+        m_fullScreenHint->raise();
+        QTimer::singleShot(3000, m_fullScreenHint, &QWidget::hide);
+    } else {
+        m_fullScreen = false;
+        m_fullScreenHint->hide();
+        menuBar()->setMaximumHeight(QWIDGETSIZE_MAX);
+        statusBar()->setVisible(m_normalStatusBar);
+        showNormal();
+        restoreGeometry(m_normalGeometry);
+        restoreState(m_normalState);
+        if (sub && !m_normalMaximized)
+            sub->showNormal();
+    }
+    m_actions.value(QStringLiteral("ID_VIEW_FULLSCREEN"))->setChecked(on);
+    if (auto *leave = findChild<QAction *>(QStringLiteral("leaveFullScreen")))
+        leave->setEnabled(on);
+}
+
+FieldPane *MainWindow::openFile(const QString &path)
+{
+    const QString abs = QFileInfo(path).absoluteFilePath();
+    for (QMdiSubWindow *w : m_mdi->subWindowList()) {
+        auto *p = qobject_cast<FieldPane *>(w->widget());
+        if (p && !p->document()->isDifference() && QFileInfo(p->document()->path()) == QFileInfo(abs)) {
+            m_mdi->setActiveSubWindow(w);
+            return p;
+        }
+    }
+    // Файл ещё не открыт ни в одном окне — новый документ и окно с сохранёнными настройками.
+    std::shared_ptr<FieldDocument> doc = findDocument(abs);
+    if (!doc) {
+        doc = std::make_shared<FieldDocument>();
+        doc->open(abs);
+    }
+    auto *pane = new FieldPane(doc, ViewSettings::load());
+    addPane(pane);
+    addRecent(abs);
     return pane;
 }
 
@@ -1013,8 +1189,8 @@ void MainWindow::dropEvent(QDropEvent *e)
 void MainWindow::closeEvent(QCloseEvent *e)
 {
     QSettings s;
-    s.setValue(QStringLiteral("TMC_GraphicsOutputFieldFile/INIWND"), saveGeometry());
-    s.setValue(QStringLiteral("TMC_GraphicsOutputFieldFile/WindowState"), saveState());
+    s.setValue(QStringLiteral("TMC_GraphicsOutputFieldFile/INIWND"), m_fullScreen ? m_normalGeometry : saveGeometry());
+    s.setValue(QStringLiteral("TMC_GraphicsOutputFieldFile/WindowState"), m_fullScreen ? m_normalState : saveState());
     m_mdi->closeAllSubWindows();
     QMainWindow::closeEvent(e);
 }

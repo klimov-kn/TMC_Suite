@@ -29,10 +29,12 @@ add_library(fieldview_app STATIC
     src/core/topology.h src/core/topology.cpp
     src/core/palette.h src/core/palette.cpp
     src/core/gifwriter.h src/core/gifwriter.cpp
+    src/core/uitext.h
+    src/core/fieldtools.h src/core/fieldtools.cpp
     src/app/theme.h src/app/theme.cpp
-    src/app/uitext.h
     src/app/viewsettings.h src/app/viewsettings.cpp
     src/app/fielddocument.h src/app/fielddocument.cpp
+    src/app/differencedocument.h src/app/differencedocument.cpp
     src/app/fieldpane.h src/app/fieldpane.cpp
     src/app/startup.h src/app/startup.cpp
     src/render/scenedata.h
@@ -51,6 +53,14 @@ target_link_libraries(fieldview_app PUBLIC
 if(TARGET tmc_gui_common)
     target_link_libraries(fieldview_app PUBLIC tmc_gui_common)
     target_compile_definitions(fieldview_app PUBLIC TMC_FV_COMMON_ABOUT)
+endif()
+# Окна с графиками («Профиль вдоль линии», «Сигнал в точке») построены на общем окне вьюверов;
+# при отдельной сборке FieldView его нет, и этих двух команд в меню тоже нет.
+if(TARGET tmc_viewer_ui)
+    target_sources(fieldview_app PRIVATE
+        src/ui/fieldcurves.h src/ui/fieldcurves.cpp)
+    target_link_libraries(fieldview_app PUBLIC tmc_viewer_ui)
+    target_compile_definitions(fieldview_app PUBLIC TMC_FV_CURVES)
 endif()
 if(MSVC)
     target_compile_options(fieldview_app PRIVATE /W4)

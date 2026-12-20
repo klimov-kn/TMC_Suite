@@ -53,6 +53,15 @@ public:
     /// @param[in] span  размах в единицах оси; 0 — любой разброс растягивается на весь график
     void setSmallestSpanY(double span) { m_smallestSpanY = span; }
 
+    /// @brief Задаёт участок оси Y, который показывается всегда: при смене кадров масштаб не прыгает.
+    /// @param[in] lo  нижняя граница, единицы оси
+    /// @param[in] hi  верхняя граница; меньше нижней — участок не задан
+    void setKeptY(double lo, double hi)
+    {
+        m_keptLow = lo;
+        m_keptHigh = hi;
+    }
+
     /// @brief Задаёт подписи осей.
     /// @param[in] x  подпись оси X с единицами
     /// @param[in] y  подпись оси Y с единицами
@@ -118,6 +127,11 @@ private:
     QRectF m_range;
     /// Наименьший размах оси Y, единицы оси.
     double m_smallestSpanY = 0;
+    /// @name Всегда показываемый участок оси Y
+    ///@{
+    /// Границы, единицы оси; нижняя больше верхней — не задан.
+    double m_keptLow = 0, m_keptHigh = -1;
+    ///@}
     /// Масштаб изменён колесом: обновление данных его не сбрасывает.
     bool m_zoomed = false;
 };

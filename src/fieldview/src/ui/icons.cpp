@@ -277,6 +277,39 @@ void paintIcon(QPainter &p, const QString &id)
         p.drawLine(QPointF(3, 12), QPointF(21, 12));
         p.setBrush(Qt::NoBrush);
         p.drawEllipse(QPointF(12, 12), 4.5, 4.5);
+    } else if (id == QLatin1String("ID_FIELD_PROFILE")) {
+        // Линия между точками A и B и кривая над ней.
+        p.setPen(QPen(cInk(), 1.4));
+        p.drawLine(QPointF(4, 19), QPointF(20, 19));
+        p.setPen(QPen(cField(), 1.8));
+        p.setBrush(Qt::NoBrush);
+        QPainterPath c(QPointF(4, 15));
+        c.cubicTo(QPointF(9, 15), QPointF(8, 4), QPointF(12, 4));
+        c.cubicTo(QPointF(16, 4), QPointF(15, 13), QPointF(20, 13));
+        p.drawPath(c);
+        p.setPen(Qt::NoPen);
+        p.setBrush(cEps());
+        p.drawEllipse(QPointF(4, 19), 2, 2);
+        p.drawEllipse(QPointF(20, 19), 2, 2);
+    } else if (id == QLatin1String("ID_FIELD_SIGNAL")) {
+        // Импульс во времени с отмеченным отсчётом.
+        p.setPen(QPen(cField(), 1.8));
+        p.setBrush(Qt::NoBrush);
+        QPainterPath c(QPointF(3, 12));
+        for (int x = 3; x <= 21; ++x)
+            c.lineTo(x, 12 - 9 * std::exp(-(x - 12) * (x - 12) / 22.0) * std::cos((x - 12) * 1.1));
+        p.drawPath(c);
+        p.setPen(Qt::NoPen);
+        p.setBrush(cEps());
+        p.drawEllipse(QPointF(12, 3.5), 2.2, 2.2);
+    } else if (id == QLatin1String("ID_VIEW_FULLSCREEN")) {
+        p.setPen(QPen(cInk(), 1.8));
+        for (const int sx : {-1, 1})
+            for (const int sy : {-1, 1}) {
+                const QPointF corner(12 + sx * 8, 12 + sy * 7);
+                p.drawLine(corner, corner - QPointF(sx * 5, 0));
+                p.drawLine(corner, corner - QPointF(0, sy * 5));
+            }
     } else if (id == QLatin1String("ID_FIELD_L")) {
         for (int i = 0; i < 5; ++i) {
             QColor c = cField();

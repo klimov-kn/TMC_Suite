@@ -337,6 +337,7 @@ QWidget *ParametersDialog::buildLayer(bool field)
     u.scale->addItem(field ? QStringLiteral("Авто: «Волна» или «Свечение»") : QStringLiteral("Авто («Свечение»)"), int(ScaleKind::Auto));
     u.scale->addItem(QStringLiteral("«Волна» (−max … 0 … +max)"), int(ScaleKind::Wave));
     u.scale->addItem(QStringLiteral("«Свечение» (0 … max)"), int(ScaleKind::Glow));
+    u.scale->addItem(QStringLiteral("Сине-зелёно-красная"), int(ScaleKind::Rainbow));
     u.scale->addItem(QStringLiteral("20 цветов уровней (свои)"), int(ScaleKind::Custom));
     u.smooth = new QCheckBox(QStringLiteral("Плавно, 256 уровней (иначе 20)"));
     u.preview = new QLabel;

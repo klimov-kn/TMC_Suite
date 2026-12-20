@@ -3,6 +3,8 @@
 ///
 /// Цвет проверяется по готовой картинке окна, поэтому вместе с программой проверяется и шейдер.
 /// @see https://www.tamic.ru/docs/code/fieldview.html#palettes
+#include "differencedocument.h"
+#include "fieldcurves.h"
 #include "fieldpane.h"
 #include "palette.h"
 #include "mainwindow.h"
@@ -10,9 +12,16 @@
 #include "i18n/tmci18n.h"
 
 #include <QAction>
+#include <QDoubleSpinBox>
+#include <QMdiSubWindow>
+#include <QMenuBar>
+#include <QPushButton>
+#include <QStatusBar>
 #include <QMenu>
 #include <QRegularExpression>
+#include <QLabel>
 #include <QSettings>
+#include <QToolBar>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -34,16 +43,18 @@ constexpr int kNy = 21;   ///< Узлов по Y в пробном поле.
 /// @param[in] path   путь к файлу
 /// @param[in] nT     номер такта в заголовке
 /// @param[in] value  значение узла (j, i)
+/// @param[in] time   время такта, с
+/// @param[in] nx     узлов по X
 /// @return `true` — файл записан.
-bool writeField(const QString &path, int nT, const std::function<double(int, int)> &value)
+bool writeField(const QString &path, int nT, const std::function<double(int, int)> &value, double time = 1e-9, int nx = kNx)
 {
     QByteArray b = "#TMC_GraphicsOutputFieldFile FormVer2.0 2000 \r\n#TMCGROFLD_nT " + QByteArray::number(nT)
-        + "\r\n#TMCGROFLD_Time 1e-9\r\n#TMCGROFLD_Delta 0.001\r\n#TMCGROFLD_Xmin 0\r\n#TMCGROFLD_Ymin 0\r\n"
+        + "\r\n#TMCGROFLD_Time " + QByteArray::number(time) + "\r\n#TMCGROFLD_Delta 0.001\r\n#TMCGROFLD_Xmin 0\r\n#TMCGROFLD_Ymin 0\r\n"
           "#TMCGROFLD_Accuracy 8\r\n#TMCGROFLD_LongUnit mm 0.001\r\n#TMCGROFLD_TimeUnit ns 1e-09\r\n#TMCGROFLD_nX "
-        + QByteArray::number(kNx) + "\r\n#TMCGROFLD_nY " + QByteArray::number(kNy);
+        + QByteArray::number(nx) + "\r\n#TMCGROFLD_nY " + QByteArray::number(kNy);
     for (int i = 0; i < kNy; ++i) {
         b += "\r\n";
-        for (int j = 0; j < kNx; ++j) {
+        for (int j = 0; j < nx; ++j) {
             const double v = value(j, i);
             b.append(reinterpret_cast<const char *>(&v), sizeof v);
         }
@@ -243,6 +254,324 @@ private slots:
         QTRY_COMPARE(p->infoLines().last(), QString("topology: no topology file edge.tt"));
     }
 
+    /// @brief Сине-зелёно-красная шкала: ноль знакопеременного поля зелёный, неотрицательное поле — от нуля.
+    void rainbowScale()
+    {
+        const QColor expected[] = {QColor(0, 0, 255), QColor(0, 255, 255), QColor(0, 255, 0), QColor(255, 255, 0), QColor(255, 0, 0)};
+        for (int k = 0; k < 5; ++k)
+            QCOMPARE(scaleColor(ScaleKind::Rainbow, k / 4.0, Colors20()).rgb(), expected[k].rgb());
+        QVERIFY(writeField(m_dir.filePath("lopsided.ex"), 1, [](int j, int) { return j < kNx / 2 ? 0.0 : j == kNx - 1 ? -1.0 : 4.0; }));
+        FieldPane *p = open("lopsided.ex");
+        m_w->action("ID_FIELD_SCALE_RAINBOW")->trigger();
+        QCOMPARE(ViewSettings::load().field.scale, ScaleKind::Rainbow);
+        QCOMPARE(p->fieldZMin(), -4.0);
+        QCOMPARE(p->fieldZMax(), 4.0);
+        const QVector<QColor> row = middleRow(p);
+        QVERIFY(row.size() > 50);
+        QVERIFY2(distance(row.first(), QColor(0, 255, 0)) < 40, qPrintable(row.first().name()));
+        QVERIFY2(distance(row.last(), QColor(255, 0, 0)) < 40, qPrintable(row.last().name()));
+        p->toggle(p->settings().field.modulus);   // модуль: синий — ноль
+        QVERIFY2(distance(middleRow(p).first(), QColor(0, 0, 255)) < 40, qPrintable(middleRow(p).first().name()));
+        QVERIFY(writeField(m_dir.filePath("positive.AMP"), 1, [](int j, int) { return double(j); }));
+        p = open("positive.AMP");
+        m_w->action("ID_FIELD_SCALE_RAINBOW")->trigger();
+        QCOMPARE(p->fieldZMin(), 0.0);
+        QCOMPARE(p->fieldZMax(), 40.0);
+    }
+
+    /// @brief Полный экран: видно только поле; выход возвращает панели, и закрытие в этом режиме их не теряет.
+    void fullScreen()
+    {
+        FieldPane *p = open("wave.ex");
+        auto *sub = qobject_cast<QMdiSubWindow *>(p->parentWidget());
+        sub->showNormal();
+        QToolBar *bar = m_w->findChild<QToolBar *>("mainToolBar");
+        const QSize before = m_w->size();
+        m_w->action("ID_VIEW_FULLSCREEN")->trigger();
+        QTRY_VERIFY(m_w->isFullScreen());
+        QTRY_COMPARE(p->height(), m_w->height());
+        QCOMPARE(p->width(), m_w->width());
+        QVERIFY(!bar->isVisible());
+        QVERIFY(!m_w->statusBar()->isVisible());
+        QVERIFY(m_w->findChild<QLabel *>("fullScreenHint")->isVisible());
+        QTest::keyClick(m_w, Qt::Key_Escape);
+        QTRY_VERIFY(!m_w->isFullScreen());
+        QTRY_COMPARE(m_w->size(), before);
+        QVERIFY(bar->isVisible());
+        QVERIFY(m_w->statusBar()->isVisible());
+        QVERIFY(m_w->menuBar()->height() > 5);
+        QVERIFY(!sub->isMaximized());
+        QVERIFY(!m_w->action("ID_VIEW_FULLSCREEN")->isChecked());
+
+        {
+            MainWindow w;
+            w.show();
+            w.openFile(m_dir.filePath("wave.ex"));
+            w.action("ID_VIEW_FULLSCREEN")->trigger();
+            QTRY_VERIFY(w.isFullScreen());
+            w.close();
+        }
+        MainWindow next;
+        next.show();
+        QVERIFY(!next.isFullScreen());
+        QVERIFY(next.findChild<QToolBar *>("mainToolBar")->isVisible());
+    }
+
+    /// @brief Рядом с неразвёрнутым окном поле открывается в окне обычного размера, а не в пустой рамке.
+    void opensBesideNormalWindow()
+    {
+        qobject_cast<QMdiSubWindow *>(open("wave.ex")->parentWidget())->showNormal();
+        QVERIFY(writeField(m_dir.filePath("beside.ex"), 1, [](int j, int) { return double(j); }));
+        FieldPane *p = open("beside.ex");
+        QVERIFY2(p->width() >= 400 && p->height() >= 300, qPrintable(QString("%1x%2").arg(p->width()).arg(p->height())));
+    }
+
+    /// @brief Профиль: значения узлов, координаты, ход за тактами расчёта, линия на поле.
+    void profileAlongLine()
+    {
+        const auto value = [](int j, int i) { return 0.1 * j + 1e-9 * j + i; };
+        QVERIFY(writeField(m_dir.filePath("line.ex"), 1, value));
+        FieldPane *p = open("line.ex");
+        const QImage clean = p->grabImage();
+        QVERIFY(!clean.isNull());
+        m_w->action("ID_FIELD_PROFILE")->trigger();
+        auto *w = p->findChild<LineProfileWindow *>();
+        QVERIFY(w && w->isVisible());
+        m_w->action("ID_FIELD_PROFILE")->trigger();
+        QCOMPARE(p->findChildren<LineProfileWindow *>().size(), 1);
+        QVERIFY2(p->grabImage() != clean, "линия не нарисована");
+        PlotSeries s = w->plot()->series().last();
+        QCOMPARE(int(s.x.size()), kNx);
+        for (int j = 0; j < kNx; ++j) {
+            QCOMPARE(s.x[size_t(j)], double(j));   // мм
+            QCOMPARE(s.y[size_t(j)], value(j, 10));
+        }
+        w->findChild<QPushButton *>("alongY")->click();
+        s = w->plot()->series().last();
+        QCOMPARE(int(s.y.size()), kNy);
+        QCOMPARE(s.y.back(), value(20, 20));
+        w->findChild<QDoubleSpinBox *>("x1")->setValue(17);
+        QCOMPARE(p->lineStart().j, 17);
+        QCOMPARE(w->plot()->series().last().x.back(), std::hypot(3.0, 20.0));
+
+        // Оставленная кривая и новый такт от ядра; масштаб помнит прежний размах.
+        w->findChild<QPushButton *>("alongX")->click();
+        w->findChild<QPushButton *>("keep")->click();
+        QTest::qWait(60);
+        QVERIFY(writeField(m_dir.filePath("line.ex"), 2, [](int, int) { return 2.0; }, 2e-9));
+        QTRY_COMPARE(p->frameCount(), 2);
+        QTRY_COMPARE(w->plot()->series().last().y.front(), 2.0);
+        QCOMPARE(w->plot()->series().size(), 2);
+        QCOMPARE(w->plot()->series().first().y.front(), value(0, 10));
+        w->findChild<QPushButton *>("clear")->click();
+        QCOMPARE(w->plot()->series().size(), 1);
+        QVERIFY(w->plot()->range().top() <= value(0, 10) || w->plot()->range().bottom() >= value(40, 10));
+
+        // Ctrl с левой кнопкой проводит линию, сцена при этом не поворачивается.
+        const QPoint c = p->view()->rect().center();
+        const double angle = p->settings().camera.angleZ;
+        QTest::mousePress(p->view(), Qt::LeftButton, Qt::ControlModifier, c - QPoint(60, 0));
+        QTest::mouseMove(p->view(), c + QPoint(60, 0));
+        QTest::mouseRelease(p->view(), Qt::LeftButton, Qt::ControlModifier, c + QPoint(60, 0));
+        QCOMPARE(p->settings().camera.angleZ, angle);
+        QCOMPARE(p->lineStart().i, p->lineEnd().i);
+        QVERIFY(p->lineStart().j > 0 && p->lineStart().j < 20 && p->lineEnd().j > 20 && p->lineEnd().j < 40);
+        w->close();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        p->setFrame(0);
+        const auto middle = [](const QImage &img) { return img.copy(0, img.height() / 2 - 40, img.width(), 80); };
+        QCOMPARE(middle(p->grabImage()), middle(clean));   // сверху — сведения, в них теперь и число тактов
+    }
+
+    /// @brief Другой расчёт в том же файле сменил сетку: окна графиков открыты и показывают её.
+    void curvesSurviveNewGrid()
+    {
+        QVERIFY(writeField(m_dir.filePath("regrid.ex"), 1, [](int j, int) { return double(j); }));
+        FieldPane *p = open("regrid.ex");
+        m_w->action("ID_FIELD_PROFILE")->trigger();
+        m_w->action("ID_FIELD_SIGNAL")->trigger();
+        auto *line = p->findChild<LineProfileWindow *>();
+        auto *signal = p->findChild<PointSignalWindow *>();
+        p->setProbeNode({40, 3});
+        QTest::qWait(60);
+        QVERIFY(writeField(m_dir.filePath("regrid.ex"), 1, [](int j, int) { return 7.0 + j; }, 1e-9, 21));
+        QTRY_COMPARE(p->document()->nX(), 21);
+        QTRY_COMPARE(line->plot()->series().last().y.back(), 27.0);
+        QCOMPARE(line->findChild<QDoubleSpinBox *>("x2")->maximum(), 20.0);
+        QCOMPARE(p->probeNode(), (GridNode{19, 3}));   // метка точки не ставится на край
+        QCOMPARE(signal->plot()->series().first().y.back(), 26.0);
+    }
+
+    /// @brief Показ точки сохранён с прошлого запуска: точка — в середине поля, а не в его углу.
+    void rememberedProbeIsInTheMiddle()
+    {
+        QVERIFY(writeField(m_dir.filePath("probe.ex"), 1, [](int j, int) { return double(j); }));
+        FieldPane *p = open("probe.ex");
+        ViewSettings s = p->settings();
+        s.probe = true;
+        s.probeX = s.probeY = 0;
+        p->applySettings(s);
+        QCOMPARE(p->probeNode(), (GridNode{20, 10}));
+    }
+
+    /// @brief Сигнал в точке: такты расчёта по мере прихода, отметка такта, новый расчёт в том же файле, серия с диска.
+    void signalAtPoint()
+    {
+        const auto tact = [this](int n, double shift = 0) {
+            QTest::qWait(60);
+            return writeField(m_dir.filePath("signal.ex"), n, [n, shift](int j, int i) { return n * 100 + j + 0.5 * i + shift; }, n * 1e-9);
+        };
+        QVERIFY(tact(1));
+        FieldPane *p = open("signal.ex");
+        m_w->action("ID_FIELD_SIGNAL")->trigger();
+        auto *w = p->findChild<PointSignalWindow *>();
+        QVERIFY(w && w->isVisible());
+        QVERIFY(p->settings().probe);
+        QVERIFY(w->note().contains("only one frame"));
+        for (int n = 2; n <= 4; ++n) {
+            QVERIFY(tact(n));
+            QTRY_COMPARE(p->frameCount(), n);
+        }
+        p->setProbeNode({7, 4});
+        QList<PlotSeries> s = w->plot()->series();
+        QCOMPARE(s.size(), 2);
+        QCOMPARE(int(s[0].x.size()), 4);
+        for (int n = 1; n <= 4; ++n) {
+            QCOMPARE(s[0].x[size_t(n - 1)], double(n));   // нс
+            QCOMPARE(s[0].y[size_t(n - 1)], n * 100 + 9.0);
+        }
+        p->setFrame(1);
+        s = w->plot()->series();
+        QVERIFY(s[1].dots);
+        QCOMPARE(s[1].x[0], 2.0);
+        QCOMPARE(s[1].y[0], 209.0);
+
+        w->findChild<QPushButton *>("keep")->click();
+        w->findChild<QDoubleSpinBox *>("x")->setValue(30);
+        QCOMPARE(p->probeNode().j, 30);
+        s = w->plot()->series();
+        QCOMPARE(s.size(), 3);
+        QCOMPARE(s[0].y[0], 109.0);
+        QCOMPARE(s[1].y[0], 132.0);
+        QVERIFY(s[0].color != s[1].color);
+
+        // Серия на диске: читается по одному числу, результат тот же.
+        QString error;
+        const QString series = m_dir.filePath("signal.ex.frames");
+        QVERIFY(p->document()->saveSeries(series, &error));
+        FieldDocument onDisk;
+        QVERIFY(onDisk.open(series));
+        const size_t node = 4 * kNx + 7;
+        QCOMPARE(onDisk.nodeHistory(node), p->document()->nodeHistory(node));
+        QCOMPARE(onDisk.nodeHistory(size_t(kNx) * kNy - 1).back(), 400 + 40 + 10.0);
+
+        // Расчёт запущен снова: на графике только он.
+        QVERIFY(tact(1, 0.25));
+        QTRY_COMPARE(p->frameCount(), 5);
+        s = w->plot()->series();
+        QCOMPARE(int(s[1].x.size()), 1);
+        QCOMPARE(s[1].y[0], 132.25);
+        QVERIFY(w->note().contains("previous one in memory: 4"));
+    }
+
+    /// @brief Разность: значения, шкала, сведения, топология и ход за расчётом.
+    void differenceOfCalculations()
+    {
+        const auto a = [](int j, int i) { return std::sin(j * 0.3) + i; };
+        QVERIFY(writeField(m_dir.filePath("first.ex"), 5, a));
+        QVERIFY(writeField(m_dir.filePath("second.ex"), 5, [&a](int j, int i) { return a(j, i) - 1e-9 * (j - 10); }));
+        FieldPane *pa = open("first.ex");
+        ViewSettings strong = pa->settings();
+        strong.field.gain = 5;
+        pa->applySettings(strong);
+        FieldPane *d = m_w->openDifference(pa, m_dir.filePath("second.ex"));
+        QVERIFY(d != pa && d->document()->isDifference());
+        QCOMPARE(d->frameCount(), 1);
+        // float потерял бы разность целиком: значения порядка 20, разность — 1e-8.
+        QVERIFY(std::fabs(d->document()->frame(0)->values[40] - 3e-8f) < 1e-14f);
+        QCOMPARE(d->settings().field.gain, 1.0);
+        QVERIFY(std::fabs(d->fieldZMax() - 3e-8) < 1e-13);
+        QVERIFY2(d->infoLines().join('|').contains("max |A − B| = 3e-08"), qPrintable(d->infoLines().join('|')));
+        QVERIFY(d->infoLines().join('|').contains("of max |A|"));
+        QCOMPARE(d->title(), QString::fromUtf8("first.ex − second.ex"));
+        QCOMPARE(d->valueName(), QString::fromUtf8("ΔE"));
+        QCOMPARE(m_w->openDifference(pa, m_dir.filePath("second.ex")), d);
+        QVERIFY(!m_w->action("ID_FILE_DIFFERENCE")->isEnabled());
+
+        // У файла второго расчёта один читатель: окно файла берёт документ разности.
+        FieldPane *pb = m_w->openFile(m_dir.filePath("second.ex"));
+        QVERIFY(pb != d);
+        QCOMPARE(pb->document(), std::dynamic_pointer_cast<DifferenceDocument>(d->document())->second());
+
+        // Новый такт: у одного файла пары ещё нет, у обоих — есть.
+        QTest::qWait(60);
+        QVERIFY(writeField(m_dir.filePath("first.ex"), 6, a, 2e-9));
+        QTRY_COMPARE(pa->frameCount(), 2);
+        QCOMPARE(d->frameCount(), 1);
+        QVERIFY(writeField(m_dir.filePath("second.ex"), 6, [&a](int j, int i) { return a(j, i) + 2; }, 2e-9));
+        QTRY_COMPARE(d->frameCount(), 2);
+        QTRY_COMPARE(d->frame(), 1);
+        QCOMPARE(d->document()->frame(1)->values[17], -2.0f);
+        const std::vector<double> history = d->document()->nodeHistory(40);
+        QCOMPARE(int(history.size()), 2);
+        QCOMPARE(history[1], -2.0);
+        QTRY_COMPARE(d->fieldZMin(), -2.0);
+
+        // Серия с диска минус файл: точность файла, а не float.
+        QString error;
+        QVERIFY(pa->document()->saveSeries(m_dir.filePath("first.ex.frames"), &error));
+        FieldPane *ps = open("first.ex.frames");
+        FieldPane *ds = m_w->openDifference(ps, m_dir.filePath("first.ex"));
+        QCOMPARE(ds->frameCount(), 2);
+        QVERIFY(ds->document()->frame(1)->stats.maxAbs < 1e-5);
+
+        // Окна графиков работают и для разности.
+        m_w->openDifference(pa, m_dir.filePath("second.ex"));
+        m_w->action("ID_FIELD_PROFILE")->trigger();
+        QCOMPARE(d->findChild<LineProfileWindow *>()->plot()->series().last().y.front(), -2.0);
+        m_w->action("ID_FIELD_SIGNAL")->trigger();
+        QCOMPARE(int(d->findChild<PointSignalWindow *>()->plot()->series().first().y.size()), 2);
+    }
+
+    /// @brief Вычитать нечего — окно объясняет почему; окна графиков, открытые раньше, не мешают.
+    void differenceIsExplained()
+    {
+        QVERIFY(writeField(m_dir.filePath("base.ex"), 3, [](int, int) { return 1.0; }));
+        QVERIFY(writeField(m_dir.filePath("narrow.ex"), 3, [](int, int) { return 1.0; }, 1e-9, 31));
+        QVERIFY(writeField(m_dir.filePath("late.ex"), 9, [](int, int) { return 1.0; }, 5e-9));
+        FieldPane *p = open("base.ex");
+        const auto reason = [&](const char *name) { return m_w->openDifference(p, m_dir.filePath(name))->document()->emptyReason(); };
+        QVERIFY(reason("narrow.ex").contains("41×21 and 31×21"));
+        QVERIFY(reason("late.ex").contains("No common frames"));
+        QVERIFY(reason("edge.FAZ").contains("same kind"));
+        QVERIFY(reason("absent.ex").contains("No data in file absent.ex"));
+        QVERIFY(!m_w->action("ID_FIELD_PROFILE")->isEnabled());
+
+        QVERIFY(writeField(m_dir.filePath("other.ex"), 3, [](int, int) { return 1.5; }));
+        FieldPane *d = m_w->openDifference(p, m_dir.filePath("other.ex"));
+        QCOMPARE(d->frameCount(), 1);
+        m_w->action("ID_FIELD_PROFILE")->trigger();
+        m_w->action("ID_FIELD_SIGNAL")->trigger();
+        QTest::qWait(60);
+        QVERIFY(writeField(m_dir.filePath("other.ex"), 3, [](int, int) { return 1.5; }, 1e-9, 31));
+        QTRY_COMPARE(d->frameCount(), 0);
+        QVERIFY(d->findChild<LineProfileWindow *>()->note().contains("could not be read"));
+        QVERIFY(d->findChild<PointSignalWindow *>()->note().contains("no frames"));
+    }
+
+    /// @brief Разность фаз — кратчайшая; единицы берутся у исходных файлов, а не по размаху разности.
+    void differenceOfPhases()
+    {
+        QVERIFY(writeField(m_dir.filePath("other.FAZ"), 7, [](int j, int) { return j <= kNx / 2 ? -179.0 : 179.0; }, 9e-9));
+        FieldPane *d = m_w->openDifference(open("edge.FAZ"), m_dir.filePath("other.FAZ"));
+        QCOMPARE(d->frameCount(), 1);   // итоги расчётов сравниваются при любых номерах тактов
+        QCOMPARE(d->document()->frame(0)->values.front(), -2.0f);
+        QCOMPARE(d->document()->frame(0)->values[40], 2.0f);
+        QVERIFY(d->isPhaseFile());
+        QCOMPARE(d->phaseTurnInFile(), 360.0);
+        QCOMPARE(d->valueName(), QString::fromUtf8("Δφ, °"));
+    }
+
     /// @brief Главное окно уничтожается вместе с открытыми полями: область документов больше не зовёт его обработчики.
     void destroyedWithOpenFields()
     {
@@ -265,6 +594,7 @@ int main(int argc, char *argv[])
     qputenv("APPDATA", QDir::toNativeSeparators(settings.path()).toLocal8Bit());
     QApplication app(argc, argv);
     setupApplication(app);
+    tmci18n::setSetting(tmci18n::Lang::En);
     QStringList none;
     chooseGraphicsApi(&none);
     TestFieldView t;

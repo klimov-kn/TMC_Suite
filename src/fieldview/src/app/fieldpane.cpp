@@ -218,6 +218,16 @@ FieldPane::FieldPane(std::shared_ptr<FieldDocument> doc, const ViewSettings &set
         m_s.probe = true;
         settingsChanged(true);
     });
+    connect(m_view, &FieldRhiView::lineDrawn, this, [this](const QPointF &from, const QPointF &to) {
+        QVector3D a, b;
+        if (!m_view->pickGround(from, &a) || !m_view->pickGround(to, &b) || m_kx <= 0 || m_ky <= 0)
+            return;
+        const auto node = [this](const QVector3D &p) {
+            return GridNode{int(std::lround((m_xMin + (p.x() / (2.5 * m_kx) + 0.5) * (m_xMax - m_xMin)) / m_delta)),
+                            int(std::lround((m_yMin + (p.y() / (2.5 * m_ky) + 0.5) * (m_yMax - m_yMin)) / m_delta))};
+        };
+        setLine(node(a), node(b));
+    });
     connect(m_view, &FieldRhiView::backendChanged, this, &FieldPane::statusChanged);
 
     onFramesChanged();
@@ -277,7 +287,7 @@ void FieldPane::setFrame(int f)
     // Геометрия и шкала зависят от такта, только если изменились пределы или стоит
     // метка значения — иначе при проигрывании обновляются лишь значения и сведения.
     const bool rangeChanged = zMin != m_zMin || zMax != m_zMax;
-    if (rangeChanged || m_s.probe)
+    if (rangeChanged || m_s.probe || m_lineShown)
         updateGeometry();
     updateHud(!rangeChanged);
     updateStatus();
@@ -452,6 +462,7 @@ void FieldPane::updateFieldValues()
     GridLayer &L = m_scene.field;
     const FieldLayerSettings &fs = m_s.field;
     m_current.reset();
+    m_doc->setPhaseUnits(fs.phaseUnits);
     if (m_doc->hasData())
         m_current = m_doc->frame(std::clamp(m_frame, 0, m_doc->frameCount() - 1));
     const int nX = m_scene.nX, nY = m_scene.nY;
@@ -537,13 +548,16 @@ void FieldPane::updateFieldRange()
     // Шкала: «Авто» — «Волна» для знакопеременных, «Свечение» для неотрицательных.
     // Пределы Z: ручные — как заданы (в режиме «Модуль» — симметрично); автоматические:
     // «Модуль» и «Волна» — +-max|v| / gain, «Свечение» — от min(0, vmin) / gain до vmax / gain,
+    // сине-зелёно-красная — как «Волна» для знакопеременных (ноль — зелёный) и как «Свечение» для неотрицательных,
     // 20 цветов — от vmin / gain до vmax / gain. Вырожденный диапазон расширяется на
     // +-max(1e-6 * |z|, FLT_MIN).
     ScaleKind eff = fs.scale;
     if (fs.modulus)
-        eff = fs.scale == ScaleKind::Custom ? ScaleKind::Custom : ScaleKind::Glow;
+        eff = fs.scale == ScaleKind::Custom || fs.scale == ScaleKind::Rainbow ? fs.scale : ScaleKind::Glow;
     else if (eff == ScaleKind::Auto)
         eff = (have && s.min >= 0.0) ? ScaleKind::Glow : ScaleKind::Wave;
+    const bool rainbow = eff == ScaleKind::Rainbow;
+    const bool symmetric = eff == ScaleKind::Wave || (rainbow && have && s.min < 0.0);
     double zmin, zmax;
     const double g = std::max(1.0, fs.gain);   // контраст (новое), только для авто-пределов
     if (!fs.zAuto) {
@@ -558,17 +572,17 @@ void FieldPane::updateFieldRange()
         zmax = 1.0;
     } else if (s.maxAbs < double(FLT_MIN)) {
         // Поле всюду ноль (волна ещё не дошла): пределы ±1, чтобы шкала читалась.
-        zmin = fs.modulus || eff == ScaleKind::Wave ? -1.0 : 0.0;
+        zmin = fs.modulus || eff == ScaleKind::Wave || rainbow ? -1.0 : 0.0;
         zmax = 1.0;
     } else if (fs.modulus) {
         // bDrawFieldModulFlag: dZmax = max|v|, dZmin = −dZmax.
         zmax = std::max(s.maxAbs / g, double(FLT_MIN));
         zmin = -zmax;
-    } else if (eff == ScaleKind::Wave) {
+    } else if (symmetric) {
         // «Волна» симметрична: ноль — тёмный (оформление пакета).
         zmax = std::max(s.maxAbs / g, double(FLT_MIN));
         zmin = -zmax;
-    } else if (eff == ScaleKind::Glow) {
+    } else if (eff == ScaleKind::Glow || rainbow) {
         zmin = std::min(0.0, s.min) / g;
         zmax = s.max / g;
     } else {
@@ -587,12 +601,12 @@ void FieldPane::updateFieldRange()
         fs.zMin = zmin;
         fs.zMax = zmax;
     }
-    // Фаза: пределы — ровно один оборот, лишние обороты убирает шейдер. Радианы узнаются по
-    // размаху: в градусах фаза поля выходит за +-2*pi почти всегда, в радианах — никогда.
-    m_phasePeriod = 0;
-    if (fs.phaseCyclic && isPhaseFile()) {
-        const bool radians = fs.phaseUnits == 2 || (fs.phaseUnits == 0 && have && m_accAbs <= 2 * M_PI * 1.0001);
-        m_phasePeriod = radians ? 2 * M_PI : 360.0;
+    // Фаза: пределы — ровно один оборот, лишние обороты убирает шейдер.
+    m_phasePeriod = m_phaseTurn = 0;
+    if (isPhaseFile())
+        m_phaseTurn = m_doc->knownTurn() > 0 ? m_doc->knownTurn() : phaseTurn(fs.phaseUnits, have ? m_accAbs : 360.0);
+    if (fs.phaseCyclic && m_phaseTurn > 0) {
+        m_phasePeriod = m_phaseTurn;
         m_zMin = zmin = -m_phasePeriod / 2;
         m_zMax = zmax = m_phasePeriod / 2;
     }
@@ -882,6 +896,13 @@ void FieldPane::updateGeometry()
 
         // --- Значение в точке (Field → Value: DrawFieldCursore).
         m_probeOk = false;
+        if (m_s.probe && m_s.probeX == 0 && m_s.probeY == 0) {
+            // Показ точки запоминается между запусками, а место — нет: точка ещё не поставлена, она — в середине.
+            m_s.probeX = (m_xMin + m_xMax) / 2;
+            m_s.probeY = (m_yMin + m_yMax) / 2;
+        }
+        m_probeNode = {std::clamp(int(std::lround(m_s.probeX / m_delta)), 0, m_nX1 - 1),
+                       std::clamp(int(std::lround(m_s.probeY / m_delta)), 0, m_nY1 - 1)};
         if (m_s.probe && m_scene.field.values) {
             double &px = m_s.probeX, &py = m_s.probeY;
             const int nX = m_scene.nX, nY = m_scene.nY;
@@ -899,6 +920,7 @@ void FieldPane::updateGeometry()
             const int iF = m_i0 + is * m_strideY;
             px = jF * m_delta;
             py = iF * m_delta;
+            m_probeNode = {jF, iF};
             const auto nodePos = [&](int j, int i) {
                 j = std::clamp(j, 0, nX - 1);
                 i = std::clamp(i, 0, nY - 1);
@@ -934,10 +956,122 @@ void FieldPane::updateGeometry()
             m_probeOk = true;
             m_scene.labels.push_back({top, num(m_probeValue), theme::accent3(), 0});
         }
+        if (m_lineShown && m_current)
+            addLineGeometry();
     }
     ++m_scene.geometryVersion;
     drawLabelsSprite();
     m_view->update();
+}
+
+void FieldPane::addLineGeometry()
+{
+    const std::vector<LinePoint> line = lineValues();
+    if (line.size() < 2)
+        return;
+    Geo g{&m_scene.triangles, &m_scene.lines};
+    const double lift = m_s.field.dim3d ? 0.012 : 0.035;   // в 2D — над контурами топологии
+    const auto at = [&](const LinePoint &p) {
+        double z = 0;
+        if (m_s.field.dim3d && std::isfinite(p.value)) {
+            const double most = m_s.field.heightScale * 1.0001;
+            z = std::clamp(zf(m_phasePeriod > 0 ? std::remainder(p.value, m_phasePeriod) : p.value), -most, most);
+        }
+        return QVector3D(float(sceneX(p.x)), float(sceneY(p.y)), float(z + lift));
+    };
+    const double eps = 1e-6 * m_delta;
+    const auto shown = [&](const LinePoint &p) {
+        return p.x >= m_xMin - eps && p.x <= m_xMax + eps && p.y >= m_yMin - eps && p.y <= m_yMax + eps;
+    };
+    // Тёмная полоска со светлыми краями видна на любой шкале; отрезок в одну точку на поле теряется.
+    const QVector3D from = at(line.front()), to = at(line.back());
+    QVector3D side(from.y() - to.y(), to.x() - from.x(), 0);
+    side = side.normalized() * 0.014f;
+    const size_t step = std::max<size_t>(1, line.size() / 600);
+    const LinePoint *last = nullptr;
+    for (size_t k = 0; k < line.size(); k = k + 1 == line.size() ? k + 1 : std::min(k + step, line.size() - 1)) {
+        const LinePoint &p = line[k];
+        if (!shown(p)) {
+            last = nullptr;
+            continue;
+        }
+        if (last) {
+            const QVector3D a = at(*last), b = at(p);
+            g.quad(a - side, b - side, b + side, a + side, theme::bg());
+            g.line(a - side, b - side, theme::text());
+            g.line(a + side, b + side, theme::text());
+        }
+        last = &p;
+    }
+    if (shown(line.front()))
+        m_scene.labels.push_back({from, QStringLiteral("A"), theme::text(), 2});
+    if (shown(line.back()))
+        m_scene.labels.push_back({to, QStringLiteral("B"), theme::text(), 0});
+}
+
+std::vector<LinePoint> FieldPane::lineValues() const
+{
+    if (!m_current || m_current->values.empty())
+        return {};
+    const FieldHeader &h = m_current->header;
+    const auto inside = [&](GridNode n) { return GridNode{std::clamp(n.j, 0, h.nX - 1), std::clamp(n.i, 0, h.nY - 1)}; };
+    const std::vector<double> *exact = m_doc->exactValues(m_frame);
+    return fieldAlongLine([&](size_t k) { return exact && k < exact->size() ? (*exact)[k] : double(m_current->values[k]); },
+                          h.nX, m_delta, inside(m_lineA), inside(m_lineB), m_phaseTurn);
+}
+
+void FieldPane::setLineShown(bool on)
+{
+    m_lineShown = on;
+    m_view->setLineDrawing(on);
+    if (on && m_lineA == m_lineB) {
+        setLineAlong(true);
+        return;
+    }
+    updateGeometry();
+    updateStatus();
+}
+
+void FieldPane::setLine(GridNode a, GridNode b)
+{
+    for (GridNode *n : {&a, &b}) {
+        n->j = std::clamp(n->j, 0, std::max(0, m_nX1 - 1));
+        n->i = std::clamp(n->i, 0, std::max(0, m_nY1 - 1));
+    }
+    if (a == b)
+        return;
+    m_lineA = a;
+    m_lineB = b;
+    updateGeometry();
+    updateStatus();
+}
+
+void FieldPane::setLineAlong(bool alongX)
+{
+    const int j1 = m_j0 + std::max(0, m_scene.nX - 1) * m_strideX, i1 = m_i0 + std::max(0, m_scene.nY - 1) * m_strideY;
+    GridNode middle{(m_lineA.j + m_lineB.j) / 2, (m_lineA.i + m_lineB.i) / 2};
+    if (m_lineA == m_lineB || middle.j < m_j0 || middle.j > j1 || middle.i < m_i0 || middle.i > i1)
+        middle = {(m_j0 + j1) / 2, (m_i0 + i1) / 2};
+    if (alongX)
+        setLine({m_j0, middle.i}, {j1, middle.i});
+    else
+        setLine({middle.j, m_i0}, {middle.j, i1});
+}
+
+void FieldPane::setProbeNode(GridNode n)
+{
+    m_s.probeX = n.j * m_delta;
+    m_s.probeY = n.i * m_delta;
+    m_s.probe = true;
+    settingsChanged(true);
+}
+
+QString FieldPane::valueName() const
+{
+    const QString delta = m_doc->isDifference() ? QStringLiteral("Δ") : QString();
+    if (m_phaseTurn > 0)
+        return delta + (m_phaseTurn == 360 ? QStringLiteral("φ, °") : uiText("φ, рад", "φ, rad"));
+    return delta + QStringLiteral("E");
 }
 
 // --- Надписи и сведения поверх сцены --------------------------------------------
@@ -1007,6 +1141,8 @@ void FieldPane::updateHud(bool infoOnly)
             add(grid, theme::textMute());
             if (m_doc->frameCount() > 1)
                 add(uiText("такт %1 из %2", "frame %1 of %2").arg(m_frame + 1).arg(m_doc->frameCount()), theme::accent());
+            if (!m_doc->frameNote(m_frame).isEmpty())
+                add(m_doc->frameNote(m_frame), theme::text());
             if (!m_doc->hasTopology())
                 add(uiText("топология: ", "topology: ") + m_doc->topologyError(), theme::warn());
             else if (!m_doc->topologyMatchesGrid())
@@ -1123,8 +1259,9 @@ void FieldPane::updateHud(bool infoOnly)
     const bool fieldShown = m_scene.field.visible && m_current;
     const double w1 = scaleSprite(m_sprites[2], fieldShown, m_fieldScale, m_s.field.custom, m_scene.field.levels,
                                   m_s.field.modulus && m_phasePeriod == 0, m_zMin, m_zMax,
-                                  m_phasePeriod == 360 ? QString::fromUtf8("φ, °") : m_phasePeriod > 0 ? uiText("φ, рад", "φ, rad")
-                                  : m_s.field.modulus ? QStringLiteral("|E|") : QStringLiteral("E"), W - 12, m_phasePeriod > 0);
+                                  m_phasePeriod > 0 ? valueName()
+                                  : (m_s.field.modulus ? QStringLiteral("|%1E|") : QStringLiteral("%1E"))
+                                        .arg(m_doc->isDifference() ? QStringLiteral("Δ") : QString()), W - 12, m_phasePeriod > 0);
     const QString epsUnits[] = {QStringLiteral("ε"), uiText("N, м⁻³", "N, m⁻³"), QStringLiteral("Y"), uiText("B, Тл", "B, T")};
     scaleSprite(m_sprites[3], m_scene.eps.visible, m_epsScale, m_s.eps.custom, m_scene.eps.levels, false, m_eMin,
                 m_eMax, epsUnits[effectiveEpsType()], W - 12 - (w1 > 0 ? w1 + 8 : 0), false);
@@ -1136,15 +1273,19 @@ void FieldPane::updateHud(bool infoOnly)
         QString msg, hint;
         if (!m_doc->hasData()) {
             const QFileInfo fi(m_doc->path());
+            const QString reason = m_doc->emptyReason();
             const QString where = uiText("%1\nв папке %2", "%1\nin folder %2").arg(fi.fileName(), QDir::toNativeSeparators(fi.absolutePath()));
-            if (!fi.exists()) {
+            if (!reason.isEmpty()) {
+                msg = uiText("Разность не построена", "No difference to show");
+                hint = reason;
+            } else if (!fi.exists()) {
                 msg = uiText("Файл поля ещё не создан", "The field file does not exist yet");
                 hint = where;
             } else {
                 msg = uiText("Ошибка чтения файла поля", "Error reading the field file");
                 hint = (m_doc->error().isEmpty() ? QString() : QStringLiteral("Error : ") + m_doc->error() + QLatin1Char('\n')) + where;
             }
-            if (m_doc->syncEnabled())
+            if (m_doc->syncEnabled() && reason.isEmpty())
                 hint += uiText("\n\nFieldView следит за файлом и покажет поле, как только ядро его запишет.",
                                "\n\nFieldView is watching the file and will show the field as soon as the kernel writes it.");
         } else if (!m_current) {

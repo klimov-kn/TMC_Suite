@@ -38,6 +38,7 @@ tmc_add_test(tst_smatrix PRELUDE FILES tst_smatrix.cpp LIBS ${TMC_MATH_LINK} tmc
 tmc_add_test(tst_tmcgrout PRELUDE FILES tst_tmcgrout.cpp LIBS tmcgrout_gui)
 tmc_add_test(tst_tmcros PRELUDE FILES tst_tmcros.cpp LIBS tmcros_gui)
 tmc_add_test(tst_tmc_dn PRELUDE FILES tst_tmc_dn.cpp LIBS tmc_dn_gui)
+tmc_add_test(tst_fieldtools FILES tst_fieldtools.cpp LIBS fieldview_app)
 tmc_add_test(tst_fieldview FILES tst_fieldview.cpp LIBS fieldview_app)
 # Картинка строится видеокартой (или программным WARP), без экрана Qt её не даёт.
 set_tests_properties(tst_fieldview PROPERTIES

@@ -174,9 +174,7 @@ bool FieldDocument::open(const QString &path)
     m_path = QFileInfo(fieldPathForTopology(path)).absoluteFilePath();
     m_isSeries = m_path.endsWith(QLatin1String(".frames"), Qt::CaseInsensitive);
     m_frames.clear();
-    m_cache.clear();
-    m_lru.clear();
-    m_cacheBytes = 0;
+    dropCache();
     m_memBytes = 0;
     m_exact.clear();
     m_exactIndex = -1;
@@ -338,7 +336,7 @@ void FieldDocument::trimHistory()
 
 void FieldDocument::readTopology(bool force)
 {
-    const QString tt = topologyPathFor(m_path);
+    const QString tt = topologyPathFor(topologySource());
     m_topologyPath = tt;
     const QFileInfo fi(tt);
     if (!fi.exists()) {
@@ -420,7 +418,7 @@ std::shared_ptr<const FieldFrame> FieldDocument::frame(int i)
     }
     auto f = std::make_shared<FieldFrame>();
     QString err;
-    if (!m_series.readFrame(s.seriesIndex, f.get(), &err)) {
+    if (!loadFrame(i, f.get(), &err)) {
         setError(err);
         return nullptr;
     }
@@ -449,6 +447,61 @@ const std::vector<double> *FieldDocument::exactValues(int i) const
     return (i == m_exactIndex && !m_exact.empty()) ? &m_exact : nullptr;
 }
 
+bool FieldDocument::loadFrame(int i, FieldFrame *out, QString *error)
+{
+    return m_series.readFrame(m_frames[size_t(i)].seriesIndex, out, error);
+}
+
+void FieldDocument::dropCache()
+{
+    m_cache.clear();
+    m_lru.clear();
+    m_cacheBytes = 0;
+}
+
+bool FieldDocument::readExact(int i, std::vector<double> *out)
+{
+    if (i < 0 || i >= frameCount())
+        return false;
+    if (const std::vector<double> *exact = exactValues(i)) {
+        *out = *exact;
+        return true;
+    }
+    if (m_frames[size_t(i)].seriesIndex >= 0) {
+        FieldFrame f;
+        QString err;
+        if (m_series.readFrame(m_frames[size_t(i)].seriesIndex, &f, &err, out))
+            return true;
+        setError(err);
+        return false;
+    }
+    const auto f = frame(i);
+    if (!f)
+        return false;
+    out->assign(f->values.begin(), f->values.end());
+    return true;
+}
+
+std::vector<double> FieldDocument::nodeHistory(size_t node) const
+{
+    std::vector<double> disk;
+    if (m_isSeries)
+        disk = m_series.readNode(node);
+    std::vector<double> out;
+    out.reserve(m_frames.size());
+    for (size_t k = 0; k < m_frames.size(); ++k) {
+        const Slot &s = m_frames[k];
+        double v = std::nan("");
+        if (int(k) == m_exactIndex && node < m_exact.size())
+            v = m_exact[node];
+        else if (s.mem && node < s.mem->values.size())
+            v = s.mem->values[node];
+        else if (s.seriesIndex >= 0 && size_t(s.seriesIndex) < disk.size())
+            v = disk[size_t(s.seriesIndex)];
+        out.push_back(v);
+    }
+    return out;
+}
 
 bool FieldDocument::totalStats(FieldStats *out) const
 {

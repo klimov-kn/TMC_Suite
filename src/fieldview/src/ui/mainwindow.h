@@ -63,6 +63,14 @@ public:
     /// @param[in] path  путь к файлу поля, серии или топологии
     /// @return Окно документа (принадлежит области MDI).
     FieldPane *openFile(const QString &path);
+    /// @brief Открывает окно разности: поле окна документа минус поле другого файла.
+    /// @param[in] pane  окно уменьшаемого
+    /// @param[in] path  файл вычитаемого
+    /// @return Окно разности; если оно уже открыто — прежнее.
+    FieldPane *openDifference(FieldPane *pane, const QString &path);
+    /// @brief Сообщает, показано ли поле во весь экран.
+    /// @return `true` — панели, меню и заголовки скрыты.
+    bool fieldFullScreen() const { return m_fullScreen; }
     /// @brief Возвращает активное окно документа (нет активного — последнее открытое).
     /// @return Окно или `nullptr`, если окон нет.
     FieldPane *activePane() const;
@@ -173,6 +181,20 @@ private:
     /// @param[in] pane  окно документа или `nullptr`
     void connectPane(FieldPane *pane);
 
+    /// @brief Находит документ уже открытого файла, в том числе входящего в разность.
+    ///
+    /// У файла поля может быть только один читатель: атрибут ARCHIVE после чтения снимает и ставит он.
+    /// @param[in] path  абсолютный путь
+    /// @return Документ; `nullptr` — файл не открыт.
+    std::shared_ptr<FieldDocument> findDocument(const QString &path) const;
+    /// @brief Показывает окно документа в области MDI и делает его активным.
+    /// @param[in] pane  новое окно документа
+    void addPane(FieldPane *pane);
+    /// @brief Включает или выключает показ поля во весь экран.
+    /// @param[in] on  `true` — только поле; `false` — прежние размеры, панели и меню
+    void setFieldFullScreen(bool on);
+    /// @brief Команда «Разность с другим расчётом…»: выбор файла и `openDifference()`.
+    void fileDifference();
     /// @brief Команда «Открыть…»: выбор одного или нескольких файлов.
     void fileOpen();
     /// @brief Команда «Сохранить изображение…»: картинка вида в PNG, JPEG или BMP.
@@ -236,6 +258,17 @@ private:
     QPointer<FieldPane> m_connectedPane;
     /// Принтер (общие параметры страницы для печати и просмотра).
     std::unique_ptr<QPrinter> m_printer;
+    /// Поле показано во весь экран.
+    bool m_fullScreen = false;
+    /// @name Окно до перехода во весь экран
+    ///@{
+    /// Размер и положение; панели.
+    QByteArray m_normalGeometry, m_normalState;
+    /// Показывались строка состояния и окно документа во всю область.
+    bool m_normalStatusBar = true, m_normalMaximized = true;
+    ///@}
+    /// Подсказка, как выйти из полного экрана.
+    QLabel *m_fullScreenHint = nullptr;
     /// Идёт `updateActions()`: сигналы элементов управления не выполняют команды.
     bool m_updating = false;
 };

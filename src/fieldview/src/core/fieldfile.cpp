@@ -303,4 +303,30 @@ bool FieldSeries::readFrame(int i, FieldFrame *out, QString *error, std::vector<
     return decodeFieldValues(data.constData(), data.size(), e.header, out, error, exact);
 }
 
+std::vector<double> FieldSeries::readNode(size_t node) const
+{
+    std::vector<double> out(m_entries.size(), std::nan(""));
+    QFile f(m_path);
+    if (!f.open(QIODevice::ReadOnly | QIODevice::Unbuffered))
+        return out;
+    for (size_t k = 0; k < out.size(); ++k) {
+        const FieldHeader &h = m_entries[k].header;
+        if (node >= size_t(h.nX) * size_t(h.nY))
+            continue;
+        // Между строками значений стоит пара байт CR LF.
+        const qint64 at = m_entries[k].dataOffset + qint64(node) * h.accuracy + qint64(node / size_t(h.nX)) * 2;
+        char b[8];
+        if (!f.seek(at) || f.read(b, h.accuracy) != h.accuracy)
+            continue;
+        if (h.accuracy == 4) {
+            float v;
+            std::memcpy(&v, b, 4);
+            out[k] = v;
+        } else {
+            std::memcpy(&out[k], b, 8);
+        }
+    }
+    return out;
+}
+
 } // namespace fieldview

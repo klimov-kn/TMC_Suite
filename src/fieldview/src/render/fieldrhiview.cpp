@@ -632,6 +632,7 @@ void FieldRhiView::mousePressEvent(QMouseEvent *e)
         Q_EMIT probeRequested(e->position());
         m_dragButton = Qt::NoButton;
     }
+    m_drawingLine = m_dragButton == Qt::LeftButton && m_lineDrawing && (e->modifiers() & Qt::ControlModifier);
     e->accept();
 }
 
@@ -643,7 +644,9 @@ void FieldRhiView::mouseMoveEvent(QMouseEvent *e)
     if ((e->position() - m_pressPos).manhattanLength() > 4)
         m_dragged = true;
     m_lastPos = e->position();
-    if (m_dragButton == Qt::LeftButton)
+    if (m_drawingLine)
+        Q_EMIT lineDrawn(m_pressPos, e->position());
+    else if (m_dragButton == Qt::LeftButton)
         Q_EMIT rotateRequested(d.x(), d.y());
     else if (m_dragButton == Qt::RightButton || m_dragButton == Qt::MiddleButton)
         Q_EMIT panRequested(2.0 * d.x() / std::max(1, width()), -2.0 * d.y() / std::max(1, height()));

@@ -103,6 +103,8 @@ QVector<QColor> scaleStops(ScaleKind k)
         return {hex("#0a0e16"), hex("#1b2550"), hex("#3a3384"), hex("#7a55d6"), hex("#b07cff"),
                 hex("#34e3c4"), hex("#ffcf5c"), hex("#fff3d6")};
     }
+    if (k == ScaleKind::Rainbow)
+        return {QColor(0, 0, 255), QColor(0, 255, 255), QColor(0, 255, 0), QColor(255, 255, 0), QColor(255, 0, 0)};
     // −max … 0 … +max
     return {hex("#f1e8ff"), hex("#d7bdff"), hex("#9b6cf0"), hex("#4a3590"), hex("#131a28"),
             hex("#0f4f45"), hex("#1a9a83"), hex("#34e3c4"), hex("#c4f7ee")};
@@ -125,6 +127,12 @@ QColor scaleColor(ScaleKind k, double t, const Colors20 &custom)
     const double pos = t * (st.size() - 1);
     const int i = std::min(int(pos), int(st.size()) - 2);
     const double f = pos - i;
+    if (k == ScaleKind::Rainbow) {
+        // Чистые цвета: в OKLab между ними получаются цвета, которых экран не покажет.
+        return QColor::fromRgbF(float(st[i].redF() + (st[i + 1].redF() - st[i].redF()) * f),
+                                float(st[i].greenF() + (st[i + 1].greenF() - st[i].greenF()) * f),
+                                float(st[i].blueF() + (st[i + 1].blueF() - st[i].blueF()) * f));
+    }
     const Lab a = toOklab(st[i]), b = toOklab(st[i + 1]);
     return fromOklab({a.L + (b.L - a.L) * f, a.a + (b.a - a.a) * f, a.b + (b.b - a.b) * f});
 }

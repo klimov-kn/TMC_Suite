@@ -95,6 +95,7 @@ AutoColorDialog::AutoColorDialog(const Colors20 &colors, const Colors20 &classic
     side->addWidget(hint);
     btn(QStringLiteral("«Волна»"), [this]() { m_c = sampleColors(ScaleKind::Wave); refresh(); });
     btn(QStringLiteral("«Свечение»"), [this]() { m_c = sampleColors(ScaleKind::Glow); refresh(); });
+    btn(QStringLiteral("Сине-зелёно-красная"), [this]() { m_c = sampleColors(ScaleKind::Rainbow); refresh(); });
     btn(QStringLiteral("Исходные (FieldView 4.1)"), [this]() { m_c = m_classic; refresh(); });
     side->addStretch(1);
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);

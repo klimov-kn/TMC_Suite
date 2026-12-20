@@ -81,7 +81,27 @@ public:
     QString path() const { return m_path; }
     /// @brief Возвращает имя файла поля без папки.
     /// @return Имя файла.
-    QString fileName() const;
+    virtual QString fileName() const;
+    /// @brief Сообщает, что документ — разность двух расчётов, а не файл.
+    /// @return `true` — `DifferenceDocument`.
+    virtual bool isDifference() const { return false; }
+    /// @brief Объясняет, почему тактов нет, если причина не в самом файле.
+    /// @return Текст на языке интерфейса; пусто — сообщение составляется по файлу.
+    virtual QString emptyReason() const { return QString(); }
+    /// @brief Возвращает оборот фазы, если он известен документу.
+    /// @return 360 или 2*pi; 0 — определяется по размаху показанных значений.
+    virtual double knownTurn() const { return 0; }
+    /// @brief Задаёт единицы фазы, выбранные пользователем.
+    /// @param[in] units  0 — определить по размаху, 1 — градусы, 2 — радианы
+    virtual void setPhaseUnits(int units) { Q_UNUSED(units) }
+    /// @brief Возвращает дополнительную строку сведений о такте.
+    /// @param[in] i  номер такта
+    /// @return Текст на языке интерфейса; пусто — строки нет.
+    virtual QString frameNote(int i) const
+    {
+        Q_UNUSED(i)
+        return QString();
+    }
     /// @brief Сообщает, открыт ли файл серии `.frames`.
     /// @return `true` — серия; `false` — одиночный файл поля.
     bool isSeriesFile() const { return m_isSeries; }
@@ -115,6 +135,17 @@ public:
     /// @param[in] i  номер такта
     /// @return Значения `nX * nY` или `nullptr`, если такт — не последний прочитанный из одиночного файла.
     const std::vector<double> *exactValues(int i) const;
+    /// @brief Читает значения такта в наибольшей доступной точности.
+    ///
+    /// Последний кадр одиночного файла и такты серии — в точности файла, прежние такты истории — `float`.
+    /// @param[in]  i    номер такта
+    /// @param[out] out  значения `nX * nY`
+    /// @return `false` — такт не прочитан (текст — `error()`).
+    bool readExact(int i, std::vector<double> *out);
+    /// @brief Возвращает значение одного узла во всех тактах.
+    /// @param[in] node  номер узла `i * nX + j`
+    /// @return Значения по порядку тактов; NaN — в такте такого узла нет или он не прочитан.
+    virtual std::vector<double> nodeHistory(size_t node) const;
     /// @brief Объединяет размах всех тактов с известным размахом.
     /// @param[out] s  общий минимум, максимум и максимум модуля
     /// @return `false` — размах не известен ни для одного такта.
@@ -162,13 +193,13 @@ public:
     bool syncEnabled() const { return m_sync; }
     /// @brief Включает или выключает слежение за файлом.
     /// @param[in] on  `true` — запустить опрос раз в 50 мс
-    void setSyncEnabled(bool on);
+    virtual void setSyncEnabled(bool on);
     /// @brief Сообщает, запоминаются ли кадры от ядра («Запоминать такты»).
     /// @return `true` — каждый новый такт дописывается в историю.
     bool recordHistory() const { return m_record; }
     /// @brief Включает или выключает запоминание тактов.
     /// @param[in] on  `false` — новый кадр заменяет единственный такт
-    void setRecordHistory(bool on);
+    virtual void setRecordHistory(bool on);
     /// @brief Задаёт предельный объём истории тактов в памяти.
     ///
     /// Объём истории тактов в памяти, байт (старые такты отбрасываются).
@@ -188,11 +219,11 @@ public:
     /// @brief Перечитывает файл поля и топологию.
     ///
     /// Перечитать файл (двойной щелчок по виду, как OnLButtonDblClk).
-    void reload();
+    virtual void reload();
     /// @brief Удаляет из истории все такты, кроме последнего (у серии ничего не делает).
     ///
     /// Удалить историю, оставить последний такт.
-    void clearHistory();
+    virtual void clearHistory();
     /// @brief Записывает все такты файлом серии.
     ///
     /// Сохранить все такты серией .ex.frames (кадры в формате ядра, одинарная точность).
@@ -229,7 +260,7 @@ Q_SIGNALS:
     /// @brief Сигнал: фоновый подсчёт размаха тактов серии закончен.
     void statsChanged();         // размах тактов серии посчитан в фоне
 
-private:
+protected:
     /// @brief Такт документа: заголовок, где лежат значения, известный размах.
     struct Slot
     {
@@ -246,6 +277,18 @@ private:
         /// Объём значений такта в памяти, байт (0 у такта серии).
         qint64 bytes = 0;
     };
+
+    /// @brief Читает такт, которого нет в памяти: с диска или (у разности) вычисляет.
+    /// @param[in]  i      номер такта
+    /// @param[out] out    кадр
+    /// @param[out] error  текст ошибки
+    /// @return `true` — кадр получен.
+    virtual bool loadFrame(int i, FieldFrame *out, QString *error);
+    /// @brief Возвращает файл поля, рядом с которым лежит топология.
+    /// @return Полный путь.
+    virtual QString topologySource() const { return m_path; }
+    /// @brief Забывает прочитанные такты, лежащие в кэше.
+    void dropCache();
 
     /// @brief Читает одиночный файл поля и кладёт кадр в список тактов.
     ///

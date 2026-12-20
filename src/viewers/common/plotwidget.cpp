@@ -96,6 +96,10 @@ void PlotWidget::resetRange()
         }
     }
     fixRange(x0, x1);
+    if (m_keptLow <= m_keptHigh && y0 <= y1) {
+        y0 = std::min(y0, m_keptLow);
+        y1 = std::max(y1, m_keptHigh);
+    }
     if (y1 >= y0 && y1 - y0 < m_smallestSpanY) {
         const double middle = (y0 + y1) / 2;
         y0 = middle - m_smallestSpanY / 2;
