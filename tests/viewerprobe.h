@@ -328,7 +328,8 @@ inline QString checkMarkers(MainWindow &w, int curve)
     double most = -1e300;
     for (int i = 0; i < n; ++i)
         most = std::max(most, double(v->tmcgrwin.psGraph[curve].pPoint[i].y));
-    if (m->readings(m->graph())[1].y != most)
+    m->addExtreme(curve, true);   // второй маркер в ту же точку не ставится
+    if (m->count() != 2 || m->readings(m->graph())[1].y != most)
         return QStringLiteral("маркер не в наибольшем значении");
 
     // Таблица следит за графиком.

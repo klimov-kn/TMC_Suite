@@ -66,6 +66,7 @@ SpectrumWindow::SpectrumWindow(const Source &source, const std::function<size_t(
         b->setDecimals(decimals);
         b->setRange(lo, hi);
         b->setSpecialValueText(atZero);
+        b->setMaximumWidth(130);             // иначе ширина берётся по наибольшему числу
         b->setKeyboardTracking(false);   // недописанное число не пересчитывается
         return b;
     };

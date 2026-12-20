@@ -94,7 +94,7 @@ struct TmcMarkerAccess
 
     /// @brief Рисует маркеры на кривых и их отсчёты под подписями кривых; вызывается последним в `OnDraw`.
     ///
-    /// Маркер — треугольник с номером, вершина стоит на точке кривой. Строка отсчёта: номер, X и Y;
+    /// Маркер — треугольник с номером, вершина стоит на точке кривой, у выбранного линии толще. Строка отсчёта: номер, X и Y;
     /// у второго и следующих ниже — разность с первым. На печати отсчёты тоже есть.
     /// @tparam View  `CTMCGROUTView` любого вьювера
     /// @param[in] v    вид
@@ -123,15 +123,20 @@ struct TmcMarkerAccess
             const double x = c->x(i), y = c->y(i);
             if (x >= win.Xmin && x <= win.Xmax) {
                 const int nPx = v->DoublXCordToLX(x), nPy = v->DoublYCordToLY(y);
-                CPen pen(PS_SOLID, k == set.nSelected && !pDC->IsPrinting() ? 60 : 25, v->GetDocument()->scTextColor);
+                // Заливка фоном отделяет маркер от густых кривых.
+                for (int s = 0; s < 340; s += 10)
+                    pDC->FillSolidRect(nPx - s / 2, nPy + s, s, 12, pDC->GetBkColor());
+                CPen pen(PS_SOLID, k == set.nSelected && !pDC->IsPrinting() ? 100 : 40, v->GetDocument()->scTextColor);
                 CPen *pOld = pDC->SelectObject(&pen);
                 pDC->MoveTo(nPx, nPy);
-                pDC->LineTo(nPx - 130, nPy + 300);
-                pDC->LineTo(nPx + 130, nPy + 300);
+                pDC->LineTo(nPx - 170, nPy + 340);
+                pDC->LineTo(nPx + 170, nPy + 340);
                 pDC->LineTo(nPx, nPy);
                 pDC->SelectObject(pOld);
                 text.Format("%d", k + 1);
-                v->VTextOut(pDC, nPx + 170, nPy + 600, text);
+                pDC->SetBkMode(OPAQUE);
+                v->VTextOut(pDC, nPx + 220, nPy + 640, text);
+                pDC->SetBkMode(TRANSPARENT);
             }
             text.Format("%d: %.6lg; %.6lg", k + 1, x, y);
             Readout(v, pDC, nX, &nY, text);

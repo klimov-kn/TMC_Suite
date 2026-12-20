@@ -97,7 +97,7 @@ public:
     /// @return Отсчёты в порядке номеров.
     QList<MarkerReading> readings(const MarkerGraph &g) const;
 
-    /// @brief Ставит маркер и выбирает его.
+    /// @brief Ставит маркер и выбирает его; второй маркер в ту же точку не ставится.
     /// @param[in] curve  номер кривой в документе
     /// @param[in] param  аргумент точки, единицы СИ
     void add(int curve, double param);

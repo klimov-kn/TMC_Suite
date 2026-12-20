@@ -103,8 +103,11 @@ QList<MarkerReading> GraphMarkers::readings(const MarkerGraph &g) const
 
 void GraphMarkers::add(int curve, double param)
 {
-    m_set->list.push_back({curve, param});
-    m_set->nSelected = count() - 1;
+    const auto same = std::find_if(m_set->list.begin(), m_set->list.end(),
+                                   [&](const tmcmark::Marker &m) { return m.curve == curve && m.param == param; });
+    m_set->nSelected = int(same - m_set->list.begin());
+    if (same == m_set->list.end())
+        m_set->list.push_back({curve, param});
     update();
 }
 
