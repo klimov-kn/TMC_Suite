@@ -8,10 +8,15 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDoubleSpinBox>
+#include <QMessageBox>
+#include <QTableWidget>
+#include <QTimer>
 
 #include "knowndevices.h"
 #include "phasetools.h"
 #include "phasewindows.h"
+#include "polarwindow.h"
 
 /// @brief Проверки окна TMC_DN.
 class TestTmcDn : public QObject
@@ -33,8 +38,29 @@ private slots:
     void emitters();
     /// @brief Файл `.DAT` меняется при открытых окнах: диаграмма и фазы обновляются.
     void followsFile();
+    /// @brief Полярная диаграмма: те же значения, что на графике; цвет кривой; лепестки известной решётки.
+    void polarEqualsGraph();
+    /// @brief Луч на границе 0°/360° и решётка больше 400 излучателей.
+    void polarSeamAndBigArray();
+    /// @brief Файл `.DAT` меняется — полярная диаграмма обновляется, маркер остаётся; настройки сохраняются.
+    void polarFollowsFile();
+    /// @brief Одна команда открывает все частоты по порядку; лишние файлы не попадают, документы не портятся.
+    void openAllFrequencies();
 
 private:
+    /// @brief Записывает файл излучателей синфазной решётки вдоль оси Y.
+    /// @param[in] file   имя файла
+    /// @param[in] n      число излучателей
+    /// @param[in] ghz    частота, ГГц
+    /// @param[in] step   шаг, мм
+    void writeRow(const QString &file, int n, double ghz, double step);
+    /// @brief Записывает документ с одной кривой и диапазоном углов.
+    /// @param[in] name  имя документа без расширения
+    /// @param[in] file  файл излучателей
+    /// @param[in] from  начало диапазона, градусы
+    /// @param[in] to    конец диапазона
+    /// @return Путь к документу.
+    QString writeDocument(const QString &name, const QString &file, double from, double to);
     /// @brief Записывает файл решётки и документ с диапазоном -180 … 180°.
     /// @param[in] name   имя без расширения
     /// @param[in] lines  строки излучателей
@@ -198,6 +224,192 @@ void TestTmcDn::followsFile()
     writeArray("live", {"X = 0 mm; Y = 0 mm; Amplitude = 1; Faza = 75 degree"});
     QTRY_VERIFY_WITH_TIMEOUT(!p->plot()->series().isEmpty() && std::fabs(p->plot()->series()[0].y[7] - 75) < 1e-3, 8000);
     QTRY_VERIFY_WITH_TIMEOUT(!e->plot()->series().isEmpty() && std::fabs(e->plot()->series()[0].y[0] - 75) < 1e-3, 4000);
+}
+
+void TestTmcDn::writeRow(const QString &file, int n, double ghz, double step)
+{
+    QByteArray t = "Frequence = " + QByteArray::number(ghz) + " Ghz;\nN = " + QByteArray::number(n) + ";\n1.\n";
+    for (int i = 0; i < n; ++i)
+        t += QByteArray::number(i + 1) + "   X = 0 mm; Y = " + QByteArray::number((i - (n - 1) / 2.0) * step, 'g', 10)
+             + " mm; Amplitude = 1; Faza = 0 degree; FiMin = -90 degree; FiMax = 90 degree; 1.\n";
+    probe::writeText(m_dir.filePath(file), t);
+}
+
+QString TestTmcDn::writeDocument(const QString &name, const QString &file, double from, double to)
+{
+    const QString path = m_dir.filePath(name + QStringLiteral(".dop"));
+    probe::writeText(path, "#TMCGROTS\r\n#nXType 1\r\n#Xmin " + QByteArray::number(from) + "\r\n#Xmax " + QByteArray::number(to)
+                               + "\r\n#nAFlagX 1\r\n#nAFlagY 1\r\n" + file.toLocal8Bit() + " " + name.toLocal8Bit() + " 1 1 1 1 1\r\n");
+    return path;
+}
+
+void TestTmcDn::polarEqualsGraph()
+{
+    MainWindow w;
+    CTMCGROUTView *v = openAndWait(w, m_array);
+    QVERIFY(v);
+    probe::action(w, "actionPolarPattern")->trigger();
+    PolarWindow *p = w.findChild<PolarWindow *>();
+    QVERIFY(p);
+    const PolarPattern f = p->chart()->patterns()[0];
+    const auto &g = v->GetDocument()->grdoc.psGraph[0];
+    QCOMPARE(int(f.angle.size()), g.nPoint);
+    const double k = 2 * known::kPi * 10e9 / known::kC, rad = known::kPi / 180;
+    double worst = 0, scale = 0;
+    for (int i = 0; i < g.nPoint; ++i) {
+        // Обычный график рисует pSmatr[].x от угла pFreq[].
+        QVERIFY2(std::fabs(f.value[size_t(i)] - g.pSmatr[i].x) < 1e-9, qPrintable(QString::number(i)));
+        QVERIFY(std::fabs(f.angle[size_t(i)] * rad - g.pFreq[i]) < 1e-9 || std::fabs(f.angle[size_t(i)] - g.pFreq[i]) < 1e-9);
+        std::complex<double> sum;
+        const double ys[] = {-0.015, 0, 0.015}, amp[] = {1, 2, 1}, ph[] = {0, 30, -170};
+        for (int n = 0; n < 3; ++n)
+            sum += std::polar(amp[n], ph[n] * rad + k * ys[n] * std::sin(f.angle[size_t(i)] * rad));
+        if (i == 0)
+            scale = f.value[0] / std::abs(sum);
+        worst = std::max(worst, std::fabs(f.value[size_t(i)] - scale * std::abs(sum)));
+    }
+    QVERIFY2(worst < 1e-4, qPrintable(QString::number(worst)));
+    // Сравнение с тем, что обычный график рисует в нормированных видах: |F| и децибелы.
+    for (const int type : {TMC_GROTS_TYPE_PHAS_R, TMC_GROTS_TYPE_PHAS_G}) {
+        probe::setYType(v, type);
+        const auto &drawn = v->tmcgrwin.psGraph[0];
+        QCOMPARE(drawn.nPoint, int(f.angle.size()));
+        for (int i = 0; i < drawn.nPoint; ++i) {
+            const double polar = p->chart()->valueOf(std::abs(p->chart()->curves()[0].point[size_t(i)]));
+            const double expected = type == TMC_GROTS_TYPE_PHAS_R ? double(drawn.pPoint[i].y) : std::pow(10.0, drawn.pPoint[i].y / 20);
+            QVERIFY2(std::fabs(polar - expected) < 1e-6 || expected < 0.01, qPrintable(QStringLiteral("%1: %2 и %3").arg(i).arg(polar).arg(expected)));
+        }
+    }
+    QCOMPARE(f.color, TmcPenColor(COLORREF(g.LineColor)));
+    QCOMPARE(f.name, QStringLiteral("array"));
+}
+
+void TestTmcDn::polarSeamAndBigArray()
+{
+    // 10 излучателей через полволны: 10,15° по −3 дБ, боковой лепесток −12,97 дБ.
+    writeRow(QStringLiteral("row10.DAT"), 10, 10, 1000 * known::kC / 10e9 / 2);
+    // 500 излучателей через 1/25 длины волны: раскрыв 20 длин волн, ширина 0,886/20 рад = 2,54°, −13,26 дБ.
+    writeRow(QStringLiteral("row500.DAT"), 500, 10, 1000 * known::kC / 10e9 / 25);
+    const struct { const char *file; double from, to, width, side; } cases[] = {
+        {"row10.DAT", 0, 360, 10.15, -12.97}, {"row10.DAT", -180, 180, 10.15, -12.97}, {"row500.DAT", -180, 180, 2.54, -13.26}};
+    int n = 0;
+    for (const auto &c : cases) {
+        MainWindow w;
+        QVERIFY(openAndWait(w, writeDocument(QStringLiteral("row_%1").arg(n++), QString::fromLatin1(c.file), c.from, c.to)));
+        probe::action(w, "actionPolarPattern")->trigger();
+        PolarWindow *p = w.findChild<PolarWindow *>();
+        const QTableWidget *t = p->findChild<QTableWidget *>(QStringLiteral("lobes"));
+        const double at = t->item(0, 1)->text().toDouble();
+        QVERIFY2(std::min(std::fabs(at), std::fabs(at - 360)) < 0.2, qPrintable(t->item(0, 1)->text()));
+        QVERIFY2(std::fabs(t->item(0, 2)->text().toDouble() - c.width) < 0.06 * c.width, qPrintable(t->item(0, 2)->text()));
+        QVERIFY2(std::fabs(t->item(0, 4)->text().toDouble() - c.side) < 0.35, qPrintable(t->item(0, 4)->text()));
+    }
+}
+
+void TestTmcDn::polarFollowsFile()
+{
+    writeRow(QStringLiteral("grow.DAT"), 4, 10, 15);
+    MainWindow w;
+    QVERIFY(openAndWait(w, writeDocument(QStringLiteral("grow"), QStringLiteral("grow.DAT"), -180, 180)));
+    probe::action(w, "actionPolarPattern")->trigger();
+    PolarWindow *p = w.findChild<PolarWindow *>();
+    p->chart()->addMarker(0, 10);
+    const QTableWidget *t = p->findChild<QTableWidget *>(QStringLiteral("lobes"));
+    const double before = t->item(0, 2)->text().toDouble();
+    writeRow(QStringLiteral("grow.DAT"), 8, 10, 15);
+    QTRY_VERIFY_WITH_TIMEOUT(t->rowCount() == 1 && t->item(0, 2)->text().toDouble() < 0.6 * before, 12000);
+    QCOMPARE(p->chart()->markers().size(), 1);
+    QVERIFY(p->chart()->pointOf(p->chart()->markers()[0]) >= 0);
+
+    p->findChild<QComboBox *>(QStringLiteral("scale"))->setCurrentIndex(0);
+    p->findChild<QDoubleSpinBox *>(QStringLiteral("level"))->setValue(-10);
+    p->close();
+    QTRY_VERIFY(!w.findChild<PolarWindow *>());
+    probe::action(w, "actionPolarPattern")->trigger();
+    p = w.findChild<PolarWindow *>();
+    QCOMPARE(p->findChild<QComboBox *>(QStringLiteral("scale"))->currentIndex(), 0);
+    QCOMPARE(p->findChild<QDoubleSpinBox *>(QStringLiteral("level"))->value(), -10.0);
+}
+
+void TestTmcDn::openAllFrequencies()
+{
+    for (const double ghz : {10.0, 9.0, 11.5})
+        writeRow(QStringLiteral("ant_%1MHz.DAT").arg(ghz * 1000), 6, ghz, 15);
+    writeRow(QStringLiteral("ant_9000.5MHz.DAT"), 6, 9.0005, 15);   // другой расчёт: иное число знаков
+    writeRow(QStringLiteral("ant2_9000MHz.DAT"), 6, 9, 15);         // другое задание
+    writeRow(QStringLiteral("ant.DAT"), 6, 9, 15);
+    const QString first = m_dir.filePath(QStringLiteral("ant_10000MHz.DAT"));
+
+    QString document;
+    {
+        MainWindow w;
+        w.show();
+        w.openAllFrequencies(first);
+        CTMCGROUTView *v = probe::activeView(w);
+        QVERIFY(v);
+        CTMCGROUTDoc *d = v->GetDocument();
+        QCOMPARE(d->grdoc.nGraph, 3);
+        QVERIFY(QTest::qWaitFor([d]() { return d->pcDirectionalPattern && d->pcDirectionalPattern[2].GetdMax() > 0; }, 20000));
+        QTest::qWait(300);
+        const char *names[] = {"9GHz", "10GHz", "11.5GHz"};
+        double width = 1000;
+        probe::action(w, "actionPolarPattern")->trigger();
+        const QTableWidget *t = w.findChild<PolarWindow *>()->findChild<QTableWidget *>(QStringLiteral("lobes"));
+        QCOMPARE(t->rowCount(), 3);
+        for (int i = 0; i < 3; ++i) {
+            QCOMPARE(QString::fromLocal8Bit(d->grdoc.psGraph[i].szGrapPodp), QString::fromLatin1(names[i]));
+            QVERIFY(t->item(i, 2)->text().toDouble() < width);   // с частотой луч сужается
+            width = t->item(i, 2)->text().toDouble();
+        }
+        document = QString::fromLocal8Bit(d->GetPathName());
+    }
+    QCOMPARE(QFileInfo(document).fileName(), QStringLiteral("ant_all.dop"));
+
+    const auto documents = [this]() { return QDir(m_dir.path()).entryList({QStringLiteral("ant_all*.dop")}); };
+    // Настроенный документ с тем же набором открывается без изменений.
+    QFile f(document);
+    QVERIFY(f.open(QIODevice::Append) && f.write("#nYType 0\n") > 0);
+    f.close();
+    const auto content = [](const QString &path) { QFile q(path); return q.open(QIODevice::ReadOnly) ? q.readAll() : QByteArray(); };
+    const QByteArray tuned = content(document);
+    {
+        MainWindow w;
+        w.show();
+        w.openAllFrequencies(first);
+        QVERIFY(probe::activeView(w));
+        QTest::qWait(500);
+        QCOMPARE(documents().size(), 1);
+        QCOMPARE(content(document), tuned);
+    }
+    // Набор изменился: новый документ, прежний цел.
+    writeRow(QStringLiteral("ant_12000MHz.DAT"), 6, 12, 15);
+    {
+        MainWindow w;
+        w.show();
+        w.openAllFrequencies(first);
+        QVERIFY(probe::activeView(w));
+        QTest::qWait(500);
+        QCOMPARE(probe::activeView(w)->GetDocument()->grdoc.nGraph, 4);
+        QCOMPARE(documents().size(), 2);
+        QCOMPARE(content(document), tuned);
+    }
+    // Не набор и имя с пробелом: сообщение, окно документа не появляется, файл не создаётся.
+    writeRow(QStringLiteral("my ant_9000MHz.DAT"), 6, 9, 15);
+    for (const char *wrong : {"ant.DAT", "my ant_9000MHz.DAT"}) {
+        MainWindow w;
+        w.show();
+        QString message;
+        QTimer::singleShot(200, &w, [&message]() {
+            if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                message = box->text();
+                box->accept();
+            }
+        });
+        w.openAllFrequencies(m_dir.filePath(QString::fromLatin1(wrong)));
+        QVERIFY2(message.contains(QString::fromLatin1(wrong)), wrong);
+        QVERIFY(!probe::activeView(w));
+    }
+    QVERIFY(QDir(m_dir.path()).entryList({QStringLiteral("my ant*.dop")}).isEmpty());
 }
 
 /// @brief Точка входа: настройки — во временной папке, окна — вне экрана.

@@ -469,14 +469,14 @@ void TestTmcgrout::smithFollowsCalculation()
     openWithView(w, doc, "actionPhaseViewLegacy");
     probe::action(w, "actionSmithChart")->trigger();
     SmithWindow *s = w.findChild<SmithWindow *>();
-    QCOMPARE(s->chart()->curves()[0].gamma.size(), size_t(2));
+    QCOMPARE(s->chart()->curves()[0].point.size(), size_t(2));
     s->chart()->addMarker(0, 1.05);
     for (int step = 3; step <= 5; ++step) {   // каждая посчитанная частота добавляет точку
         QVERIFY(known::writeS2x2(data, 1e9 + 5e7 * (step - 1), 5e7, 1, known::line2x2::s));
-        QTRY_COMPARE_WITH_TIMEOUT(s->chart()->curves()[0].gamma.size(), size_t(step), 4000);
+        QTRY_COMPARE_WITH_TIMEOUT(s->chart()->curves()[0].point.size(), size_t(step), 4000);
     }
-    QCOMPARE(s->chart()->markers()[0].freq, 1.05);
-    QVERIFY(std::abs(s->chart()->curves()[0].gamma.back() - known::line2x2::s(1, 1, 1.2e9)) < 1e-6);
+    QCOMPARE(s->chart()->markers()[0].param, 1.05);
+    QVERIFY(std::abs(s->chart()->curves()[0].point.back() - known::line2x2::s(1, 1, 1.2e9)) < 1e-6);
 }
 
 void TestTmcgrout::smithShortCircuitOfKernels()
@@ -496,7 +496,7 @@ void TestTmcgrout::smithShortCircuitOfKernels()
         s->findChild<QCheckBox *>(QStringLiteral("xKernel"))->setChecked(x);
         QCOMPARE(s->chart()->curves().size(), 1);
         // Перенос плоскости отсчёта к стенке.
-        const tmcsmith::Complex g = s->chart()->curves()[0].gamma[0] * std::polar(1.0, 2 * (x ? betaX : betaH) * length);
+        const tmcsmith::Complex g = s->chart()->curves()[0].point[0] * std::polar(1.0, 2 * (x ? betaX : betaH) * length);
         QVERIFY2(std::abs(g + 1.0) < 0.03, qPrintable(QStringLiteral("%1: %2 %3").arg(name).arg(g.real()).arg(g.imag())));
     }
 }

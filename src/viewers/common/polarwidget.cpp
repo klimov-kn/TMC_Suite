@@ -1,0 +1,141 @@
+// Полярная диаграмма — описание в polarwidget.h.
+/// @file polarwidget.cpp
+/// @brief Масштаб и сетка полярной диаграммы.
+///
+/// Часть модуля «Общие средства вьюверов». Описание методов — в `polarwidget.h`.
+/// @see https://www.tamic.ru/docs/code/viewers-common.html#polar
+#include "polarwidget.h"
+
+#include <QPainter>
+
+#include <algorithm>
+#include <cmath>
+
+#include "theme.h"
+
+namespace {
+
+constexpr double kRad = 3.14159265358979323846 / 180;   ///< Градус, радианы.
+
+/// @brief Выбирает круглый шаг окружностей.
+/// @param[in] least  наименьший шаг, при котором подписи не сливаются
+/// @return 1, 2 или 5, умноженное на степень десяти.
+double roundStep(double least)
+{
+    const double power = std::pow(10.0, std::floor(std::log10(least)));
+    for (const double k : {1.0, 2.0, 5.0})
+        if (k * power >= least * (1 - 1e-9))
+            return k * power;
+    return 10 * power;
+}
+
+} // namespace
+
+void PolarWidget::setPatterns(const QList<PolarPattern> &patterns)
+{
+    m_patterns = patterns;
+    rebuild();
+}
+
+void PolarWidget::setScale(bool decibels, double range)
+{
+    m_decibels = decibels;
+    m_range = std::max(1.0, range);
+    rebuild();
+}
+
+void PolarWidget::setLevel(double db)
+{
+    m_level = db;
+    update();
+}
+
+double PolarWidget::radiusOf(double value) const
+{
+    if (std::isnan(value))
+        return value;
+    const double v = std::fabs(value);
+    return m_decibels ? std::max(0.0, 1 + 20 * std::log10(std::max(v, 1e-300)) / m_range) : v;
+}
+
+double PolarWidget::valueOf(double radius) const
+{
+    return m_decibels ? std::pow(10.0, (radius - 1) * m_range / 20) : radius;
+}
+
+void PolarWidget::rebuild()
+{
+    QList<RoundCurve> curves;
+    m_signed = false;
+    for (const PolarPattern &f : m_patterns) {
+        RoundCurve c;
+        c.id = f.id;
+        c.name = f.name;
+        c.color = f.color;
+        const size_t n = std::min(f.angle.size(), f.value.size());
+        for (size_t i = 0; i < n; ++i) {
+            const double r = radiusOf(f.value[i]);
+            c.param.push_back(f.angle[i]);
+            c.point.push_back(std::isfinite(r) && std::isfinite(f.angle[i]) ? std::polar(r, f.angle[i] * kRad) : Complex(std::nan(""), 0));
+            m_signed = m_signed || f.angle[i] < -1e-9;
+        }
+        // Сетка полного круга без повторённой точки: кривая замыкается.
+        if (n > 2) {
+            const double gap = f.angle.front() + 360 - f.angle[n - 1], step = f.angle[1] - f.angle[0];
+            if (gap > 1e-6 && gap < 1.5 * step) {
+                c.param.push_back(f.angle.front() + 360);
+                c.point.push_back(c.point.front());
+            }
+        }
+        curves << c;
+    }
+    setCurves(curves);
+}
+
+void PolarWidget::paintGrid(QPainter &p, const Canvas &c) const
+{
+    const QFontMetricsF fm(p.font(), p.device());
+    const double line = fm.height();
+    const QColor grid = c.paper ? QColor(185, 185, 185) : QColor(0x3a, 0x4a, 0x66);
+    const QPointF zero = c.at(0);
+
+    // Лучи через 30°, у крупной диаграммы — через 10°.
+    const int step = c.radius > 1200 ? 10 : 30;
+    p.setPen(QPen(grid, 1));
+    for (int a = 0; a < 360; a += step)
+        p.drawLine(zero, c.at(std::polar(1.0, a * kRad)));
+
+    // Окружности. Подписи — вдоль луча 90° + половина шага: там нет линии луча.
+    const double full = m_decibels ? m_range : 1, ring = roundStep(1.9 * line / c.radius * full);
+    const double along = 90 + step / 2.0;
+    std::vector<std::pair<QPointF, QString>> labels;
+    for (int k = m_decibels ? 1 : 0; k * ring < full * (1 - 1e-9); ++k) {
+        const double r = m_decibels ? 1 - k * ring / full : 1 - k * ring;
+        if (!m_decibels && k == 0)
+            continue;   // внешняя окружность рисуется отдельно
+        p.drawEllipse(zero, r * c.radius, r * c.radius);
+        if (r * c.radius > line)
+            labels.emplace_back(c.at(std::polar(r, along * kRad)), QString::number(m_decibels ? -k * ring : r, 'g', 4));
+    }
+    p.setPen(QPen(c.dim, 1.2));
+    p.drawEllipse(zero, c.radius, c.radius);
+    labels.emplace_back(c.at(std::polar(1.0, along * kRad)), m_decibels ? QStringLiteral("0") : QStringLiteral("1"));
+    for (const auto &[at, text] : labels) {
+        const double w = fm.horizontalAdvance(text) + 4;
+        const QRectF box(at.x() - w / 2, at.y() - line / 2, w, line);
+        p.fillRect(box, c.paper ? QColor(Qt::white) : theme::surface());
+        p.drawText(box, Qt::AlignCenter, text);
+    }
+    for (int a = 0; a < 360; a += step) {
+        const QString text = QString::number(m_signed && a > 180 ? a - 360 : a) + QChar(0x00B0);
+        const double w = fm.horizontalAdvance(text) + 2;
+        const QPointF q = c.at(std::polar(1.0, a * kRad)) + QPointF(std::cos(a * kRad) * (w / 2 + 3), -std::sin(a * kRad) * (line / 2 + 1));
+        p.drawText(QRectF(q.x() - w / 2, q.y() - line / 2, w, line), Qt::AlignCenter, text);
+    }
+
+    if (m_level < 0) {
+        const double r = radiusOf(std::pow(10.0, m_level / 20)) * c.radius;
+        p.setPen(QPen(c.paper ? theme::warn().darker(140) : theme::warn(), 1.4, Qt::DashLine));
+        p.drawEllipse(zero, r, r);
+    }
+}

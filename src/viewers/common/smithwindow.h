@@ -8,27 +8,22 @@
 /// @see https://www.tamic.ru/docs/code/viewers-common.html#smith
 #pragma once
 
-#include <QDialog>
-#include <QStringList>
-
 #include <functional>
 
+#include "roundwindow.h"
 #include "smithwidget.h"
 
 QT_BEGIN_NAMESPACE
 class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
-class QLabel;
-class QPrinter;
-class QTableWidget;
 QT_END_NAMESPACE
 
 /// @brief Данные диаграммы.
 struct SmithData
 {
     /// Кривые отражения.
-    QList<SmithCurve> curves;
+    QList<RoundCurve> curves;
     /// Имена кривых документа, которые на диаграмму не выводятся (передача, выражения).
     QStringList skipped;
 };
@@ -44,10 +39,8 @@ struct SmithSettings
     double z0 = 0;
 };
 
-/// @brief Окно «Диаграмма Смита».
-///
-/// Немодальное; удаляется при закрытии.
-class SmithWindow : public QDialog
+/// @brief Окно «Диаграмма Смита»; таблица маркеров, копирование и печать — в `roundwindow.h`.
+class SmithWindow : public RoundWindow
 {
     Q_OBJECT
 
@@ -67,22 +60,10 @@ public:
     /// @brief Возвращает диаграмму.
     /// @return Виджет; принадлежит окну.
     SmithWidget *chart() const { return m_chart; }
-    /// @brief Возвращает замечание под диаграммой.
-    /// @return Текст; пустой — замечаний нет.
-    QString note() const;
-    /// @brief Возвращает все точки кривых для вставки в редактор таблиц.
-    /// @return Текст с табуляциями, первая строка — заголовки; точки без значения пропущены.
-    QString dataAsText() const;
-    /// @brief Печатает диаграмму с легендой и таблицей маркеров на одном листе.
-    /// @param[in,out] printer  настроенный принтер или файл PDF
-    /// @return true — лист нарисован; false — принтер не начал печать.
-    bool printTo(QPrinter &printer) const;
 
 private:
     /// @brief Перечитывает данные; маркеры и масштаб сохраняются.
     void reload();
-    /// @brief Заполняет таблицу маркеров.
-    void fillTable();
     /// @brief Показывает координаты под указателем.
     /// @param[in] re  действительная часть коэффициента отражения
     /// @param[in] im  мнимая часть
@@ -91,13 +72,13 @@ private:
     void settingsChanged();
     /// @brief Заголовки столбцов таблицы маркеров и таблицы данных.
     /// @return Имя, частота, модуль, угол, r, x, КСВ, потери; с заданным Z0 — ещё R и X, Ом.
-    QStringList headers() const;
+    QStringList headers() const override;
     /// @brief Значения одной точки по столбцам `headers()` после имени кривой.
-    /// @param[in] freq    частота, ГГц
-    /// @param[in] gamma   коэффициент отражения
+    /// @param[in] curve   кривая
+    /// @param[in] i       номер точки
     /// @param[in] digits  значащих цифр
     /// @return Тексты.
-    QStringList cells(double freq, tmcsmith::Complex gamma, int digits) const;
+    QStringList cells(const RoundCurve &curve, int i, int digits) const override;
 
     /// Источник данных.
     Source m_source;
@@ -115,10 +96,4 @@ private:
     QDoubleSpinBox *m_z0;
     /// Данные рассчитаны X-ядром.
     QCheckBox *m_xKernel;
-    /// Таблица маркеров.
-    QTableWidget *m_table;
-    /// Замечание.
-    QLabel *m_note;
-    /// Координаты под указателем.
-    QLabel *m_cursor;
 };

@@ -13,16 +13,24 @@
 
 #include "curvewindow.h"
 
+#include <QColor>
+
 #include <functional>
 #include <vector>
 
 /// @brief Одна решётка документа: диаграмма на сетке углов графика и излучатели.
 struct ArrayData
 {
+    /// Номер кривой в документе.
+    int id = 0;
+    /// Цвет кривой на графике.
+    QColor color;
     /// Подпись кривой или её номер.
     QString name;
     /// Углы, градусы (от оси X против часовой стрелки).
     std::vector<double> angle;
+    /// Модуль ДН, отнесённый к своему максимуму: величина обычного графика в нормированных видах оси Y.
+    std::vector<double> modulus;
     /// Фаза ДН arg F, радианы; NaN — в нуле диаграммы.
     std::vector<double> phase;
     /// Координаты X излучателей, мм.

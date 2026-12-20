@@ -234,6 +234,14 @@ Line eps:	ε линии:	common/matchwindow.cpp
 Permittivity of the filling of the feeding line	Диэлектрическая проницаемость заполнения подводящей линии	common/matchwindow.cpp
 Copy table	Копировать таблицу	common/curvewindow.cpp
 
+Polar pattern...	Полярная диаграмма…	tmc_dn/mainwindow.cpp
+Open all frequencies...	Открыть все частоты…	tmc_dn/mainwindow.cpp
+Polar pattern	Полярная диаграмма	common/polarwindow.cpp
+Level at the centre of the chart, dB below the maximum	Уровень в центре диаграммы, дБ ниже максимума	common/polarwindow.cpp
+The beam width is measured at this level; the dashed circle shows it	По этому уровню измеряется ширина луча; он показан штриховой окружностью	common/polarwindow.cpp
+Centre, dB below:	Центр, дБ ниже:	common/polarwindow.cpp
+Width at level, dB:	Ширина по уровню, дБ:	common/polarwindow.cpp
+Level, dB	Уровень, дБ	common/polarwindow.cpp
 #TEMPLATES
 Preparing the grid	Подготовка сетки	planarrt_common/mainwindow.cpp
 Calculation	Расчёт	planarrt_common/mainwindow.cpp

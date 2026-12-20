@@ -63,6 +63,7 @@ if(TMC_BUILD_GUI)
       mainwindow.cpp
       dnviewwidget.cpp          # виджет-хозяин, безопасный для потока расчёта
       phasewindows.cpp          # фазовая диаграмма, фазы излучателей
+      freqset.cpp               # файлы .DAT многочастотного расчёта
       dialogs/dialog_registry.cpp
       ${TMC_DN_DIALOG_UI}
       resources/tmc_dn.qrc)

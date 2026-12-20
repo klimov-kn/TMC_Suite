@@ -1,25 +1,16 @@
 // Окно «Диаграмма Смита» — описание в smithwindow.h.
 /// @file smithwindow.cpp
-/// @brief Окно диаграммы Смита: настройки, маркеры, копирование, печать.
+/// @brief Окно диаграммы Смита: настройки, чтение данных, столбцы таблиц.
 ///
 /// Часть модуля «Общие средства вьюверов». Описание методов — в `smithwindow.h`.
 /// @see https://www.tamic.ru/docs/code/viewers-common.html#smith
 #include "smithwindow.h"
 
 #include <QCheckBox>
-#include <QClipboard>
 #include <QComboBox>
 #include <QDoubleSpinBox>
-#include <QGuiApplication>
 #include <QHBoxLayout>
-#include <QHeaderView>
 #include <QLabel>
-#include <QPainter>
-#include <QPrintDialog>
-#include <QPrinter>
-#include <QPushButton>
-#include <QTableWidget>
-#include <QVBoxLayout>
 
 #include <algorithm>
 #include <cmath>
@@ -46,16 +37,10 @@ QString complexText(Complex z)
 
 SmithWindow::SmithWindow(const Source &source, const std::function<size_t()> &stamp, const SmithSettings &settings,
                          const std::function<void(const SmithSettings &)> &save, QWidget *parent)
-    : QDialog(parent), m_source(source), m_settings(settings), m_save(save)
+    : RoundWindow(QStringLiteral("Smith chart"), new SmithWidget, QStringLiteral("z = —"), parent), m_source(source),
+      m_settings(settings), m_save(save), m_chart(findChild<SmithWidget *>())
 {
     setObjectName(QStringLiteral("smithWindow"));
-    setWindowTitle(QStringLiteral("Smith chart"));
-    setWindowFlags(windowFlags() | Qt::WindowMaximizeButtonHint);
-    setAttribute(Qt::WA_DeleteOnClose);
-
-    QVBoxLayout *all = new QVBoxLayout(this);
-    QHBoxLayout *top = new QHBoxLayout;
-    all->addLayout(top);
     m_grid = new QComboBox(this);
     m_grid->setObjectName(QStringLiteral("grid"));
     m_grid->addItems({QStringLiteral("Impedance grid Z"), QStringLiteral("Admittance grid Y"), QStringLiteral("Both grids Z and Y")});
@@ -77,79 +62,24 @@ SmithWindow::SmithWindow(const Source &source, const std::function<size_t()> &st
     m_xKernel->setObjectName(QStringLiteral("xKernel"));
     m_xKernel->setToolTip(QStringLiteral("PlanarRT_X writes the reflection of the field H: a metal wall gives +1. The box changes the sign, "
                                          "so that a short circuit is on the left as usual"));
-    top->addWidget(m_grid);
-    top->addWidget(new QLabel(QStringLiteral("VSWR circle:"), this));
-    top->addWidget(m_vswr);
-    top->addWidget(new QLabel(QStringLiteral("Z0, ohm:"), this));
-    top->addWidget(m_z0);
-    top->addWidget(m_xKernel);
-    top->addStretch(1);
-
-    m_chart = new SmithWidget(this);
-    all->addWidget(m_chart, 1);
-    m_table = new QTableWidget(this);
-    m_table->setObjectName(QStringLiteral("markers"));
-    m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    m_table->setSelectionMode(QAbstractItemView::NoSelection);
-    m_table->setFocusPolicy(Qt::NoFocus);
-    m_table->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    m_table->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    all->addWidget(m_table);
-    m_note = new QLabel(this);
-    m_note->setObjectName(QStringLiteral("note"));
-    m_note->setWordWrap(true);
-    all->addWidget(m_note);
-    m_cursor = new QLabel(QStringLiteral("z = —"), this);   // не пустая: высота строки постоянна
-    m_cursor->setObjectName(QStringLiteral("cursor"));
-    all->addWidget(m_cursor);
-
-    QHBoxLayout *bottom = new QHBoxLayout;
-    bottom->addStretch(1);
-    QPushButton *clear = new QPushButton(QStringLiteral("Remove markers"), this);
-    QPushButton *image = new QPushButton(QStringLiteral("Copy image"), this);
-    QPushButton *data = new QPushButton(QStringLiteral("Copy data"), this);
-    QPushButton *print = new QPushButton(QStringLiteral("Print..."), this);
-    QPushButton *close = new QPushButton(QStringLiteral("Close"), this);
-    clear->setObjectName(QStringLiteral("clearMarkers"));
-    image->setObjectName(QStringLiteral("copyImage"));
-    data->setObjectName(QStringLiteral("copyData"));
-    print->setObjectName(QStringLiteral("print"));
-    for (QPushButton *b : {clear, image, data, print, close}) {
-        b->setAutoDefault(false);
-        bottom->addWidget(b);
-    }
-    all->addLayout(bottom);
+    controls()->addWidget(m_grid);
+    controls()->addWidget(new QLabel(QStringLiteral("VSWR circle:"), this));
+    controls()->addWidget(m_vswr);
+    controls()->addWidget(new QLabel(QStringLiteral("Z0, ohm:"), this));
+    controls()->addWidget(m_z0);
+    controls()->addWidget(m_xKernel);
+    controls()->addStretch(1);
 
     m_chart->setGrid(SmithGrid(m_grid->currentIndex()));
     m_chart->setVswr(m_vswr->value());
     reload();
-    // Высота постоянна (три строки, дальше прокрутка): если бы таблица росла с каждым маркером,
-    // диаграмма сжималась бы под нажатой кнопкой мыши.
-    m_table->setFixedHeight(m_table->horizontalHeader()->sizeHint().height() + 3 * m_table->verticalHeader()->defaultSectionSize()
-                            + 2 * m_table->frameWidth());
 
     connect(m_grid, &QComboBox::currentIndexChanged, this, &SmithWindow::settingsChanged);
     connect(m_vswr, &QDoubleSpinBox::valueChanged, this, &SmithWindow::settingsChanged);
     connect(m_z0, &QDoubleSpinBox::valueChanged, this, &SmithWindow::settingsChanged);
     connect(m_xKernel, &QCheckBox::toggled, this, &SmithWindow::reload);
-    connect(m_chart, &SmithWidget::markersChanged, this, &SmithWindow::fillTable);
     connect(m_chart, &SmithWidget::cursorMoved, this, &SmithWindow::showCursor);
-    connect(clear, &QPushButton::clicked, m_chart, &SmithWidget::clearMarkers);
-    connect(image, &QPushButton::clicked, this, [this]() { QGuiApplication::clipboard()->setPixmap(m_chart->grab()); });
-    connect(data, &QPushButton::clicked, this, [this]() { QGuiApplication::clipboard()->setText(dataAsText()); });
-    connect(print, &QPushButton::clicked, this, [this]() {
-        QPrinter printer(QPrinter::HighResolution);
-        QPrintDialog dialog(&printer, this);
-        if (dialog.exec() == QDialog::Accepted)
-            printTo(printer);
-    });
-    connect(close, &QPushButton::clicked, this, &QWidget::close);
     followData(this, stamp, [this]() { reload(); });
-}
-
-QString SmithWindow::note() const
-{
-    return m_note->text();
 }
 
 void SmithWindow::settingsChanged()
@@ -159,7 +89,7 @@ void SmithWindow::settingsChanged()
     m_settings.z0 = m_z0->value();
     m_chart->setGrid(SmithGrid(m_settings.grid));
     m_chart->setVswr(m_settings.vswr);
-    fillTable();
+    fillMarkers();
     if (m_save)
         m_save(m_settings);
 }
@@ -170,11 +100,11 @@ void SmithWindow::reload()
     const double sign = m_xKernel->isChecked() ? -1 : 1;
     int empty = 0;
     QStringList active, absent;
-    QList<SmithCurve> curves;
-    for (SmithCurve &c : data.curves) {
+    QList<RoundCurve> curves;
+    for (RoundCurve &c : data.curves) {
         bool above = false;
         int missing = 0;
-        for (Complex &g : c.gamma) {
+        for (Complex &g : c.point) {
             // Нули на частоте с ошибкой расчёта — не согласование, FLT_MAX — не отражение.
             if (!tmcphase::calculated(g.real(), g.imag())) {
                 g = Complex(std::nan(""), 0);
@@ -183,7 +113,7 @@ void SmithWindow::reload()
             g *= sign;
             above = above || std::abs(g) > 1.001;   // запас — погрешность расчёта
         }
-        if (missing == int(c.gamma.size())) {
+        if (missing == int(c.point.size())) {
             absent << c.name;
             continue;
         }
@@ -193,7 +123,7 @@ void SmithWindow::reload()
         curves << c;
     }
     m_chart->setCurves(curves);
-    fillTable();
+    fillMarkers();
 
     QStringList note;
     if (curves.isEmpty())
@@ -216,7 +146,7 @@ void SmithWindow::reload()
     if (m_xKernel->isChecked())
         note << tmci18n::tr("Знак S изменён: угол отличается от графика фазы на 180°.",
                             "The sign of S is changed: the angle differs from the phase graph by 180°.");
-    m_note->setText(note.join(QLatin1Char(' ')));
+    setNote(note.join(QLatin1Char(' ')));
 }
 
 QStringList SmithWindow::headers() const
@@ -228,37 +158,17 @@ QStringList SmithWindow::headers() const
     return h;
 }
 
-QStringList SmithWindow::cells(double freq, Complex gamma, int digits) const
+QStringList SmithWindow::cells(const RoundCurve &curve, int i, int digits) const
 {
+    const Complex gamma = curve.point[size_t(i)];
     const Complex z = tmcsmith::impedance(gamma);
     const double m = std::abs(gamma);
     QStringList out;
-    for (const double v : {freq, m, std::arg(gamma) * 180 / 3.14159265358979323846, z.real(), z.imag(), tmcsmith::vswr(m), tmcsmith::returnLoss(m)})
+    for (const double v : {curve.param[size_t(i)], m, std::arg(gamma) * 180 / 3.14159265358979323846, z.real(), z.imag(), tmcsmith::vswr(m), tmcsmith::returnLoss(m)})
         out << numberText(v, digits);
     if (m_settings.z0 > 0)
         out << numberText(z.real() * m_settings.z0, digits) << numberText(z.imag() * m_settings.z0, digits);
     return out;
-}
-
-void SmithWindow::fillTable()
-{
-    const QList<SmithMarker> &markers = m_chart->markers();
-    QStringList head = headers();
-    for (QString &h : head)
-        h = tmci18n::translate(h);
-    m_table->setColumnCount(int(head.size()));
-    m_table->setHorizontalHeaderLabels(head);
-    m_table->setRowCount(int(markers.size()));
-    for (int k = 0; k < markers.size(); ++k) {
-        const SmithCurve *c = nullptr;
-        const int i = m_chart->pointOf(markers[k], &c);
-        QStringList row;
-        if (i >= 0)
-            row << c->name << cells(c->freq[size_t(i)], c->gamma[size_t(i)], 5);
-        for (int j = 0; j < head.size(); ++j)
-            m_table->setItem(k, j, new QTableWidgetItem(j < row.size() ? row[j] : QStringLiteral("—")));
-    }
-    m_table->scrollToBottom();
 }
 
 void SmithWindow::showCursor(double re, double im)
@@ -266,7 +176,7 @@ void SmithWindow::showCursor(double re, double im)
     const Complex g(re, im);
     const double m = std::abs(g);
     if (m > 1) {
-        m_cursor->setText(QStringLiteral("z = —"));
+        setCursorText(QStringLiteral("z = —"));
         return;
     }
     const Complex z = tmcsmith::impedance(g);
@@ -274,62 +184,5 @@ void SmithWindow::showCursor(double re, double im)
                    + tmci18n::tr("КСВ", "VSWR") + QStringLiteral(" = ") + numberText(tmcsmith::vswr(m), 4);
     if (m_settings.z0 > 0)
         text += QStringLiteral(";  Z = ") + complexText(z * m_settings.z0) + tmci18n::tr(" Ом", " ohm");
-    m_cursor->setText(text);
-}
-
-QString SmithWindow::dataAsText() const
-{
-    QString out = headers().join(QLatin1Char('\t')) + QLatin1Char('\n');
-    for (const SmithCurve &c : m_chart->curves())
-        for (size_t i = 0; i < c.gamma.size(); ++i)
-            if (std::isfinite(c.gamma[i].real()) && std::isfinite(c.gamma[i].imag()))
-                out += c.name + QLatin1Char('\t') + cells(c.freq[i], c.gamma[i], 10).join(QLatin1Char('\t')) + QLatin1Char('\n');
-    return out;
-}
-
-bool SmithWindow::printTo(QPrinter &printer) const
-{
-    QPainter p;
-    if (!p.begin(&printer))
-        return false;
-    // Единица рисования — 1/96 дюйма при любом разрешении принтера.
-    const double k = printer.resolution() / 96.0;
-    p.scale(k, k);
-    // У принтеров без полей (печать в PDF) текст встал бы вплотную к краю: отступ 6 мм свой.
-    const QRectF page = QRectF(0, 0, printer.width() / k, printer.height() / k).adjusted(24, 24, -24, -24);
-    QFont f = font();
-    f.setPixelSize(11);
-    const QFontMetricsF fm(f);
-    const double line = 1.4 * fm.height();
-    const int rows = m_table->rowCount(), columns = m_table->columnCount();
-    const double tableHeight = rows ? (rows + 1) * line + 8 : 0;
-    const QRectF area(page.left(), page.top(), page.width(), page.height() - std::min(tableHeight, 0.5 * page.height()));
-    m_chart->paintOnPaper(p, area);
-
-    // Таблица маркеров: ширина столбцов — по содержимому; если не помещается, все сжимаются поровну.
-    const auto text = [this](int r, int c) {
-        if (r < 0)
-            return m_table->horizontalHeaderItem(c)->text();
-        return (c == 0 ? QString::number(r + 1) + QStringLiteral(". ") : QString()) + m_table->item(r, c)->text();
-    };
-    std::vector<double> widths(size_t(columns), 0.0);
-    double total = 0;
-    for (int c = 0; c < columns; ++c) {
-        for (int r = -1; r < rows; ++r)
-            widths[size_t(c)] = std::max(widths[size_t(c)], fm.horizontalAdvance(text(r, c)) + 14);
-        total += widths[size_t(c)];
-    }
-    const double squeeze = std::min(1.0, page.width() / std::max(1.0, total));
-    p.setFont(f);
-    p.setPen(Qt::black);
-    for (int r = -1; r < rows && rows; ++r) {
-        double x = page.left();
-        for (int c = 0; c < columns; ++c) {
-            const double w = widths[size_t(c)] * squeeze;
-            p.drawText(QRectF(x, area.bottom() + 8 + (r + 1) * line, w - 4, line), Qt::AlignLeft | Qt::AlignVCenter,
-                       fm.elidedText(text(r, c), Qt::ElideMiddle, w - 4));
-            x += w;
-        }
-    }
-    return p.end();
+    setCursorText(text);
 }

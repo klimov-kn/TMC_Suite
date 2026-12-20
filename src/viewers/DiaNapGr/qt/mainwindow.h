@@ -75,6 +75,12 @@ public:
     /// @note Расчёт ДН запускается здесь же (`initialUpdate` вида): поток и модальное окно прогресса.
     void openDocument(const QString &path, const QString &newTitle = QString());
 
+    /// @brief Открывает все частоты многочастотного расчёта одним документом.
+    /// @param[in] path  любой из файлов `<имя>_<частота>MHz.DAT`
+    /// @note Документ `<имя>_all.dop` создаётся рядом с файлами; частоты в имени нет или запись не
+    ///       удалась — сообщение, ничего не открывается.
+    void openAllFrequencies(const QString &path);
+
     /// Текст в строку состояния от кода Windows-версии (PutTrace, PutStatistics).
     /// @param[in] pane номер ячейки: 0 — левая, 1 — правая
     /// @param[in] text текст
@@ -104,6 +110,12 @@ private slots:
     /// @brief Команда Config > Emitter phases: окно фаз и амплитуд излучателей активного документа.
     /// @see https://www.tamic.ru/docs/code/tmc-dn.html#phase
     void showEmitters();
+    /// @brief Команда Config > Polar pattern: окно полярной диаграммы кривых активного документа.
+    /// @see https://www.tamic.ru/docs/code/tmc-dn.html#polar
+    void showPolarPattern();
+    /// @brief Команда File > Open all frequencies: выбор одного файла `.DAT` и открытие всех частот его расчёта.
+    /// @see https://www.tamic.ru/docs/code/tmc-dn.html#frequencies
+    void onOpenAllFrequencies();
 
 private:
     /// @brief Строит меню File, Edit, View (с подменю Zoom и Translate, флажками строки состояния и панели), Config (язык, редактор, цвета, шрифт), Window, Help по таблицам команд.
@@ -152,6 +164,8 @@ private:
     QAction             *m_phasePattern = nullptr;
     /// Пункт окна фаз излучателей; доступен, когда есть активный документ.
     QAction             *m_emitters = nullptr;
+    /// Пункт окна полярной диаграммы; доступен, когда есть активный документ.
+    QAction             *m_polarPattern = nullptr;
     /// Меню Window.
     QMenu               *m_windowMenu = nullptr;
 };

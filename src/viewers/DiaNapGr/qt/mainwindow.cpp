@@ -32,6 +32,8 @@
 #include "autofit.h"
 #include "liverefresh.h"
 #include "phasewindows.h"
+#include "polarwindow.h"
+#include "freqset.h"
 
 // Классы, перенесённые из Windows-версии: документ, вид и рамка окна.
 // c2darray.h идёт первым: документ держит указатель на решётку излучателей,
@@ -367,6 +369,11 @@ void MainWindow::createMenus()
         if (!it.id) { file->addSeparator(); continue; }
         file->addAction(makeAction(it.id, QString::fromLatin1(it.text),
                                    it.shortcut ? QString::fromLatin1(it.shortcut) : QString()));
+        if (it.id == ID_FILE_OPEN) {
+            QAction *all = file->addAction(QStringLiteral("Open all frequencies..."));
+            all->setObjectName(QStringLiteral("actionOpenAllFrequencies"));
+            connect(all, &QAction::triggered, this, &MainWindow::onOpenAllFrequencies);
+        }
     }
 
     QMenu *edit = menuBar()->addMenu(QStringLiteral("&Edit"));
@@ -426,6 +433,9 @@ void MainWindow::createMenus()
         color->addAction(makeAction(it.id, QString::fromLatin1(it.text)));
     config->addAction(makeAction(ID_CONFIG_FONT, QStringLiteral("&Font")));
     config->addSeparator();
+    m_polarPattern = config->addAction(QStringLiteral("Polar pattern..."));
+    m_polarPattern->setObjectName(QStringLiteral("actionPolarPattern"));
+    connect(m_polarPattern, &QAction::triggered, this, &MainWindow::showPolarPattern);
     m_phasePattern = config->addAction(QStringLiteral("Phase pattern..."));
     m_phasePattern->setObjectName(QStringLiteral("actionPhasePattern"));
     connect(m_phasePattern, &QAction::triggered, this, &MainWindow::showPhasePattern);
@@ -472,11 +482,14 @@ static std::vector<ArrayData> documentArrays(CTMCGROUTDoc *doc)
         if (!g.OutFlag || g.nPoint <= 0 || g.pcExpr || a.IsError())
             continue;
         ArrayData d;
+        d.id = i;
+        d.color = TmcPenColor(COLORREF(g.LineColor));
         d.name = QString::fromLocal8Bit(g.szGrapPodp ? g.szGrapPodp : "");
         if (d.name.trimmed().isEmpty())
             d.name = QString::number(i + 1);
         for (int k = 0; k < a.GetnAngle(); ++k) {
             d.angle.push_back(a.GetdAngle(k) * 180 / 3.14159265358979323846);
+            d.modulus.push_back(a.GetdAmplitudeDiagrNapr(k));
             // В нуле диаграммы arg F — шум округления, а не фаза.
             d.phase.push_back(a.GetdAmplitudeDiagrNapr(k) > 1e-9 ? a.GetdFazaDiagrNapr(k) : qQNaN());
         }
@@ -517,6 +530,30 @@ void MainWindow::showEmitters()
 {
     if (TmcDocumentWindow *d = activeDocument())
         (new EmitterWindow([d]() { return documentArrays(d->doc); }, [d]() { return documentStamp(d->doc); }, this))->show();
+}
+
+void MainWindow::showPolarPattern()
+{
+    TmcDocumentWindow *d = activeDocument();
+    if (!d)
+        return;
+    CWinApp *app = AfxGetApp();
+    PolarSettings settings;
+    settings.scale = app->GetProfileInt("Settings", "PolarScale", settings.scale);
+    settings.range = atof(app->GetProfileString("Settings", "PolarRange", "40"));
+    settings.level = atof(app->GetProfileString("Settings", "PolarLevel", "-3"));
+    const auto save = [app](const PolarSettings &s) {
+        app->WriteProfileInt("Settings", "PolarScale", s.scale);
+        app->WriteProfileString("Settings", "PolarRange", QByteArray::number(s.range).constData());
+        app->WriteProfileString("Settings", "PolarLevel", QByteArray::number(s.level).constData());
+    };
+    const auto source = [d]() {
+        QList<PolarPattern> out;
+        for (const ArrayData &a : documentArrays(d->doc))
+            out << PolarPattern{a.id, a.name, a.color, a.angle, a.modulus};
+        return out;
+    };
+    (new PolarWindow(source, [d]() { return documentStamp(d->doc); }, settings, save, this))->show();
 }
 
 void MainWindow::createToolBar()
@@ -635,6 +672,30 @@ void MainWindow::onOpenDocument()
         openDocument(path);
 }
 
+void MainWindow::onOpenAllFrequencies()
+{
+    const QString path = QFileDialog::getOpenFileName(
+        this, tmci18n::tr("Выберите файл любой частоты", "Choose the file of any frequency"), QString(),
+        QStringLiteral("TMCRTOS (*MHz.dat)"));
+    if (!path.isEmpty())
+        openAllFrequencies(path);
+}
+
+void MainWindow::openAllFrequencies(const QString &path)
+{
+    const QList<FrequencyFile> files = frequencyFiles(path);
+    QString error;
+    if (files.isEmpty())
+        error = tmci18n::tr("Это не файл многочастотного расчёта: ядро называет такие файлы <имя>_<частота>MHz.DAT.\n%1",
+                            "This is not a file of a multi-frequency calculation: the kernel names them <name>_<frequency>MHz.DAT.\n%1")
+                    .arg(QDir::toNativeSeparators(path));
+    const QString document = files.isEmpty() ? QString() : writeFrequencyDocument(path, files, &error);
+    if (document.isEmpty())
+        QMessageBox::warning(this, windowTitle(), error);
+    else
+        openDocument(document);
+}
+
 void MainWindow::openDocument(const QString &path, const QString &newTitle)
 {
     if (!path.isEmpty()) {
@@ -733,6 +794,7 @@ void MainWindow::updateMenuForDocument()
                              id == ID_APP_EXIT || id == ID_APP_ABOUT);
         it.value()->setEnabled(always || hasDoc);
     }
+    m_polarPattern->setEnabled(hasDoc);
     m_phasePattern->setEnabled(hasDoc);
     m_emitters->setEnabled(hasDoc);
 }

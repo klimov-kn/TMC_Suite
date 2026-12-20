@@ -5,7 +5,8 @@ add_library(tmc_viewer_math STATIC
     phasetools.cpp
     graphfit.cpp
     smithtools.cpp
-    matchtools.cpp)
+    matchtools.cpp
+    lobetools.cpp)
 target_include_directories(tmc_viewer_math PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(tmc_viewer_math PRIVATE -Wall -Wextra)
 
@@ -14,8 +15,12 @@ if(TMC_BUILD_GUI)
   add_library(tmc_viewer_ui STATIC
       plotwidget.cpp
       curvewindow.cpp
+      roundwidget.cpp
       smithwidget.cpp
+      polarwidget.cpp
+      roundwindow.cpp
       smithwindow.cpp
+      polarwindow.cpp
       matchwindow.cpp
       liverefresh.cpp
       autofit.cpp)

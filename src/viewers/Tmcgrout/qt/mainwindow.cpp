@@ -503,7 +503,7 @@ static SmithData smithCurves(const TMC_GR_DOC &doc)
         const TMC_GR_DOC1 &g = doc.psGraph[i];
         if (!g.OutFlag || g.nPoint <= 0 || !g.pFreq)
             continue;
-        SmithCurve c;
+        RoundCurve c;
         c.id = i;
         c.name = QString::fromLocal8Bit(g.szGrapPodp ? g.szGrapPodp : "");
         if (c.name.trimmed().isEmpty())
@@ -515,8 +515,8 @@ static SmithData smithCurves(const TMC_GR_DOC &doc)
         }
         c.color = TmcPenColor(COLORREF(g.LineColor));
         for (int j = 0; j < g.nPoint; ++j) {
-            c.freq.push_back(g.pFreq[j] * 1e-9);
-            c.gamma.emplace_back(double(g.pSmatr[j].x), double(g.pSmatr[j].y));
+            c.param.push_back(g.pFreq[j] * 1e-9);
+            c.point.emplace_back(double(g.pSmatr[j].x), double(g.pSmatr[j].y));
         }
         data.curves << c;
     }
