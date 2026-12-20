@@ -167,6 +167,9 @@ protected:
 	/// Во время расчёта команда не действует.
 	afx_msg void OnEditDocument();
 	/// @brief Таймер 1 (каждые 10 с): если файл документа или файлы `.DAT` изменились (и расчёт не идёт), считает ДН заново и перерисовывает.
+	///
+	/// Если документ записала сама программа (масштаб, сдвиг, цвет), полного расчёта нет: ДН только приводятся к
+	/// новому диапазону углов, и то если команда не сделала этого сама (`CTMCGROUTDoc::AcceptOwnWrite`).
 	/// @param[in] nIDEvent номер таймера
 	/// @see https://www.tamic.ru/docs/code/tmc-dn.html#auto-refresh
 	afx_msg void OnTimer(UINT_PTR nIDEvent);

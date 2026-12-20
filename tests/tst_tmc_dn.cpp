@@ -40,6 +40,8 @@ private slots:
     void emitters();
     /// @brief Файл `.DAT` меняется при открытых окнах: диаграмма и фазы обновляются.
     void followsFile();
+    /// @brief Масштаб и сдвиг не запускают полный расчёт заново, а значения равны полному расчёту; чужая правка документа читается.
+    void ownWriteKeepsPattern();
     /// @brief Полярная диаграмма: те же значения, что на графике; цвет кривой; лепестки известной решётки.
     void polarEqualsGraph();
     /// @brief Луч на границе 0°/360° и решётка больше 400 излучателей.
@@ -235,6 +237,46 @@ void TestTmcDn::followsFile()
     writeArray("live", {"X = 0 mm; Y = 0 mm; Amplitude = 1; Faza = 75 degree"});
     QTRY_VERIFY_WITH_TIMEOUT(!p->plot()->series().isEmpty() && std::fabs(p->plot()->series()[0].y[7] - 75) < 1e-3, 8000);
     QTRY_VERIFY_WITH_TIMEOUT(!e->plot()->series().isEmpty() && std::fabs(e->plot()->series()[0].y[0] - 75) < 1e-3, 4000);
+}
+
+void TestTmcDn::ownWriteKeepsPattern()
+{
+    const QString doc = m_dir.filePath(QStringLiteral("own.dop"));
+    QVERIFY(QFile::copy(m_array, doc));
+    MainWindow w;
+    CTMCGROUTView *v = openAndWait(w, doc);
+    QVERIFY(v);
+    const auto press = [&w](const char *text) {
+        for (QAction *a : w.findChildren<QAction *>())
+            if (a->text().remove(QLatin1Char('&')) == QLatin1String(text))
+                return a->trigger();
+        QFAIL(text);
+    };
+    // Толщину линии задаёт чтение документа: своё значение пропадёт, если документ прочитан заново.
+    const int mark = 77;
+    for (const char *command : {"Auto Y size", "Auto X size", "Zoom +X", "Zoom -Y", "Zoom +"}) {
+        press(command);
+        v->GetDocument()->grdoc.psGraph[0].LineWidth = mark;
+        QTest::qWait(2600);
+        QVERIFY2(v->GetDocument()->grdoc.psGraph[0].LineWidth == mark, command);
+    }
+    const TMC_GR_DOC1_DN *g = v->GetDocument()->grdoc.psGraph;
+    const std::vector<double> angle(g->pFreq, g->pFreq + g->nPoint);
+    std::vector<double> level;
+    for (int i = 0; i < g->nPoint; ++i)
+        level.push_back(g->pSmatr[i].x);
+    QVERIFY2(std::fabs(angle.front() * 180 / 3.141592653589 - v->GetDocument()->grdoc.Xmin) < 1e-3, qPrintable(QString::number(angle.front())));
+    press("Redraw data");
+    QTRY_VERIFY_WITH_TIMEOUT(v->GetDocument()->grdoc.nGraph > 0 && v->GetDocument()->grdoc.psGraph[0].LineWidth != mark && v->tmcgrwin.psGraph[0].nPoint > 0, 10000);
+    QTest::qWait(300);
+    g = v->GetDocument()->grdoc.psGraph;
+    QCOMPARE(size_t(g->nPoint), angle.size());
+    for (int i = 0; i < g->nPoint; ++i)
+        QVERIFY(std::fabs(g->pFreq[i] - angle[i]) < 1e-4 && std::fabs(g->pSmatr[i].x - level[i]) < 1e-3);
+    // Документ изменила другая программа.
+    v->GetDocument()->grdoc.psGraph[0].LineWidth = mark;
+    probe::writeText(doc, "#TMCGROTS\r\n#nXType 1\r\n#Xmin -40\r\n#Xmax 40\r\narray.DAT array 1 1 1 1 1\r\n");
+    QTRY_VERIFY_WITH_TIMEOUT(v->GetDocument()->grdoc.nGraph > 0 && v->GetDocument()->grdoc.psGraph[0].LineWidth != mark, 6000);
 }
 
 void TestTmcDn::writeRow(const QString &file, int n, double ghz, double step)

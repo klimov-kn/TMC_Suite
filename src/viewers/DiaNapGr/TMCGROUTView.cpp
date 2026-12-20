@@ -2143,6 +2143,11 @@ void CTMCGROUTView::OnTimer(UINT_PTR nIDEvent)
 	{
 		CTMCGROUTDoc* pDoc = GetDocument();
 		ASSERT_VALID(pDoc);
+		if( pDoc->AcceptOwnWrite() )	// документ записан самой программой: полный расчёт не нужен
+		{
+			ReadDocFileW_1();
+			RedrawViewGr();
+		};
 		if( pDoc->IsDataModific() )	// if document file or S-matrix is modific
 		{
 			bIsDataCalculate = FALSE;	// N-34: inache ReadDocFileW srazu vyhodit - avtoobnovlenie ne rabotalo

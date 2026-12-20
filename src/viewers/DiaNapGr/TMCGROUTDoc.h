@@ -158,6 +158,24 @@ public:
 	/// @return TRUE — хотя бы один файл изменился с прошлой проверки (данные нужно перечитать).
 	/// @see https://www.tamic.ru/docs/code/tmc-dn.html#auto-refresh
 	BOOL IsDataModific( void );
+	/// @brief Отличает собственную запись документа (`WriteDocFile`) от правки другой программой.
+	///
+	/// Свою запись проверка `IsDataModific` больше не считает изменением: файлы `.DAT` прежние, и
+	/// повторять полный расчёт ДН незачем.
+	/// @return TRUE — документ записан этой программой, но ДН посчитаны на другом диапазоне углов и их нужно
+	///         привести к новому (`ReadDocFile_1`); FALSE — делать ничего не нужно.
+	/// @see https://www.tamic.ru/docs/code/tmc-dn.html#auto-refresh
+	BOOL AcceptOwnWrite( void );
+	/// @brief Диапазон углов оси X документа.
+	/// @param[out] pdMin начало диапазона, рад
+	/// @param[out] pdMax конец диапазона, рад
+	void AngleRange( double *pdMin, double *pdMax );
+	/// Время записи файла документа этой программой; нули — ещё не записывался.
+	FILETIME OwnWriteTime;
+	/// Начало диапазона углов, на котором посчитаны ДН, рад.
+	double dCalcMin;
+	/// Конец диапазона углов, на котором посчитаны ДН, рад.
+	double dCalcMax;
 	/// @brief Читает строки `#...` файла документа (параметры осей, цвета, шрифт, стили линий).
 	///
 	/// Каждая строка разбирается `SetOneReadGraphParameters`; затем всем графикам

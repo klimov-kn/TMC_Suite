@@ -44,6 +44,8 @@ CTMCGROUTDoc::CTMCGROUTDoc()
 	grdoc.PointDrawFlag = FALSE;
 	grdoc.nXType  = TMC_GROTS_TYPE_nT;
 	grdoc.nYType  = TMC_GROTS_TYPE_FULL;
+	OwnWriteTime.dwLowDateTime = OwnWriteTime.dwHighDateTime = 0;
+	dCalcMin = dCalcMax = 0.;
 	grdoc.Xmin = 1.0;
 	grdoc.Xmax = 10.0;
 	grdoc.Ymin = 1.0;
@@ -226,6 +228,7 @@ void CTMCGROUTDoc::ReadDocFile(void)
 	{
 		ReadGraph( i );
 	};
+	AngleRange( &dCalcMin, &dCalcMax );
 
  IsDataModific();
  return;
@@ -682,6 +685,8 @@ BOOL CTMCGROUTDoc::WriteDocFile()
  }
 
  fclose(fd);
+ strcpy( ch, GetPathName());
+ OwnWriteTime = LastWriteTime( ch );
  return FALSE;
  }
 
@@ -904,6 +909,28 @@ void CTMCGROUTDoc::SFileNameToDatFileName( char *ch)
 }
 										// control LastWriteTime for document and S-matrix file and set there 
 										// return TRUE if data was modific. FALSE or not
+void CTMCGROUTDoc::AngleRange( double *pdMin, double *pdMax )
+{
+	double d = ( grdoc.nXType == TMC_GROTS_TYPE_ps ) ? 3.141592653589/180. : 1.;
+
+	*pdMin = grdoc.Xmin*d;
+	*pdMax = grdoc.Xmax*d;
+}
+
+BOOL CTMCGROUTDoc::AcceptOwnWrite( void )
+{
+	char ch[TMC_GROUT_MAXSTRING_BUF];
+	double dMin, dMax;
+
+	strcpy( ch, GetPathName());
+	FILETIME Now = LastWriteTime( ch );
+	if( ( CompareFileTime( &Now, &OwnWriteTime ) != 0 )||( CompareFileTime( &Now, &(grdoc.LastWriteTime) ) == 0 ) ) return FALSE;
+
+	grdoc.LastWriteTime = Now;
+	AngleRange( &dMin, &dMax );
+	return ( dMin != dCalcMin )||( dMax != dCalcMax );
+}
+
 BOOL CTMCGROUTDoc::IsDataModific( void )
 {
 	char ch[TMC_GROUT_MAXSTRING_BUF];
@@ -2007,6 +2034,7 @@ void CTMCGROUTDoc::ReadDocFile_1()
 	{
 		ReadGraphCangeAngle( i );
 	};
+	AngleRange( &dCalcMin, &dCalcMax );
 }
 
 void CTMCGROUTDoc::ReadGraphCangeAngle(int nGr)
