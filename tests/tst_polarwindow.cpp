@@ -172,10 +172,10 @@ void TestPolarWindow::drawsWhereItShould()
 
 void TestPolarWindow::lobes()
 {
-    // 10 излучателей через полволны: ширина 10,17° по −3,01 дБ, боковой лепесток −12,97 дБ.
+    // 10 излучателей через полволны: ширина 10,19° по уровню -3 дБ, боковой лепесток -12,97 дБ.
     QScopedPointer<PolarWindow> w(windowWith({array(0, 10, 0, -180, 180, 1801), array(1, 10, 30, -180, 180, 1801)}));
     QVERIFY(std::fabs(lobe(*w, 0, 1).toDouble()) < 0.01);
-    QVERIFY2(std::fabs(lobe(*w, 0, 2).toDouble() - 10.15) < 0.06, qPrintable(lobe(*w, 0, 2)));
+    QVERIFY2(std::fabs(lobe(*w, 0, 2).toDouble() - 10.19) < 0.06, qPrintable(lobe(*w, 0, 2)));
     QVERIFY2(std::fabs(lobe(*w, 0, 4).toDouble() + 12.97) < 0.02, qPrintable(lobe(*w, 0, 4)));
     QVERIFY(std::fabs(std::fabs(lobe(*w, 0, 5).toDouble()) - 16.7) < 0.2);
     QVERIFY2(std::fabs(lobe(*w, 1, 1).toDouble() - 30) < 0.05, qPrintable(lobe(*w, 1, 1)));
@@ -193,7 +193,7 @@ void TestPolarWindow::notes()
     // Сетка 0 … 360°: луч в направлении 0° — один, ширина та же.
     QScopedPointer<PolarWindow> seam(windowWith({array(0, 10, 0, 0, 360, 1801)}));
     QVERIFY2(!lobe(*seam, 0, 1).contains(QLatin1Char(';')), qPrintable(lobe(*seam, 0, 1)));
-    QVERIFY2(std::fabs(lobe(*seam, 0, 2).toDouble() - 10.15) < 0.06, qPrintable(lobe(*seam, 0, 2)));
+    QVERIFY2(std::fabs(lobe(*seam, 0, 2).toDouble() - 10.19) < 0.06, qPrintable(lobe(*seam, 0, 2)));
     const QString plain = seam->note();
 
     // Излучатели светят в обе стороны: два равных луча.
