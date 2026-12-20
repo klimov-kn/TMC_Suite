@@ -616,6 +616,13 @@ COLORREF CDC::SetTextColor(COLORREF color)
     return old;
 }
 
+int CDC::SetBkMode(int mode)
+{
+    const int old = m_bkMode;
+    m_bkMode = mode;
+    return old;
+}
+
 COLORREF CDC::SetBkColor(COLORREF color)
 {
     COLORREF old = m_bkColor;

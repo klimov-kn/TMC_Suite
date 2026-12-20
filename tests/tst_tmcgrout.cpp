@@ -32,6 +32,8 @@ private slots:
     void legacyGraphsUnchanged();
     /// @brief График вместе с подписями кривых подгоняется под окно и под лист.
     void fitsWindow();
+    /// @brief Маркеры на графике: мышь, клавиши, таблица, прежнее поведение без маркеров.
+    void markers();
     /// @brief Вид +-180°: фаза каждого элемента S равна заданной.
     void wrappedPhase();
     /// @brief Непрерывный вид: наклон фазы равен -2*pi*L/c без скачков; в радианах — то же.
@@ -126,6 +128,15 @@ void TestTmcgrout::initTestCase()
                      "known.s S12 1 1 1 2 1\r\n"
                      "known.s S22 1 2 1 2 1\r\n"
                      "{[*2;1;1;1*known.s]} E21 1 1 1 1 1\r\n");
+}
+
+void TestTmcgrout::markers()
+{
+    MainWindow w;
+    w.show();
+    w.openDocument(m_doc);
+    const QString wrong = probe::checkMarkers(w, 0);
+    QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
 }
 
 void TestTmcgrout::fitsWindow()

@@ -7,10 +7,14 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDoubleSpinBox>
+#include <QLabel>
+#include <QPushButton>
 
 #include "curvewindow.h"
 #include "knowndevices.h"
 #include "phasetools.h"
+#include "spectrumwindow.h"
 
 /// @brief Проверки окна TMCROS.
 class TestTmcros : public QObject
@@ -34,6 +38,16 @@ private slots:
     void phaseDifferenceWindow();
     /// @brief Ядро дописывает `.t`: сигнал, развёрнутая фаза и окно разности достраиваются сами.
     void followsCalculation();
+    /// @brief Маркеры на графике: мышь, клавиши, таблица, прежнее поведение без маркеров.
+    void markers();
+    /// @brief Dt между гребнями синусоиды равно периоду, 1/Dt — частоте, в любых единицах оси X.
+    void markersGivePeriod();
+    /// @brief Спектр сигнала известной частоты; участок по маркерам; настройки запоминаются.
+    void spectrumOfKnownSignal();
+    /// @brief Отношение спектров в рассчитанной согласованной линии: выход ко входу 1, отражение 0.
+    void spectrumRatioIsTransmission();
+    /// @brief Окно спектра достраивается по мере записи `.t`.
+    void spectrumFollowsCalculation();
 
 private:
     /// @brief Записывает файл `.t`: вход 1 — сигнал Up, вход 2 — сигнал Uo.
@@ -245,6 +259,166 @@ void TestTmcros::followsCalculation()
             QVERIFY(std::fabs(v->tmcgrwin.psGraph[0].pPoint[j].y - v->tmcgrwin.psGraph[0].pPoint[400].y) < 0.5);
     }
     probe::action(w, "actionPhaseUnwrap")->setChecked(false);
+}
+
+void TestTmcros::markers()
+{
+    MainWindow w;
+    w.show();
+    w.openDocument(m_doc);
+    const QString wrong = probe::checkMarkers(w, 2);
+    QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
+}
+
+void TestTmcros::markersGivePeriod()
+{
+    writeSignals("period.t", 3e9, 3e9, 0, 0);
+    const QString doc = m_dir.filePath(QStringLiteral("period.tos"));
+    probe::writeText(doc, "#TMCGROTS\r\nperiod.t A 1 1 0 1 0\r\n");
+    MainWindow w;
+    w.show();
+    w.openDocument(doc);
+    CTMCGROUTView *v = probe::activeView(w);
+    GraphMarkers *m = probe::activeHost(w)->findChild<GraphMarkers *>();
+    QSignalSpy status(m, &GraphMarkers::reported);
+    const double period = 1 / 3e9;
+    m->add(0, 4.25 * period);
+    m->add(0, 14.25 * period);
+    for (const auto &[type, unit] : {std::pair(TMC_GROTS_TYPE_ns, 1e9), std::pair(TMC_GROTS_TYPE_ps, 1e12), std::pair(TMC_GROTS_TYPE_nT, 1 / 5e-12)}) {
+        v->tmcgrwin.nXType = v->GetDocument()->grdoc.nXType = type;
+        probe::setYType(v, TMC_GROTS_TYPE_FULL);
+        const QList<MarkerReading> r = m->readings(m->graph());
+        QVERIFY(r[0].valid && r[1].valid && r[0].y > 0.999 && r[1].y > 0.999);
+        QVERIFY2(std::fabs((r[1].x - r[0].x) / unit - 10 * period) <= 5.1e-12, qPrintable(QString::number(r[1].x - r[0].x)));
+        QVERIFY(std::fabs(r[1].param - r[0].param - 10 * period) <= 5.1e-12);
+    }
+    QVERIFY2(status.last()[0].toString().contains(QStringLiteral("1/Δt = 0.29985")), qPrintable(status.last()[0].toString()));
+    // Другая величина оси Y: маркер остаётся в том же времени и показывает её значение.
+    const double at = m->readings(m->graph())[1].param;
+    QSignalSpy changed(m, &GraphMarkers::changed);
+    probe::setYType(v, TMC_GROTS_TYPE_PHAS_G);
+    QTRY_VERIFY(!changed.isEmpty());
+    const MarkerReading r = m->readings(m->graph())[1];
+    QCOMPARE(r.param, at);
+    QCOMPARE(m->graph().yName, QString("Phase in gradus"));
+    // Скрытая кривая: маркер ждёт её и возвращается.
+    v->GetDocument()->grdoc.psGraph[0].OutFlag = FALSE;
+    QVERIFY(!m->readings(m->graph())[0].valid);
+    QVERIFY(!probe::activeHost(w)->grab().isNull());
+    v->GetDocument()->grdoc.psGraph[0].OutFlag = TRUE;
+    QVERIFY(m->readings(m->graph())[0].valid);
+}
+
+void TestTmcros::spectrumOfKnownSignal()
+{
+    writeSignals("tone.t", 3e9, 3.2e9, 10, -100);
+    const QString doc = m_dir.filePath(QStringLiteral("tone.tos"));
+    probe::writeText(doc, "#TMCGROTS\r\ntone.t A 1 1 0 1 0\r\ntone.t B 1 2 0 1 0\r\n");
+    MainWindow w;
+    w.show();
+    w.openDocument(doc);
+    probe::action(w, "actionSpectrum")->trigger();
+    SpectrumWindow *s = w.findChild<SpectrumWindow *>();
+    QVERIFY(s);
+    QTableWidget *table = s->findChild<QTableWidget *>();
+    QCOMPARE(table->rowCount(), 2);
+    for (int i = 0; i < 2; ++i) {
+        QVERIFY2(std::fabs(table->item(i, 1)->text().toDouble() - 3.2) < 0.005, qPrintable(tableAsText(table)));
+        QVERIFY2(std::fabs(table->item(i, 2)->text().toDouble() - 1) < 0.02, qPrintable(tableAsText(table)));
+        // 3000 отсчётов по 5 пс: линия 0,8845/T на уровне -3 дБ.
+        QVERIFY2(std::fabs(table->item(i, 6)->text().toDouble() - 0.8845e-6 / 15e-9) < 1, qPrintable(tableAsText(table)));
+    }
+    const PlotSeries &a = s->plot()->series()[0];
+    QVERIFY(a.x.back() > 3.2 && a.x.back() < 6);
+    QVERIFY(*std::min_element(a.y.begin(), a.y.end()) >= -101);
+
+    // Участок по маркерам: без них — подсказка, с ними — поля времени.
+    QPushButton *between = s->findChild<QPushButton *>(QStringLiteral("betweenMarkers"));
+    between->click();
+    QCOMPARE(s->findChild<QDoubleSpinBox *>(QStringLiteral("to"))->value(), 0.0);
+    GraphMarkers *m = probe::activeHost(w)->findChild<GraphMarkers *>();
+    m->add(0, 9e-9);
+    m->add(0, 4e-9);
+    between->click();
+    QCOMPARE(s->findChild<QDoubleSpinBox *>(QStringLiteral("from"))->value(), 4.0);
+    QCOMPARE(s->findChild<QDoubleSpinBox *>(QStringLiteral("to"))->value(), 9.0);
+    QVERIFY2(std::fabs(table->item(0, 6)->text().toDouble() - 0.8845e-6 / 5e-9) < 2, qPrintable(tableAsText(table)));
+    s->findChild<QDoubleSpinBox *>(QStringLiteral("limit"))->setValue(2);
+    QCOMPARE(s->plot()->series()[0].x.back(), 2.0);
+    s->findChild<QDoubleSpinBox *>(QStringLiteral("limit"))->setValue(500);
+    QVERIFY(std::isnan(s->plot()->series()[0].y.back()));   // выше половины частоты отсчётов спектра нет
+    s->findChild<QDoubleSpinBox *>(QStringLiteral("from"))->setValue(100);
+    s->findChild<QDoubleSpinBox *>(QStringLiteral("to"))->setValue(200);
+    QVERIFY(s->plot()->series().isEmpty());
+    QVERIFY(!s->note().isEmpty());
+
+    // Уровень и вид возвращаются в следующем окне.
+    s->findChild<QDoubleSpinBox *>(QStringLiteral("level"))->setValue(-6);
+    s->findChild<QComboBox *>(QStringLiteral("taper"))->setCurrentIndex(1);
+    s->findChild<QComboBox *>(QStringLiteral("view"))->setCurrentIndex(SPECTRUM_VIEW_RATIO);
+    QCOMPARE(s->findChild<QDoubleSpinBox *>(QStringLiteral("level"))->value(), -40.0);
+    delete s;
+    probe::action(w, "actionSpectrum")->trigger();
+    s = w.findChild<SpectrumWindow *>();
+    QCOMPARE(s->findChild<QComboBox *>(QStringLiteral("view"))->currentIndex(), int(SPECTRUM_VIEW_RATIO));
+    QCOMPARE(s->findChild<QComboBox *>(QStringLiteral("taper"))->currentIndex(), 1);
+    s->findChild<QComboBox *>(QStringLiteral("view"))->setCurrentIndex(SPECTRUM_VIEW_DB);
+    QCOMPARE(s->findChild<QDoubleSpinBox *>(QStringLiteral("level"))->value(), -6.0);
+    s->findChild<QComboBox *>(QStringLiteral("taper"))->setCurrentIndex(0);
+    s->findChild<QDoubleSpinBox *>(QStringLiteral("level"))->setValue(-3);
+}
+
+void TestTmcros::spectrumRatioIsTransmission()
+{
+    const QString doc = m_dir.filePath(QStringLiteral("ports.tos"));
+    probe::writeText(doc, "#TMCGROTS\r\nline.t In 1 1 0 1 0\r\nline.t Back 1 1 1 1 0\r\nline.t Through 1 2 1 1 0\r\n");
+    MainWindow w;
+    w.show();
+    w.openDocument(doc);
+    probe::action(w, "actionSpectrum")->trigger();
+    SpectrumWindow *s = w.findChild<SpectrumWindow *>();
+    // Установившаяся часть: переходный процесс в начале расчёта в S не входит.
+    const TMC_GR_DOC1 &g = probe::activeView(w)->GetDocument()->grdoc.psGraph[0];
+    s->findChild<QDoubleSpinBox *>(QStringLiteral("from"))->setValue(g.pFreq[g.nPoint - 1] * 1e9 - 25 / 3.6);
+    s->findChild<QComboBox *>(QStringLiteral("view"))->setCurrentIndex(SPECTRUM_VIEW_RATIO);
+    QTableWidget *table = s->findChild<QTableWidget *>();
+    QCOMPARE(table->rowCount(), 2);
+    QVERIFY2(std::fabs(table->item(0, 1)->text().toDouble() - 3.6) < 0.01, qPrintable(tableAsText(table)));
+    QVERIFY2(std::fabs(table->item(1, 2)->text().toDouble() - 1) < 0.01, qPrintable(tableAsText(table)));
+    QVERIFY2(table->item(0, 2)->text().toDouble() < 0.02, qPrintable(tableAsText(table)));
+    // Вне линии спектра входа отношение не показано.
+    const PlotSeries &r = s->plot()->series()[1];
+    QVERIFY(std::isnan(r.y.front()) || r.x.front() > 0);
+    QVERIFY(std::any_of(r.y.begin(), r.y.end(), [](double v) { return std::fabs(v) < 0.1; }));
+    s->findChild<QComboBox *>(QStringLiteral("reference"))->setCurrentIndex(1);
+    QVERIFY(s->plot()->series()[0].name.startsWith(QStringLiteral("In / ")));
+    s->findChild<QComboBox *>(QStringLiteral("view"))->setCurrentIndex(SPECTRUM_VIEW_DB);
+}
+
+void TestTmcros::spectrumFollowsCalculation()
+{
+    writeSignals("grow_full.t", 3e9, 3e9, 0, 0);
+    QFile ready(m_dir.filePath(QStringLiteral("grow_full.t")));
+    QVERIFY(ready.open(QIODevice::ReadOnly));
+    const QList<QByteArray> lines = ready.readAll().split('\n');
+    const QString data = m_dir.filePath(QStringLiteral("grow.t")), doc = m_dir.filePath(QStringLiteral("grow.tos"));
+    probe::writeText(data, lines.mid(0, 3 + 600).join('\n') + '\n');
+    probe::writeText(doc, "#TMCGROTS\r\ngrow.t A 1 1 0 1 0\r\n");
+    MainWindow w;
+    w.show();
+    w.openDocument(doc);
+    GraphMarkers *m = probe::activeHost(w)->findChild<GraphMarkers *>();
+    m->add(0, 2e-9);
+    const double value = m->readings(m->graph())[0].y;
+    probe::action(w, "actionSpectrum")->trigger();
+    QTableWidget *table = w.findChild<SpectrumWindow *>()->findChild<QTableWidget *>();
+    const double wide = table->item(0, 6)->text().toDouble();
+    QFile kernel(data);
+    QVERIFY(kernel.open(QIODevice::Append));
+    kernel.write(lines.mid(3 + 600, 1800).join('\n') + '\n');
+    kernel.flush();
+    QTRY_VERIFY_WITH_TIMEOUT(std::fabs(table->item(0, 6)->text().toDouble() - wide / 4) < 0.05 * wide, 6000);
+    QCOMPARE(m->readings(m->graph())[0].y, value);   // маркер остался на своём времени
 }
 
 /// @brief Точка входа: настройки — во временной папке, окна — вне экрана.

@@ -234,6 +234,26 @@ Line eps:	ε линии:	common/matchwindow.cpp
 Permittivity of the filling of the feeding line	Диэлектрическая проницаемость заполнения подводящей линии	common/matchwindow.cpp
 Copy table	Копировать таблицу	common/curvewindow.cpp
 
+# Маркеры обычных графиков и спектр сигнала
+Marker table...	Таблица маркеров…	tmcgrout,tmcros,tmc_dn/mainwindow.cpp
+Remove all markers	Убрать все маркеры	common/graphmarkers.cpp
+Markers	Маркеры	common/graphmarkers.cpp
+Curve:	Кривая:	common/graphmarkers.cpp
+Marker at maximum	Маркер в максимум	common/graphmarkers.cpp
+Marker at minimum	Маркер в минимум	common/graphmarkers.cpp
+Remove	Убрать	common/graphmarkers.cpp
+Remove all	Убрать все	common/graphmarkers.cpp
+Ctrl + click on a curve adds a marker, dragging moves it along the curve, Ctrl + arrow keys move it by one point, right click or Delete removes it. Differences are from marker 1.	Ctrl + щелчок по кривой ставит маркер, перетаскивание ведёт его по кривой, Ctrl + стрелки сдвигают на точку, правый щелчок или Delete убирает. Разности Δ — от маркера 1.	common/graphmarkers.cpp
+Signal spectrum...	Спектр сигнала…	tmcros/mainwindow.cpp
+Signal spectrum	Спектр сигнала	common/spectrumwindow.cpp
+Divide by:	Делить на:	common/spectrumwindow.cpp
+A window suppresses the side lobes of a signal cut while it is still running and widens the line; a pulse that has died out does not need it	Окно ослабляет боковые лепестки сигнала, обрезанного на ходу, и расширяет линию; затухшему импульсу оно не нужно	common/spectrumwindow.cpp
+Between markers 1 and 2	Между маркерами 1 и 2	common/spectrumwindow.cpp
+Markers are placed on the main graph: Ctrl + click on a curve	Маркеры ставят на основном графике: Ctrl + щелчок по кривой	common/spectrumwindow.cpp
+Part of the signal, ns: from	Участок сигнала, нс: от	common/spectrumwindow.cpp
+to	до	common/spectrumwindow.cpp
+Up to f, GHz:	До f, ГГц:	common/spectrumwindow.cpp
+
 Polar pattern...	Полярная диаграмма…	tmc_dn/mainwindow.cpp
 Open all frequencies...	Открыть все частоты…	tmc_dn/mainwindow.cpp
 Polar pattern	Полярная диаграмма	common/polarwindow.cpp

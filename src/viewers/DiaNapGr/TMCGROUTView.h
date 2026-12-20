@@ -12,6 +12,7 @@
 #include <Tmcgrviw.h>
 #include <COMPLEX1.H>
 #include "graphfit.h"
+#include "markertools.h"
 
 /// @brief Выводит текст в левую ячейку строки состояния главного окна (координаты под мышью).
 ///
@@ -54,6 +55,8 @@ protected: // create from serialization only
 
 // Attributes
 public:
+	/// Маркеры на кривых; ставит и убирает их `GraphMarkers`.
+	tmcmark::Set markers;
 	/// @brief Возвращает размер рисунка вместе с подписями кривых.
 	/// @return Размер, пиксели экрана.
 	CSize FitSize( void );
@@ -301,6 +304,8 @@ private:
 	BOOL FlagDrawMouseCoordMove;
 	/// TRUE — при первом рисовании подогнать область графика под окно (нет сохранённого размера).
 	BOOL FlagResizeInit;
+	/// Маркеры читают построенный график и выводят отсчёты тем же шрифтом.
+	friend struct TmcMarkerAccess;
 	/// Размеры подписей и подгон области графика под окно.
 	TmcGraphFit graphFit;
 	/// Ширина последнего текста, выведенного `VTextOut`, 0.01 мм.

@@ -15,12 +15,16 @@
 #include <QMdiArea>
 #include <QMdiSubWindow>
 #include <QMenu>
+#include <QMouseEvent>
 #include <QScrollBar>
+#include <QTableWidget>
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include <algorithm>
 #include <cmath>
 
+#include "curvewindow.h"
 #include "mfcviewwidget.h"
 #include "printsupport.h"
 #include "tmc_mfc_doc.h"
@@ -33,6 +37,7 @@
 #undef private
 #undef protected
 
+#include "graphmarkers.h"
 #include "mainwindow.h"
 #include "resource.h"
 
@@ -218,6 +223,159 @@ inline QString checkAutoFit(MainWindow &w)
     QTest::mouseRelease(host->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(5, 5));
     QApplication::processEvents();
     return v->FitSize().cx <= host->viewport()->width() ? QString() : QStringLiteral("после двойного щелчка рисунок не помещается");
+}
+
+/// @brief Возвращает виджет графика активного документа.
+/// @param[in] w  главное окно с открытым документом
+/// @return Виджет.
+inline MfcViewWidget *activeHost(MainWindow &w)
+{
+    return qobject_cast<MfcViewWidget *>(w.findChild<QMdiArea *>()->activeSubWindow()->widget());
+}
+
+/// @brief Ведёт указатель с нажатой левой кнопкой: QTest::mouseMove двигает только курсор экрана.
+/// @param[in] area  область рисования
+/// @param[in] to    новая точка
+inline void dragTo(QWidget *area, const QPoint &to)
+{
+    QMouseEvent e(QEvent::MouseMove, to, area->mapToGlobal(to), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(area, &e);
+}
+
+/// @brief Проверяет маркеры обычного графика действиями мышью и клавишами.
+/// @param[in] w      показанное главное окно с открытым документом
+/// @param[in] curve  номер видимой кривой, в которой не меньше 20 точек
+/// @return Пустая строка — всё верно; иначе описание ошибки.
+inline QString checkMarkers(MainWindow &w, int curve)
+{
+    CTMCGROUTView *v = activeView(w);
+    MfcViewWidget *host = activeHost(w);
+    GraphMarkers *m = host->findChild<GraphMarkers *>();
+    if (!m)
+        return QStringLiteral("маркеры не подключены");
+    QWidget *area = host->viewport();
+    const auto settle = [&]() {
+        for (int i = 0; i < 3; ++i) {
+            area->repaint();
+            QTest::qWait(5);
+        }
+    };
+    settle();
+    const QImage clean = area->grab().toImage();
+    const double xmin = v->tmcgrwin.sGrWin.Xmin, xmax = v->tmcgrwin.sGrWin.Xmax;
+    // Положение точки кривой на экране при нынешнем размере графика.
+    const auto place = [&](int i) {
+        const MarkerGraph g = m->graph();
+        const tmcmark::Curve *c = tmcmark::find(g.curves, curve);
+        return QPoint(qRound(g.frame.px(c->x(i))), qRound(g.frame.py(c->y(i))));
+    };
+    const auto value = [&](int i) { return m->graph().curves[size_t(curve)].x(i); };
+    const int n = v->tmcgrwin.psGraph[curve].nPoint;
+    const double pixel = (xmax - xmin) / (m->graph().frame.right - m->graph().frame.left);
+
+    // Ctrl + щелчок ставит маркер на кривую под указателем, отсчёт — на графике.
+    // Точка — там, где другие кривые дальше 30 пикселей: щелчок относится к ближайшей кривой.
+    int start = n * 2 / 5;
+    const auto alone = [&](int i) {
+        const MarkerGraph g = m->graph();
+        for (const tmcmark::Curve &c : g.curves) {
+            const int j = c.id == curve || !c.count ? -1 : tmcmark::nearestX(c, g.curves[size_t(curve)].x(i));
+            if (j >= 0 && std::fabs(g.frame.py(c.y(j)) - g.frame.py(g.curves[size_t(curve)].y(i))) < 30)
+                return false;
+        }
+        return true;
+    };
+    while (start < n - 1 && !alone(start))
+        ++start;
+    QTest::mousePress(area, Qt::LeftButton, Qt::ControlModifier, place(start));
+    QTest::mouseRelease(area, Qt::LeftButton, Qt::ControlModifier, place(start));
+    if (m->count() != 1)
+        return QStringLiteral("Ctrl + щелчок не поставил маркер");
+    MarkerReading r = m->readings(m->graph())[0];
+    if (!r.valid || v->markers.list[0].curve != curve || std::fabs(r.x - value(start)) > 3 * pixel)
+        return QStringLiteral("маркер не там: %1 вместо %2").arg(r.x).arg(value(start));
+    settle();
+    if (area->grab().toImage() == clean)
+        return QStringLiteral("маркер не нарисован");
+    if (v->FitSize().cx > area->width())
+        return QStringLiteral("отсчёт не помещается в окно");
+
+    // Перетаскивание ведёт маркер по кривой, масштаб не меняется; размер графика — тоже.
+    const tmcmark::Frame now = m->graph().frame;
+    const QPoint from(qRound(now.px(r.x)), qRound(now.py(r.y)));
+    const int width = v->tmcgrwin.sGrView.nXmax;
+    QTest::mousePress(area, Qt::LeftButton, Qt::NoModifier, from - QPoint(0, 5));
+    dragTo(area, QPoint(place(n * 7 / 10).x(), 5));
+    settle();
+    QTest::mouseRelease(area, Qt::LeftButton, Qt::NoModifier, QPoint(place(n * 7 / 10).x(), 5));
+    r = m->readings(m->graph())[0];
+    if (m->count() != 1 || std::fabs(r.x - value(n * 7 / 10)) > 2 * pixel + std::fabs(value(1) - value(0)))
+        return QStringLiteral("маркер не перетащен: %1 вместо %2").arg(r.x).arg(value(n * 7 / 10));
+    if (v->tmcgrwin.sGrWin.Xmin != xmin || v->tmcgrwin.sGrWin.Xmax != xmax)
+        return QStringLiteral("перетаскивание маркера изменило масштаб");
+    if (std::abs(v->tmcgrwin.sGrView.nXmax - width) > width / 20)
+        return QStringLiteral("при перетаскивании график меняет размер");
+
+    // Стрелки с Ctrl — ровно одна точка; наибольшее значение на видимом участке.
+    const double before = r.x;
+    QTest::keyClick(host, Qt::Key_Right, Qt::ControlModifier);
+    const double after = m->readings(m->graph())[0].x;
+    QTest::keyClick(host, Qt::Key_Left, Qt::ControlModifier);
+    if (!(after > before) || after - before > 1.01 * (value(1) - value(0)) || m->readings(m->graph())[0].x != before)
+        return QStringLiteral("стрелка сдвинула маркер с %1 на %2").arg(before).arg(after);
+    if (!m->addExtreme(curve, true))
+        return QStringLiteral("наибольшее значение не найдено");
+    double most = -1e300;
+    for (int i = 0; i < n; ++i)
+        most = std::max(most, double(v->tmcgrwin.psGraph[curve].pPoint[i].y));
+    if (m->readings(m->graph())[1].y != most)
+        return QStringLiteral("маркер не в наибольшем значении");
+
+    // Таблица следит за графиком.
+    action(w, "actionMarkerTable")->trigger();
+    action(w, "actionMarkerTable")->trigger();
+    if (w.findChildren<MarkerWindow *>().size() != 1)
+        return QStringLiteral("таблица маркеров открыта не один раз");
+    QTableWidget *table = w.findChild<MarkerWindow *>()->findChild<QTableWidget *>();
+    if (table->rowCount() != 2 || table->item(1, 2)->text() != numberText(most, 6) || table->currentRow() != 1)
+        return QStringLiteral("таблица маркеров неверна");
+    if (std::fabs(table->item(1, 3)->text().toDouble() - (m->readings(m->graph())[1].x - before)) > 1e-4 * (xmax - xmin))
+        return QStringLiteral("неверна разность с первым маркером");
+    if (table->item(0, 3)->text() != QStringLiteral("—"))
+        return QStringLiteral("у первого маркера есть разность");
+    table->setCurrentCell(0, 0);
+    if (m->selected() != 0)
+        return QStringLiteral("строка таблицы не выбирает маркер");
+    v->OnViewZoomZoomxp();
+    settle();
+    if (tableAsText(table).count(QLatin1Char('\n')) != 3)
+        return QStringLiteral("таблица изменилась от масштаба");
+    v->OnViewResizewindow();
+    settle();
+
+    // Правый щелчок по маркеру и Delete убирают его, без маркеров рисунок прежний.
+    const MarkerGraph g = m->graph();
+    const QPoint second(qRound(g.frame.px(m->readings(g)[1].x)), qRound(g.frame.py(most)) - 5);
+    QTest::mouseClick(area, Qt::RightButton, Qt::NoModifier, second);
+    if (m->count() != 1 || m->readings(g)[0].x != before)
+        return QStringLiteral("правый щелчок убрал не тот маркер");
+    QTest::keyClick(host, Qt::Key_Delete);
+    if (m->count() != 0 || table->rowCount() != 0)
+        return QStringLiteral("Delete не убрал маркер");
+    settle();
+    if (area->grab().toImage() != clean)
+        return QStringLiteral("без маркеров рисунок не прежний");
+
+    // Без маркеров рамка мышью по-прежнему меняет масштаб.
+    const int top = int(m->graph().frame.top);
+    QTest::mousePress(area, Qt::LeftButton, Qt::NoModifier, QPoint(place(n / 4).x(), top + 20));
+    dragTo(area, QPoint(place(n * 3 / 4).x(), top + 120));
+    QTest::mouseRelease(area, Qt::LeftButton, Qt::NoModifier, QPoint(place(n * 3 / 4).x(), top + 120));
+    if (!(v->tmcgrwin.sGrWin.Xmin > xmin && v->tmcgrwin.sGrWin.Xmax < xmax))
+        return QStringLiteral("рамка не меняет масштаб");
+    v->OnViewResizewindow();
+    delete w.findChild<MarkerWindow *>();
+    return QString();
 }
 
 /// @brief Копирует файл из `tests/data` в рабочую папку (вьювер пишет рядом с файлом свой документ).

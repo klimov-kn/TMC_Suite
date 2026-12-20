@@ -30,6 +30,8 @@ private slots:
     void legacyGraphsUnchanged();
     /// @brief График вместе с подписями кривых подгоняется под окно и под лист.
     void fitsWindow();
+    /// @brief Маркеры на графике: мышь, клавиши, таблица, прежнее поведение без маркеров.
+    void markers();
     /// @brief Фазовая диаграмма трёх излучателей равна аргументу суммы полей; градусы и радианы согласованы.
     void phasePattern();
     /// @brief Один излучатель в начале координат — фаза постоянна; сдвинутый — k*d*sin(угла) без скачков.
@@ -105,6 +107,15 @@ CTMCGROUTView *TestTmcDn::openAndWait(MainWindow &w, const QString &path)
     }, 20000);
     QTest::qWait(300);   // последняя перерисовка из потока расчёта
     return done ? v : nullptr;
+}
+
+void TestTmcDn::markers()
+{
+    MainWindow w;
+    QVERIFY(openAndWait(w, m_array));
+    w.show();
+    const QString wrong = probe::checkMarkers(w, 0);
+    QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
 }
 
 void TestTmcDn::fitsWindow()

@@ -30,6 +30,7 @@ class MfcViewWidget;
 class CTMCGROUTDoc;
 class CTMCGROUTView;
 class CMainFrame;
+class GraphMarkers;
 
 /// Одно окно документа: документ, вид и виджет-хозяин живут вместе.
 /// Владеет главное окно (`MainWindow::m_documents`); удаляются в деструкторе главного окна.
@@ -41,6 +42,8 @@ struct TmcDocumentWindow
     CTMCGROUTView *view = nullptr;
     /// Виджет-хозяин вида; принадлежит подокну MDI (удаляет Qt).
     MfcViewWidget *widget = nullptr;
+    /// Маркеры графика; принадлежат виджету.
+    GraphMarkers *markers = nullptr;
     /// Подокно MDI документа; принадлежит области MDI.
     QMdiSubWindow *sub = nullptr;
 };
@@ -89,6 +92,9 @@ private slots:
     /// @brief Команда Config > Phase difference of two curves: окно разности фаз сигналов активного документа.
     /// @see https://www.tamic.ru/docs/code/tmcros.html#phase-unwrap
     void showPhaseDifference();
+    /// @brief Команда Config > Signal spectrum: окно спектров сигналов активного документа.
+    /// @see https://www.tamic.ru/docs/code/viewers-common.html#spectrum
+    void showSpectrum();
 
 private:
     /// @brief Строит меню File, Edit, View, Config, Window, Help по таблицам команд; добавляет список недавних файлов, выбор языка и флажок разворота фазы.
@@ -140,6 +146,10 @@ private:
     CMainFrame          *m_frame = nullptr;   // строка состояния для кода из MFC-версии
     /// Пункт окна разности фаз; доступен, когда есть активный документ.
     QAction             *m_phaseDifference = nullptr;
+    /// Пункт окна спектра; доступен, когда есть активный документ.
+    QAction             *m_spectrum = nullptr;
+    /// Пункты маркеров; доступны, когда есть активный документ.
+    QList<QAction *>     m_markerActions;
     /// Меню Window.
     QMenu               *m_windowMenu = nullptr;
 };

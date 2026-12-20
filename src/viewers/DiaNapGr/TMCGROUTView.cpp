@@ -14,6 +14,7 @@
 #include "..//DiaNapr//c2DArray.h"
 #include "TMCGROUTDoc.h"
 #include "TMCGROUTView.h"
+#include "markeraccess.h"
 #include "TMCGROUTDIALOGView.h"
 #include "DialogDoc.h"
 #include "DialogTtoS.h"
@@ -251,6 +252,7 @@ void CTMCGROUTView::OnDraw(CDC* pDC)
 	onDrowAxies( pDC );
 	OnDrawGraph( pDC );
 	OnDrawMouseScrol( pDC );
+	TmcMarkerAccess::Draw( this, pDC );
 	// Подписи стали шире или уже (другой файл, новые данные) - подогнать ещё раз.
 	if( !pDC->IsPrinting() && graphFit.End() && g_nTmcAutoFit ) RedrawWindow();
 	// TODO: add draw code for native data here

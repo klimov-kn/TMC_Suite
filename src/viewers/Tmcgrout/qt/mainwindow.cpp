@@ -42,6 +42,7 @@
 #include "MainFrm.h"
 #include "TmcPhaseView.h"
 #include "docstamp.h"
+#include "markerlink.h"
 #include "resource.h"
 
 // Д-8: способ разворота фазы в графиках-выражениях (tmcgrexpression.cpp Windows-версии):
@@ -341,6 +342,11 @@ void MainWindow::createMenus()
         for (TmcDocumentWindow *d : m_documents)
             d->widget->viewport()->update();
     });
+    m_markerActions = GraphMarkers::addActions(view, this, [this]() {
+        TmcDocumentWindow *d = activeDocument();
+        return d ? d->markers : nullptr;
+    });
+    view->addSeparator();
     QAction *statusAction = new QAction(QStringLiteral("&Status Bar"), this);
     statusAction->setCheckable(true);
     statusAction->setChecked(true);
@@ -773,6 +779,8 @@ void MainWindow::createDocumentWindow(const QString &path, const QString &title)
         v->SetScrollSizes(MM_HIMETRIC, total, CSize(total.cx / 2, total.cy / 2), CSize(total.cx / 50, total.cy / 50));
     });
     connect(d->widget, &MfcViewWidget::statusTextChanged, this, &MainWindow::onStatusText);
+    d->markers = new GraphMarkers(d->widget, &v->markers, [v]() { return tmcMarkerGraph(v, false); });
+    connect(d->markers, &GraphMarkers::reported, this, [this](const QString &text) { onStatusText(0, text); });
 
     d->sub = m_mdi->addSubWindow(d->widget);
     d->sub->setWindowIcon(theme::appIcon());   // иконка программы (вариант A)
@@ -843,6 +851,8 @@ void MainWindow::updateMenuForDocument()
     m_phaseDifference->setEnabled(hasDoc);
     m_smithChart->setEnabled(hasDoc);
     m_matching->setEnabled(hasDoc);
+    for (QAction *a : m_markerActions)
+        a->setEnabled(hasDoc);
 }
 
 void MainWindow::updateCommandStates()

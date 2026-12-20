@@ -44,6 +44,7 @@
 #include "MainFrm.h"
 #include "resource.h"
 #include "docstamp.h"
+#include "markerlink.h"
 
 /// 1 — идёт расчёт ДН в отдельном потоке: данные документа читать нельзя (определён в `TMCGROUTView.cpp`).
 extern volatile LONG g_lTmcDnCalcRunning;
@@ -409,6 +410,11 @@ void MainWindow::createMenus()
         for (TmcDocumentWindow *d : m_documents)
             d->widget->viewport()->update();
     });
+    m_markerActions = GraphMarkers::addActions(view, this, [this]() {
+        TmcDocumentWindow *d = activeDocument();
+        return d ? d->markers : nullptr;
+    });
+    view->addSeparator();
     QAction *statusAction = new QAction(QStringLiteral("&Status Bar"), this);
     statusAction->setCheckable(true);
     statusAction->setChecked(true);
@@ -735,6 +741,8 @@ void MainWindow::openDocument(const QString &path, const QString &newTitle)
         v->SetScrollSizes(MM_HIMETRIC, total, CSize(total.cx / 2, total.cy / 2), CSize(total.cx / 50, total.cy / 50));
     });
     connect(d->widget, &MfcViewWidget::statusTextChanged, this, &MainWindow::onStatusText);
+    d->markers = new GraphMarkers(d->widget, &v->markers, [v]() { return g_lTmcDnCalcRunning != 0 ? MarkerGraph() : tmcMarkerGraph(v, false); });
+    connect(d->markers, &GraphMarkers::reported, this, [this](const QString &text) { onStatusText(0, text); });
 
     d->sub = m_mdi->addSubWindow(d->widget);
     d->sub->setWindowIcon(theme::appIcon());   // иконка программы (вариант A)
@@ -797,6 +805,8 @@ void MainWindow::updateMenuForDocument()
     m_polarPattern->setEnabled(hasDoc);
     m_phasePattern->setEnabled(hasDoc);
     m_emitters->setEnabled(hasDoc);
+    for (QAction *a : m_markerActions)
+        a->setEnabled(hasDoc);
 }
 
 void MainWindow::updateCommandStates()

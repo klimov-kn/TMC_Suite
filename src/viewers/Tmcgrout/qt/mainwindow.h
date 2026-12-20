@@ -29,6 +29,7 @@ class MfcViewWidget;
 class CTMCGROUTDoc;
 class CTMCGROUTView;
 class CMainFrame;
+class GraphMarkers;
 
 /// Одно окно документа: документ, вид и виджет-хозяин живут вместе.
 /// Владеет главное окно (`MainWindow::m_documents`); удаляются в деструкторе главного окна.
@@ -40,6 +41,8 @@ struct TmcDocumentWindow
     CTMCGROUTView *view = nullptr;
     /// Виджет-хозяин вида; принадлежит подокну MDI (удаляет Qt).
     MfcViewWidget *widget = nullptr;
+    /// Маркеры графика; принадлежат виджету.
+    GraphMarkers *markers = nullptr;
     /// Подокно MDI документа; принадлежит области MDI.
     QMdiSubWindow *sub = nullptr;
 };
@@ -151,6 +154,8 @@ private:
     QAction             *m_phaseDifference = nullptr;
     /// Пункт диаграммы Смита; доступен, когда есть активный документ.
     QAction             *m_smithChart = nullptr;
+    /// Пункты маркеров; доступны, когда есть активный документ.
+    QList<QAction *>     m_markerActions;
     /// Пункт анализа согласования; доступен, когда есть активный документ.
     QAction             *m_matching = nullptr;
     /// Меню Window.

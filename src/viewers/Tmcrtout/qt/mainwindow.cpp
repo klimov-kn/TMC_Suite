@@ -31,6 +31,7 @@
 #include "curvewindow.h"
 #include "autofit.h"
 #include "liverefresh.h"
+#include "spectrumwindow.h"
 
 // Классы, перенесённые из Windows-версии: документ, вид и рамка окна.
 #include "TMCGROUTDoc.h"
@@ -38,6 +39,7 @@
 #include "MainFrm.h"
 #include "TmcSignalPhase.h"
 #include "docstamp.h"
+#include "markerlink.h"
 #include "resource.h"
 
 // Д-8: способ разворота фазы в графиках-выражениях (tmcgrexpression.cpp Windows-версии):
@@ -328,6 +330,11 @@ void MainWindow::createMenus()
         for (TmcDocumentWindow *d : m_documents)
             d->widget->viewport()->update();
     });
+    m_markerActions = GraphMarkers::addActions(view, this, [this]() {
+        TmcDocumentWindow *d = activeDocument();
+        return d ? d->markers : nullptr;
+    });
+    view->addSeparator();
     QAction *statusAction = new QAction(QStringLiteral("&Status Bar"), this);
     statusAction->setCheckable(true);
     statusAction->setChecked(true);
@@ -368,6 +375,9 @@ void MainWindow::createMenus()
     m_phaseDifference = config->addAction(QStringLiteral("Phase difference of two curves..."));
     m_phaseDifference->setObjectName(QStringLiteral("actionPhaseDifference"));
     connect(m_phaseDifference, &QAction::triggered, this, &MainWindow::showPhaseDifference);
+    m_spectrum = config->addAction(QStringLiteral("Signal spectrum..."));
+    m_spectrum->setObjectName(QStringLiteral("actionSpectrum"));
+    connect(m_spectrum, &QAction::triggered, this, &MainWindow::showSpectrum);
     // Пока ядро считает, файлы проверяются раз в секунду — тем же кодом вида, что и раз в 10 с.
     new LiveRefresh(config, AfxGetApp()->GetProfileInt("Settings", "LiveRefresh", 1) == 1,
         [this]() {
@@ -427,6 +437,57 @@ void MainWindow::showPhaseDifference()
          tmci18n::tr("Фаза A минус фаза B, знак — как на графике фазы TMCROS. Плюс: сигнал A запаздывает.",
                      "Phase of A minus phase of B, signed as on the TMCROS phase graph. Positive: signal A lags."),
          this))->show();
+}
+
+/// @brief Собирает сигналы документа для окна спектра.
+/// @param[in] doc  графики документа
+/// @return Показываемые кривые с данными; имя — подпись или номер кривой.
+static std::vector<SignalCurve> signalCurves(const TMC_GR_DOC &doc)
+{
+    std::vector<SignalCurve> curves;
+    for (int i = 0; i < doc.nGraph; ++i) {
+        const TMC_GR_DOC1 &g = doc.psGraph[i];
+        if (!g.OutFlag || g.nPoint <= 0 || !g.pFreq || !g.pSmatr)
+            continue;
+        SignalCurve c;
+        c.id = i;
+        c.name = QString::fromLocal8Bit(g.szGrapPodp ? g.szGrapPodp : "").trimmed();
+        if (c.name.isEmpty())
+            c.name = QString::number(i + 1);
+        c.color = TmcPenColor(COLORREF(g.LineColor));
+        c.t.assign(g.pFreq, g.pFreq + g.nPoint);
+        for (int j = 0; j < g.nPoint; ++j)
+            c.u.push_back(double(g.pSmatr[j].x));
+        curves.push_back(c);
+    }
+    return curves;
+}
+
+void MainWindow::showSpectrum()
+{
+    TmcDocumentWindow *d = activeDocument();
+    if (!d)
+        return;
+    CWinApp *app = AfxGetApp();
+    SpectrumSettings settings;
+    settings.view = app->GetProfileInt("Settings", "SpectrumView", settings.view);
+    settings.taper = app->GetProfileInt("Settings", "SpectrumTaper", settings.taper);
+    settings.level = atof(app->GetProfileString("Settings", "SpectrumLevel", "-3"));
+    settings.threshold = atof(app->GetProfileString("Settings", "SpectrumThreshold", "-40"));
+    const auto save = [app](const SpectrumSettings &s) {
+        app->WriteProfileInt("Settings", "SpectrumView", s.view);
+        app->WriteProfileInt("Settings", "SpectrumTaper", s.taper);
+        app->WriteProfileString("Settings", "SpectrumLevel", QByteArray::number(s.level).constData());
+        app->WriteProfileString("Settings", "SpectrumThreshold", QByteArray::number(s.threshold).constData());
+    };
+    const auto interval = [d]() {
+        const QList<MarkerReading> m = d->markers->readings(d->markers->graph());
+        if (m.size() < 2 || !m[0].valid || !m[1].valid)
+            return std::pair(0.0, 0.0);
+        return std::pair(std::min(m[0].param, m[1].param), std::max(m[0].param, m[1].param));
+    };
+    (new SpectrumWindow([d]() { return signalCurves(d->doc->grdoc); }, [d]() { return tmcDocStamp(d->doc->grdoc); },
+                        interval, settings, save, this))->show();
 }
 
 void MainWindow::createToolBar()
@@ -598,6 +659,8 @@ void MainWindow::createDocumentWindow(const QString &path, const QString &title)
         v->SetScrollSizes(MM_HIMETRIC, total, CSize(total.cx / 2, total.cy / 2), CSize(total.cx / 50, total.cy / 50));
     });
     connect(d->widget, &MfcViewWidget::statusTextChanged, this, &MainWindow::onStatusText);
+    d->markers = new GraphMarkers(d->widget, &v->markers, [v]() { return tmcMarkerGraph(v, true); });
+    connect(d->markers, &GraphMarkers::reported, this, [this](const QString &text) { onStatusText(0, text); });
 
     d->sub = m_mdi->addSubWindow(d->widget);
     d->sub->setWindowIcon(theme::appIcon());   // иконка программы (вариант A)
@@ -666,6 +729,9 @@ void MainWindow::updateMenuForDocument()
         it.value()->setEnabled(always || hasDoc);
     }
     m_phaseDifference->setEnabled(hasDoc);
+    m_spectrum->setEnabled(hasDoc);
+    for (QAction *a : m_markerActions)
+        a->setEnabled(hasDoc);
 }
 
 void MainWindow::updateCommandStates()

@@ -28,6 +28,9 @@ struct TmcGraphFit
     /// @param[in] nRight   правый край от 1,15 ширины графика
     /// @param[in] nLow     нижний край от верха окна
     void Legend(int nRight, int nLow);
+    /// @brief Возвращает нижний край подписей, учтённых в очередном рисовании.
+    /// @return Расстояние от верха окна; 0 — подписей ещё не было.
+    int Bottom() const { return m_nBottom; }
     /// @brief Учитывает имя оси X.
     /// @param[in] nRight  правый край от правого края графика
     void Axis(int nRight);
