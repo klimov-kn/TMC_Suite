@@ -224,6 +224,12 @@ void TestTmcgrout::groupDelay()
             QVERIFY2(std::fabs(v->tmcgrwin.psGraph[i].pPoint[j].y - 1e9 * delayOf(i)) < 1e-3,
                      qPrintable(QStringLiteral("кривая %1 точка %2: %3").arg(i).arg(j).arg(v->tmcgrwin.psGraph[i].pPoint[j].y)));
     QCOMPARE(QString::fromLatin1(TmcPhaseViewName("old", TMC_GR_TYPE_SFD, TMC_GR_TYPE_FGHz)), QStringLiteral("Group delay - ns"));
+    // Маркер показывает задержку и называет её, а не фазу.
+    auto *markers = w.findChild<GraphMarkers *>();
+    QVERIFY(markers && markers->addExtreme(1, true));
+    const MarkerGraph g = markers->graph();
+    QCOMPARE(g.yName, QStringLiteral("Group delay - ns"));
+    QVERIFY(std::fabs(markers->readings(g).constFirst().y - 1e9 * delayOf(1)) < 1e-3);
 }
 
 void TestTmcgrout::deviationFromLinear()

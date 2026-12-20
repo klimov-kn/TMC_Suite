@@ -374,6 +374,32 @@ inline QString checkMarkers(MainWindow &w, int curve)
     QTest::mouseRelease(area, Qt::LeftButton, Qt::NoModifier, QPoint(place(n * 3 / 4).x(), top + 120));
     if (!(v->tmcgrwin.sGrWin.Xmin > xmin && v->tmcgrwin.sGrWin.Xmax < xmax))
         return QStringLiteral("рамка не меняет масштаб");
+
+    // Ctrl + нажатие вдали от кривых маркером не занято: рамка работает и там.
+    v->OnViewZoomZoomxp();   // у частого сигнала просветы появляются при увеличении
+    v->OnViewZoomZoomxp();
+    settle();
+    const MarkerGraph zoomed = m->graph();
+    const auto empty = [&](const QPoint &p) {
+        int point = -1;
+        return tmcmark::pick(zoomed.curves, zoomed.frame, p.x(), p.y(), 25, &point) < 0;
+    };
+    const double left = v->tmcgrwin.sGrWin.Xmin;
+    QPoint corner;
+    for (int x = int(zoomed.frame.left) + 20; x < (zoomed.frame.left + zoomed.frame.right) / 2 && corner.isNull(); x += 10) {
+        for (int y = int(zoomed.frame.top) + 10; y < zoomed.frame.bottom - 10 && corner.isNull(); y += 10) {
+            if (empty(QPoint(x, y)))
+                corner = QPoint(x, y);
+        }
+    }
+    if (corner.isNull())
+        return QStringLiteral("нет места без кривых");
+    const QPoint opposite(int(zoomed.frame.right) - 20, int(zoomed.frame.top + zoomed.frame.bottom) / 2);
+    QTest::mousePress(area, Qt::LeftButton, Qt::ControlModifier, corner);
+    dragTo(area, opposite);
+    QTest::mouseRelease(area, Qt::LeftButton, Qt::ControlModifier, opposite);
+    if (m->count() != 0 || !(v->tmcgrwin.sGrWin.Xmin > left))
+        return QStringLiteral("Ctrl + нажатие вдали от кривых пропало");
     v->OnViewResizewindow();
     delete w.findChild<MarkerWindow *>();
     return QString();

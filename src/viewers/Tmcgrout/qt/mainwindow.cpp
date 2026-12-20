@@ -779,7 +779,12 @@ void MainWindow::createDocumentWindow(const QString &path, const QString &title)
         v->SetScrollSizes(MM_HIMETRIC, total, CSize(total.cx / 2, total.cy / 2), CSize(total.cx / 50, total.cy / 50));
     });
     connect(d->widget, &MfcViewWidget::statusTextChanged, this, &MainWindow::onStatusText);
-    d->markers = new GraphMarkers(d->widget, &v->markers, [v]() { return tmcMarkerGraph(v, false); });
+    d->markers = new GraphMarkers(d->widget, &v->markers, [v]() {
+        MarkerGraph g = tmcMarkerGraph(v, false);
+        // Отсчёты называются так же, как ось: у фазы подпись зависит от вида.
+        g.yName = QString::fromLocal8Bit(v->AxisYName());
+        return g;
+    });
     connect(d->markers, &GraphMarkers::reported, this, [this](const QString &text) { onStatusText(0, text); });
 
     d->sub = m_mdi->addSubWindow(d->widget);

@@ -242,6 +242,11 @@ CSize CTMCGROUTView::FitSize( void )
 	return CSize( p1.x - p0.x, p1.y - p0.y );
 }
 
+const char *CTMCGROUTView::AxisYName( void )
+{
+	return TmcPhaseViewName( TmcMarkerAccess::NameY( this ), tmcgrwin.nYType, tmcgrwin.nXType );
+}
+
 void CTMCGROUTView::OnInitialUpdate()
 {
 	CScrollView::OnInitialUpdate();
