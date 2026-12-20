@@ -17,6 +17,8 @@ private slots:
     void noiseIsNotMagnified();
     /// @brief Тысячи отдельных точек не сливаются в заливку.
     void denseDotsStayDots();
+    /// @brief Заданный участок оси Y виден всегда, а кривая больше него — целиком.
+    void keptRangeStaysVisible();
 };
 
 void TestPlotWidget::legendFits()
@@ -43,6 +45,20 @@ void TestPlotWidget::noiseIsNotMagnified()
     QVERIFY(w.range().top() < 0 && w.range().bottom() > 0);
     w.setSeries({PlotSeries{"a", Qt::red, {0, 1, 2}, {0, 1e-3, 0}, 0, false}});
     QVERIFY(w.range().height() < 2e-3);
+}
+
+void TestPlotWidget::keptRangeStaysVisible()
+{
+    PlotWidget w;
+    w.setKeptY(-5, 7);
+    w.setSeries({PlotSeries{"a", Qt::red, {0, 1, 2}, {0, 1, 0}, 0, false}});
+    QVERIFY(w.range().top() <= -5 && w.range().top() > -7);
+    QVERIFY(w.range().bottom() >= 7 && w.range().bottom() < 9);
+    w.setSeries({PlotSeries{"a", Qt::red, {0, 1, 2}, {0, 20, 0}, 0, false}});
+    QVERIFY(w.range().bottom() >= 20);
+    w.setKeptY(1, -1);
+    w.setSeries({PlotSeries{"a", Qt::red, {0, 1, 2}, {0, 1, 0}, 0, false}});
+    QVERIFY(w.range().top() > -1 && w.range().bottom() < 2);
 }
 
 void TestPlotWidget::denseDotsStayDots()

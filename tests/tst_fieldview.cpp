@@ -260,6 +260,7 @@ private slots:
         const QColor expected[] = {QColor(0, 0, 255), QColor(0, 255, 255), QColor(0, 255, 0), QColor(255, 255, 0), QColor(255, 0, 0)};
         for (int k = 0; k < 5; ++k)
             QCOMPARE(scaleColor(ScaleKind::Rainbow, k / 4.0, Colors20()).rgb(), expected[k].rgb());
+        QVERIFY(distance(scaleColor(ScaleKind::Rainbow, 0.125, Colors20()), QColor(0, 128, 255)) <= 1);
         QVERIFY(writeField(m_dir.filePath("lopsided.ex"), 1, [](int j, int) { return j < kNx / 2 ? 0.0 : j == kNx - 1 ? -1.0 : 4.0; }));
         FieldPane *p = open("lopsided.ex");
         m_w->action("ID_FIELD_SCALE_RAINBOW")->trigger();
@@ -365,7 +366,22 @@ private slots:
         QCOMPARE(w->plot()->series().first().y.front(), value(0, 10));
         w->findChild<QPushButton *>("clear")->click();
         QCOMPARE(w->plot()->series().size(), 1);
-        QVERIFY(w->plot()->range().top() <= value(0, 10) || w->plot()->range().bottom() >= value(40, 10));
+        const QRectF shown = w->plot()->range();
+        QVERIFY(std::min(shown.top(), shown.bottom()) <= 2.0);
+        QVERIFY(std::max(shown.top(), shown.bottom()) >= value(40, 10));
+
+        // На рельефе линия идёт по полю показанного такта.
+        const ViewSettings flat = p->settings();
+        ViewSettings relief = flat;
+        relief.field.dim3d = true;
+        relief.camera.angleX = -55;
+        p->applySettings(relief);
+        p->setFrame(0);
+        const QImage stepped = p->grabImage();
+        p->rebuildAll();
+        QCOMPARE(stepped, p->grabImage());
+        p->applySettings(flat);
+        p->setFrame(1);
 
         // Ctrl с левой кнопкой проводит линию, сцена при этом не поворачивается.
         const QPoint c = p->view()->rect().center();
@@ -471,6 +487,11 @@ private slots:
         s = w->plot()->series();
         QCOMPARE(int(s[1].x.size()), 1);
         QCOMPARE(s[1].y[0], 132.25);
+        QCOMPARE(s.size(), 2);      // показан такт прежнего расчёта: отмечать нечего
+        p->setFrame(4);
+        s = w->plot()->series();
+        QCOMPARE(s.size(), 3);
+        QCOMPARE(s[2].x[0], 1.0);   // отметка — на такте нового расчёта
         QVERIFY(w->note().contains("previous one in memory: 4"));
     }
 
@@ -495,6 +516,7 @@ private slots:
         QVERIFY(d->infoLines().join('|').contains("of max |A|"));
         QCOMPARE(d->title(), QString::fromUtf8("first.ex − second.ex"));
         QCOMPARE(d->valueName(), QString::fromUtf8("ΔE"));
+        QCOMPARE(QFileInfo(d->document()->topologyPath()).fileName(), QString("first.tt"));
         QCOMPARE(m_w->openDifference(pa, m_dir.filePath("second.ex")), d);
         QVERIFY(!m_w->action("ID_FILE_DIFFERENCE")->isEnabled());
 
@@ -508,8 +530,10 @@ private slots:
         QVERIFY(writeField(m_dir.filePath("first.ex"), 6, a, 2e-9));
         QTRY_COMPARE(pa->frameCount(), 2);
         QCOMPARE(d->frameCount(), 1);
+        QSignalSpy arrived(d->document().get(), &FieldDocument::frameArrived);
         QVERIFY(writeField(m_dir.filePath("second.ex"), 6, [&a](int j, int i) { return a(j, i) + 2; }, 2e-9));
         QTRY_COMPARE(d->frameCount(), 2);
+        QCOMPARE(arrived.size(), 1);
         QTRY_COMPARE(d->frame(), 1);
         QCOMPARE(d->document()->frame(1)->values[17], -2.0f);
         const std::vector<double> history = d->document()->nodeHistory(40);
@@ -543,7 +567,10 @@ private slots:
         const auto reason = [&](const char *name) { return m_w->openDifference(p, m_dir.filePath(name))->document()->emptyReason(); };
         QVERIFY(reason("narrow.ex").contains("41×21 and 31×21"));
         QVERIFY(reason("late.ex").contains("No common frames"));
-        QVERIFY(reason("edge.FAZ").contains("same kind"));
+        QVERIFY(writeField(m_dir.filePath("kind.FAZ"), 3, [](int, int) { return 1.0; }));
+        QVERIFY(reason("kind.FAZ").contains("same kind"));
+        QVERIFY(writeField(m_dir.filePath("step.ex"), 3, [](int, int) { return 1.0; }, 2e-9));
+        QVERIFY(reason("step.ex").contains("No common frames"));   // номер тот же, время другое
         QVERIFY(reason("absent.ex").contains("No data in file absent.ex"));
         QVERIFY(!m_w->action("ID_FIELD_PROFILE")->isEnabled());
 
@@ -559,6 +586,49 @@ private slots:
         QVERIFY(d->findChild<PointSignalWindow *>()->note().contains("no frames"));
     }
 
+    /// @brief Шкала разности сразу учитывает все такты, в том числе ещё не показанные.
+    void differenceRangeCoversAllFrames()
+    {
+        for (const char *name : {"strong", "zero"}) {
+            const QString file = m_dir.filePath(QString(name) + ".ex");
+            FieldDocument doc;
+            for (int n = 1; n <= 3; ++n) {
+                const double v = name[0] == 'z' ? 0.0 : n == 1 ? 5.0 : 1.0;
+                QVERIFY(writeField(file, n, [v](int, int) { return v; }, n * 1e-9));
+                if (n == 1)
+                    QVERIFY(doc.open(file));
+                else
+                    doc.poll();
+            }
+            QCOMPARE(doc.frameCount(), 3);
+            QString error;
+            QVERIFY(doc.saveSeries(file + ".frames", &error));
+        }
+        FieldPane *d = m_w->openDifference(open("strong.ex.frames"), m_dir.filePath("zero.ex.frames"));
+        QCOMPARE(d->frame(), 2);
+        QTRY_COMPARE(d->fieldZMax(), 5.0);
+    }
+
+#ifdef Q_OS_WIN
+    /// @brief Имя разности придумано: файл, который случайно так назван, остаётся нетронутым.
+    void differenceLeavesNamesakeAlone()
+    {
+        QVERIFY(writeField(m_dir.filePath("n1.ex"), 1, [](int, int) { return 1.0; }));
+        QVERIFY(writeField(m_dir.filePath("n2.ex"), 1, [](int, int) { return 2.0; }));
+        const QString namesake = m_dir.filePath("n1_minus_n2.ex");
+        QVERIFY(writeField(namesake, 1, [](int, int) { return 3.0; }));
+        const auto *w = reinterpret_cast<const wchar_t *>(namesake.utf16());
+        SetFileAttributesW(w, FILE_ATTRIBUTE_ARCHIVE);
+        {
+            auto a = std::make_shared<FieldDocument>(), b = std::make_shared<FieldDocument>();
+            QVERIFY(a->open(m_dir.filePath("n1.ex")) && b->open(m_dir.filePath("n2.ex")));
+            const DifferenceDocument d(a, b);
+            QCOMPARE(QFileInfo(d.path()), QFileInfo(namesake));
+        }
+        QVERIFY(GetFileAttributesW(w) & FILE_ATTRIBUTE_ARCHIVE);
+    }
+#endif
+
     /// @brief Разность фаз — кратчайшая; единицы берутся у исходных файлов, а не по размаху разности.
     void differenceOfPhases()
     {
@@ -570,6 +640,15 @@ private slots:
         QVERIFY(d->isPhaseFile());
         QCOMPARE(d->phaseTurnInFile(), 360.0);
         QCOMPARE(d->valueName(), QString::fromUtf8("Δφ, °"));
+        // В вычитаемом фаза мала: единицы видны только по уменьшаемому.
+        QVERIFY(writeField(m_dir.filePath("large.FAZ"), 1, [](int, int) { return 100.0; }));
+        QVERIFY(writeField(m_dir.filePath("small.FAZ"), 1, [](int, int) { return 3.0; }));
+        d = m_w->openDifference(open("large.FAZ"), m_dir.filePath("small.FAZ"));
+        QCOMPARE(d->document()->frame(0)->values.front(), 97.0f);
+        ViewSettings s = d->settings();
+        s.field.phaseUnits = 2;
+        d->applySettings(s);
+        QCOMPARE(d->document()->frame(0)->values.front(), float(std::remainder(97.0, 2 * M_PI)));
     }
 
     /// @brief Главное окно уничтожается вместе с открытыми полями: область документов больше не зовёт его обработчики.
