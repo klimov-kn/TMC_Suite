@@ -6,6 +6,7 @@
 /// @see https://www.tamic.ru/docs/code/fieldview.html#pane
 #include "fieldpane.h"
 #include "theme.h"
+#include "uitext.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -874,8 +875,8 @@ void FieldPane::updateGeometry()
             zAxis(m_yMin, m_s.eps.drawZSize ? QStringLiteral("Field ") : QString(), m_zMin, m_zMax);
         if (m_s.eps.drawZSize) {
             // Н-35: у сеток N/Y/B подпись — их имя и единицы, а не «Eps».
-            static const char *prefix[] = {"Eps ", "N, м⁻³ ", "Y ", "B, Тл "};
-            zAxis(m_yMax, m_s.field.drawZSize || effectiveEpsType() != 0 ? QString::fromUtf8(prefix[effectiveEpsType()]) : QString(),
+            const QString prefix[] = {QStringLiteral("Eps "), uiText("N, м⁻³ ", "N, m⁻³ "), QStringLiteral("Y "), uiText("B, Тл ", "B, T ")};
+            zAxis(m_yMax, m_s.field.drawZSize || effectiveEpsType() != 0 ? prefix[effectiveEpsType()] : QString(),
                   m_eMin, m_eMax);
         }
 
@@ -983,43 +984,53 @@ void FieldPane::updateHud(bool infoOnly)
     {
         Sprite &sp = m_sprites[1];
         sp.visible = false;
+        m_info.clear();
         if (m_doc->hasData() && m_current) {
             const FieldHeader &h = m_current->header;
             const double tu = h.timeUnitValue > 0 ? h.timeUnitValue : 1.0;
             const double lu = h.longUnitValue > 0 ? h.longUnitValue : 1.0;
             QStringList lines;
+            QList<QColor> colors;
+            const auto add = [&](const QString &text, const QColor &color) {
+                lines << text;
+                colors << color;
+            };
             QString name = m_doc->fileName();
             if (m_scene.eps.visible) {
                 static const char *names[] = {"ε", "N", "Y", "B"};
                 name += QStringLiteral("  ·  ") + QString::fromUtf8(names[effectiveEpsType()]);
             }
-            lines << QStringLiteral("nT = %1    t = %2 %3").arg(h.nT).arg(num(h.time / tu), h.timeUnit);
+            add(QStringLiteral("nT = %1    t = %2 %3").arg(h.nT).arg(num(h.time / tu), h.timeUnit), theme::textDim());
             QString grid = QStringLiteral("%1×%2  ·  Δ = %3 %4").arg(h.nX).arg(h.nY).arg(num(h.delta / lu), h.longUnit);
             if (m_scene.nX != m_nX1 || m_scene.nY != m_nY1)
-                grid += QStringLiteral("  ·  окно %1×%2").arg(m_scene.nX).arg(m_scene.nY);
-            lines << grid;
+                grid += uiText("  ·  окно %1×%2", "  ·  window %1×%2").arg(m_scene.nX).arg(m_scene.nY);
+            add(grid, theme::textMute());
             if (m_doc->frameCount() > 1)
-                lines << QStringLiteral("такт %1 из %2").arg(m_frame + 1).arg(m_doc->frameCount());
+                add(uiText("такт %1 из %2", "frame %1 of %2").arg(m_frame + 1).arg(m_doc->frameCount()), theme::accent());
             if (!m_doc->hasTopology())
-                lines << QStringLiteral("топология: ") + m_doc->topologyError();
+                add(uiText("топология: ", "topology: ") + m_doc->topologyError(), theme::warn());
             else if (!m_doc->topologyMatchesGrid())
-                lines << QStringLiteral("топология: ") + m_doc->topologyMismatch();
+                add(uiText("топология: ", "topology: ") + m_doc->topologyMismatch(), theme::warn());
             else if (!m_epsReason.isEmpty())
-                lines << QStringLiteral("слой ε: ") + m_epsReason;
+                add(uiText("слой ε: ", "ε layer: ") + m_epsReason, theme::warn());
             if (m_current->stats.nonFinite > 0)
-                lines << QStringLiteral("значения: %1 узл. nan/inf — в шкалу не входят").arg(m_current->stats.nonFinite);
+                add(uiText("значения: %1 узл. nan/inf — в шкалу не входят", "values: %1 nodes are nan/inf — excluded from the scale")
+                        .arg(m_current->stats.nonFinite), theme::warn());
             if (m_strideX > 1 || m_strideY > 1) {
                 QStringList ax;
                 if (m_strideX > 1)
-                    ax << QStringLiteral("каждый %1-й узел по X").arg(m_strideX);
+                    ax << uiText("каждый %1-й узел по X", "one node in %1 along X").arg(m_strideX);
                 if (m_strideY > 1)
-                    ax << QStringLiteral("каждый %1-й узел по Y").arg(m_strideY);
-                lines << QStringLiteral("значения: показан ") + ax.join(QStringLiteral(", "))
-                             + QStringLiteral(" (окно велико, уменьшите его для всех узлов)");
+                    ax << uiText("каждый %1-й узел по Y", "one node in %1 along Y").arg(m_strideY);
+                add(uiText("значения: показан ", "values: shown ") + ax.join(QStringLiteral(", "))
+                        + uiText(" (окно велико, уменьшите его для всех узлов)", " (the window is large, zoom in to see all nodes)"),
+                    theme::warn());
             }
             // С-59: последнее чтение файла не удалось — показан прежний кадр, причина видна.
             if (!m_doc->error().isEmpty())
-                lines << QStringLiteral("ошибка чтения: ") + m_doc->error() + QStringLiteral(" — показан последний прочитанный кадр");
+                add(uiText("ошибка чтения: ", "read error: ") + m_doc->error()
+                        + uiText(" — показан последний прочитанный кадр", " — the last frame read is shown"), theme::warn());
+            m_info = lines;
             const QFont fTitle = theme::uiFont(14, QFont::DemiBold);
             const QFont fMono = theme::monoFont(12);
             const QFontMetricsF mt(fTitle), mm(fMono);
@@ -1040,10 +1051,7 @@ void FieldPane::updateHud(bool infoOnly)
             y += mt.descent() + 4;
             p.setFont(fMono);
             for (int i = 0; i < lines.size(); ++i) {
-                const bool tact = lines[i].startsWith(QStringLiteral("такт"));
-                const bool note = lines[i].startsWith(QStringLiteral("топология")) || lines[i].startsWith(QStringLiteral("слой"))
-                                  || lines[i].startsWith(QStringLiteral("значения")) || lines[i].startsWith(QStringLiteral("ошибка"));
-                p.setPen(i == 0 ? theme::textDim() : tact ? theme::accent() : note ? theme::warn() : theme::textMute());
+                p.setPen(colors[i]);
                 p.drawText(QPointF(14, y + mm.ascent()), lines[i]);
                 y += mm.height() + 2;
             }
@@ -1115,11 +1123,11 @@ void FieldPane::updateHud(bool infoOnly)
     const bool fieldShown = m_scene.field.visible && m_current;
     const double w1 = scaleSprite(m_sprites[2], fieldShown, m_fieldScale, m_s.field.custom, m_scene.field.levels,
                                   m_s.field.modulus && m_phasePeriod == 0, m_zMin, m_zMax,
-                                  m_phasePeriod == 360 ? QString::fromUtf8("φ, °") : m_phasePeriod > 0 ? QString::fromUtf8("φ, рад")
+                                  m_phasePeriod == 360 ? QString::fromUtf8("φ, °") : m_phasePeriod > 0 ? uiText("φ, рад", "φ, rad")
                                   : m_s.field.modulus ? QStringLiteral("|E|") : QStringLiteral("E"), W - 12, m_phasePeriod > 0);
-    static const char *epsUnits[] = {"ε", "N, м⁻³", "Y", "B, Тл"};
+    const QString epsUnits[] = {QStringLiteral("ε"), uiText("N, м⁻³", "N, m⁻³"), QStringLiteral("Y"), uiText("B, Тл", "B, T")};
     scaleSprite(m_sprites[3], m_scene.eps.visible, m_epsScale, m_s.eps.custom, m_scene.eps.levels, false, m_eMin,
-                m_eMax, QString::fromUtf8(epsUnits[effectiveEpsType()]), W - 12 - (w1 > 0 ? w1 + 8 : 0), false);
+                m_eMax, epsUnits[effectiveEpsType()], W - 12 - (w1 > 0 ? w1 + 8 : 0), false);
 
     // --- Ошибка (как OnDraw: «Error : …»).
     {
@@ -1128,26 +1136,28 @@ void FieldPane::updateHud(bool infoOnly)
         QString msg, hint;
         if (!m_doc->hasData()) {
             const QFileInfo fi(m_doc->path());
-            const QString where = QStringLiteral("%1\nв папке %2").arg(fi.fileName(), QDir::toNativeSeparators(fi.absolutePath()));
+            const QString where = uiText("%1\nв папке %2", "%1\nin folder %2").arg(fi.fileName(), QDir::toNativeSeparators(fi.absolutePath()));
             if (!fi.exists()) {
-                msg = QStringLiteral("Файл поля ещё не создан");
+                msg = uiText("Файл поля ещё не создан", "The field file does not exist yet");
                 hint = where;
             } else {
-                msg = QStringLiteral("Ошибка чтения файла поля");
+                msg = uiText("Ошибка чтения файла поля", "Error reading the field file");
                 hint = (m_doc->error().isEmpty() ? QString() : QStringLiteral("Error : ") + m_doc->error() + QLatin1Char('\n')) + where;
             }
             if (m_doc->syncEnabled())
-                hint += QStringLiteral("\n\nFieldView следит за файлом и покажет поле, как только ядро его запишет.");
+                hint += uiText("\n\nFieldView следит за файлом и покажет поле, как только ядро его запишет.",
+                               "\n\nFieldView is watching the file and will show the field as soon as the kernel writes it.");
         } else if (!m_current) {
             // С-59: такт серии не прочитан (файл .frames изменён или повреждён).
-            msg = QStringLiteral("Ошибка чтения такта %1").arg(m_frame + 1);
+            msg = uiText("Ошибка чтения такта %1", "Error reading frame %1").arg(m_frame + 1);
             hint = QStringLiteral("Error : ") + m_doc->error();
         } else if (!m_windowError.isEmpty()) {
-            msg = QStringLiteral("Ошибка: ") + m_windowError;
-            hint = QStringLiteral("Уменьшите масштаб (View → Zoom −) или нажмите «Вид по умолчанию» (Ctrl+D).");
+            msg = uiText("Ошибка: ", "Error: ") + m_windowError;
+            hint = uiText("Уменьшите масштаб (View → Zoom −) или нажмите «Вид по умолчанию» (Ctrl+D).",
+                          "Zoom out (View → Zoom −) or press “Default View” (Ctrl+D).");
         } else if (!m_s.field.surface && !m_s.field.line && !m_scene.eps.visible && !(m_doc->hasTopology() && (m_s.topo.line || m_s.topo.surface))) {
-            msg = QStringLiteral("Все слои выключены");
-            hint = QStringLiteral("Включите слой поля: View → Field → Surface (S) или Line (L).");
+            msg = uiText("Все слои выключены", "All layers are off");
+            hint = uiText("Включите слой поля: View → Field → Surface (S) или Line (L).", "Turn on the field layer: View → Field → Surface (S) or Line (L).");
         }
         if (!msg.isEmpty() && W > 0 && H > 0) {
             const QFont f1 = theme::uiFont(18, QFont::Bold), f2 = theme::uiFont(13);
@@ -1182,7 +1192,7 @@ void FieldPane::updateStatus()
     // PutTrace1 / PutStatistics1.
     const FieldHeader *h = m_current ? &m_current->header : (m_doc->hasData() ? &m_doc->header(0) : nullptr);
     if (!h) {
-        m_trace = m_doc->error().isEmpty() ? QStringLiteral("Нет данных") : QStringLiteral("Error : ") + m_doc->error();
+        m_trace = m_doc->error().isEmpty() ? uiText("Нет данных", "No data") : QStringLiteral("Error : ") + m_doc->error();
         m_stats.clear();
         Q_EMIT statusChanged();
         return;
@@ -1192,7 +1202,7 @@ void FieldPane::updateStatus()
     const QString L = h->longUnit;
     if (!m_doc->error().isEmpty()) {
         // С-59: ошибка чтения при показанном прежнем кадре — в строке состояния.
-        m_trace = QStringLiteral("Error : ") + m_doc->error() + QStringLiteral(" (показан последний прочитанный кадр)");
+        m_trace = QStringLiteral("Error : ") + m_doc->error() + uiText(" (показан последний прочитанный кадр)", " (the last frame read is shown)");
     } else if (m_s.probe && m_probeOk) {
         m_trace = QStringLiteral("X = %1 %2; Y = %3 %2; Field = %4;")
                       .arg(num((m_s.probeX + h->xMin) / lu), L, num((m_s.probeY + h->yMin) / lu), num(m_probeValue));

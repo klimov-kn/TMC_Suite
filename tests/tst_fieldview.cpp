@@ -7,8 +7,11 @@
 #include "palette.h"
 #include "mainwindow.h"
 #include "startup.h"
+#include "i18n/tmci18n.h"
 
 #include <QAction>
+#include <QMenu>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -221,6 +224,25 @@ private slots:
         QCOMPARE(p->phasePeriod(), 360.0);
     }
 
+    /// @brief Сведения поверх сцены — на языке интерфейса и меняются вместе с ним.
+    void overlayFollowsLanguage()
+    {
+        FieldPane *p = open("edge.FAZ");
+        const QRegularExpression russian("[А-Яа-яЁё]");
+        p->rebuildAll();
+        QVERIFY(!p->infoLines().isEmpty());
+        QVERIFY2(!p->infoLines().join(' ').contains(russian), qPrintable(p->infoLines().join(" | ")));
+        QMenu *language = nullptr;
+        for (QMenu *m : m_w->findChildren<QMenu *>())
+            if (m->title().startsWith("Language"))
+                language = m;
+        QVERIFY(language);
+        language->actions().at(1)->trigger();   // русский
+        QTRY_COMPARE(p->infoLines().last(), QString::fromUtf8("топология: нет файла топологии edge.tt"));
+        language->actions().at(2)->trigger();   // английский
+        QTRY_COMPARE(p->infoLines().last(), QString("topology: no topology file edge.tt"));
+    }
+
     /// @brief Главное окно уничтожается вместе с открытыми полями: область документов больше не зовёт его обработчики.
     void destroyedWithOpenFields()
     {
@@ -239,6 +261,8 @@ private slots:
 /// @return Число непройденных проверок.
 int main(int argc, char *argv[])
 {
+    QTemporaryDir settings;   // настройки проверок не смешиваются с настройками программы
+    qputenv("APPDATA", QDir::toNativeSeparators(settings.path()).toLocal8Bit());
     QApplication app(argc, argv);
     setupApplication(app);
     QStringList none;

@@ -154,7 +154,7 @@ public:
     QString topologyPath() const { return m_topologyPath; }
     /// @brief Возвращает причину, по которой топология не прочитана.
     /// @return Текст; пусто — топология прочитана.
-    QString topologyError() const { return m_topologyError; }
+    QString topologyError() const;
 
     // Синхронизация с ядром и история тактов.
     /// @brief Сообщает, включено ли слежение за файлом («Следить за расчётом»).
@@ -300,7 +300,7 @@ private:
     std::vector<BlockBoundary> m_bounds;
     /// Путь к файлу топологии.
     QString m_topologyPath;
-    /// Причина отсутствия топологии.
+    /// Почему файл топологии не прочитан; пусто — файл прочитан или его нет.
     QString m_topologyError;
     /// Время изменения прочитанного `.tt`.
     QDateTime m_topologyStamp;

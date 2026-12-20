@@ -15,6 +15,7 @@
 #include "icons.h"
 #include "parametersdialog.h"
 #include "theme.h"
+#include "uitext.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -588,7 +589,13 @@ void MainWindow::buildMenus()
     panels->setObjectName(QStringLiteral("panelsMenu"));
 #ifdef TMC_FV_COMMON_ABOUT
     view->addSeparator();
-    tmci18n::addLanguageMenu(view);   // язык интерфейса
+    // Надписи поверх сцены рисуются, словарь пакета их не видит: при смене языка они рисуются заново.
+    connect(tmci18n::addLanguageMenu(view), &QMenu::triggered, this, [this]() {
+        for (QMdiSubWindow *w : m_mdi->subWindowList())
+            if (auto *p = qobject_cast<FieldPane *>(w->widget()))
+                p->rebuildAll();
+        updateStatus();
+    }, Qt::QueuedConnection);
 #endif
 
     QMenu *anim = menuBar()->addMenu(QStringLiteral("&Такты"));
@@ -836,7 +843,7 @@ void MainWindow::updateStatus()
 {
     FieldPane *p = activePane();
     if (!p) {
-        m_stTrace->setText(QStringLiteral("Готово. Откройте файл поля: Файл → Открыть (Ctrl+O)"));
+        m_stTrace->setText(uiText("Готово. Откройте файл поля: Файл → Открыть (Ctrl+O)", "Ready. Open a field file: File → Open (Ctrl+O)"));
         m_stStats->clear();
         m_stSync->clear();
         m_stBackend->clear();
@@ -847,29 +854,16 @@ void MainWindow::updateStatus()
     const auto doc = p->document();
     QString sync;
     if (doc->syncEnabled()) {
-#ifdef TMC_FV_COMMON_ABOUT
-        const bool ru = tmci18n::russian();
-#else
-        const bool ru = true;
-#endif
-        sync = QStringLiteral("<span style='color:#5ce08a'>●</span> ")
-             + (ru ? QStringLiteral("слежение") : QStringLiteral("following"));
+        sync = QStringLiteral("<span style='color:#5ce08a'>●</span> ") + uiText("слежение", "following");
         if (doc->liveFramesRead() > 0)
-            sync += (ru ? QStringLiteral(": %1 кадр. от ядра") : QStringLiteral(": %1 frames from the kernel"))
-                        .arg(doc->liveFramesRead());
+            sync += uiText(": %1 кадр. от ядра", ": %1 frames from the kernel").arg(doc->liveFramesRead());
     } else {
-#ifdef TMC_FV_COMMON_ABOUT
-        const bool ru = tmci18n::russian();
-#else
-        const bool ru = true;
-#endif
-        sync = QStringLiteral("<span style='color:#ff6b6b'>●</span> ")
-             + (ru ? QStringLiteral("слежение выкл.") : QStringLiteral("following off"));
+        sync = QStringLiteral("<span style='color:#ff6b6b'>●</span> ") + uiText("слежение выкл.", "following off");
     }
     m_stSync->setText(sync);
     const QString be = p->view()->backendName();
     m_stBackend->setText(be.isEmpty() ? QString()
-                                      : QStringLiteral("%1 · %2 к/с").arg(be).arg(p->view()->fps(), 0, 'f', 0));
+                                      : uiText("%1 · %2 к/с", "%1 · %2 fps").arg(be).arg(p->view()->fps(), 0, 'f', 0));
 }
 
 void MainWindow::updateLevels()

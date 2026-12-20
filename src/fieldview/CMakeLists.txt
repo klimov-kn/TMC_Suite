@@ -30,6 +30,7 @@ add_library(fieldview_app STATIC
     src/core/palette.h src/core/palette.cpp
     src/core/gifwriter.h src/core/gifwriter.cpp
     src/app/theme.h src/app/theme.cpp
+    src/app/uitext.h
     src/app/viewsettings.h src/app/viewsettings.cpp
     src/app/fielddocument.h src/app/fielddocument.cpp
     src/app/fieldpane.h src/app/fieldpane.cpp

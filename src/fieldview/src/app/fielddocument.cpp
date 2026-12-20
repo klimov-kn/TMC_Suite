@@ -5,6 +5,7 @@
 /// Часть модуля FieldView (слой `app`). Описание класса — в `fielddocument.h`.
 /// @see https://www.tamic.ru/docs/code/fieldview.html#sync
 #include "fielddocument.h"
+#include "uitext.h"
 
 #include <QDir>
 #include <QFile>
@@ -345,7 +346,7 @@ void FieldDocument::readTopology(bool force)
         m_hasTopology = false;
         m_topology = TopologyFile();
         m_bounds.clear();
-        m_topologyError = QStringLiteral("нет файла топологии %1").arg(fi.fileName());
+        m_topologyError.clear();
         if (had || force)
             Q_EMIT topologyChanged();
         return;
@@ -374,6 +375,13 @@ void FieldDocument::readTopology(bool force)
     Q_EMIT topologyChanged();
 }
 
+QString FieldDocument::topologyError() const
+{
+    if (m_hasTopology || !m_topologyError.isEmpty())
+        return m_topologyError;
+    return uiText("нет файла топологии %1", "no topology file %1").arg(QFileInfo(m_topologyPath).fileName());
+}
+
 QString FieldDocument::topologyMismatch() const
 {
     // А-34: сверка сетки .tt с сеткой файла поля. Оба заголовка пишет ядро одним форматом
@@ -384,16 +392,16 @@ QString FieldDocument::topologyMismatch() const
     const TopologyFile &t = m_topology;
     QStringList diff;
     if (t.nX() != h.nX || t.nY() != h.nY)
-        diff << QStringLiteral("сетка %1×%2 вместо %3×%4").arg(t.nX()).arg(t.nY()).arg(h.nX).arg(h.nY);
+        diff << uiText("сетка %1×%2 вместо %3×%4", "grid %1×%2 instead of %3×%4").arg(t.nX()).arg(t.nY()).arg(h.nX).arg(h.nY);
     const double d = std::max(std::fabs(h.delta), std::fabs(t.delta()));
     if (!(std::fabs(t.delta() - h.delta) <= 1e-6 * d))
-        diff << QStringLiteral("Delta %1 вместо %2").arg(t.delta(), 0, 'g', 6).arg(h.delta, 0, 'g', 6);
+        diff << uiText("Delta %1 вместо %2", "Delta %1 instead of %2").arg(t.delta(), 0, 'g', 6).arg(h.delta, 0, 'g', 6);
     if (!(std::fabs(t.xMin() - h.xMin) <= 1e-6 * d) || !(std::fabs(t.yMin() - h.yMin) <= 1e-6 * d))
-        diff << QStringLiteral("начало сетки (%1; %2) вместо (%3; %4)")
+        diff << uiText("начало сетки (%1; %2) вместо (%3; %4)", "grid origin (%1; %2) instead of (%3; %4)")
                     .arg(t.xMin(), 0, 'g', 6).arg(t.yMin(), 0, 'g', 6).arg(h.xMin, 0, 'g', 6).arg(h.yMin, 0, 'g', 6);
     if (diff.isEmpty())
         return QString();
-    return QStringLiteral("файл топологии %1 от другого расчёта: %2 — не используется")
+    return uiText("файл топологии %1 от другого расчёта: %2 — не используется", "topology file %1 is from another calculation: %2 — not used")
         .arg(QFileInfo(m_topologyPath).fileName(), diff.join(QStringLiteral(", ")));
 }
 
