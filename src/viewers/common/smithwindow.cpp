@@ -32,19 +32,6 @@ using tmcsmith::Complex;
 
 namespace {
 
-/// @brief Число для таблицы.
-/// @param[in] v       значение
-/// @param[in] digits  значащих цифр
-/// @return Текст; бесконечность — знак бесконечности, нечисло — прочерк.
-QString number(double v, int digits)
-{
-    if (std::isnan(v))
-        return QStringLiteral("—");
-    if (std::isinf(v))
-        return v > 0 ? QStringLiteral("∞") : QStringLiteral("-∞");
-    return QString::number(std::fabs(v) < 1e-12 ? 0.0 : v, 'g', digits);
-}
-
 /// @brief Комплексное число вида «0.5 + j0.2».
 /// @param[in] z  число
 /// @return Текст; холостой ход — знак бесконечности.
@@ -52,7 +39,7 @@ QString complexText(Complex z)
 {
     if (!std::isfinite(z.real()) || !std::isfinite(z.imag()))
         return QStringLiteral("∞");
-    return number(z.real(), 4) + (z.imag() < 0 ? QStringLiteral(" - j") : QStringLiteral(" + j")) + number(std::fabs(z.imag()), 4);
+    return numberText(z.real(), 4) + (z.imag() < 0 ? QStringLiteral(" - j") : QStringLiteral(" + j")) + numberText(std::fabs(z.imag()), 4);
 }
 
 } // namespace
@@ -247,9 +234,9 @@ QStringList SmithWindow::cells(double freq, Complex gamma, int digits) const
     const double m = std::abs(gamma);
     QStringList out;
     for (const double v : {freq, m, std::arg(gamma) * 180 / 3.14159265358979323846, z.real(), z.imag(), tmcsmith::vswr(m), tmcsmith::returnLoss(m)})
-        out << number(v, digits);
+        out << numberText(v, digits);
     if (m_settings.z0 > 0)
-        out << number(z.real() * m_settings.z0, digits) << number(z.imag() * m_settings.z0, digits);
+        out << numberText(z.real() * m_settings.z0, digits) << numberText(z.imag() * m_settings.z0, digits);
     return out;
 }
 
@@ -283,8 +270,8 @@ void SmithWindow::showCursor(double re, double im)
         return;
     }
     const Complex z = tmcsmith::impedance(g);
-    QString text = QStringLiteral("z = ") + complexText(z) + QStringLiteral(";  |S| = ") + number(m, 4) + QStringLiteral(";  ")
-                   + tmci18n::tr("КСВ", "VSWR") + QStringLiteral(" = ") + number(tmcsmith::vswr(m), 4);
+    QString text = QStringLiteral("z = ") + complexText(z) + QStringLiteral(";  |S| = ") + numberText(m, 4) + QStringLiteral(";  ")
+                   + tmci18n::tr("КСВ", "VSWR") + QStringLiteral(" = ") + numberText(tmcsmith::vswr(m), 4);
     if (m_settings.z0 > 0)
         text += QStringLiteral(";  Z = ") + complexText(z * m_settings.z0) + tmci18n::tr(" Ом", " ohm");
     m_cursor->setText(text);

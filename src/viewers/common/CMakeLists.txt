@@ -4,7 +4,8 @@
 add_library(tmc_viewer_math STATIC
     phasetools.cpp
     graphfit.cpp
-    smithtools.cpp)
+    smithtools.cpp
+    matchtools.cpp)
 target_include_directories(tmc_viewer_math PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(tmc_viewer_math PRIVATE -Wall -Wextra)
 
@@ -15,6 +16,7 @@ if(TMC_BUILD_GUI)
       curvewindow.cpp
       smithwidget.cpp
       smithwindow.cpp
+      matchwindow.cpp
       liverefresh.cpp
       autofit.cpp)
   target_link_libraries(tmc_viewer_ui PUBLIC tmc_viewer_math tmc_ui_base tmc_i18n Qt6::Widgets Qt6::PrintSupport)

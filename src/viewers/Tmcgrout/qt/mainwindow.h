@@ -91,6 +91,9 @@ private slots:
     /// @brief Команда View > Smith chart: окно диаграммы Смита для кривых отражения активного документа.
     /// @see https://www.tamic.ru/docs/code/tmcgrout.html#smith
     void showSmithChart();
+    /// @brief Команда View > Matching analysis: окно анализа согласования для элементов S активного документа.
+    /// @see https://www.tamic.ru/docs/code/tmcgrout.html#match
+    void showMatching();
 
 private:
     /// @brief Строит подменю Config > Phase view и пункт окна разности фаз; читает сохранённый вид фазы.
@@ -148,6 +151,8 @@ private:
     QAction             *m_phaseDifference = nullptr;
     /// Пункт диаграммы Смита; доступен, когда есть активный документ.
     QAction             *m_smithChart = nullptr;
+    /// Пункт анализа согласования; доступен, когда есть активный документ.
+    QAction             *m_matching = nullptr;
     /// Меню Window.
     QMenu               *m_windowMenu = nullptr;
 };

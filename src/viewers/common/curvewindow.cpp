@@ -11,9 +11,11 @@
 #include <QComboBox>
 #include <QGuiApplication>
 #include <QHBoxLayout>
+#include <QHeaderView>
 #include <QLabel>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QTableWidget>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -22,6 +24,78 @@
 #include "i18n/tmci18n.h"
 #include "phasetools.h"
 #include "theme.h"
+
+QString numberText(double v, int digits)
+{
+    if (std::isnan(v))
+        return QStringLiteral("—");
+    if (std::isinf(v))
+        return v > 0 ? QStringLiteral("∞") : QStringLiteral("-∞");
+    return QString::number(std::fabs(v) < 1e-12 ? 0.0 : v, 'g', digits);
+}
+
+void fillTable(QTableWidget *table, const QStringList &headers, const QList<QStringList> &rows)
+{
+    const QSignalBlocker quiet(table);
+    if (table->columnCount() != headers.size())
+        table->setCurrentItem(nullptr);   // другая таблица — прежний выбор не имеет смысла
+    table->setColumnCount(int(headers.size()));
+    table->setHorizontalHeaderLabels(headers);
+    table->setRowCount(int(rows.size()));
+    for (int r = 0; r < rows.size(); ++r)
+        for (int c = 0; c < headers.size(); ++c)
+            table->setItem(r, c, new QTableWidgetItem(c < rows[r].size() ? rows[r][c] : QStringLiteral("—")));
+}
+
+QColor distinctColor(const QList<QColor> &used)
+{
+    const auto distance = [](const QColor &a, const QColor &b) {
+        return std::abs(a.red() - b.red()) + std::abs(a.green() - b.green()) + std::abs(a.blue() - b.blue());
+    };
+    QColor best;
+    int most = -1;
+    for (const QColor &c : {theme::warn(), theme::accent(), theme::text(), QColor(0xe0, 0x6c, 0xc8)}) {
+        int nearest = 3 * 255;
+        for (const QColor &u : used)
+            nearest = std::min(nearest, distance(c, u));
+        if (nearest > most) {
+            most = nearest;
+            best = c;
+        }
+    }
+    return best;
+}
+
+QTableWidget *createTable(int rows, QWidget *parent)
+{
+    QTableWidget *t = new QTableWidget(parent);
+    t->setObjectName(QStringLiteral("table"));
+    t->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    t->setSelectionBehavior(QAbstractItemView::SelectRows);
+    t->setSelectionMode(QAbstractItemView::SingleSelection);
+    t->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    t->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    t->horizontalHeader()->setHighlightSections(false);
+    // Стиль Windows 11 рисует у выбранных ячеек полоску поверх первой буквы.
+    t->setStyleSheet(QStringLiteral("QTableWidget::item { padding: 0 5px; } QTableWidget::item:selected { background: %1; color: %2; }")
+                         .arg(theme::line().name(), theme::text().name()));
+    t->setColumnCount(1);   // без столбцов высота заголовка неизвестна
+    t->setFixedHeight(t->horizontalHeader()->sizeHint().height() + rows * t->verticalHeader()->defaultSectionSize() + 2 * t->frameWidth());
+    return t;
+}
+
+QString tableAsText(const QTableWidget *table)
+{
+    QString out;
+    for (int r = -1; r < table->rowCount(); ++r) {
+        for (int c = 0; c < table->columnCount(); ++c) {
+            const QTableWidgetItem *cell = r < 0 ? table->horizontalHeaderItem(c) : table->item(r, c);
+            out += (c ? QStringLiteral("\t") : QString()) + (cell ? cell->text() : QString());
+        }
+        out += QLatin1Char('\n');
+    }
+    return out;
+}
 
 CurveWindow::CurveWindow(const QString &title, QWidget *parent)
     : QDialog(parent)
@@ -42,7 +116,7 @@ CurveWindow::CurveWindow(const QString &title, QWidget *parent)
     m_note->hide();
     all->addWidget(m_note);
 
-    QHBoxLayout *bottom = new QHBoxLayout;
+    QHBoxLayout *bottom = m_buttons = new QHBoxLayout;
     QLabel *cursor = new QLabel(this);
     cursor->setObjectName(QStringLiteral("cursor"));
     bottom->addWidget(cursor, 1);
@@ -63,6 +137,28 @@ CurveWindow::CurveWindow(const QString &title, QWidget *parent)
     connect(image, &QPushButton::clicked, this, [this]() { QGuiApplication::clipboard()->setPixmap(m_plot->grab()); });
     connect(data, &QPushButton::clicked, this, [this]() { QGuiApplication::clipboard()->setText(m_plot->dataAsText()); });
     connect(close, &QPushButton::clicked, this, &QWidget::close);
+}
+
+QTableWidget *CurveWindow::addTable(int rows)
+{
+    QTableWidget *table = createTable(rows, this);
+    QVBoxLayout *all = static_cast<QVBoxLayout *>(layout());
+    all->insertWidget(all->indexOf(m_note), table);
+    QPushButton *copy = new QPushButton(QStringLiteral("Copy table"), this);
+    copy->setObjectName(QStringLiteral("copyTable"));
+    copy->setAutoDefault(false);
+    m_buttons->insertWidget(m_buttons->count() - 1, copy);
+    connect(copy, &QPushButton::clicked, this, [table]() { QGuiApplication::clipboard()->setText(tableAsText(table)); });
+    return table;
+}
+
+QWidget *CurveWindow::addControlsRow()
+{
+    QWidget *row = new QWidget(this);
+    (new QHBoxLayout(row))->setContentsMargins(0, 0, 0, 0);
+    QVBoxLayout *all = static_cast<QVBoxLayout *>(layout());
+    all->insertWidget(all->indexOf(m_plot), row);
+    return row;
 }
 
 void CurveWindow::setNote(const QString &text)

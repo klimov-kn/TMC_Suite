@@ -6,12 +6,16 @@
 #include "viewerprobe.h"
 
 #include <QCheckBox>
+#include <QClipboard>
 #include <QComboBox>
+#include <QDoubleSpinBox>
+#include <QPushButton>
 #include <QTableWidget>
 #include <QWheelEvent>
 
 #include "TmcPhaseView.h"
 #include "curvewindow.h"
+#include "matchwindow.h"
 #include "knowndevices.h"
 #include "phasetools.h"
 #include "smithwindow.h"
@@ -66,6 +70,20 @@ private slots:
     void smithShortCircuitOfKernels();
     /// @brief Документ без данных: окно открывается и сообщает об этом.
     void smithWithoutData();
+    /// @brief Анализ согласования: f0, добротность и полоса контура без потерь равны заданным, S11 и S21 согласны.
+    void matchingBand();
+    /// @brief Баланс мощности: 0 у устройства без потерь, 0,1 у устройства с потерями; сложен весь столбец файла.
+    void matchingBalance();
+    /// @brief Re и Im — как в файле; z(f) равно пересчёту S11; у передачи сопротивления нет.
+    void matchingReImAndImpedance();
+    /// @brief Согласующая цепь: после неё отражение на выбранной частоте исчезает, миллиметры равны долям длины волны.
+    void matchingNetwork();
+    /// @brief Окно растёт вслед за расчётом; выбранные кривая, вид, частота и строка таблицы остаются.
+    void matchingFollowsCalculation();
+    /// @brief Вид и уровни восстанавливаются в новом окне; уровень отражения и передачи — свои.
+    void matchingSettings();
+    /// @brief Нет данных, невозбуждённый вход, одна точка, нули: окно не падает и называет причину.
+    void matchingDegenerate();
 
 private:
     /// @brief Открывает документ и включает вид фазы пунктом меню.
@@ -78,6 +96,17 @@ private:
     /// @param[in] graph  номер кривой документа `known.soc`
     /// @return 2L/c, L/c или 0.
     static double delayOf(int graph);
+    /// @brief Открывает документ и окно анализа согласования.
+    /// @param[in] w     главное окно
+    /// @param[in] doc   документ
+    /// @param[in] view  вид (`MatchView`)
+    /// @return Окно анализа.
+    static MatchWindow *openMatching(MainWindow &w, const QString &doc, int view);
+    /// @brief Создаёт `.s` и документ проходного контура без потерь: S21 = 1/(1 + jQ(f/f0 - f0/f)), S11 = 1 - S21.
+    /// @param[in] name  имя без расширения
+    /// @param[in] n     число частот с 9 ГГц через 20 МГц; формат `.s` вмещает не больше 99
+    /// @return Документ с кривыми S11 и S21.
+    QString writeResonator(const char *name, int n);
 
     /// Временная папка: данные, документ, настройки.
     QTemporaryDir m_dir;
@@ -485,6 +514,261 @@ void TestTmcgrout::smithWithoutData()
     QVERIFY(!s->grab().isNull());
     MainWindow empty;
     QVERIFY(!probe::action(empty, "actionSmithChart")->isEnabled());
+}
+
+/// Резонансная частота проходного контура, ГГц.
+static constexpr double kResonance = 10.005;
+/// Его нагруженная добротность.
+static constexpr double kQuality = 40;
+
+/// @brief Элементы S проходного контура без потерь.
+/// @param[in] row  строка
+/// @param[in] col  столбец
+/// @param[in] f    частота, Гц
+/// @return Коэффициент.
+static std::complex<double> resonator(int row, int col, double f)
+{
+    const double u = f * 1e-9 / kResonance;
+    const std::complex<double> t = 1.0 / std::complex<double>(1, kQuality * (u - 1 / u));
+    return row == col ? 1.0 - t : t;
+}
+
+QString TestTmcgrout::writeResonator(const char *name, int n)
+{
+    const QString base = m_dir.filePath(QString::fromLatin1(name));
+    known::writeS2x2(base + QStringLiteral(".s"), 9e9, 2e7, n, resonator);
+    probe::writeText(base + QStringLiteral(".soc"), QByteArray("#TMCGROUT\r\n") + name + ".s S11 1 1 1 1 1\r\n" + name + ".s S21 1 2 1 1 1\r\n");
+    return base + QStringLiteral(".soc");
+}
+
+MatchWindow *TestTmcgrout::openMatching(MainWindow &w, const QString &doc, int view)
+{
+    w.show();
+    w.openDocument(doc);
+    probe::action(w, "actionMatching")->trigger();
+    MatchWindow *m = w.findChildren<MatchWindow *>().last();
+    m->findChild<QComboBox *>(QStringLiteral("view"))->setCurrentIndex(view);
+    return m;
+}
+
+void TestTmcgrout::matchingBand()
+{
+    const QString doc = writeResonator("res", 99);
+    MainWindow w;
+    MatchWindow *m = openMatching(w, doc, MATCH_VIEW_BAND);
+    const QTableWidget *t = m->findChild<QTableWidget *>();
+    QCOMPARE(t->rowCount(), 1);
+    QCOMPARE(t->columnCount(), 8);
+    const auto cell = [t](int c) { return t->item(0, c)->text().toDouble(); };
+    QVERIFY(std::fabs(cell(0) - kResonance) < 1e-3);
+    QVERIFY2(std::fabs(cell(7) - kQuality) < 0.5, qPrintable(t->item(0, 7)->text()));
+    QVERIFY(std::fabs(cell(5) - 1000 * kResonance / (3 * kQuality)) < 1);   // |S11|^2 = 0,1 при расстройке 1/3
+    QVERIFY(std::fabs(cell(4) - cell(3) - 1e-3 * cell(5)) < 1e-3);
+    QCOMPARE(m->plot()->series()[0].y.size(), size_t(99));
+
+    // Передача того же контура: те же f0 и Q, ширина по половине мощности — f0/Q.
+    m->findChild<QComboBox *>(QStringLiteral("curve"))->setCurrentIndex(1);
+    QCOMPARE(t->columnCount(), 7);
+    QCOMPARE(m->findChild<QDoubleSpinBox *>(QStringLiteral("level"))->value(), -3.0);
+    QVERIFY(std::fabs(cell(0) - kResonance) < 1e-3 && std::fabs(cell(6) - kQuality) < 0.5);
+    QVERIFY(std::fabs(cell(4) - 1000 * kResonance / kQuality) < 2);
+    // Строка, выбранная в таблице с другими столбцами, не остаётся выделенной наполовину.
+    m->findChild<QTableWidget *>()->setCurrentCell(0, 0);
+    m->findChild<QComboBox *>(QStringLiteral("curve"))->setCurrentIndex(0);
+    QVERIFY(t->selectedItems().isEmpty());
+    m->findChild<QComboBox *>(QStringLiteral("curve"))->setCurrentIndex(1);
+    m->findChild<QPushButton *>(QStringLiteral("copyTable"))->click();
+    QCOMPARE(QApplication::clipboard()->text().count(QLatin1Char('\n')), 2);
+    QVERIFY(!m->grab().isNull());
+
+    // Полоса за краем графика: 9 … 10,02 ГГц.
+    MatchWindow *cut = openMatching(w, writeResonator("cut", 52), MATCH_VIEW_BAND);
+    const QTableWidget *c = cut->findChild<QTableWidget *>();
+    QCOMPARE(c->rowCount(), 1);
+    QCOMPARE(c->item(0, 4)->text(), QStringLiteral("> 10.02"));
+    QVERIFY(c->item(0, 5)->text().startsWith(QLatin1String("> ")));
+}
+
+void TestTmcgrout::matchingBalance()
+{
+    MainWindow w;
+    // В документе нет S21: сумма всё равно берётся по всему столбцу.
+    const QString base = m_dir.filePath(QStringLiteral("lossless"));
+    QVERIFY(known::writeS2x2(base + QStringLiteral(".s"), 9e9, 2e7, 99, resonator));
+    probe::writeText(base + QStringLiteral(".soc"), "#TMCGROUT\r\nlossless.s S11 1 1 1 1 1\r\n");
+    MatchWindow *m = openMatching(w, base + QStringLiteral(".soc"), MATCH_VIEW_BALANCE);
+    QCOMPARE(m->plot()->series()[0].y.size(), size_t(99));
+    for (const double y : m->plot()->series()[0].y)
+        QVERIFY2(std::fabs(y) < 1e-6, qPrintable(QString::number(y)));
+    QVERIFY(m->plot()->range().height() >= 0.02);   // ошибки округления не растянуты на весь график
+
+    MatchWindow *lossy = openMatching(w, m_doc, MATCH_VIEW_BALANCE);
+    QComboBox *curve = lossy->findChild<QComboBox *>(QStringLiteral("curve"));
+    QCOMPARE(curve->count(), 4);   // выражение не анализируется
+    for (int i = 0; i < 4; ++i) {
+        curve->setCurrentIndex(i);   // S11 и S21 — возбуждён вход 1, S12 и S22 — вход 2
+        double loss = 1;
+        for (const int row : {1, 2})
+            loss -= std::norm(known::line2x2::s(row, i < 2 ? 1 : 2, 1e9));
+        for (const double y : lossy->plot()->series()[0].y)
+            QVERIFY(std::fabs(y - loss) < 1e-6);
+    }
+}
+
+void TestTmcgrout::matchingReImAndImpedance()
+{
+    MainWindow w;
+    MatchWindow *m = openMatching(w, m_doc, MATCH_VIEW_REIM);
+    QCOMPARE(m->plot()->series().size(), 2);
+    for (int j = 0; j < 41; ++j) {
+        const std::complex<double> s = known::line2x2::s(1, 1, 1e9 + 5e7 * j);
+        QVERIFY(std::fabs(m->plot()->series()[0].y[size_t(j)] - s.real()) < 1e-6);
+        QVERIFY(std::fabs(m->plot()->series()[1].y[size_t(j)] - s.imag()) < 1e-6);
+    }
+    QComboBox *view = m->findChild<QComboBox *>(QStringLiteral("view"));
+    view->setCurrentIndex(MATCH_VIEW_Z);
+    QCheckBox *x = m->findChild<QCheckBox *>(QStringLiteral("xKernel"));
+    for (const double sign : {1.0, -1.0}) {
+        x->setChecked(sign < 0);
+        for (int j = 0; j < 41; ++j) {
+            const std::complex<double> s = sign * known::line2x2::s(1, 1, 1e9 + 5e7 * j), z = (1.0 + s) / (1.0 - s);
+            QVERIFY(std::fabs(m->plot()->series()[0].y[size_t(j)] - z.real()) < 1e-5);
+            QVERIFY(std::fabs(m->plot()->series()[1].y[size_t(j)] - z.imag()) < 1e-5);
+        }
+    }
+    m->findChild<QComboBox *>(QStringLiteral("curve"))->setCurrentIndex(1);
+    QVERIFY(m->plot()->series().isEmpty());
+    QVERIFY(m->note().contains(QStringLiteral("S11")));   // объяснено, для чего сопротивление есть
+}
+
+void TestTmcgrout::matchingNetwork()
+{
+    MainWindow w;
+    MatchWindow *m = openMatching(w, m_doc, MATCH_VIEW_NETWORK);
+    QDoubleSpinBox *freq = m->findChild<QDoubleSpinBox *>(QStringLiteral("freq")), *width = m->findChild<QDoubleSpinBox *>(QStringLiteral("width"));
+    QTableWidget *t = m->findChild<QTableWidget *>();
+    freq->setValue(2.21);   // ближайшая точка — 2,2 ГГц
+    for (const double a : {0.0, 100.0}) {
+        width->setValue(a);
+        const double fc = a > 0 ? known::kC / 0.2 : 0, wave = 1000 * known::kC / std::sqrt(2.2e9 * 2.2e9 - fc * fc);
+        QCOMPARE(t->rowCount(), 6);
+        for (int r = 0; r < 6; ++r) {
+            t->setCurrentCell(r, 0);
+            QCOMPARE(m->plot()->series().size(), 3);
+            QCOMPARE(m->plot()->series()[1].y[24], -60.0);   // отражения нет; ниже кривая не рисуется
+            QVERIFY(std::fabs(m->plot()->series()[0].y[24] - 20 * std::log10(0.3)) < 1e-4);
+            for (const int c : {1, 4})
+                QVERIFY(std::fabs(t->item(r, c + 1)->text().toDouble() - wave * t->item(r, c)->text().toDouble()) < 1e-3 * wave);
+            QVERIFY(t->item(r, 6)->text() != QStringLiteral("—"));
+        }
+        // Ниже критической частоты 1,5 ГГц линия волну не проводит.
+        QCOMPARE(std::isfinite(m->plot()->series()[1].y[0]), a == 0);
+    }
+    // Исходную и согласованную кривые и линию уровня видно по отдельности, какого бы цвета ни была кривая документа.
+    const QList<PlotSeries> shown = m->plot()->series();
+    QVERIFY(shown[0].color != shown[1].color && shown[1].color != shown[2].color && shown[0].color != shown[2].color);
+    // Смена кривой не сбрасывает введённую частоту.
+    QComboBox *curve = m->findChild<QComboBox *>(QStringLiteral("curve"));
+    curve->setCurrentIndex(3);
+    QCOMPARE(freq->value(), 2.21);
+    curve->setCurrentIndex(0);
+    QCOMPARE(freq->value(), 2.21);
+    freq->setValue(1.2);
+    QCOMPARE(t->item(0, 2)->text(), QStringLiteral("—"));
+    QVERIFY(std::isfinite(t->item(0, 1)->text().toDouble()) && t->item(0, 1)->text() != QStringLiteral("—"));
+    QVERIFY(!m->grab().isNull());
+    width->setValue(0);
+}
+
+void TestTmcgrout::matchingFollowsCalculation()
+{
+    const QString doc = writeResonator("grow", 30), data = m_dir.filePath(QStringLiteral("grow.s"));
+    MainWindow w;
+    MatchWindow *m = openMatching(w, doc, MATCH_VIEW_BAND);
+    const QTableWidget *t = m->findChild<QTableWidget *>();
+    QCOMPARE(t->rowCount(), 0);   // до резонанса ещё не посчитано
+    QVERIFY(!m->note().isEmpty());
+    QVERIFY(known::writeS2x2(data, 9.6e9, 2e7, 60, resonator));
+    QTRY_COMPARE_WITH_TIMEOUT(m->plot()->series()[0].y.size(), size_t(90), 5000);
+    QCOMPARE(t->rowCount(), 1);
+
+    m->findChild<QComboBox *>(QStringLiteral("view"))->setCurrentIndex(MATCH_VIEW_NETWORK);
+    m->findChild<QDoubleSpinBox *>(QStringLiteral("freq"))->setValue(9.5);
+    m->findChild<QTableWidget *>()->setCurrentCell(3, 0);
+    QVERIFY(known::writeS2x2(data, 10.8e9, 2e7, 5, resonator));
+    QTRY_COMPARE_WITH_TIMEOUT(m->plot()->series()[0].y.size(), size_t(95), 5000);
+    QCOMPARE(m->findChild<QDoubleSpinBox *>(QStringLiteral("freq"))->value(), 9.5);
+    QCOMPARE(t->currentRow(), 3);
+    QCOMPARE(m->findChild<QComboBox *>(QStringLiteral("curve"))->currentIndex(), 0);
+}
+
+void TestTmcgrout::matchingSettings()
+{
+    const QString doc = writeResonator("set", 99);
+    {
+        MainWindow w;
+        MatchWindow *m = openMatching(w, doc, MATCH_VIEW_BAND);
+        QDoubleSpinBox *level = m->findChild<QDoubleSpinBox *>(QStringLiteral("level"));
+        level->setValue(-20);
+        m->findChild<QComboBox *>(QStringLiteral("curve"))->setCurrentIndex(1);
+        level->setValue(-1);
+        m->findChild<QComboBox *>(QStringLiteral("curve"))->setCurrentIndex(0);
+        QCOMPARE(level->value(), -20.0);
+        m->findChild<QComboBox *>(QStringLiteral("view"))->setCurrentIndex(MATCH_VIEW_NETWORK);
+    }
+    MainWindow w;
+    w.show();
+    w.openDocument(doc);
+    probe::action(w, "actionMatching")->trigger();
+    MatchWindow *m = w.findChild<MatchWindow *>();
+    QCOMPARE(m->findChild<QComboBox *>(QStringLiteral("view"))->currentIndex(), int(MATCH_VIEW_NETWORK));
+    QDoubleSpinBox *level = m->findChild<QDoubleSpinBox *>(QStringLiteral("level"));
+    QCOMPARE(level->value(), -20.0);
+    m->findChild<QComboBox *>(QStringLiteral("view"))->setCurrentIndex(MATCH_VIEW_BAND);
+    level->setValue(-10);
+    m->findChild<QComboBox *>(QStringLiteral("curve"))->setCurrentIndex(1);
+    QCOMPARE(level->value(), -1.0);
+    level->setValue(-3);
+}
+
+void TestTmcgrout::matchingDegenerate()
+{
+    const QString empty = m_dir.filePath(QStringLiteral("empty_match.soc")), doc = m_dir.filePath(QStringLiteral("odd_match.soc"));
+    probe::writeText(empty, "#TMCGROUT\r\nmissing.s M 1 1 1 1 1\r\n");
+    const auto zeroInside = [](int row, int col, double f) {
+        return f > 1.08e9 && f < 1.12e9 ? std::complex<double>() : known::line2x2::s(row, col, f);
+    };
+    QVERIFY(known::writeS2x2(m_dir.filePath(QStringLiteral("zero_match.s")), 1e9, 5e7, 9, zeroInside));
+    QVERIFY(known::writeS2x2(m_dir.filePath(QStringLiteral("one_match.s")), 1e9, 5e7, 1, known::line2x2::s));
+    QByteArray name = m_dir.filePath(QStringLiteral("port_match.s")).toLocal8Bit();
+    for (int k = 0; k < 3; ++k) {   // возбуждался только вход 1
+        _complex column[2];
+        column[0].x = column[1].x = 0.5;
+        column[0].y = column[1].y = 0.1 * k;
+        QCOMPARE(save_S_matrix_element(1, name.data(), column, 1e9 + 5e7 * k, 2), 0);
+    }
+    probe::writeText(doc, "#TMCGROUT\r\nzero_match.s Z 1 1 1 1 1\r\none_match.s O 1 1 1 1 1\r\nport_match.s P 1 2 1 2 1\r\n");
+    MainWindow w;
+    for (int view = MATCH_VIEW_BAND; view <= MATCH_VIEW_NETWORK; ++view) {
+        MatchWindow *none = openMatching(w, empty, view);
+        QVERIFY(none->plot()->series().isEmpty() && !none->note().isEmpty());
+        QVERIFY(!none->grab().isNull());
+        MatchWindow *m = openMatching(w, doc, view);
+        QComboBox *curve = m->findChild<QComboBox *>(QStringLiteral("curve"));
+        QCOMPARE(curve->count(), 3);
+        QVERIFY(std::isnan(m->plot()->series()[0].y[2]));   // частота с ошибкой расчёта — не согласование
+        for (int i = 0; i < 3; ++i) {
+            curve->setCurrentIndex(i);
+            QVERIFY(!m->grab().isNull());
+            QVERIFY(!m->note().isEmpty());
+            QVERIFY(std::isfinite(m->plot()->range().height()) && m->plot()->range().height() > 0);
+        }
+        for (const PlotSeries &s : m->plot()->series().mid(0, 1))
+            for (const double y : s.y)
+                QVERIFY(std::isnan(y));   // вход 2 не возбуждался
+    }
+    MainWindow none;
+    QVERIFY(!probe::action(none, "actionMatching")->isEnabled());
 }
 
 /// @brief Точка входа: настройки — во временной папке, окна — вне экрана.

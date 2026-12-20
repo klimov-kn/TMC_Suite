@@ -30,7 +30,9 @@
 #include "mousewatchdog.h"
 #include "windowplacement.h"
 #include "curvewindow.h"
+#include "matchwindow.h"
 #include "smithwindow.h"
+#include "TmcPowerBalance.h"
 #include "autofit.h"
 #include "liverefresh.h"
 
@@ -330,6 +332,9 @@ void MainWindow::createMenus()
     m_smithChart = view->addAction(QStringLiteral("Smith chart..."));
     m_smithChart->setObjectName(QStringLiteral("actionSmithChart"));
     connect(m_smithChart, &QAction::triggered, this, &MainWindow::showSmithChart);
+    m_matching = view->addAction(QStringLiteral("Matching analysis..."));
+    m_matching->setObjectName(QStringLiteral("actionMatching"));
+    connect(m_matching, &QAction::triggered, this, &MainWindow::showMatching);
     view->addSeparator();
     AutoFitScroll::addAction(view, AfxGetApp()->GetProfileInt("Settings", "AutoFit", 1) == 1, [this](bool on) {
         AfxGetApp()->WriteProfileInt("Settings", "AutoFit", on ? 1 : 0);
@@ -534,6 +539,64 @@ void MainWindow::showSmithChart()
         app->WriteProfileString("Settings", "SmithZ0", QByteArray::number(s.z0, 'g', 10).constData());
     };
     (new SmithWindow([d]() { return smithCurves(d->doc->grdoc); }, [d]() { return tmcDocStamp(d->doc->grdoc); },
+                     settings, save, this))->show();
+}
+
+/// @brief Собирает элементы S документа для анализа согласования.
+/// @param[in] doc  графики документа
+/// @return Показываемые кривые с данными, кроме выражений.
+static std::vector<MatchCurve> matchCurves(const TMC_GR_DOC &doc)
+{
+    std::vector<MatchCurve> curves;
+    for (int i = 0; i < doc.nGraph; ++i) {
+        const TMC_GR_DOC1 &g = doc.psGraph[i];
+        if (!g.OutFlag || g.nPoint <= 0 || !g.pFreq || !g.pSmatr || g.pcExpr)
+            continue;
+        MatchCurve c;
+        c.id = i;
+        c.name = QString::fromLocal8Bit(g.szGrapPodp ? g.szGrapPodp : "");
+        if (c.name.trimmed().isEmpty())
+            c.name = QString::number(i + 1);
+        c.color = TmcPenColor(COLORREF(g.LineColor));
+        c.reflection = g.nInp1 == g.nInp2 && g.nMod1 == g.nMod2;
+        c.input = g.nInp2;
+        c.mode = g.nMod2;
+        for (int j = 0; j < g.nPoint; ++j) {
+            c.freq.push_back(g.pFreq[j] * 1e-9);
+            c.s.emplace_back(double(g.pSmatr[j].x), double(g.pSmatr[j].y));
+        }
+        c.power = TmcColumnPower(g.szFileName, g.nInp2, g.nMod2, g.pFreq, g.nPoint);
+        curves.push_back(c);
+    }
+    return curves;
+}
+
+void MainWindow::showMatching()
+{
+    TmcDocumentWindow *d = activeDocument();
+    if (!d)
+        return;
+    CWinApp *app = AfxGetApp();
+    const auto number = [app](const char *key, double fallback) {
+        return atof(app->GetProfileString("Settings", key, QByteArray::number(fallback).constData()));
+    };
+    MatchSettings settings;
+    settings.view = app->GetProfileInt("Settings", "MatchView", settings.view);
+    settings.levelReflection = number("MatchLevelReflection", settings.levelReflection);
+    settings.levelTransmission = number("MatchLevelTransmission", settings.levelTransmission);
+    settings.width = number("MatchWidth", settings.width);
+    settings.eps = number("MatchEps", settings.eps);
+    const auto save = [app](const MatchSettings &s) {
+        const auto put = [app](const char *key, double v) {
+            app->WriteProfileString("Settings", key, QByteArray::number(v, 'g', 10).constData());
+        };
+        app->WriteProfileInt("Settings", "MatchView", s.view);
+        put("MatchLevelReflection", s.levelReflection);
+        put("MatchLevelTransmission", s.levelTransmission);
+        put("MatchWidth", s.width);
+        put("MatchEps", s.eps);
+    };
+    (new MatchWindow([d]() { return matchCurves(d->doc->grdoc); }, [d]() { return tmcDocStamp(d->doc->grdoc); },
                      settings, save, this))->show();
 }
 
@@ -779,6 +842,7 @@ void MainWindow::updateMenuForDocument()
     }
     m_phaseDifference->setEnabled(hasDoc);
     m_smithChart->setEnabled(hasDoc);
+    m_matching->setEnabled(hasDoc);
 }
 
 void MainWindow::updateCommandStates()

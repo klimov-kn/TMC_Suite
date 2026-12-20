@@ -1,7 +1,7 @@
 // curvewindow.h — дополнительные окна вьюверов с графиком.
 
 /// @file curvewindow.h
-/// @brief Окно с графиком и кнопками копирования; окно «Разность фаз двух кривых».
+/// @brief Окно с графиком, таблицей отсчётов и кнопками копирования; окно «Разность фаз двух кривых».
 ///
 /// Часть модуля «Общие средства вьюверов», библиотека `tmc_viewer_ui`. Окно следит за данными
 /// документа: пока ядро считает, график достраивается. Только поток интерфейса.
@@ -20,6 +20,7 @@ class QCheckBox;
 class QComboBox;
 class QHBoxLayout;
 class QLabel;
+class QTableWidget;
 QT_END_NAMESPACE
 
 /// @brief Обновляет окно вслед за данными документа: отпечаток сравнивается раз в секунду.
@@ -28,6 +29,34 @@ QT_END_NAMESPACE
 /// @param[in] refresh  вызывается, когда отпечаток изменился
 /// @warning Источник данных должен жить не меньше окна.
 void followData(QObject *owner, std::function<size_t()> stamp, std::function<void()> refresh);
+
+/// @brief Записывает число для таблицы или строки отсчётов.
+/// @param[in] v       значение
+/// @param[in] digits  значащих цифр
+/// @return Текст; бесконечность — знак бесконечности, нечисло — прочерк.
+QString numberText(double v, int digits);
+
+/// @brief Заполняет таблицу отсчётов; выбранная строка остаётся выбранной, пока она есть.
+/// @param[in,out] table    таблица
+/// @param[in]     headers  заголовки столбцов на языке интерфейса
+/// @param[in]     rows     строки; недостающие ячейки — прочерк
+void fillTable(QTableWidget *table, const QStringList &headers, const QList<QStringList> &rows);
+
+/// @brief Создаёт таблицу отсчётов постоянной высоты: график над ней не меняет размер при обновлении.
+/// @param[in] rows    видимых строк; остальные прокручиваются
+/// @param[in] parent  окно
+/// @return Таблица без правки ячеек, выбирается строка целиком; принадлежит окну.
+QTableWidget *createTable(int rows, QWidget *parent);
+
+/// @brief Выбирает цвет дополнительной кривой, заметно отличный от уже занятых.
+/// @param[in] used  цвета кривых, которые уже есть на графике
+/// @return Цвет темы, самый далёкий от ближайшего из занятых.
+QColor distinctColor(const QList<QColor> &used);
+
+/// @brief Возвращает таблицу для вставки в редактор таблиц.
+/// @param[in] table  таблица
+/// @return Текст с табуляциями, первая строка — заголовки.
+QString tableAsText(const QTableWidget *table);
 
 /// @brief Окно с графиком: строка выбора сверху, график, замечание, координаты, кнопки копирования.
 ///
@@ -48,6 +77,13 @@ public:
     /// @brief Возвращает строку для элементов выбора над графиком.
     /// @return Горизонтальная раскладка; принадлежит окну.
     QHBoxLayout *controls() const { return m_controls; }
+    /// @brief Добавляет под график таблицу и кнопку её копирования.
+    /// @param[in] rows  видимых строк
+    /// @return Таблица (см. `createTable`); принадлежит окну.
+    QTableWidget *addTable(int rows);
+    /// @brief Добавляет строку элементов под строкой выбора.
+    /// @return Виджет с горизонтальной раскладкой; его можно скрыть целиком. Принадлежит окну.
+    QWidget *addControlsRow();
     /// @brief Показывает замечание под графиком.
     /// @param[in] text  текст; пустой — замечание скрыто
     void setNote(const QString &text);
@@ -66,6 +102,8 @@ private:
     QHBoxLayout *m_controls;
     /// Замечание.
     QLabel *m_note;
+    /// Строка кнопок внизу.
+    QHBoxLayout *m_buttons;
 };
 
 /// @brief Кривая для окна «Разность фаз».

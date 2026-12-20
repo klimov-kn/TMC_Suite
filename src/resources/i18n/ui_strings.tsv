@@ -224,6 +224,15 @@ VSWR	КСВ	common/smithwindow.cpp
 Return loss, dB	Возвратные потери, дБ	common/smithwindow.cpp
 R, ohm	R, Ом	common/smithwindow.cpp
 X, ohm	X, Ом	common/smithwindow.cpp
+Matching analysis...	Анализ согласования…	tmcgrout/mainwindow.cpp
+Matching analysis	Анализ согласования	common/matchwindow.cpp
+Level, dB:	Уровень, дБ:	common/matchwindow.cpp
+Match at f, GHz:	Согласовать на f, ГГц:	common/matchwindow.cpp
+Waveguide width, mm:	Ширина волновода, мм:	common/matchwindow.cpp
+Width of the feeding waveguide between metal walls (mode Hm0); 0 - TEM wave	Ширина подводящего волновода между металлическими стенками (волна Hm0); 0 — волна ТЕМ	common/matchwindow.cpp
+Line eps:	ε линии:	common/matchwindow.cpp
+Permittivity of the filling of the feeding line	Диэлектрическая проницаемость заполнения подводящей линии	common/matchwindow.cpp
+Copy table	Копировать таблицу	common/curvewindow.cpp
 
 #TEMPLATES
 Preparing the grid	Подготовка сетки	planarrt_common/mainwindow.cpp
