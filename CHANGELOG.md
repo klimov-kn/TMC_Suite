@@ -57,6 +57,8 @@
   двойной щелчок работает по-прежнему. Выключается в меню «Вид» («Подгонять график под окно»).
 - Руководство пользователя (русское и английское): новая глава «Графики вьюверов», разделы FieldView о профиле, сигнале в
   точке и разности расчётов.
+- **Примеры:** `samples/GRAPHS` в поставке — шесть заданий с готовыми результатами и инструкцией по шагам (RU и EN) для
+  графиков вьюверов и средств FieldView.
 
 ### Изменено
 
@@ -94,6 +96,8 @@ the results are the same as in 5.1.
   document, phase pattern, emitter phases.
 - **FieldView:** field profile along a line, signal at a point, difference of two calculations, full screen (F11), a
   blue-green-red scale, a cyclic phase scale.
+- **Samples:** `samples/GRAPHS` in the package contains six tasks with finished results and step-by-step instructions
+  (RU and EN) for the viewer graphs and the FieldView tools.
 
 **Fixed**
 

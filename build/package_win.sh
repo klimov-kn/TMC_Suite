@@ -44,6 +44,8 @@ SAMPLES="$TMC_ROOT/samples"
 mkdir -p "$OUT/samples/MULTIFREQ"
 cp -r "$SAMPLES/DEMO" "$OUT/samples/"
 cp "$SAMPLES/MULTIFREQ/README.md" "$SAMPLES"/MULTIFREQ/wg_*.tpl "$SAMPLES/MULTIFREQ/wg_multi.sig"    "$SAMPLES/MULTIFREQ/f_diel_sweep.s" "$OUT/samples/MULTIFREQ/"
+# Графики вьюверов по шагам: задания, готовые результаты, инструкции (собирает tools/graph_samples/build_set.py).
+cp -r "$SAMPLES/GRAPHS" "$OUT/samples/"
 # Без личных путей машины сборки и без служебных файлов вьюверов (Т-35, п. 4).
 python -X utf8 "$HERE/build/sanitize_samples.py" "$OUT/samples" || exit 1
 cd "$OUT"
