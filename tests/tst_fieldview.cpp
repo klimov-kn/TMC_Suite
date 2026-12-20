@@ -220,6 +220,18 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(distance(middleRow(p).first(), before.first()) > 40, 5000);
         QCOMPARE(p->phasePeriod(), 360.0);
     }
+
+    /// @brief Главное окно уничтожается вместе с открытыми полями: область документов больше не зовёт его обработчики.
+    void destroyedWithOpenFields()
+    {
+        for (int k = 0; k < 20; ++k) {
+            MainWindow w;
+            w.show();
+            w.openFile(m_dir.filePath("edge.FAZ"));
+            w.openFile(m_dir.filePath("wave.ex"));
+            QCoreApplication::processEvents();
+        }
+    }
 };
 
 /// @brief Запускает проверки с настройкой графики, как в программе.

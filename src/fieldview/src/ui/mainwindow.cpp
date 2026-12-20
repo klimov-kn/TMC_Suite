@@ -139,7 +139,12 @@ MainWindow::MainWindow()
     updateStatus();
 }
 
-MainWindow::~MainWindow() = default;
+MainWindow::~MainWindow()
+{
+    // Поля окна разрушаются раньше базового QWidget, а он, закрываясь, ещё раз активирует окно документа:
+    // обработчик читал бы уже удалённые действия.
+    disconnect(m_mdi, nullptr, this, nullptr);
+}
 
 FieldPane *MainWindow::activePane() const
 {
