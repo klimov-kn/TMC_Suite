@@ -66,6 +66,8 @@
 ### Исправлено
 
 - **TMCGROUT, TMCROS, TMC_DN:** в маленьком окне числа осей не наезжают друг на друга — лишние пропускаются.
+- **TMC_DN:** масштаб, сдвиг и смена цветов больше не запускают полный расчёт диаграммы: у больших решёток он занимал
+  десятки секунд.
 - **FieldView:** закрытие программы с открытыми полями изредка завершалось сбоем.
 - **FieldView:** в английском интерфейсе сведения и сообщения поверх поля оставались русскими.
 - **FieldView:** поле, открытое рядом с неразвёрнутым окном, появлялось в пустой рамке без высоты.
@@ -97,7 +99,8 @@ the results are the same as in 5.1.
 
 - **TMCGROUT, TMCROS, TMC_DN:** axis numbers no longer overlap in a small window.
 - **FieldView:** an occasional crash on closing with open fields; Russian messages in the English interface; a field opened in
-  an empty frame without height; “Value at Point” placed in the corner of the field.
+  an empty frame without height; “Value at Point” placed in the corner of the field. TMC_DN no longer recalculates the
+  whole pattern after zooming, shifting or changing colours.
 
 ---
 
