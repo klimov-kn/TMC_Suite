@@ -183,7 +183,7 @@ SamplesPage::SamplesPage(QWidget *parent)
     connect(back, &QPushButton::clicked, this, &SamplesPage::backRequested);
     top->addWidget(back);
     top->addSpacing(12);
-    auto *title = new QLabel(tpl::tr("Библиотека образцов", "Sample library"));
+    auto *title = new QLabel(tpl::tr("Библиотека шаблонов", "Template library"));
     title->setProperty("h2", true);
     top->addWidget(title);
     top->addStretch();
@@ -232,9 +232,9 @@ SamplesPage::SamplesPage(QWidget *parent)
 
     // --- карточка ---
     m_cardStack = new QStackedWidget;
-    auto *hintCard = new QLabel(tpl::tr("Выберите образец слева — здесь появятся его "
+    auto *hintCard = new QLabel(tpl::tr("Выберите шаблон слева — здесь появятся его "
                                         "картинка, параметры и паспорт.",
-                                        "Select a sample on the left — its picture, parameters and datasheet will "
+                                        "Select a template on the left — its picture, parameters and datasheet will "
                                         "appear here."));
     hintCard->setWordWrap(true);
     hintCard->setAlignment(Qt::AlignCenter);
@@ -294,7 +294,7 @@ SamplesPage::SamplesPage(QWidget *parent)
 
     auto *actions = new QHBoxLayout;
     m_delete = new QPushButton(tpl::tr("Удалить", "Delete"));
-    m_delete->setToolTip(tpl::tr("Убрать образец из «Моих образцов» вместе с его папкой", "Remove the sample from “My samples” together with its folder"));
+    m_delete->setToolTip(tpl::tr("Убрать шаблон из «Моих шаблонов» вместе с его папкой", "Remove the template from “My templates” together with its folder"));
     connect(m_delete, &QPushButton::clicked, this, &SamplesPage::onDeleteUser);
     actions->addWidget(m_delete);
     m_save = new QPushButton(tpl::tr("Сохранить .tpl…", "Save .tpl…"));
@@ -438,7 +438,7 @@ void SamplesPage::rebuildEntries()
         e.section = QStringLiteral("user");
         e.title = u.title;
         e.summary = u.summary;
-        e.standard = tpl::tr("Мои образцы", "My samples");
+        e.standard = tpl::tr("Мои шаблоны", "My templates");
         e.kernel = u.kernel;
         m_entries << e;
     }
@@ -467,8 +467,8 @@ void SamplesPage::rebuildSections()
     int builtin = 0;
     for (const Entry &e : std::as_const(m_entries))
         builtin += e.user ? 0 : 1;
-    add(QStringLiteral("all"), tpl::tr("Все образцы", "All samples"), builtin,
-        tpl::tr("Все встроенные образцы", "All built-in samples"));
+    add(QStringLiteral("all"), tpl::tr("Все шаблоны", "All templates"), builtin,
+        tpl::tr("Все встроенные шаблоны", "All built-in templates"));
     for (const Section &s : sections())
         add(s.id, s.title, inSection(s.id).size(), s.summary);
     if (!m_kits.isEmpty()) {
@@ -476,8 +476,8 @@ void SamplesPage::rebuildSections()
             tpl::tr("Наборы заданий, которые считают целиком: волноводные узлы, антенны, ЭПР, георадар, плазма",
                     "Sets of tasks computed as a whole: waveguide components, antennas, RCS, ground radar, plasma"));
     }
-    add(QStringLiteral("user"), tpl::tr("Мои образцы", "My samples"), m_user.size(),
-        tpl::tr("Свои задания, сохранённые из мастера кнопкой «Сохранить как образец»", "Your own tasks, saved from the wizard with the “Save as sample” button"));
+    add(QStringLiteral("user"), tpl::tr("Мои шаблоны", "My templates"), m_user.size(),
+        tpl::tr("Свои задания, сохранённые из мастера кнопкой «Сохранить как шаблон»", "Your own tasks, saved from the wizard with the “Save as template” button"));
     if (!m_sections->currentItem())
         m_sections->setCurrentRow(0);
     // Ширина — по самому длинному названию: на английском они длиннее.
@@ -521,9 +521,9 @@ void SamplesPage::rebuildGallery()
             m_empty->setText(tpl::tr("По запросу «%1» ничего не нашлось.", "Nothing found for “%1”.").arg(q));
         } else if (m_section == QLatin1String("user")) {
             m_empty->setText(tpl::tr("Здесь появятся ваши задания.\n\nОткройте или нарисуйте задание в мастере и на "
-                "странице «Проверка» нажмите «Сохранить как образец…».\n\nОбразцы лежат в папке\n%1",
+                "странице «Проверка» нажмите «Сохранить как шаблон…».\n\nШаблоны лежат в папке\n%1",
                 "Your tasks will appear here.\n\nOpen or draw a task in the wizard and on the "
-                "“Check” page press “Save as sample…”.\n\nSamples are stored in the folder\n%1")
+                "“Check” page press “Save as template…”.\n\nTemplates are stored in the folder\n%1")
                                  .arg(QDir::toNativeSeparators(userSamplesRoot())));
         } else {
             m_empty->setText(tpl::tr("В этом разделе пока пусто.", "This section is empty for now."));
@@ -603,7 +603,7 @@ void SamplesPage::showEntry(int entryIndex)
     m_values = s ? defaults(*s) : Values{};
 
     m_title->setText(e.title);
-    QString sectionTitle = tpl::tr("Мои образцы", "My samples");
+    QString sectionTitle = tpl::tr("Мои шаблоны", "My templates");
     for (const Section &sec : sections()) {
         if (sec.id == e.section)
             sectionTitle = sec.title;
@@ -748,9 +748,9 @@ void SamplesPage::updateCard()
 
     // --- паспорт ---
     m_theory->setText(m_build.theory.isEmpty()
-                          ? tpl::tr("<span style='color:#6c7d97;'>Формул для этого образца "
+                          ? tpl::tr("<span style='color:#6c7d97;'>Формул для этого шаблона "
                                     "нет — результат даёт ядро.</span>",
-                                    "<span style='color:#6c7d97;'>There are no formulas for this sample — the "
+                                    "<span style='color:#6c7d97;'>There are no formulas for this template — the "
                                     "result comes from the kernel.</span>")
                           : rowsHtml(m_build.theory));
 
@@ -759,14 +759,14 @@ void SamplesPage::updateCard()
     const Baked *bk = s ? baked(s->id) : nullptr;
     QString kern;
     if (e.user) {
-        kern = tpl::tr("<span style='color:#6c7d97;'>Свои образцы программа ядром не "
+        kern = tpl::tr("<span style='color:#6c7d97;'>Свои шаблоны программа ядром не "
                        "считает — посчитайте сохранённое задание сами.</span>",
-                       "<span style='color:#6c7d97;'>The program does not compute your own samples "
+                       "<span style='color:#6c7d97;'>The program does not compute your own templates "
                        "with the kernel — compute the saved task yourself.</span>");
     } else if (!bk) {
-        kern = tpl::tr("<span style='color:#6c7d97;'>Этот образец ядром ещё не "
+        kern = tpl::tr("<span style='color:#6c7d97;'>Этот шаблон ядром ещё не "
                        "считали%1.</span>",
-                       "<span style='color:#6c7d97;'>This sample has not been computed by the kernel "
+                       "<span style='color:#6c7d97;'>This template has not been computed by the kernel "
                        "yet%1.</span>")
                    .arg(p.output.sMatrix ? QString()
                                          : tpl::tr(": результат — диаграмма направленности "
@@ -889,8 +889,8 @@ void SamplesPage::onDeleteUser()
     if (m_current < 0 || !m_entries.at(m_current).user)
         return;
     const UserSample u = m_user.value(m_entries.at(m_current).userIndex);
-    if (QMessageBox::question(this, tpl::tr("Удалить образец?", "Delete sample?"),
-                              tpl::tr("Образец «%1» будет удалён вместе с папкой:\n\n%2", "Sample “%1” will be deleted together with its folder:\n\n%2")
+    if (QMessageBox::question(this, tpl::tr("Удалить шаблон?", "Delete template?"),
+                              tpl::tr("Шаблон «%1» будет удалён вместе с папкой:\n\n%2", "Template “%1” will be deleted together with its folder:\n\n%2")
                                   .arg(u.title, QDir::toNativeSeparators(u.dir)),
                               QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
         != QMessageBox::Yes)

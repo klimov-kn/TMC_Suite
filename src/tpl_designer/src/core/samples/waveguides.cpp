@@ -781,13 +781,13 @@ void addWaveguides(QVector<Sample> *out)
         s.standard = stdRef;
         s.help = tpl::tr(
                      "Отрезок регулярного волновода с волной H10 на входе и выходе. Это «нулевой» "
-                     "образец: на нём проверяют постановку — |S11| должен быть около нуля, а |S21| "
+                     "шаблон: на нём проверяют постановку — |S11| должен быть около нуля, а |S21| "
                      "— единица во всей полосе. Фаза S21 показывает длину волны в волноводе: чем "
                      "ближе к отсечке, тем длиннее λв.\n\nЗаполнение диэлектриком опускает отсечку "
                      "в sqrt(eps) раз, и программа сама сдвигает полосу свипа. Проницаемость "
                      "в сечении входа ставится той же — иначе вход окажется рассогласован.",
                      "A section of a regular waveguide with the H10 wave at the input and output. "
-                     "This is the \"zero\" sample used to check the setup: |S11| must be close to "
+                     "This is the \"zero\" template used to check the setup: |S11| must be close to "
                      "zero and |S21| close to one over the whole band. The phase of S21 shows the "
                      "guide wavelength: the closer to cutoff, the longer lambda_g.\n\nA dielectric "
                      "filling lowers the cutoff by a factor of sqrt(eps), and the program shifts "

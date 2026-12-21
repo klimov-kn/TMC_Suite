@@ -1091,14 +1091,14 @@ QWidget *MainWindow::buildSummaryPage()
     connect(m_generate, &QPushButton::clicked, this, &MainWindow::onGenerate);
 
     // Своё задание — в «Мои образцы»: кафедра пополняет библиотеку своими ЛР.
-    auto *asSample = new QPushButton(tpl::tr("Сохранить как образец…", "Save as sample…"));
+    auto *asSample = new QPushButton(tpl::tr("Сохранить как шаблон…", "Save as template…"));
     asSample->setObjectName(QStringLiteral("saveAsSample"));
     asSample->setMinimumHeight(38);
-    asSample->setToolTip(tpl::tr("Положить задание в библиотеку образцов, раздел "
-                                 "«Мои образцы»: потом его можно взять оттуда, как "
-                                 "встроенный образец",
-                                 "Put the task into the sample library, section «My samples»: later it can be "
-                                 "taken from there like a built-in sample"));
+    asSample->setToolTip(tpl::tr("Положить задание в библиотеку шаблонов, раздел "
+                                 "«Мои шаблоны»: потом его можно взять оттуда, как "
+                                 "встроенный шаблон",
+                                 "Put the task into the template library, section «My templates»: later it can be "
+                                 "taken from there like a built-in template"));
     connect(asSample, &QPushButton::clicked, this, &MainWindow::onSaveAsSample);
 
     // Сохранить и сразу считать (21.12.2026). Ядро — из поля «Ядро расчёта»; запущен из
@@ -1200,16 +1200,16 @@ void MainWindow::onSaveAsSample()
     pullFromForm();
     const Diagnostics d = validate(m_project);
     if (!d.ok()) {
-        IssueDialog::report(this, tpl::tr("Нельзя сохранить образец", "Cannot save the sample"),
-                          tpl::tr("В образцы кладутся только задания, которые ядро примет. "
+        IssueDialog::report(this, tpl::tr("Нельзя сохранить шаблон", "Cannot save the template"),
+                          tpl::tr("В шаблоны кладутся только задания, которые ядро примет. "
                                   "Сначала исправьте:",
-                                  "Only tasks the kernel will accept go into samples. Fix these first:"),
+                                  "Only tasks the kernel will accept go into templates. Fix these first:"),
                           d.errors, {});
         return;
     }
 
     QDialog dlg(this);
-    dlg.setWindowTitle(tpl::tr("Сохранить как образец", "Save as sample"));
+    dlg.setWindowTitle(tpl::tr("Сохранить как шаблон", "Save as template"));
     auto *form = new QFormLayout(&dlg);
     auto *title = new QLineEdit;
     const QString firstLine = m_project.description.section(QLatin1Char('\n'), 0, 0).trimmed();
@@ -1237,14 +1237,14 @@ void MainWindow::onSaveAsSample()
     const WriteResult r = samples::saveUserSample(title->text(), summary->toPlainText(), m_project,
                                                   m_companions, &dir);
     if (!r.ok) {
-        QMessageBox::critical(this, tpl::tr("Не удалось сохранить образец", "Could not save the sample"), r.error);
+        QMessageBox::critical(this, tpl::tr("Не удалось сохранить шаблон", "Could not save the template"), r.error);
         return;
     }
-    QMessageBox::information(this, tpl::tr("Образец сохранён", "Sample saved"),
-                             tpl::tr("Задание лежит в «Моих образцах»:\n\n%1\n\nЕго видно "
-                                     "в библиотеке образцов, раздел «Мои образцы».",
-                                     "The task is in «My samples»:\n\n%1\n\nIt is visible in the sample library, "
-                                     "section «My samples».")
+    QMessageBox::information(this, tpl::tr("Шаблон сохранён", "Template saved"),
+                             tpl::tr("Задание лежит в «Моих шаблонах»:\n\n%1\n\nЕго видно "
+                                     "в библиотеке шаблонов, раздел «Мои шаблоны».",
+                                     "The task is in «My templates»:\n\n%1\n\nIt is visible in the template library, "
+                                     "section «My templates».")
                                  .arg(dir));
 }
 

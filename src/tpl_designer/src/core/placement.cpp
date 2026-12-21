@@ -916,12 +916,12 @@ void checkPlacement(const Project &p, Diagnostics *d)
             if (on) {
                 w << tpl::tr("магнитная стенка «%2» заходит на апертуру входа плоской волны "
                              "«%1» (%3...%4 мм) и закрывает часть входа. Стенки канала ставят "
-                             "у краёв апертуры, не заходя на неё (образец TEST025: верхняя от "
+                             "у краёв апертуры, не заходя на неё (пример TEST025: верхняя от "
                              "a/2 до a/2+DELTA, нижняя от -a/2-2*DELTA до -a/2-DELTA) — тогда "
                              "вход согласован",
                              "magnetic wall '%2' extends onto the aperture of plane-wave port "
                              "'%1' (%3...%4 mm) and covers part of the port. Channel walls go at "
-                             "the aperture edges without entering it (sample TEST025: upper from "
+                             "the aperture edges without entering it (example TEST025: upper from "
                              "a/2 to a/2+DELTA, lower from -a/2-2*DELTA to -a/2-DELTA) - then the "
                              "port is matched")
                          .arg(q.name, titleOf(wall), nice(lo), nice(hi));

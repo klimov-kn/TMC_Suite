@@ -212,9 +212,9 @@ Build buildGrad(const Values &v)
                         "the wavelength")};
     rows << Row{tpl::tr("Файл профиля", "Profile file"),
                 tpl::tr("grad.eps пишется ядром на первом шаге; готовый файл "
-                        "подключают блоком FILE — см. образец «Среда из файла .eps»",
+                        "подключают блоком FILE — см. шаблон «Среда из файла .eps»",
                         "the kernel writes grad.eps at the first step; a ready file is connected by "
-                        "a FILE block, see the sample \"Medium from an .eps file\"")};
+                        "a FILE block, see the template \"Medium from an .eps file\"")};
     return b.done(rows, {tpl::tr("Один профиль задан формулой от x: так в ядро уходит "
                                  "любая неоднородная eps. Градиент виден и на холсте.",
                                  "One profile is given by a formula of x: this is how any "

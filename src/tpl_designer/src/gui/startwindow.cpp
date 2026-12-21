@@ -99,7 +99,7 @@ StartWindow::StartWindow(QWidget *parent)
                           tpl::tr("Открыть", "Open"), true, &open));
 
     QPushButton *samples = nullptr;
-    cards->addWidget(card(tpl::tr("Взять образец", "Take a sample"),
+    cards->addWidget(card(tpl::tr("Взять шаблон", "Take a template"),
                           tpl::tr("Библиотека готовых устройств по стандартам: волноводы и "
                                   "узлы, антенны, микрополоска, среды, плазма, ЭПР.",
                                   "A library of ready devices to standards: waveguides and components, antennas, "

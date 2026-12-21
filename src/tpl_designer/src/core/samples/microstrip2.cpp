@@ -260,13 +260,13 @@ Build buildMsLoad(const Values &v)
                         "|S11| from -2 to -7 dB over the band: this is how much ABSORBER reflects "
                         "in a planar channel")};
     rows << Row{tpl::tr("Для сравнения", "For comparison"),
-                tpl::tr("тот же плоский поглотитель в МЕТАЛЛИЧЕСКОМ волноводе (образец "
+                tpl::tr("тот же плоский поглотитель в МЕТАЛЛИЧЕСКОМ волноводе (шаблон "
                         "«Нагрузка волновода») даёт -12...-22 дБ",
-                        "the same flat absorber in a METAL waveguide (sample \"Waveguide "
+                        "the same flat absorber in a METAL waveguide (template \"Waveguide "
                         "termination\") gives -12...-22 dB")};
     rows << Row{tpl::tr("Разомкнутый конец", "Open end"),
-                tpl::tr("около 0 дБ — отражается всё (образец «Разомкнутый конец линии»)",
-                        "about 0 dB, everything is reflected (sample \"Open end of a line\")")};
+                tpl::tr("около 0 дБ — отражается всё (шаблон «Разомкнутый конец линии»)",
+                        "about 0 dB, everything is reflected (template \"Open end of a line\")")};
     return b.done(rows, {tpl::tr("Порт ОДИН: матрица вырождается в одно число S11, и "
                                  "именно оно здесь измеряется.",
                                  "ONE port: the matrix degenerates into a single number S11, and "
@@ -356,10 +356,10 @@ Build buildOpenEnd(const Values &v)
                         "полностью, излучения с края в двумерной модели нет",
                         "|S11| about 0 dB at all frequencies: the magnetic wall reflects "
                         "completely, there is no radiation from the edge in the 2D model")};
-    return b.done(rows, {tpl::tr("Это образец-ЭТАЛОН. Отражать здесь должно ровно "
+    return b.done(rows, {tpl::tr("Это шаблон-ЭТАЛОН. Отражать здесь должно ровно "
                                  "единицу, поэтому всё, что в |S11| не дотягивает до "
                                  "нуля дБ, — остаток самого входа плоской волны.",
-                                 "This is a REFERENCE sample. The reflection here must be exactly "
+                                 "This is a REFERENCE template. The reflection here must be exactly "
                                  "unity, so whatever |S11| falls short of zero dB is the residual "
                                  "of the plane-wave port itself."),
                          tpl::tr("Настоящий разомкнутый конец излучает и «удлиняется» на "
@@ -924,12 +924,12 @@ Build buildPatch(const Values &v)
         notes << tpl::tr("Края патча открыты — это излучающие щели, и рамка поглотителя "
                          "вокруг области играет свободное пространство. ⚠ Играет "
                          "неточно: в канале с магнитными стенками ABSORBER отражает "
-                         "около -2...-7 дБ (измерено образцом «Поглотитель в канале»), "
+                         "около -2...-7 дБ (измерено шаблоном «Поглотитель в канале»), "
                          "так что часть излучённого возвращается эхом.",
                          "The patch edges are open: they are radiating slots, and the absorber "
                          "frame around the domain plays the role of free space. (!) It does so "
                          "imprecisely: in a channel with magnetic walls ABSORBER reflects about "
-                         "-2...-7 dB (measured by the sample \"Absorber in the channel\"), so part "
+                         "-2...-7 dB (measured by the template \"Absorber in the channel\"), so part "
                          "of the radiated power returns as an echo.");
         notes << tpl::tr("Резонанса вдоль патча здесь НЕТ: полость разомкнута. Провалы "
                          "|S11| — это согласование линии питания с излучающей щелью, и "

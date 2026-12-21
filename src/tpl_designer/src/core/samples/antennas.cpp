@@ -122,11 +122,11 @@ QString helpDn()
 {
     return tpl::tr(
         "\n\nЧто смотреть: |S11| питания — в TMCGROUT; диаграмму направленности (файлы "
-        ".DAT/.AMP/.FAZ) — в TMC_DN. Картинку поля для FieldView образец не пишет — она "
+        ".DAT/.AMP/.FAZ) — в TMC_DN. Картинку поля для FieldView шаблон не пишет — она "
         "замедляет счёт в разы; включите её в мастере на странице «Вывод данных». "
         "Поглотитель по краям области изображает открытое пространство.",
         "\n\nWhat to look at: |S11| of the feed in TMCGROUT; the radiation pattern (.DAT/.AMP/.FAZ "
-        "files) in TMC_DN. The sample does not write the field picture for FieldView: it slows the "
+        "files) in TMC_DN. The template does not write the field picture for FieldView: it slows the "
         "run down several times; enable it in the wizard on the \"Output\" page. The absorber along "
         "the edges of the domain represents open space.");
 }
@@ -514,11 +514,11 @@ void addAntennas(QVector<Sample> *out)
         s.help = tpl::tr(
                      "Волновод, открытый в свободное пространство. Раскрыв меньше длины волны, "
                      "поэтому излучение широкое, а часть мощности отражается обратно — это видно "
-                     "по |S11|. С этого образца удобно начинать разговор об антеннах: дальше "
+                     "по |S11|. С этого шаблона удобно начинать разговор об антеннах: дальше "
                      "раскрыв расширяют рупором.",
                      "A waveguide open to free space. The aperture is smaller than the wavelength, "
                      "so the radiation is broad and part of the power is reflected back, as |S11| "
-                     "shows. This sample is a convenient start for antennas: next the aperture is "
+                     "shows. This template is a convenient start for antennas: next the aperture is "
                      "widened by a horn.")
                  + helpDn();
         s.params = {freqParam()};

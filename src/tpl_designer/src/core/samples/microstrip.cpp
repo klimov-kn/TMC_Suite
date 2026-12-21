@@ -450,11 +450,11 @@ void addMicrostrip(QVector<Sample> *out)
         s.help = tpl::tr(
                      "Отрезок микрополосковой линии заданного сопротивления. Ширина полоски "
                      "считается по формулам Хаммерстада, затем полоска заменяется планарной "
-                     "моделью. Образец показывает и саму модель, и то, с какой точностью "
+                     "моделью. Шаблон показывает и саму модель, и то, с какой точностью "
                      "ядро считает вход плоской волны.",
                      "A section of microstrip line with a given impedance. The strip width is "
                      "computed by the Hammerstad formulas, then the strip is replaced by the planar "
-                     "model. The sample shows both the model itself and how accurately the kernel "
+                     "model. The template shows both the model itself and how accurately the kernel "
                      "computes the plane-wave port.")
                  + helpPlanar();
         s.params = boardParams();

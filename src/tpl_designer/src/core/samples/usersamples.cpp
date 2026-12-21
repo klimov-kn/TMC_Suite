@@ -35,7 +35,7 @@ QString folderName(const QString &title)
     QString s = title.trimmed();
     s.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("_"));
     s = s.left(60).trimmed();
-    return s.isEmpty() ? QStringLiteral("образец") : s;
+    return s.isEmpty() ? QStringLiteral("шаблон") : s;
 }
 
 } // namespace

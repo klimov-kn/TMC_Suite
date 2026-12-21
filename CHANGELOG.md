@@ -81,6 +81,9 @@
 
 ### Изменено
 
+- **TPL Designer:** «образцы» переименованы в «шаблоны» — «Взять шаблон», «Библиотека шаблонов», «Все шаблоны», «Мои
+  шаблоны», «Сохранить как шаблон…» (по-английски templates). Папка своих шаблонов на диске прежняя
+  (`Документы\TPL Designer\Мои образцы`): сохранённые ранее задания остаются на месте.
 - **Установщик 5.2** обновляет версии 5.0 и 5.1 на месте: настройки и файлы заданий сохраняются, руководства прежней версии
   заменяются новыми.
 
@@ -119,6 +122,8 @@ kernel window only gained the link to TPL Designer and the `--run` key.
 - **TPL Designer:** a Calculate in the kernel button next to Create task file saves the task and calculates it at once. Opened
   from kernel H or X, it passes the task to that kernel (a new kernel is offered if it is busy); started on its own, or for
   a task of the other kernel, it starts a new kernel, which opens the task and calculates it; the window stays open.
+- **TPL Designer:** samples are now called templates: Take a template, Template library, My templates, Save as
+  template…; the folder of your own templates on disk has not changed.
 - **Kernels H and X:** the `--run` key opens a task and calculates it at once without closing the window afterwards.
 - **Samples:** `samples/GRAPHS` in the package contains six tasks with finished results and step-by-step instructions
   (RU and EN) for the viewer graphs and the FieldView tools.

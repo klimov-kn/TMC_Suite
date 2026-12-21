@@ -185,13 +185,13 @@ int main(int argc, char *argv[])
                          [&root, &pg](const tpl::Project &p,
                                       const QMap<QString, QByteArray> &companions) {
             if (pg.wizard->hasContent()) {
-                QMessageBox box(QMessageBox::Question, tpl::tr("Открыть образец?", "Open sample?"),
-                                tpl::tr("В мастере уже есть задание. Образец откроется вместо "
+                QMessageBox box(QMessageBox::Question, tpl::tr("Открыть шаблон?", "Open template?"),
+                                tpl::tr("В мастере уже есть задание. Шаблон откроется вместо "
                                         "него.\n\nНесохранённое будет потеряно.",
-                                        "The wizard already holds a task. The sample will replace "
+                                        "The wizard already holds a task. The template will replace "
                                         "it.\n\nUnsaved work will be lost."),
                                 QMessageBox::NoButton, pg.library);
-                QPushButton *go = box.addButton(tpl::tr("Открыть образец", "Open sample"),
+                QPushButton *go = box.addButton(tpl::tr("Открыть шаблон", "Open template"),
                                                 QMessageBox::AcceptRole);
                 box.addButton(tpl::tr("Отмена", "Cancel"), QMessageBox::RejectRole);
                 box.exec();
