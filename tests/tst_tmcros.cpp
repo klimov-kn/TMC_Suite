@@ -14,6 +14,7 @@
 #include "curvewindow.h"
 #include "knowndevices.h"
 #include "phasetools.h"
+#include "spectrogramwindow.h"
 #include "spectrumwindow.h"
 #include "i18n/tmci18n.h"
 
@@ -51,6 +52,8 @@ private slots:
     void spectrumRatioIsTransmission();
     /// @brief Окно спектра достраивается по мере записи `.t`.
     void spectrumFollowsCalculation();
+    /// @brief Затухающее колебание после импульса: спектрограмма и резонанс с известными f и Q (ROADMAP 6.2).
+    void ringingResonance();
 
 private:
     /// @brief Записывает файл `.t`: вход 1 — сигнал Up, вход 2 — сигнал Uo.
@@ -84,7 +87,8 @@ void TestTmcros::viewportPanel()
     w.show();
     w.openDocument(m_doc);
     probe::setYType(probe::activeView(w), TMC_GROTS_TYPE_FULL);
-    const QString wrong = probe::checkViewport(w, {{"actionSpectrum", "spectrumWindow"}, {"actionPhaseDifference", "phaseDifference"}},
+    const QString wrong = probe::checkViewport(w, {{"actionSpectrum", "spectrumWindow"}, {"actionSpectrogram", "spectrogramWindow"},
+                                                  {"actionResonances", "resonanceWindow"}, {"actionPhaseDifference", "phaseDifference"}},
                                                "IDC_GREDIT_SFILENAME2", m_dir.filePath(QStringLiteral("line.png")));
     QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
 }
@@ -136,6 +140,84 @@ void TestTmcros::phaseSignIsOppositeToSmatrix()
         found = found || std::fabs(std::remainder(last - bl, 360.0)) < 1.0;
     }
     QVERIFY2(found, qPrintable(QStringLiteral("ожидается %1 (по модулю 360), есть: %2").arg(bl).arg(seen)));
+}
+
+void TestTmcros::ringingResonance()
+{
+    // Импульс на 1 нс, затем «звон» 3 ГГц с Q = 40: амплитуда спадает как exp(-pi*f*t/Q).
+    QByteArray t = "#TMC_GraphicsOutputSignalFile FormVer2.0 2000 \r\n#TMC_GROTS_Freq 3e9\r\n#TMC_GROTS_InpNum -2\r\n";
+    for (int j = 0; j < 3000; ++j) {
+        const double time = j * 5e-12;
+        const double pulse = std::exp(-std::pow((time - 1e-9) / 0.1e-9, 2));
+        const double tr = time - 1.5e-9;
+        const double ring = tr > 0 ? 0.8 * std::exp(-known::kPi * 3e9 * tr / 40) * std::sin(2 * known::kPi * 3e9 * tr) : 0.0;
+        t += " " + QByteArray::number(j) + " " + QByteArray::number(time, 'g', 9) + " 7 " + QByteArray::number(pulse + ring, 'g', 9)
+             + " 0 12 " + QByteArray::number(ring, 'g', 9) + " 0\r\n";
+    }
+    probe::writeText(m_dir.filePath(QStringLiteral("ring.t")), t);
+    const QString doc = m_dir.filePath(QStringLiteral("ring.tos"));
+    probe::writeText(doc, "#TMCGROTS\r\nring.t A 1 1 0 1 0\r\nring.t B 1 2 0 1 0\r\n");
+    MainWindow w;
+    w.show();
+    w.openDocument(doc);
+
+    probe::action(w, "actionResonances")->trigger();
+    ResonanceWindow *r = w.findChild<ResonanceWindow *>();
+    QVERIFY(r);
+    QTableWidget *table = r->findChild<QTableWidget *>();
+    // Начало по умолчанию — максимум сигнала (импульс), участок начинается со «звона» не сразу: начало задаём.
+    r->findChild<QDoubleSpinBox *>(QStringLiteral("from"))->setValue(2.0);
+    QVERIFY2(!r->found().empty(), qPrintable(r->note()));
+    QVERIFY2(std::fabs(r->found()[0].freq - 3e9) < 5e6, qPrintable(tableAsText(table)));
+    QVERIFY2(std::fabs(r->found()[0].q / 40 - 1) < 0.05, qPrintable(tableAsText(table)));
+    QVERIFY(table->rowCount() >= 1);
+    QVERIFY(std::fabs(table->item(0, 2)->text().toDouble() / 40 - 1) < 0.05);
+    QCOMPARE(r->plot()->series().size(), 2);
+    // Без начала: участок от максимума — от импульса; резонанс всё равно на 3 ГГц.
+    r->findChild<QDoubleSpinBox *>(QStringLiteral("from"))->setValue(0);
+    QVERIFY(!r->found().empty());
+    // Второй сигнал — чистый «звон» с 1,5 нс.
+    r->findChild<QComboBox *>(QStringLiteral("curve"))->setCurrentIndex(1);
+    QVERIFY2(std::fabs(r->found()[0].q / 40 - 1) < 0.05, qPrintable(tableAsText(table)));
+    r->findChild<QDoubleSpinBox *>(QStringLiteral("floor"))->setValue(-30);
+    delete r;
+    probe::action(w, "actionResonances")->trigger();
+    r = w.findChild<ResonanceWindow *>();
+    QCOMPARE(r->findChild<QDoubleSpinBox *>(QStringLiteral("floor"))->value(), -30.0);
+    r->findChild<QDoubleSpinBox *>(QStringLiteral("floor"))->setValue(-40);
+    delete r;
+
+    probe::action(w, "actionSpectrogram")->trigger();
+    SpectrogramWindow *s = w.findChild<SpectrogramWindow *>();
+    QVERIFY(s);
+    const tmcspec::Spectrogram &g = s->picture()->data();
+    QVERIFY(g.frames > 10);
+    QCOMPARE(g.bins, 256);
+    // В кадре после импульса наибольшая составляющая — на 3 ГГц, и она гаснет от кадра к кадру.
+    const auto peakBin = [&g](int i) {
+        int best = 1;
+        for (int k = 1; k < g.bins; ++k)
+            best = g.at(i, k) > g.at(i, best) ? k : best;
+        return best;
+    };
+    const int late = g.frames * 3 / 4, mid = g.frames / 2;
+    QVERIFY2(std::fabs(peakBin(mid) * g.df - 3e9) < 2 * g.df + 0.1e9, qPrintable(s->note()));
+    QVERIFY(g.at(late, peakBin(late)) < g.at(mid, peakBin(mid)));
+    QVERIFY(std::isfinite(s->picture()->top()));
+    QVERIFY(!s->picture()->dataAsText().isEmpty());
+    QVERIFY(!s->picture()->grab().isNull());
+    s->findChild<QDoubleSpinBox *>(QStringLiteral("frame"))->setValue(1.0);
+    QCOMPARE(s->picture()->data().window, 1e-9);
+    s->findChild<QDoubleSpinBox *>(QStringLiteral("overlap"))->setValue(50);
+    QVERIFY(std::fabs(s->picture()->data().hop - 0.5e-9) < 1e-15);
+    s->findChild<QDoubleSpinBox *>(QStringLiteral("from"))->setValue(100);
+    QCOMPARE(s->picture()->data().frames, 0);
+    QVERIFY(!s->note().isEmpty());
+    delete s;
+    probe::action(w, "actionSpectrogram")->trigger();
+    s = w.findChild<SpectrogramWindow *>();
+    QCOMPARE(s->findChild<QDoubleSpinBox *>(QStringLiteral("overlap"))->value(), 50.0);
+    s->findChild<QDoubleSpinBox *>(QStringLiteral("overlap"))->setValue(75);
 }
 
 void TestTmcros::writeSignals(const char *name, double freq, double real, double psi1, double psi2)

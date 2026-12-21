@@ -32,6 +32,7 @@
 #include "autofit.h"
 #include "liverefresh.h"
 #include "viewportpanel.h"
+#include "spectrogramwindow.h"
 #include "spectrumwindow.h"
 
 // Классы, перенесённые из Windows-версии: документ, вид и рамка окна.
@@ -372,6 +373,8 @@ void MainWindow::createViewportPanel()
     m_viewport = new ViewportPanel(this);
     connect(m_viewport, &ViewportPanel::reported, this, [this](const QString &text) { onStatusText(0, text); });
     m_viewport->addChart(QStringLiteral("Signal spectrum (FFT)..."), "actionSpectrum", [this]() { showSpectrum(); });
+    m_viewport->addChart(QStringLiteral("Spectrogram (time - frequency)..."), "actionSpectrogram", [this]() { showSpectrogram(); });
+    m_viewport->addChart(QStringLiteral("Resonances from ringing..."), "actionResonances", [this]() { showResonances(); });
     m_viewport->addChart(QStringLiteral("Phase difference of two curves..."), "actionPhaseDifference", [this]() { showPhaseDifference(); });
     m_viewport->addGraphTools({
         [this]() {
@@ -507,6 +510,53 @@ void MainWindow::showSpectrum()
     };
     (new SpectrumWindow([d]() { return signalCurves(d->doc->grdoc); }, [d]() { return tmcDocStamp(d->doc->grdoc); },
                         interval, settings, save, this))->show();
+}
+
+/// @brief Участок между маркерами 1 и 2 активного графика документа, с.
+/// @param[in] d  окно документа
+/// @return Начало и конец; (0, 0) — маркеров нет.
+static std::pair<double, double> markerInterval(TmcDocumentWindow *d)
+{
+    const QList<MarkerReading> m = d->markers->readings(d->markers->graph());
+    if (m.size() < 2 || !m[0].valid || !m[1].valid)
+        return std::pair(0.0, 0.0);
+    return std::pair(std::min(m[0].param, m[1].param), std::max(m[0].param, m[1].param));
+}
+
+void MainWindow::showSpectrogram()
+{
+    TmcDocumentWindow *d = activeDocument();
+    if (!d)
+        return;
+    CWinApp *app = AfxGetApp();
+    SpectrogramSettings settings;
+    settings.taper = app->GetProfileInt("Settings", "SpectrogramTaper", settings.taper);
+    settings.overlap = atof(app->GetProfileString("Settings", "SpectrogramOverlap", "75"));
+    settings.depth = atof(app->GetProfileString("Settings", "SpectrogramDepth", "60"));
+    const auto save = [app](const SpectrogramSettings &s) {
+        app->WriteProfileInt("Settings", "SpectrogramTaper", s.taper);
+        app->WriteProfileString("Settings", "SpectrogramOverlap", QByteArray::number(s.overlap).constData());
+        app->WriteProfileString("Settings", "SpectrogramDepth", QByteArray::number(s.depth).constData());
+    };
+    (new SpectrogramWindow([d]() { return signalCurves(d->doc->grdoc); }, [d]() { return tmcDocStamp(d->doc->grdoc); },
+                           [d]() { return markerInterval(d); }, settings, save, this))->show();
+}
+
+void MainWindow::showResonances()
+{
+    TmcDocumentWindow *d = activeDocument();
+    if (!d)
+        return;
+    CWinApp *app = AfxGetApp();
+    RingSettings settings;
+    settings.floor = atof(app->GetProfileString("Settings", "RingFloor", "-40"));
+    settings.most = app->GetProfileInt("Settings", "RingCount", settings.most);
+    const auto save = [app](const RingSettings &s) {
+        app->WriteProfileString("Settings", "RingFloor", QByteArray::number(s.floor).constData());
+        app->WriteProfileInt("Settings", "RingCount", s.most);
+    };
+    (new ResonanceWindow([d]() { return signalCurves(d->doc->grdoc); }, [d]() { return tmcDocStamp(d->doc->grdoc); },
+                         [d]() { return markerInterval(d); }, settings, save, this))->show();
 }
 
 void MainWindow::createToolBar()

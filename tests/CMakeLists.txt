@@ -34,6 +34,7 @@ tmc_add_test(tst_matchtools FILES tst_matchtools.cpp LIBS tmc_viewer_math Qt6::C
 tmc_add_test(tst_lobetools FILES tst_lobetools.cpp LIBS tmc_viewer_math Qt6::Core)
 tmc_add_test(tst_markertools FILES tst_markertools.cpp LIBS tmc_viewer_math Qt6::Core)
 tmc_add_test(tst_spectrumtools FILES tst_spectrumtools.cpp LIBS tmc_viewer_math Qt6::Core)
+tmc_add_test(tst_timefreqtools FILES tst_timefreqtools.cpp LIBS tmc_viewer_math Qt6::Core)
 tmc_add_test(tst_echotools FILES tst_echotools.cpp LIBS tmc_viewer_math Qt6::Core)
 tmc_add_test(tst_translations FILES tst_translations.cpp LIBS Qt6::Core)
 # TPL Designer: проверка задания до запуска (ROADMAP 5.3) — точность сетки, стенка у входа, память карты.

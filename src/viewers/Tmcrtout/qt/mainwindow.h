@@ -95,6 +95,12 @@ private slots:
     /// @brief Кнопка Signal spectrum в окне Viewport: окно спектров сигналов активного документа.
     /// @see https://www.tamic.ru/docs/code/viewers-common.html#spectrum
     void showSpectrum();
+    /// @brief Кнопка Spectrogram в окне Viewport: картина «время — частота» сигнала активного документа (ROADMAP 6.2).
+    /// @see https://www.tamic.ru/docs/code/viewers-common.html#spectrum
+    void showSpectrogram();
+    /// @brief Кнопка Resonances from ringing в окне Viewport: резонансные частоты и добротности по затуханию сигнала.
+    /// @see https://www.tamic.ru/docs/code/viewers-common.html#spectrum
+    void showResonances();
 
 private:
     /// @brief Строит меню File, Edit, View, Config, Window, Help по таблицам команд; добавляет список недавних файлов и выбор языка.

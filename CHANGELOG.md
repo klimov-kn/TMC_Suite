@@ -75,6 +75,12 @@
   для другого ядра — запускается новое ядро рядом с программой, оно открывает задание и сразу считает; окно после расчёта
   остаётся. Старый `.s` перед расчётом удаляется с согласия пользователя (ядро его дописывает). Конвейер из нескольких
   заданий считает пакетный файл в окне консоли. Из ядра X новое задание начинается с ядра X.
+- **TMCROS, «Параметры окна» → «Спектрограмма (время — частота)…»:** картина цветом по одному сигналу: длина кадра
+  (авто — восьмая часть участка), перекрытие, окно (без окна, Ханна, Блэкмана), диапазон цвета в дБ относительно единичной
+  амплитуды, участок и маркеры, верхняя частота. Резонанс виден горизонтальной гаснущей полосой, дисперсия — наклонной.
+- **TMCROS, «Параметры окна» → «Резонансы по звону…»:** частоты, добротности Q = π·f/α, скорость затухания α и время
+  спада 1/α по затуханию сигнала после импульса; R² подгонки; «грубо» с нужной длиной участка, если соседний резонанс
+  близко. Начало по умолчанию — после максимума сигнала.
 - **TPL Designer, проверка задания до запуска:**
   - точность сетки в каждой среде — та же величина, что ядро показывает строкой «Точность» в «Статистике», но для
     диэлектриков, входов и плазмы X-моды, на верхней частоте задания и на краю полосы сигнала из файла. Ошибка длины
@@ -136,6 +142,8 @@ kernel window only gained the link to TPL Designer and the `--run` key.
   a task of the other kernel, it starts a new kernel, which opens the task and calculates it; the window stays open.
 - **TPL Designer:** samples are now called templates: Take a template, Template library, My templates, Save as
   template…; the folder of your own templates on disk has not changed.
+- **TMCROS, Viewport → Spectrogram (time - frequency) and Resonances from ringing:** a time-frequency colour picture
+  of a signal, and resonance frequencies with Q from the decay after a pulse.
 - **TPL Designer, task check before the run:** the grid accuracy in every medium (the kernel's Accuracy, but for
   dielectrics, ports and X-mode plasma), a wall blocking a port, and whether the task fits into the graphics card.
 - **Kernels H and X:** the `--run` key opens a task and calculates it at once without closing the window afterwards.
