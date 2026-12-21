@@ -33,6 +33,11 @@
 #include "dtheme.h"
 #include "tplreader.h"
 #include "kernelrun.h"
+#include "gridaccuracy.h"
+#include "tmccompute.h"
+
+#include <QFutureWatcher>
+#include <QtConcurrent/QtConcurrentRun>
 
 #include <QActionGroup>
 #include <QButtonGroup>
@@ -1051,6 +1056,11 @@ QWidget *MainWindow::buildSummaryPage()
     m_memStatus->setWordWrap(true);
     m_memStatus->setTextFormat(Qt::PlainText);
     ll->addWidget(m_memStatus);
+    m_gpuStatus = new QLabel;
+    m_gpuStatus->setObjectName(QStringLiteral("gpuMemoryStatus"));
+    m_gpuStatus->setWordWrap(true);
+    m_gpuStatus->setTextFormat(Qt::PlainText);
+    ll->addWidget(m_gpuStatus);
     // Занятая память меняется, пока человек смотрит на страницу: открыл браузер —
     // свободного стало меньше. Опрашиваем раз в три секунды, и только когда страница
     // на экране: прятанной диаграмме обновляться незачем.
@@ -1911,6 +1921,91 @@ void MainWindow::updateMemoryChart()
         text += tpl::tr(" Больше 2 ГБ — только 64-разрядным ядром.", " More than 2 GB — only with a 64-bit kernel.");
     m_memStatus->setText(text);
     m_memStatus->setStyleSheet(QStringLiteral("color:%1;").arg(color.name()));
+    updateGpuStatus(ram);
+}
+
+void MainWindow::updateGpuStatus(const tpl::RamEstimate &ram)
+{
+    if (!m_gpuStatus)
+        return;
+    // Перечень карт — один раз и в фоне: первый вызов OpenCL держит драйвер до долей
+    // секунды, а страница «Проверка» перерисовывается при каждой правке.
+    if (!m_gpuQueried) {
+        m_gpuQueried = true;
+        auto *watch = new QFutureWatcher<tmccompute::Inventory>(this);
+        connect(watch, &QFutureWatcher<tmccompute::Inventory>::finished, this, [this, watch] {
+            const tmccompute::Inventory inv = watch->result();
+            watch->deleteLater();
+            const tmccompute::Settings set = tmccompute::loadSettings();
+            m_gpuReady = true;
+            m_gpuUsable = inv.state == tmccompute::OclState::Ok;
+            m_gpuOn = set.useGpu && set.checkOk;
+            const int want = set.deviceSaved ? set.device : 0;
+            for (const tmccompute::DeviceInfo &dv : inv.devices) {
+                if (dv.fp64 && (dv.gpuIndex == want || m_gpuName.isEmpty())) {
+                    m_gpuName = dv.name;
+                    m_gpuMem = double(dv.globalMemBytes);
+                    m_gpuMaxAlloc = double(dv.maxAllocBytes);
+                    if (dv.gpuIndex == want)
+                        break;
+                }
+            }
+            updateMemoryChart();
+        });
+        watch->setFuture(QtConcurrent::run([] { return tmccompute::enumerateDevices(); }));
+    }
+    if (ram.gpuBytes <= 0.0) {
+        m_gpuStatus->clear();
+        return;
+    }
+    QString text;
+    QColor color = dtheme::textMute();
+    if (!m_gpuReady) {
+        text = tpl::tr("Видеокарта: ищем карты OpenCL…", "Graphics card: looking for OpenCL cards…");
+    } else if (!m_gpuUsable || m_gpuName.isEmpty()) {
+        text = tpl::tr("Видеокарты с двойной точностью на этом компьютере нет — ядро считает "
+                       "на процессоре. На видеокарте заданию понадобилось бы около %1.",
+                       "There is no graphics card with double precision on this computer - the "
+                       "kernel computes on the processor. On a graphics card the task would need "
+                       "about %1.")
+                   .arg(tpl::formatBytes(ram.gpuBytes));
+    } else {
+        const bool fits = tpl::gpuFits(ram, m_gpuMem, m_gpuMaxAlloc);
+        if (!fits) {
+            const bool buffer = ram.gpuBufferBytes > m_gpuMaxAlloc;
+            text = tpl::tr("Видеокарта %1: задание не поместится — нужно около %2 из %3%4. Ядро "
+                           "само посчитает его на процессоре.",
+                           "Graphics card %1: the task will not fit - it needs about %2 of %3%4. "
+                           "The kernel will compute it on the processor itself.")
+                       .arg(m_gpuName, tpl::formatBytes(ram.gpuBytes), tpl::formatBytes(m_gpuMem),
+                            buffer ? tpl::tr(" (одна величина сетки — %1, а карта выдаёт буфер "
+                                             "не больше %2)",
+                                             " (one grid quantity takes %1, while the card gives "
+                                             "a buffer of at most %2)")
+                                         .arg(tpl::formatBytes(ram.gpuBufferBytes),
+                                              tpl::formatBytes(m_gpuMaxAlloc))
+                                   : QString());
+            color = dtheme::warn();
+        } else if (ram.nodes < ram.gpuMinNodes) {
+            text = tpl::tr("Видеокарта %1: поместится (около %2 из %3), но сетка мала — %4 узлов "
+                           "при пороге %5: ядро и с картой посчитает на процессоре, так быстрее.",
+                           "Graphics card %1: fits (about %2 of %3), but the grid is small - %4 "
+                           "nodes below the threshold %5: the kernel will compute on the "
+                           "processor even with the card, it is faster.")
+                       .arg(m_gpuName, tpl::formatBytes(ram.gpuBytes), tpl::formatBytes(m_gpuMem))
+                       .arg(QString::number(ram.nodes, 'f', 0), QString::number(ram.gpuMinNodes, 'f', 0));
+        } else {
+            text = tpl::tr("Видеокарта %1: поместится — нужно около %2 из %3.",
+                           "Graphics card %1: fits - it needs about %2 of %3.")
+                       .arg(m_gpuName, tpl::formatBytes(ram.gpuBytes), tpl::formatBytes(m_gpuMem));
+        }
+        if (!m_gpuOn)
+            text += tpl::tr(" Расчёт на видеокарте включают в ядре: «Настройки» → «Compute (GPU)».",
+                            " Computing on the graphics card is switched on in the kernel: Config → "
+                            "Compute (GPU).");
+    }
+    m_gpuStatus->setText(text);
+    m_gpuStatus->setStyleSheet(QStringLiteral("color:%1;").arg(color.name()));
 }
 
 void MainWindow::refreshSummary()
@@ -1972,6 +2067,9 @@ void MainWindow::refreshSummary()
              .arg(m_project.box.yMin).arg(m_project.box.yMax));
     line(tpl::tr("Шаг сетки: %1 мм    Время счёта: %2 нс", "Grid step: %1 mm    Run time: %2 ns")
              .arg(m_project.delta).arg(m_project.timeMax));
+    const QString accuracy = tpl::gridAccuracySummary(m_project);
+    if (!accuracy.isEmpty())
+        line(accuracy);
     line(QString());
 
     if (m_project.freqs.size() == 1) {

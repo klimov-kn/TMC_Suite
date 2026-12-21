@@ -38,6 +38,27 @@ RamEstimate ramEstimate(const Project &p, double freeBytes)
     r.nodes = nX * nY;
     r.gridBytes = r.nodes * (p.kernel == Kernel::X ? kBytesPerNodeX : kBytesPerNodeH);
 
+    // Видеокарта (`CTmcGpuH::Begin`, `CTmcGpuX::Begin`): на карте живут поля и проводимости
+    // всех узлов, узлы блоков METAL/ABSORBER/MAGNETIC (блоки eps уже в проводимостях) и
+    // окна входов. Узлы блоков берём по габариту фигуры — сверху.
+    {
+        const bool x = p.kernel == Kernel::X;
+        double blockNodes = 0.0, portNodes = 0.0;
+        for (const Shape &s : p.shapes) {
+            if (s.material == Material::Dielectric || !s.isContour())
+                continue; // eps и плазма — в проводимостях узлов, отдельных узлов блока нет
+            double xLo = 0, xHi = 0, yLo = 0, yHi = 0;
+            s.bounds(&xLo, &xHi, &yLo, &yHi);
+            blockNodes += (std::floor((xHi - xLo) / p.delta) + 1.0)
+                          * (std::floor((yHi - yLo) / p.delta) + 1.0);
+        }
+        for (const Port &q : p.ports)
+            portNodes += std::floor(std::fabs(q.to - q.from) / p.delta) + 1.0;
+        r.gpuBytes = r.nodes * (x ? 96.0 : 32.0) + 28.0 * blockNodes + (x ? 64.0 : 24.0) * portNodes;
+        r.gpuBufferBytes = 8.0 * r.nodes;
+        r.gpuMinNodes = x ? 60000.0 : 150000.0;
+    }
+
     r.pattern = p.output.directionalPattern;
     if (!r.pattern)
         return r;

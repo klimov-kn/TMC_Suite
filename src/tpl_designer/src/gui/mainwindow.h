@@ -34,7 +34,7 @@ class QTimer;
 class QToolButton;
 class QTreeWidget;
 class QTreeWidgetItem;
-namespace tpl { struct WriteResult; }
+namespace tpl { struct WriteResult; struct RamEstimate; }
 QT_END_NAMESPACE
 
 class MemoryDonut;
@@ -214,6 +214,13 @@ private:
     void refreshSummary();
     /// Бублик памяти: ОЗУ этого компьютера, занятое и то, что съест расчёт.
     void updateMemoryChart();
+    /// @brief Обновляет строку о памяти видеокарты под диаграммой памяти.
+    ///
+    /// Перечень карт OpenCL запрашивается один раз в фоне (`tmccompute::enumerateDevices`);
+    /// карта — та, что выбрана в окне ядра «Compute» (`Compute.ini`), иначе первая с двойной
+    /// точностью. Вывод — по правилу ядра (`tpl::gpuFits`) и порогу маленькой сетки.
+    /// @param[in] ram  оценка памяти задания (`tpl::ramEstimate`).
+    void updateGpuStatus(const tpl::RamEstimate &ram);
     /// Кнопка «Соединить» доступна, только когда выбрано хотя бы две фигуры,
     /// и все они — линии, дуги или контуры.
     void updateMergeButton();
@@ -396,6 +403,20 @@ private:
     MemoryDonut *m_memDonut = nullptr;
     /// Вывод по памяти: поместится, впритык или не поместится.
     QLabel *m_memStatus = nullptr;
+    /// Вывод по памяти видеокарты: поместится ли задание в карту, которую выберет ядро.
+    QLabel *m_gpuStatus = nullptr;
+    /// Перечень видеокарт запрошен (один раз, в фоне: драйвер отвечает до долей секунды).
+    bool m_gpuQueried = false;
+    /// Перечень получен.
+    bool m_gpuReady = false;
+    /// Есть карта с двойной точностью — ядро может считать на видеокарте.
+    bool m_gpuUsable = false;
+    /// Имя карты, которую выберет ядро (`Compute.ini`, иначе первая с двойной точностью).
+    QString m_gpuName;
+    /// Память этой карты и её наибольший буфер, байт.
+    double m_gpuMem = 0.0, m_gpuMaxAlloc = 0.0;
+    /// В ядре включён расчёт на видеокарте (`Compute.ini`, UseGpu и пройденная проверка).
+    bool m_gpuOn = false;
     /// Таймер опроса памяти раз в 3 с, пока видна страница «Проверка».
     QTimer *m_memTimer = nullptr;
     /// Текст файла задания (предпросмотр).

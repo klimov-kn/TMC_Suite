@@ -43,6 +43,17 @@ struct RamEstimate {
     bool patternBorder = false;///< копится по полосам вдоль контура, а не по всей области
     double patternBytes = 0.0; ///< накопление ДН
 
+    /// Память видеокарты по правилу ядра (`CTmcGpuH::Begin`, `CTmcGpuX::Begin`):
+    /// H — 32 байта на узел + 28 на узел блоков METAL/ABSORBER/MAGNETIC + 24 на узел окон
+    /// входов; X — 96, 28 и 64. Узлы блоков считаются по габаритам фигур — оценка сверху.
+    double gpuBytes = 0.0;
+    /// Самый большой буфер на карте — одна величина на все узлы, 8 байт на узел. Карта
+    /// должна выдавать буфер такого размера (`CL_DEVICE_MAX_MEM_ALLOC_SIZE`).
+    double gpuBufferBytes = 0.0;
+    /// Меньше стольких узлов ядро считает на процессоре даже с ключом /GPU: на маленькой
+    /// сетке карта проигрывает (`TMC_GPU_H_MIN_NODES` = 150000, `TMC_GPU_X_MIN_NODES` = 60000).
+    double gpuMinNodes = 0.0;
+
     /// @brief Возвращает полную оценку памяти.
     /// @return `gridBytes + patternBytes`, байт.
     double total() const { return gridBytes + patternBytes; }
@@ -65,6 +76,19 @@ struct RamEstimate {
 /// @return Оценка; при нулевом шаге или пустой области — все поля нулевые.
 /// @see https://www.tamic.ru/docs/theory/radiation.html#border-strips
 RamEstimate ramEstimate(const Project &p, double freeBytes = 0.0);
+
+/// @brief Помещается ли задание в видеокарту — то же правило, по которому ядро уходит на процессор.
+///
+/// Ядро берёт карту, если самый большой буфер не больше наибольшего буфера карты и вся
+/// потребность не больше 92 % её памяти.
+/// @param[in] r          оценка (`ramEstimate`).
+/// @param[in] globalMem  память карты, байт (`CL_DEVICE_GLOBAL_MEM_SIZE`).
+/// @param[in] maxAlloc   наибольший буфер карты, байт (`CL_DEVICE_MAX_MEM_ALLOC_SIZE`).
+/// @return true — поместится.
+inline bool gpuFits(const RamEstimate &r, double globalMem, double maxAlloc)
+{
+    return r.gpuBufferBytes <= maxAlloc && r.gpuBytes <= 0.92 * globalMem;
+}
 
 /// Порог предупреждения: 2 ГиБ.
 ///

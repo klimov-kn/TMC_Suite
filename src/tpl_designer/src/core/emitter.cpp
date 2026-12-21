@@ -15,6 +15,7 @@
 #include "cp1251.h"
 #include "expr.h"
 #include "physics.h"
+#include "gridaccuracy.h"
 #include "placement.h"
 #include "ramestimate.h"
 #include "sigfile.h"
@@ -2779,6 +2780,7 @@ Diagnostics validate(const Project &p)
 
     // Размещение фигур, окна съёма и контур ДН — по ответам автора 26.10.2026.
     checkPlacement(p, &d);
+    checkGridAccuracy(p, &d);
 
     bool lossy = false;
     toCp1251(p.description, &lossy);

@@ -75,6 +75,15 @@
   для другого ядра — запускается новое ядро рядом с программой, оно открывает задание и сразу считает; окно после расчёта
   остаётся. Старый `.s` перед расчётом удаляется с согласия пользователя (ядро его дописывает). Конвейер из нескольких
   заданий считает пакетный файл в окне консоли. Из ядра X новое задание начинается с ядра X.
+- **TPL Designer, проверка задания до запуска:**
+  - точность сетки в каждой среде — та же величина, что ядро показывает строкой «Точность» в «Статистике», но для
+    диэлектриков, входов и плазмы X-моды, на верхней частоте задания и на краю полосы сигнала из файла. Ошибка длины
+    волны больше 1 % — предупреждение с нужным шагом сетки; волна по сетке не идёт — ошибка. Строка «Точность сетки»
+    в сводке страницы «Проверка»;
+  - стенка у входа: металл или магнитная стенка ближе двух шагов к апертуре любого входа — предупреждение (поле у
+    перекрытого входа может расти без предела);
+  - память видеокарты: поместится ли задание в карту, выбранную в ядре («Настройки» → «Compute (GPU)»), по тому же
+    правилу, по которому ядро уходит на процессор; маленькую сетку ядро считает на процессоре и с картой.
 - **Ядра H и X:** ключ `--run` — открыть задание и сразу считать, окно не закрывать (в отличие от `/Ar`).
 - **Примеры:** `samples/GRAPHS` в поставке — шесть заданий с готовыми результатами и инструкцией по шагам (RU и EN) для
   графиков вьюверов и средств FieldView.
@@ -127,6 +136,8 @@ kernel window only gained the link to TPL Designer and the `--run` key.
   a task of the other kernel, it starts a new kernel, which opens the task and calculates it; the window stays open.
 - **TPL Designer:** samples are now called templates: Take a template, Template library, My templates, Save as
   template…; the folder of your own templates on disk has not changed.
+- **TPL Designer, task check before the run:** the grid accuracy in every medium (the kernel's Accuracy, but for
+  dielectrics, ports and X-mode plasma), a wall blocking a port, and whether the task fits into the graphics card.
 - **Kernels H and X:** the `--run` key opens a task and calculates it at once without closing the window afterwards.
 - **Samples:** `samples/GRAPHS` in the package contains six tasks with finished results and step-by-step instructions
   (RU and EN) for the viewer graphs and the FieldView tools.

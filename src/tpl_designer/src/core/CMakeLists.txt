@@ -13,6 +13,7 @@ add_library(tpl_model STATIC
     epsfile.cpp
     sigfile.cpp
     ramestimate.cpp
+    gridaccuracy.cpp   # точность сетки: ошибка длины волны в средах (как «Точность» ядра)
     tplreader.cpp
     taskfiles.cpp
 )

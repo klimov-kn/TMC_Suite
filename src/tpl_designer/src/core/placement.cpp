@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <utility>
 
 namespace tpl {
@@ -926,6 +927,58 @@ void checkPlacement(const Project &p, Diagnostics *d)
                              "port is matched")
                          .arg(q.name, titleOf(wall), nice(lo), nice(hi));
             }
+        }
+    }
+
+    // --- стенка перекрывает вход (наблюдение #26, «Фрегат», 17.12.2026) ---
+    //
+    // Вход должен быть свободен: металл и магнитная стенка не подходят к апертуре ближе
+    // двух шагов ни с одной стороны, с учётом округления наклонных стенок до узлов. В
+    // задании «Фрегата» конец входа лежал на кромке корпуса, а в одном и двух шагах от
+    // него проходили пластины, — поле росло до 1e16; сдвиг корпуса или входа на шаг
+    // давал устойчивый счёт. Стенки канала у концов апертуры (поперёк входа, как у
+    // волновода) — норма: их узлы лежат на краю апертуры, а не внутри неё.
+    // Магнитную стенку у входа плоской волны уже разобрало правило выше.
+    for (const Port &q : p.ports) {
+        const double plane = portPlane(q, p.box);
+        const bool alongY = portAlongY(q.side);
+        const double lo = std::min(q.from, q.to), hi = std::max(q.from, q.to);
+        if (!(hi - lo > p.delta))
+            continue;
+        for (const Shape &wall : p.shapes) {
+            if (!wall.isContour()
+                || (wall.material != Material::Metal && wall.material != Material::Magnetic))
+                continue;
+            if (q.mode == PortMode::Plane && wall.material == Material::Magnetic)
+                continue;
+            double nearest = std::numeric_limits<double>::infinity();
+            for (const QPointF &pt : outlinePoints(wall, wall.material, half)) {
+                const double across = std::fabs((alongY ? pt.x() : pt.y()) - plane);
+                const double t = alongY ? pt.y() : pt.x();
+                if (across <= 2.0 * p.delta + 1e-9 && t > lo + half && t < hi - half)
+                    nearest = std::min(nearest, across);
+            }
+            // Сплошной металл, накрывающий апертуру целиком, контуром у входа не виден.
+            for (int i = 1; i < 40 && !std::isfinite(nearest); ++i) {
+                const double t = lo + (hi - lo) * i / 40.0;
+                if (shapeCovers(wall, alongY ? QPointF(plane, t) : QPointF(t, plane), 0.0))
+                    nearest = 0.0;
+            }
+            if (!std::isfinite(nearest))
+                continue;
+            const QString what = wall.material == Material::Metal
+                                     ? tpl::tr("металл", "metal")
+                                     : tpl::tr("магнитная стенка", "magnetic wall");
+            w << tpl::tr("%2 «%3» подходит к входу «%1» внутри его апертуры (%4...%5 мм) на "
+                         "%6 шага сетки: вход перекрыт. Так поле у входа может расти без "
+                         "предела. Отодвиньте стенку или вход хотя бы на два шага — "
+                         "свободны должны быть обе стороны входа и его концы",
+                         "%2 '%3' comes within %6 grid steps of port '%1' inside its aperture "
+                         "(%4...%5 mm): the port is blocked. The field at the port may then grow "
+                         "without limit. Move the wall or the port by at least two steps - both "
+                         "sides of the port and its ends must be free")
+                     .arg(q.name, what, titleOf(wall), nice(lo), nice(hi),
+                          nice(nearest / p.delta));
         }
     }
 
