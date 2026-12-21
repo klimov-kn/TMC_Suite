@@ -132,6 +132,8 @@ EchoSeries::Result EchoSeries::add(const QString &path, const QString &empty)
         }
         if (found.isEmpty())
             return NeedsEmpty;
+        // Цель выбранного файла — первой: её цвет и геометрия видны сразу.
+        std::stable_partition(found.begin(), found.end(), [&target](const EchoTarget &t) { return t.name == target; });
     }
     for (const EchoTarget &t : found) {
         const auto old = std::find_if(m_targets.begin(), m_targets.end(),
@@ -233,6 +235,7 @@ void EchoSeries::rebuild(EchoTarget &t, const QList<File> &files, const QList<Fi
         if (f.name.target == t.emptyName)
             reference << f;
     loadAll(reference, {});
+    t.emptyFile = reference.isEmpty() ? QString() : QFileInfo(reference.constFirst().path).completeBaseName();
     tmcecho::Values grid;
     for (const File &f : reference) {
         const Loaded &e = *m_loaded.constFind(f.path);
@@ -246,6 +249,7 @@ void EchoSeries::rebuild(EchoTarget &t, const QList<File> &files, const QList<Fi
     t.width = t.low = t.high = 0;
     constexpr double kNoAngle = -1e9;            // NaN ключом быть не может
     QMap<double, QMap<double, double>> points;   // угол -> частота, ГГц -> ЭПР, м
+    QMap<double, QString> names;                 // угол -> первый файл
     QSet<double> freqs;
     for (const File &f : own) {
         const Loaded &o = *m_loaded.constFind(f.path);
@@ -268,7 +272,10 @@ void EchoSeries::rebuild(EchoTarget &t, const QList<File> &files, const QList<Fi
         t.width = o.width;
         t.low = o.low / 1e9;
         t.high = o.high / 1e9;
-        QMap<double, double> &row = points[std::isnan(f.name.angle) ? kNoAngle : f.name.angle];
+        const double key = std::isnan(f.name.angle) ? kNoAngle : f.name.angle;
+        if (!names.contains(key))
+            names.insert(key, QFileInfo(f.path).completeBaseName());
+        QMap<double, double> &row = points[key];
         for (size_t i = 0; i < std::min(o.grid.size(), e->grid.size()); ++i) {
             const double ghz = std::round(o.grid[i] / 1e3) / 1e6;   // одна частота разных файлов — один ключ
             row[ghz] = tmcecho::echoWidth(o.grid[i], o.width, o.reflection[i], e->reflection[i]);
@@ -279,6 +286,7 @@ void EchoSeries::rebuild(EchoTarget &t, const QList<File> &files, const QList<Fi
     std::sort(t.freq.begin(), t.freq.end());
     t.angle.clear();
     t.sigma.clear();
+    t.files = names.values();
     for (auto it = points.cbegin(); it != points.cend(); ++it) {
         t.angle.push_back(it.key() == kNoAngle ? qQNaN() : it.key());
         std::vector<double> row;

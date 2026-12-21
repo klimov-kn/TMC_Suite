@@ -65,12 +65,13 @@ if(TMC_BUILD_GUI)
       phasewindows.cpp          # фазовая диаграмма, фазы излучателей
       freqset.cpp               # файлы .DAT многочастотного расчёта
       echoseries.cpp            # файлы .t расчёта ЭПР
+      echoshape.cpp             # геометрия цели из заданий .tpl
       echowindow.cpp            # окно «ЭПР объекта»
       dialogs/dialog_registry.cpp
       ${TMC_DN_DIALOG_UI}
       resources/tmc_dn.qrc)
   target_include_directories(tmc_dn_gui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-  target_link_libraries(tmc_dn_gui PUBLIC tmc_dn_view tmc_dn_core tmc_gui_common Qt6::Widgets)
+  target_link_libraries(tmc_dn_gui PUBLIC tmc_dn_view tmc_dn_core tmc_gui_common tpl_model Qt6::Widgets)
   target_compile_options(tmc_dn_gui PRIVATE ${TMC_PRELUDE_FLAGS})
 
   # Сама программа.

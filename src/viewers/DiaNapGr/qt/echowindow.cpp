@@ -39,6 +39,9 @@ enum View
     VIEW_FREQUENCY = 2    ///< График от частоты.
 };
 
+/// Радиус цели на диаграмме, доля внешней окружности.
+constexpr double kShapeSize = 0.36;
+
 /// @brief Округляет величину вверх для внешней окружности.
 /// @param[in] value     наибольшее значение: дБ·м или метры
 /// @param[in] decibels  true — децибелы
@@ -138,6 +141,14 @@ EchoWindow::EchoWindow(const EchoSeries &series, const EchoSettings &settings, c
     controls()->addWidget(m_view);
     controls()->addWidget(m_unit);
     controls()->addWidget(m_rangeBox);
+    m_shapeBox = new QWidget(this);
+    QHBoxLayout *shapes = new QHBoxLayout(m_shapeBox);
+    shapes->setContentsMargins(0, 0, 0, 0);
+    m_shape = new QComboBox(m_shapeBox);
+    m_shape->setObjectName(QStringLiteral("geometry"));
+    shapes->addWidget(new QLabel(tmci18n::tr("Геометрия:", "Geometry:"), m_shapeBox));
+    shapes->addWidget(m_shape);
+    controls()->addWidget(m_shapeBox);
     controls()->addStretch(1);
     controls()->addWidget(add);
     controls()->addWidget(empty);
@@ -183,6 +194,7 @@ EchoWindow::EchoWindow(const EchoSeries &series, const EchoSettings &settings, c
     connect(m_view, &QComboBox::currentIndexChanged, this, &EchoWindow::settingsChanged);
     connect(m_unit, &QComboBox::currentIndexChanged, this, &EchoWindow::settingsChanged);
     connect(m_range, &QDoubleSpinBox::valueChanged, this, &EchoWindow::settingsChanged);
+    connect(m_shape, &QComboBox::currentIndexChanged, this, &EchoWindow::settingsChanged);
     connect(m_angle, &QComboBox::currentIndexChanged, this, [this]() { rebuild(false); });
     for (QDoubleSpinBox *box : {m_from, m_to}) {
         connect(box, &QDoubleSpinBox::valueChanged, this, [this]() {
@@ -247,8 +259,46 @@ void EchoWindow::reload()
     rebuild(true);
 }
 
+const EchoShape *EchoWindow::shape() const
+{
+    const int index = m_shape->currentData().toInt();
+    return m_shape->currentIndex() > 0 && index < m_shapes.size() ? &m_shapes[index].shape : nullptr;
+}
+
+void EchoWindow::updateShapes()
+{
+    QList<Shape> now;
+    for (const EchoTarget &t : targets()) {
+        // Пока направление поворота неизвестно, каждый новый угол может его дать; дальше задания не перечитываются.
+        const QString key = QStringList{t.folder, t.name, t.emptyFolder, t.emptyFile}.join(QLatin1Char('|'));
+        const QString full = key + QLatin1Char('|') + QString::number(t.angle.size());
+        const auto old = std::find_if(m_shapes.begin(), m_shapes.end(), [&](const Shape &s) {
+            return s.key == full || (s.shape.turnKnown && s.key.startsWith(key + QLatin1Char('|')));
+        });
+        now << (old != m_shapes.end() ? *old : Shape{full, readEchoShape(t)});
+    }
+    m_shapes = now;
+
+    const QSignalBlocker quiet(m_shape);
+    const QString chosen = m_shape->currentText();
+    const bool started = m_shape->count() > 1;
+    m_shape->clear();
+    m_shape->addItem(tmci18n::tr("не показывать", "hide"), -1);
+    for (int i = 0; i < m_shapes.size(); ++i)
+        if (m_shapes[i].shape.valid())
+            m_shape->addItem(targets()[i].name, i);
+    const int same = started ? m_shape->findText(chosen) : -1;
+    m_shape->setCurrentIndex(same >= 0 ? same : m_settings.geometry && m_shape->count() > 1 ? 1 : 0);
+    m_shape->setEnabled(m_shape->count() > 1);
+    m_shape->setToolTip(m_shape->isEnabled()
+        ? tmci18n::tr("Цель в центре диаграммы. Кривая отложена в ту сторону, с которой волна падает на цель",
+                      "The target at the centre of the chart. The curve is drawn on the side the wave comes from")
+        : tmci18n::tr("Рядом с файлами .t и папкой выше нет задания .tpl с этой целью", "There is no .tpl task with this target next to the .t files or one folder up"));
+}
+
 void EchoWindow::updateChoices()
 {
+    updateShapes();
     int angles = 0;
     double low = 0, high = 0;   // расчётные частоты импульса
     QSet<double> freqs;
@@ -340,6 +390,7 @@ void EchoWindow::rebuild(bool keepZoom)
     m_bandRow->setVisible(byAngle && m_from->minimum() < m_from->maximum());
     m_angleRow->setVisible(!byAngle && m_angle->count() > 2);
     m_rangeBox->setVisible(view == VIEW_POLAR && decibels);
+    m_shapeBox->setVisible(view == VIEW_POLAR);
     showPlot(view != VIEW_POLAR);
     m_curves = curves(byAngle);
 
@@ -359,6 +410,14 @@ void EchoWindow::rebuild(bool keepZoom)
         }
         m_chart->setRim(m_rim);
         m_chart->setScale(decibels, m_range->value());
+        const EchoShape *s = shape();
+        m_chart->setOrientation(s ? s->facing : 0, s && s->turn > 0);   // цель повернулась влево — волна приходит справа
+        if (s)
+            m_chart->setBackdrop([picture = *s](QPainter &p, const QPointF &centre, double radius, bool paper) {
+                picture.paint(p, centre, kShapeSize * radius, paper);
+            });
+        else
+            m_chart->setBackdrop({});
         m_chart->setPatterns(patterns);
         fillMarkers();
     } else {
@@ -443,8 +502,19 @@ void EchoWindow::fillNote(bool byAngle)
                    "Backscattering RCS per unit length (two-dimensional). The empty scene is subtracted: %1.").arg(scenes.join(QStringLiteral(", ")));
     else
         note << tmci18n::tr("Готовых расчётов пока нет.", "There are no finished calculations yet.");
-    if (byAngle && any)
+    const EchoShape *s = m_view->currentIndex() == VIEW_POLAR ? shape() : nullptr;
+    if (s && any) {
+        note << tmci18n::tr("Объект нарисован как в задании при угле 0; кривая — ЭПР с той стороны, откуда приходит волна.",
+                   "The object is drawn as in the task at angle 0; the curve shows the RCS from the side the wave comes from.");
+        for (int i = 0; i < m_shapes.size(); ++i) {
+            const EchoShape &o = m_shapes[i].shape;
+            if (o.valid() && o.turnKnown && s->turnKnown && (o.turn != s->turn || o.facing != s->facing))
+                note << tmci18n::tr("Цель %1 повёрнута в задании иначе: к рисунку её кривая не относится.",
+                           "The target %1 is rotated differently in its task: its curve does not match the picture.").arg(targets()[i].name);
+        }
+    } else if (byAngle && any) {
         note << tmci18n::tr("Угол — поворот объекта в задании.", "The angle is the rotation of the object in the task.");
+    }
     if (byAngle && plain)
         note << tmci18n::tr("Целей без углов: %1 — они видны на графике от частоты.", "Targets without angles: %1; see the plot versus frequency.").arg(plain);
     if (tone)
@@ -464,6 +534,8 @@ void EchoWindow::settingsChanged()
     m_settings.view = m_view->currentIndex();
     m_settings.unit = m_unit->currentIndex();
     m_settings.range = m_range->value();
+    if (m_shape->isEnabled())
+        m_settings.geometry = m_shape->currentIndex() > 0;
     rebuild(false);
     if (m_save)
         m_save(m_settings);
@@ -476,10 +548,7 @@ void EchoWindow::showCursor(double re, double im)
         setCursorText(QStringLiteral("—"));
         return;
     }
-    double angle = std::atan2(im, re) * 180 / 3.14159265358979323846;
-    const bool below = std::any_of(m_curves.begin(), m_curves.end(), [](const Curve &c) { return !c.x.empty() && c.x.front() < 0; });
-    if (!below && angle < 0)
-        angle += 360;
+    const double angle = m_chart->angleAt({re, im});
     const double value = m_unit->currentIndex() == 0 ? m_rim - (1 - radius) * m_range->value() : radius * m_rim;
     setCursorText(tmci18n::tr("Угол", "Angle") + QStringLiteral(" = ") + QString::number(angle, 'f', 1) + QStringLiteral("°;  ") + tmci18n::tr("ЭПР", "RCS")
                   + QStringLiteral(" = ") + numberText(value, 4) + QLatin1Char(' ') + unitText());

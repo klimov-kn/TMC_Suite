@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 #include "theme.h"
 
@@ -56,6 +57,30 @@ void PolarWidget::setLevel(double db)
     update();
 }
 
+void PolarWidget::setOrientation(double zero, bool clockwise)
+{
+    m_zero = zero;
+    m_clockwise = clockwise;
+    rebuild();
+}
+
+void PolarWidget::setBackdrop(std::function<void(QPainter &, const QPointF &, double, bool)> paint)
+{
+    m_backdrop = std::move(paint);
+    update();
+}
+
+RoundWidget::Complex PolarWidget::rimPoint(double angle) const
+{
+    return std::polar(1.0, (m_zero + (m_clockwise ? -angle : angle)) * kRad);
+}
+
+double PolarWidget::angleAt(Complex z) const
+{
+    const double turned = std::remainder((std::arg(z) / kRad - m_zero) * (m_clockwise ? -1 : 1), 360);
+    return !m_signed && turned < 0 ? turned + 360 : turned;
+}
+
 double PolarWidget::radiusOf(double value) const
 {
     if (std::isnan(value))
@@ -82,7 +107,7 @@ void PolarWidget::rebuild()
         for (size_t i = 0; i < n; ++i) {
             const double r = radiusOf(f.value[i]);
             c.param.push_back(f.angle[i]);
-            c.point.push_back(std::isfinite(r) && std::isfinite(f.angle[i]) ? std::polar(r, f.angle[i] * kRad) : Complex(std::nan(""), 0));
+            c.point.push_back(std::isfinite(r) && std::isfinite(f.angle[i]) ? r * rimPoint(f.angle[i]) : Complex(std::nan(""), 0));
             m_signed = m_signed || f.angle[i] < -1e-9;
         }
         // Сетка полного круга без повторённой точки: кривая замыкается.
@@ -109,7 +134,7 @@ void PolarWidget::paintGrid(QPainter &p, const Canvas &c) const
     const int step = c.radius > 1200 ? 10 : 30;
     p.setPen(QPen(grid, 1));
     for (int a = 0; a < 360; a += step)
-        p.drawLine(zero, c.at(std::polar(1.0, a * kRad)));
+        p.drawLine(zero, c.at(rimPoint(a)));
 
     // Окружности. Подписи — вдоль луча 90° + половина шага: там нет линии луча.
     const double rim = std::isnan(m_rim) ? (m_decibels ? 0 : 1) : m_rim;
@@ -123,11 +148,11 @@ void PolarWidget::paintGrid(QPainter &p, const Canvas &c) const
             continue;   // внешняя окружность рисуется отдельно
         p.drawEllipse(zero, r * c.radius, r * c.radius);
         if (r * c.radius > line)
-            labels.emplace_back(c.at(std::polar(r, along * kRad)), QString::number(m_decibels ? rim - k * ring : k * ring, 'g', 4));
+            labels.emplace_back(c.at(r * rimPoint(along)), QString::number(m_decibels ? rim - k * ring : k * ring, 'g', 4));
     }
     p.setPen(QPen(c.dim, 1.2));
     p.drawEllipse(zero, c.radius, c.radius);
-    labels.emplace_back(c.at(std::polar(1.0, along * kRad)), QString::number(rim, 'g', 4));
+    labels.emplace_back(c.at(rimPoint(along)), QString::number(rim, 'g', 4));
     for (const auto &[at, text] : labels) {
         const double w = fm.horizontalAdvance(text) + 4;
         const QRectF box(at.x() - w / 2, at.y() - line / 2, w, line);
@@ -137,7 +162,8 @@ void PolarWidget::paintGrid(QPainter &p, const Canvas &c) const
     for (int a = 0; a < 360; a += step) {
         const QString text = QString::number(m_signed && a > 180 ? a - 360 : a) + QChar(0x00B0);
         const double w = fm.horizontalAdvance(text) + 2;
-        const QPointF q = c.at(std::polar(1.0, a * kRad)) + QPointF(std::cos(a * kRad) * (w / 2 + 3), -std::sin(a * kRad) * (line / 2 + 1));
+        const Complex rimAt = rimPoint(a);
+        const QPointF q = c.at(rimAt) + QPointF(rimAt.real() * (w / 2 + 3), -rimAt.imag() * (line / 2 + 1));
         p.drawText(QRectF(q.x() - w / 2, q.y() - line / 2, w, line), Qt::AlignCenter, text);
     }
 
@@ -146,4 +172,6 @@ void PolarWidget::paintGrid(QPainter &p, const Canvas &c) const
         p.setPen(QPen(c.paper ? theme::warn().darker(140) : theme::warn(), 1.4, Qt::DashLine));
         p.drawEllipse(zero, r, r);
     }
+    if (m_backdrop)
+        m_backdrop(p, zero, c.radius, c.paper);
 }

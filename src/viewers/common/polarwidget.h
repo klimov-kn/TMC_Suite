@@ -10,6 +10,7 @@
 
 #include "roundwidget.h"
 
+#include <functional>
 #include <limits>
 
 /// @brief Диаграмма одной решётки.
@@ -52,6 +53,18 @@ public:
     /// @brief Задаёт штриховую окружность уровня.
     /// @param[in] db  уровень, дБ относительно внешней окружности; 0 — окружности нет
     void setLevel(double db);
+    /// @brief Задаёт, где на диаграмме угол 0 и куда растут углы. По умолчанию — справа, против часовой стрелки.
+    /// @param[in] zero       направление угла 0, градусы против часовой стрелки от оси X
+    /// @param[in] clockwise  true — углы растут по часовой стрелке
+    void setOrientation(double zero, bool clockwise);
+    /// @brief Переводит точку диаграммы в угол шкалы.
+    /// @param[in] z  точка плоскости
+    /// @return Угол, градусы: 0 … 360, а если у кривых есть отрицательные углы, -180 … 180.
+    double angleAt(Complex z) const;
+    /// @brief Задаёт рисунок под кривыми, над сеткой.
+    /// @param[in] paint  получает кисть, центр диаграммы, радиус внешней окружности в точках и признак печати на
+    ///                   белом листе; пусто — рисунка нет
+    void setBackdrop(std::function<void(QPainter &, const QPointF &, double, bool)> paint);
 
     /// @brief Переводит значение в расстояние от центра.
     /// @param[in] value  модуль |F|
@@ -77,6 +90,10 @@ protected:
 private:
     /// @brief Переводит диаграммы в точки плоскости при нынешнем масштабе.
     void rebuild();
+    /// @brief Переводит угол шкалы в точку внешней окружности.
+    /// @param[in] angle  угол, градусы
+    /// @return Точка плоскости.
+    Complex rimPoint(double angle) const;
 
     /// Диаграммы.
     QList<PolarPattern> m_patterns;
@@ -90,4 +107,10 @@ private:
     double m_level = 0;
     /// Подписи углов -180 ... 180 вместо 0 ... 360.
     bool m_signed = false;
+    /// Направление угла 0, градусы против часовой стрелки от оси X.
+    double m_zero = 0;
+    /// Углы растут по часовой стрелке.
+    bool m_clockwise = false;
+    /// Рисунок под кривыми; может быть пуст.
+    std::function<void(QPainter &, const QPointF &, double, bool)> m_backdrop;
 };

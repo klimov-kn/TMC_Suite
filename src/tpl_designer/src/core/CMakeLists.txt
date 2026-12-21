@@ -1,6 +1,9 @@
 # Ядро генератора. Зависит только от Qt6::Core — тестируется без запуска GUI.
 # Qt6::Widgets сюда добавлять НЕЛЬЗЯ: это архитектурная граница проекта.
-add_library(tpl_core STATIC
+#
+# tpl_model — модель задания, чтение и запись .tpl. Отдельно от tpl_core: её берёт и
+# вьювер TMC_DN (геометрия цели на диаграмме ЭПР), которому OpenCASCADE не нужен.
+add_library(tpl_model STATIC
     lang.cpp       # язык текстов: русский / английский (tpl::tr)
     cp1251.cpp
     project.cpp
@@ -12,6 +15,11 @@ add_library(tpl_core STATIC
     ramestimate.cpp
     tplreader.cpp
     taskfiles.cpp
+)
+target_include_directories(tpl_model PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(tpl_model PUBLIC Qt6::Core)
+
+add_library(tpl_core STATIC
     # Импорт геометрии из 3D-модели (см. docs/import3d-concept.md).
     mesh3d.cpp
     meshio.cpp
@@ -39,7 +47,7 @@ add_library(tpl_core STATIC
 
 target_include_directories(tpl_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
                                            ${CMAKE_CURRENT_SOURCE_DIR}/samples)
-target_link_libraries(tpl_core PUBLIC Qt6::Core)
+target_link_libraries(tpl_core PUBLIC tpl_model Qt6::Core)
 
 # --- STEP через OpenCASCADE ---
 #

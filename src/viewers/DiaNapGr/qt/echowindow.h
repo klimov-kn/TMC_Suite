@@ -11,6 +11,7 @@
 #include <functional>
 
 #include "echoseries.h"
+#include "echoshape.h"
 #include "polarwidget.h"
 #include "roundwindow.h"
 
@@ -28,6 +29,8 @@ struct EchoSettings
     int unit = 0;
     /// Уровень в центре полярной диаграммы, дБ ниже внешней окружности.
     double range = 40;
+    /// Показывать геометрию цели в центре полярной диаграммы.
+    bool geometry = true;
 };
 
 /// @brief Окно «ЭПР объекта».
@@ -64,6 +67,9 @@ public:
     /// @brief Возвращает график от угла или от частоты.
     /// @return Виджет; принадлежит окну.
     PlotWidget *plot() const { return m_plot; }
+    /// @brief Возвращает геометрию, показанную на полярной диаграмме.
+    /// @return Геометрия цели, выбранной в списке; `nullptr` — геометрия выключена или задания `.tpl` рядом нет.
+    const EchoShape *shape() const;
 
 private:
     /// @brief Кривая: ЭПР цели от угла или от частоты.
@@ -87,6 +93,8 @@ private:
     void reload();
     /// @brief Обновляет списки видов, частот и углов по данным.
     void updateChoices();
+    /// @brief Читает геометрию новых целей и обновляет список «Геометрия».
+    void updateShapes();
     /// @brief Строит кривые выбранного вида, таблицу и замечание.
     /// @param[in] keepZoom  true — сохранить масштаб, выбранный колесом
     void rebuild(bool keepZoom);
@@ -131,6 +139,16 @@ private:
 
     /// Файлы и ЭПР.
     EchoSeries m_series;
+    /// @brief Прочитанная геометрия цели.
+    struct Shape
+    {
+        /// Папка, имя и файлы, по которым она прочитана.
+        QString key;
+        /// Геометрия.
+        EchoShape shape;
+    };
+    /// Геометрия целей, в том же порядке.
+    QList<Shape> m_shapes;
     /// Настройки.
     EchoSettings m_settings;
     /// Сохранение настроек.
@@ -163,6 +181,10 @@ private:
     QWidget *m_rangeBox;
     /// Уровень в центре, дБ.
     QDoubleSpinBox *m_range;
+    /// Выбор цели, геометрия которой показана, с подписью.
+    QWidget *m_shapeBox;
+    /// Список: не показывать, цели с геометрией.
+    QComboBox *m_shape;
     /// Сводная таблица.
     QTableWidget *m_summary;
 };

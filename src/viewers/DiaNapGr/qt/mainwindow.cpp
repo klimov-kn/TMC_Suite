@@ -458,6 +458,7 @@ void MainWindow::createViewportPanel()
     m_viewport->addChart(QStringLiteral("Polar pattern..."), "actionPolarPattern", [this]() { showPolarPattern(); });
     m_viewport->addChart(QStringLiteral("Phase pattern..."), "actionPhasePattern", [this]() { showPhasePattern(); });
     m_viewport->addChart(QStringLiteral("Emitter phases..."), "actionEmitters", [this]() { showEmitters(); });
+    m_viewport->addChart(QStringLiteral("Open RCS..."), "actionViewportEcho", [this]() { onOpenEcho(); });
     m_viewport->addGraphTools({
         [this]() {
             TmcDocumentWindow *d = activeDocument();
@@ -694,7 +695,8 @@ void MainWindow::onOpenDocument()
     // "*.dat;*.dop;*.$op". Второй пункт «все файлы» MFC добавляла сама.
     const QString path = QFileDialog::getOpenFileName(
         this, QStringLiteral("Open"), QString(),
-        QStringLiteral("TMCRTOS (*.dat *.dop *.$op);;All Files (*.*)"));
+        QStringLiteral("TMCRTOS (*.dat *.dop *.$op);;") + tmci18n::tr("ЭПР: сигналы на входах (*.t)", "RCS: port signals (*.t)")
+            + QStringLiteral(";;All Files (*.*)"));
     if (!path.isEmpty())
         openDocument(path);
 }
@@ -740,7 +742,9 @@ void MainWindow::openEcho(const QString &path)
     settings.view = app->GetProfileInt("Settings", "EchoView", settings.view);
     settings.unit = app->GetProfileInt("Settings", "EchoUnit", settings.unit);
     settings.range = atof(app->GetProfileString("Settings", "EchoRange", "40"));
+    settings.geometry = app->GetProfileInt("Settings", "EchoGeometry", 1) != 0;
     const auto save = [app](const EchoSettings &s) {
+        app->WriteProfileInt("Settings", "EchoGeometry", s.geometry);
         app->WriteProfileInt("Settings", "EchoView", s.view);
         app->WriteProfileInt("Settings", "EchoUnit", s.unit);
         app->WriteProfileString("Settings", "EchoRange", QByteArray::number(s.range).constData());

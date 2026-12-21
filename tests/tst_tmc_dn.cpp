@@ -6,6 +6,7 @@
 #include "c2DArray.h"
 #include "viewerprobe.h"
 
+#include <QPainter>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -59,6 +60,10 @@ private slots:
     void echoFollowsCalculation();
     /// @brief Имена файлов TPL Designer и комплекта, несколько целей, частоты отдельными файлами, `calib/empty.t`.
     void echoNames();
+    /// @brief Геометрия цели из `.tpl`: сторона входа, направление поворота, кривая с той стороны, откуда приходит волна.
+    void echoGeometry_data();
+    /// @brief См. `echoGeometry_data`.
+    void echoGeometry();
 
 private:
     /// @brief Записывает файл `.t` с синусоидой на входе шириной 0,3 м.
@@ -595,6 +600,100 @@ void TestTmcDn::echoFollowsCalculation()
     QVERIFY(std::fabs(tmcecho::decibels(e->targets()[0].sigma[0][0]) - echoLevel(4, 0.3)) < 1e-3);
     writeEcho(QStringLiteral("live/x_ref.t"), 4, 0.05);
     QTRY_VERIFY_WITH_TIMEOUT(std::fabs(tmcecho::decibels(e->targets()[0].sigma[0][0]) - echoLevel(4, 0.25)) < 1e-3, 5000);
+}
+
+void TestTmcDn::echoGeometry_data()
+{
+    QTest::addColumn<bool>("top");       // вход сверху или слева
+    QTest::addColumn<int>("turn");       // +1 — цель крутится против часовой стрелки
+    QTest::addColumn<bool>("results");   // файлы .t в папке results
+    QTest::newRow("TPL Designer: слева, против часовой") << false << 1 << false;
+    QTest::newRow("комплект: сверху, по часовой") << true << -1 << false;
+    QTest::newRow("пример 07_RCS: сверху, против часовой, results") << true << 1 << true;
+}
+
+void TestTmcDn::echoGeometry()
+{
+    QFETCH(bool, top);
+    QFETCH(int, turn);
+    QFETCH(bool, results);
+    const QString folder = QStringLiteral("geo_%1_%2/").arg(top).arg(turn), out = folder + (results ? QStringLiteral("results/") : QString());
+    // Несимметричный треугольник с осью (100, 60): длинная вершина в 40 мм от оси, направлена вверх.
+    const QList<QPointF> own = {{0, 40}, {-10, -20}, {25, -20}};
+    const auto step = [&](const QString &name, double angle, bool target) {
+        QString s = QStringLiteral("#STEP\n#PARM\n ANGLE_UNIT gradus;\n FREQ_UNIT GHz;\n LONG_UNIT mm;\n TIME_UNIT ns;\n DELTA 1;\n TIME 0.; 10;\n"
+                                   " X_MIN 0;\n X_MAX 200;\n Y_MIN 0;\n Y_MAX 150;\n FREQ 5;\n#END_PARM\n#TOPOLOGY\n"
+                                   " BLOCK 1;\n  RECT_STAT ABSORBER; 0; 200; 0; 5;\n END_B\n");
+        if (target) {
+            s += QStringLiteral(" BLOCK 2;\n  POLYGON_STAT METAL;\n");
+            const double a = turn * angle * 3.14159265358979323846 / 180;
+            for (const int i : {0, 1, 2, 0})
+                s += QStringLiteral("   L %1; %2;\n").arg(100 + own[i].x() * std::cos(a) - own[i].y() * std::sin(a), 0, 'f', 4)
+                         .arg(60 + own[i].x() * std::sin(a) + own[i].y() * std::cos(a), 0, 'f', 4);
+            s += QStringLiteral(" END_B\n");
+        }
+        s += top ? QStringLiteral(" BLOCK 3;\n  INPUT_Y MAGNETIC; 10; 190; 0; 10; 1; 0;\n END_B\n") : QStringLiteral(" BLOCK 3;\n  INPUT_X MAGNETIC; 10; 140; 0; 10; 1; 0;\n END_B\n");
+        s += QStringLiteral("#END_TOPOLOGY\n#LINK_LIST\n T 1; 0; 0;\n") + (target ? QStringLiteral(" T 2; 0; 0;\n") : QString())
+             + (top ? QStringLiteral(" T 3; 0; 150;\n") : QStringLiteral(" T 3; 0; 0;\n"));
+        return s + QStringLiteral("#END_LINK\n#OUTPUT\n FILE %1;\n#END_OUTPUT\n#END_STEP\n").arg(name);
+    };
+    QString task = QStringLiteral("#TMC_RT_H\n") + step(QStringLiteral("cone_ref"), 0, false);
+    writeEcho(out + QStringLiteral("cone_ref.t"), 5, 0);
+    for (int a = 0; a < 360; a += 30) {
+        task += step(QStringLiteral("cone_a%1").arg(a), a, true);
+        writeEcho(out + QStringLiteral("cone_a%1.t").arg(a), 5, a == 60 ? 0.3 : 0.1);
+    }
+    probe::writeText(m_dir.filePath(folder + QStringLiteral("cone.tpl")), (task + QStringLiteral("#EOF\n")).toLatin1());
+
+    MainWindow w;
+    w.show();
+    w.openEcho(m_dir.filePath(out + QStringLiteral("cone_a0.t")));
+    EchoWindow *e = w.findChild<EchoWindow *>();
+    QVERIFY(e);
+    QComboBox *view = e->findChild<QComboBox *>(QStringLiteral("view")), *geometry = e->findChild<QComboBox *>(QStringLiteral("geometry"));
+    view->setCurrentIndex(0);
+    const EchoShape *s = e->shape();
+    QVERIFY(s && s->valid());
+    QCOMPARE(s->parts.size(), 1);
+    QCOMPARE(s->facing, top ? 90.0 : 180.0);
+    QVERIFY(s->turnKnown);
+    QCOMPARE(s->turn, turn);
+    QVERIFY(std::fabs(s->radius - 40) < 0.01);   // ось поворота найдена
+    const QRectF box = s->parts[0].path.boundingRect();
+    QVERIFY(std::fabs(box.left() + 10) < 0.01 && std::fabs(box.right() - 25) < 0.01 && std::fabs(box.bottom() - 40) < 0.01);
+
+    // Волна приходит со стороны входа; цель, повёрнутая на 60°, подставляет ей сторону facing - turn * 60.
+    const RoundCurve c = e->chart()->curves()[0];
+    const double at = std::arg(c.point[2]) * 180 / 3.14159265358979323846;
+    QVERIFY(std::fabs(std::remainder(at - (s->facing - turn * 60), 360)) < 1e-6);
+    QVERIFY(std::fabs(e->chart()->angleAt(c.point[2]) - 60) < 1e-6);
+    QVERIFY(std::abs(c.point[2]) > std::abs(c.point[3]));
+
+    // Цель видна на экране и при печати: точка внутри неё, в стороне от линий сетки, закрашена.
+    const auto inside = [&](bool shown) {
+        geometry->setCurrentIndex(shown ? 1 : 0);
+        QImage paper(600, 600, QImage::Format_RGB32);
+        paper.fill(Qt::white);
+        QPainter p(&paper);
+        e->chart()->paintOnPaper(p, QRectF(0, 0, 600, 600));
+        const QPoint at = e->chart()->toScreen({0.03, -0.05}).toPoint();
+        return std::pair(e->chart()->grab().toImage().pixelColor(at), paper);
+    };
+    const auto with = inside(true), without = inside(false);
+    QVERIFY(with.first.lightness() > without.first.lightness() + 20);
+    QVERIFY(with.second != without.second);
+    geometry->setCurrentIndex(1);
+
+    // Геометрия — только на полярной диаграмме; выключенная возвращает обычную шкалу углов.
+    QVERIFY(geometry->isVisible());
+    view->setCurrentIndex(1);
+    QVERIFY(!geometry->isVisible());
+    view->setCurrentIndex(0);
+    geometry->setCurrentIndex(0);
+    QVERIFY(!e->shape());
+    QVERIFY(std::fabs(std::arg(e->chart()->curves()[0].point[2]) * 180 / 3.14159265358979323846 - 60) < 1e-6);
+    geometry->setCurrentIndex(1);
+    QVERIFY(e->shape());
 }
 
 void TestTmcDn::echoNames()

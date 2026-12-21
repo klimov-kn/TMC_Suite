@@ -19,6 +19,7 @@
 #include <QHash>
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 #include "echotools.h"
 
@@ -47,6 +48,10 @@ struct EchoTarget
     QString emptyFolder;
     /// Имя пустой сцены.
     QString emptyName;
+    /// Файл пустой сцены без расширения; пусто — его нет.
+    QString emptyFile;
+    /// Файлы углов без расширения, столько же, сколько углов; у угла с несколькими частотами — первый.
+    QStringList files;
     /// Углы по возрастанию, градусы; у цели без углов — одно значение NaN.
     std::vector<double> angle;
     /// Частоты по возрастанию, ГГц.
