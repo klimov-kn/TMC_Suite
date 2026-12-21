@@ -15,6 +15,7 @@
 #include "dtheme.h"
 #include "lang.h"
 #include "wheelguard.h"
+#include "kernelrun.h"
 
 // Общее с программами пакета (gui_common): шрифты, окно «О программе», язык.
 #include "aboutbox.h"
@@ -69,6 +70,11 @@ int main(int argc, char *argv[])
     // Значок ОКНА и панели задач. Значок самого .exe в проводнике берётся из ресурса
     // Windows (src/gui/app.rc) — это разные вещи, и нужны обе.
     app.setWindowIcon(QIcon(QStringLiteral(":/icons/resources/app.ico")));
+
+    // Запущен из ядра H или X (File -> New task): ядро передало свой канал и вид. Разбираем
+    // до создания страниц — от этого зависят ядро нового задания и подсказка кнопки
+    // «Рассчитать в ядре» (21.12.2026).
+    const QStringList fileArgs = kernelrun::takeCallerOptions(app.arguments().mid(1));
 
     // Стартовый экран и мастер живут в одном окне: «В начало» возвращает сюда же,
     // не теряя набранного задания.
@@ -239,9 +245,10 @@ int main(int argc, char *argv[])
     //
     // Не открылось — остаёмся на стартовом экране: причину уже назвало окно мастера,
     // и захлопывать программу из-за плохого аргумента незачем.
-    const QStringList args = app.arguments();
-    if (args.size() > 1 && !args.at(1).startsWith(QLatin1Char('-'))) {
-        if (pg.wizard->loadFromFile(args.at(1)))
+    //
+    // Ключи `--kernel-link` и `--kernel` уже разобраны в начале (kernelrun::takeCallerOptions).
+    if (!fileArgs.isEmpty() && !fileArgs.first().startsWith(QLatin1Char('-'))) {
+        if (pg.wizard->loadFromFile(fileArgs.first()))
             root.setCurrentWidget(pg.wizard);
     }
 

@@ -13,8 +13,9 @@
 
 ## [5.2.0] — 2026-12-19
 
-Новые средства просмотра результатов во вьюверах и FieldView. Счётные ядра, формулы и форматы файлов не изменились:
-результаты те же, что в 5.1.
+Новые средства просмотра результатов во вьюверах и FieldView, кнопка «Рассчитать в ядре» в TPL Designer. Расчётный код
+ядер, формулы и форматы файлов не изменились: результаты те же, что в 5.1. В окне ядер — только связь с TPL Designer и
+ключ `--run`.
 
 ### Добавлено
 
@@ -68,6 +69,13 @@
   двойной щелчок работает по-прежнему. Выключается флажком «Подгонять график под окно» в «Параметрах окна».
 - Руководство пользователя (русское и английское): новая глава «Графики вьюверов», разделы FieldView о профиле, сигнале в
   точке и разности расчётов.
+- **TPL Designer:** кнопка «Рассчитать в ядре» рядом с «Создать файл задания» — задание сохраняется и сразу считается.
+  Открыт из ядра H или X («Файл» → «Новое задание (TPL Designer)», «Правка» → «Правка») — задание считает это же ядро,
+  нового окна не появляется; если оно занято другим расчётом, TPL Designer предлагает новое ядро. Запущен сам или задание
+  для другого ядра — запускается новое ядро рядом с программой, оно открывает задание и сразу считает; окно после расчёта
+  остаётся. Старый `.s` перед расчётом удаляется с согласия пользователя (ядро его дописывает). Конвейер из нескольких
+  заданий считает пакетный файл в окне консоли. Из ядра X новое задание начинается с ядра X.
+- **Ядра H и X:** ключ `--run` — открыть задание и сразу считать, окно не закрывать (в отличие от `/Ar`).
 - **Примеры:** `samples/GRAPHS` в поставке — шесть заданий с готовыми результатами и инструкцией по шагам (RU и EN) для
   графиков вьюверов и средств FieldView.
 
@@ -90,8 +98,9 @@
 
 ### English
 
-New tools for viewing the results in the viewers and FieldView. The kernels, formulas and file formats have not changed:
-the results are the same as in 5.1.
+New tools for viewing the results in the viewers and FieldView, and a Calculate in the kernel button in TPL Designer. The
+kernels' computational code, the formulas and the file formats have not changed: the results are the same as in 5.1. The
+kernel window only gained the link to TPL Designer and the `--run` key.
 
 **Added**
 
@@ -107,6 +116,10 @@ the results are the same as in 5.1.
   document, phase pattern, emitter phases.
 - **FieldView:** field profile along a line, signal at a point, difference of two calculations, full screen (F11), a
   blue-green-red scale, a cyclic phase scale.
+- **TPL Designer:** a Calculate in the kernel button next to Create task file saves the task and calculates it at once. Opened
+  from kernel H or X, it passes the task to that kernel (a new kernel is offered if it is busy); started on its own, or for
+  a task of the other kernel, it starts a new kernel, which opens the task and calculates it; the window stays open.
+- **Kernels H and X:** the `--run` key opens a task and calculates it at once without closing the window afterwards.
 - **Samples:** `samples/GRAPHS` in the package contains six tasks with finished results and step-by-step instructions
   (RU and EN) for the viewer graphs and the FieldView tools.
 

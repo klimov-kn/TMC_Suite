@@ -44,6 +44,7 @@
 #include "printsupport.h"
 #include "windowplacement.h"
 #include "pathcheck.h"
+#include "kernellink.h"
 #include "recentfiles.h"
 /// Подмена базового класса вида снова включена (см. `planrt_prelude.h`): её ждут заголовки ядра.
 #define CScrollView TmcPlanRtScrollView
@@ -711,13 +712,60 @@ bool MainWindow::launchTplDesigner(const QString &task)
     if (exe.isEmpty())
         return false;
     // TPL Designer читает задание из командной строки: `TplDesigner задание.tpl`.
-    const QStringList args = task.isEmpty() ? QStringList() : QStringList(task);
+    QStringList args = task.isEmpty() ? QStringList() : QStringList(task);
+    // Канал обратно в это ядро: кнопка «Рассчитать в ядре» TPL Designer пришлёт по нему
+    // сохранённое задание, и считать его будет это окно, а не новое ядро (21.12.2026).
+    const QByteArray app(TmcPlanRtApp().appName);
+    const char kernel = app.endsWith('X') ? 'X' : 'H';
+    if (!m_link)
+        m_link = new kernellink::Server(kernel, [this](const QString &p) { return runFromDesigner(p); }, this);
+    const QString link = m_link->name();
+    if (!link.isEmpty())
+        args << QString::fromLatin1(kernellink::kLinkOption) << link
+             << QString::fromLatin1(kernellink::kKernelOption) << QString(QChar::fromLatin1(kernel));
     const bool ok = QProcess::startDetached(exe, args, QFileInfo(exe).absolutePath());
     if (!ok)
         QMessageBox::warning(this, windowTitle(),
                              tmci18n::tr("Не удалось запустить TPL Designer:\n%1", "Cannot start TPL Designer:\n%1").arg(QDir::toNativeSeparators(exe)));
     updateViewerIndicators();
     return ok;
+}
+
+QString MainWindow::runFromDesigner(const QString &path)
+{
+    const QString abs = QFileInfo(path).absoluteFilePath();
+    if (!QFileInfo(abs).isFile())
+        return QStringLiteral("ERROR file not found: ") + QDir::toNativeSeparators(abs);
+    if (!tmcui::pathFitsCodePage(abs))
+        return QStringLiteral("ERROR the path contains characters outside the Windows code page");
+    for (TmcPlanRtWindow *d : m_documents) {
+        if (d->doc->IsRun())
+            return QStringLiteral("BUSY");
+    }
+    // То же задание уже открыто: в окне прежний текст, а файл TPL Designer перезаписал.
+    for (TmcPlanRtWindow *d : m_documents) {
+        if (d->sub && d->sub->isVisible()
+            && QFileInfo(QString::fromLocal8Bit(d->doc->GetPathName())) == QFileInfo(abs))
+            d->sub->close();
+    }
+    const int before = int(m_documents.size());
+    openDocument(abs);
+    if (int(m_documents.size()) == before)
+        return QStringLiteral("ERROR the kernel could not open the task");
+    m_mdi->setActiveSubWindow(m_documents.last()->sub);
+    // Расчёт — после возврата в цикл событий: окно задания уже показано и прочитано.
+    QTimer::singleShot(0, this, [this] { runActiveDocument(); });
+    if (isMinimized())
+        showNormal();
+    raise();
+    activateWindow();
+    return QStringLiteral("OK");
+}
+
+void MainWindow::runActiveDocument()
+{
+    if (activeDocument())
+        dispatch(ID_RUN_RUN);
 }
 
 void MainWindow::onComputeSettings()

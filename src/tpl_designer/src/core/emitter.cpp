@@ -1802,10 +1802,12 @@ Diagnostics validate(const Project &p)
 
         if (p.kernel == Kernel::H) {
             // Дальше проверять нечего: плазмы в этом расчёте не будет вовсе.
-            e << tpl::tr("плазма («%1») считается только X-модой (ядро tmc_rtx), "
-                         "а выбрано ядро H",
-                         "plasma ('%1') is computed only by the X-mode (kernel tmc_rtx), but "
-                         "kernel H is selected").arg(title);
+            // Ядро выбирают в начале, на странице «Расчёт»; там же его и менять (21.12.2026).
+            e << tpl::tr("плазма («%1») считается только ядром X (X-мода), а выбрано ядро H. "
+                         "Выберите «X-мода с плазмой» в поле «Ядро расчёта» на странице «Расчёт»",
+                         "plasma ('%1') is computed only by kernel X (X-mode), but kernel H is "
+                         "selected. Choose «X-mode with plasma» in the «Kernel» field on the "
+                         "«Calculation» page").arg(title);
             return;
         }
         if (s.isMoving()) {

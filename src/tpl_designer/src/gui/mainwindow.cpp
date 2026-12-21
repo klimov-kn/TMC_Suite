@@ -32,6 +32,7 @@
 #include "usersamples.h"
 #include "dtheme.h"
 #include "tplreader.h"
+#include "kernelrun.h"
 
 #include <QActionGroup>
 #include <QButtonGroup>
@@ -47,6 +48,7 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QIcon>
+#include <QFile>
 #include <QLabel>
 #include <QLineEdit>
 #include <QItemSelectionModel>
@@ -1099,10 +1101,38 @@ QWidget *MainWindow::buildSummaryPage()
                                  "taken from there like a built-in sample"));
     connect(asSample, &QPushButton::clicked, this, &MainWindow::onSaveAsSample);
 
+    // Сохранить и сразу считать (21.12.2026). Ядро — из поля «Ядро расчёта»; запущен из
+    // ядра того же вида — считает оно, иначе запускается новое (kernelrun.h).
+    m_runKernel = new QPushButton(tpl::tr("Рассчитать в ядре", "Calculate in the kernel"));
+    m_runKernel->setObjectName(QStringLiteral("btnRunKernel"));
+    m_runKernel->setProperty("accent", true);
+    m_runKernel->setMinimumHeight(38);
+    m_runKernel->setToolTip(
+        kernelrun::hasCaller()
+            ? tpl::tr("Сохранить задание и передать его ядру %1, из которого открыт TPL Designer: "
+                      "расчёт начнётся в его окне. Задание для другого ядра считает новое ядро.",
+                      "Save the task and pass it to the %1 kernel TPL Designer was opened from: the "
+                      "calculation starts in its window. A task for the other kernel is calculated by a new kernel.")
+                  .arg(kernelrun::callerKernel() == Kernel::X ? QStringLiteral("X") : QStringLiteral("H"))
+            : tpl::tr("Сохранить задание и запустить ядро расчёта (H или X — по полю «Ядро расчёта»): "
+                      "оно откроет задание и сразу начнёт считать.",
+                      "Save the task and start the solver kernel (H or X, by the «Kernel» field): it "
+                      "opens the task and starts calculating at once."));
+    connect(m_runKernel, &QPushButton::clicked, this, &MainWindow::onRunKernel);
+
     auto *actions = new QHBoxLayout;
     actions->addWidget(asSample);
     actions->addWidget(m_generate, 1);
+    actions->addWidget(m_runKernel, 1);
     l->addLayout(actions);
+
+    m_runNote = new QLabel;
+    m_runNote->setObjectName(QStringLiteral("runNote"));
+    m_runNote->setProperty("dim", true);
+    m_runNote->setWordWrap(true);
+    m_runNote->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_runNote->hide();
+    l->addWidget(m_runNote);
     return page;
 }
 
@@ -1140,7 +1170,12 @@ void MainWindow::resetProject()
     // фигуры, ни варианта расчёта, ни имени прошлого файла. Раньше «Создать»
     // возвращало в уже открытое задание, и пользователь начинал новую работу
     // поверх старой, не заметив этого.
-    setProject(Project{});
+    // Из ядра X новое задание начинается с ядра X: его открыли, чтобы считать в нём.
+    Project fresh;
+    if (kernelrun::hasCaller())
+        fresh.kernel = kernelrun::callerKernel();
+    setProject(fresh);
+    setRunNote(QString());
     m_sourceDir.clear();
     m_sourceName.clear();
     m_companions.clear();
@@ -2292,7 +2327,7 @@ void MainWindow::onEditRequested(int id)
     }
 }
 
-void MainWindow::onGenerate()
+bool MainWindow::saveTaskFiles(QString *dirOut, WriteResult *result)
 {
     // Недонабранное число в поле без слежения за клавишами ещё не в проекте.
     for (auto *s : {m_time, m_sMin, m_sMax, m_pMin, m_pMax})
@@ -2303,7 +2338,7 @@ void MainWindow::onGenerate()
         IssueDialog::report(this, tpl::tr("Нельзя создать файл", "Cannot create the file"),
                           tpl::tr("Ядро отвергло бы такое задание. Сначала исправьте:", "The kernel would reject such a task. Fix these first:"),
                           d.errors, {});
-        return;
+        return false;
     }
 
     // Открывали файл — предлагаем ту же папку: «сохранить туда же» не должно
@@ -2311,7 +2346,7 @@ void MainWindow::onGenerate()
     const QString dir = QFileDialog::getExistingDirectory(
         this, tpl::tr("Куда положить задание", "Where to put the task"), m_sourceDir);
     if (dir.isEmpty())
-        return;
+        return false;
 
     // Перезапись оригинала — решение пользователя, но принимать его вслепую он не должен.
     // Отключается в настройках: кто пересобирает одно и то же задание десятки раз,
@@ -2334,7 +2369,7 @@ void MainWindow::onGenerate()
         if (QMessageBox::warning(this, tpl::tr("Перезаписать файл?", "Overwrite the file?"), what,
                                  QMessageBox::Save | QMessageBox::Cancel, QMessageBox::Cancel)
             != QMessageBox::Save) {
-            return;
+            return false;
         }
     }
 
@@ -2344,8 +2379,163 @@ void MainWindow::onGenerate()
     const WriteResult wr = writeTask(dir, m_project, m_companions);
     if (!wr.ok) {
         QMessageBox::critical(this, tpl::tr("Не удалось записать", "Could not write"), wr.error);
+        return false;
+    }
+    // Дальше «сохранить туда же» означает уже эту папку и это имя.
+    m_sourceDir = dir;
+    m_sourceName = m_project.name;
+    *dirOut = dir;
+    *result = wr;
+    return true;
+}
+
+void MainWindow::setRunNote(const QString &text)
+{
+    if (!m_runNote)
+        return;
+    m_runNote->setText(text);
+    m_runNote->setVisible(!text.isEmpty());
+}
+
+void MainWindow::onRunKernel()
+{
+    QString dir;
+    WriteResult wr;
+    if (!saveTaskFiles(&dir, &wr))
+        return;
+    const QString kernelName = m_project.kernel == Kernel::X ? QStringLiteral("X") : QStringLiteral("H");
+    const QVector<TaskChunk> chunks = emitChunks(m_project);
+
+    // Конвейер из нескольких заданий считает пакетный файл: он сам удаляет старые .s и
+    // запускает задания по очереди ядром, что лежит рядом с TPL Designer.
+    if (chunks.size() > 1) {
+#if defined(Q_OS_WIN)
+        const QString script = m_project.name + QStringLiteral("_run.bat");
+#else
+        const QString script = m_project.name + QStringLiteral("_run.sh");
+#endif
+        QString error;
+        if (!kernelrun::startBatch(m_project.kernel, dir, script, &error)) {
+            QMessageBox::warning(this, tpl::tr("Расчёт не запущен", "The calculation is not started"), error);
+            return;
+        }
+        setRunNote(tpl::tr("Заданий %1: их по очереди считает %2 в окне консоли (папка %3).",
+                           "%1 tasks: %2 runs them one after another in a console window (folder %3).")
+                       .arg(chunks.size()).arg(script, QDir::toNativeSeparators(dir)));
         return;
     }
+
+    // Ядро ДОПИСЫВАЕТ .s, а не перезаписывает: прежний файл подмешал бы старые точки.
+    QStringList oldS;
+    for (const QString &s : chunks.first().sMatrixFiles) {
+        const QString path = QDir(dir).filePath(s + QStringLiteral(".s"));
+        if (QFileInfo::exists(path))
+            oldS << path;
+    }
+    if (!oldS.isEmpty()) {
+        QStringList names;
+        for (const QString &path : oldS)
+            names << QFileInfo(path).fileName();
+        QMessageBox box(QMessageBox::Question, tpl::tr("Удалить старую матрицу?", "Delete the old matrix?"),
+                        tpl::tr("В папке уже есть %1 от прошлого расчёта. Ядро допишет к нему новые точки, "
+                                "и старые смешаются с новыми.\n\nУдалить его перед расчётом?",
+                                "The folder already holds %1 from a previous run. The kernel will append the "
+                                "new points, and the old ones will mix with them.\n\nDelete it before the run?")
+                            .arg(names.join(QStringLiteral(", "))),
+                        QMessageBox::NoButton, this);
+        QPushButton *del = box.addButton(tpl::tr("Удалить и считать", "Delete and calculate"), QMessageBox::AcceptRole);
+        box.addButton(tpl::tr("Отмена", "Cancel"), QMessageBox::RejectRole);
+        box.setDefaultButton(del);
+        box.exec();
+        if (box.clickedButton() != del) {
+            setRunNote(tpl::tr("Задание сохранено, расчёт не запущен.", "The task is saved; the calculation is not started."));
+            return;
+        }
+        for (const QString &path : oldS) {
+            if (!QFile::remove(path)) {
+                QMessageBox::warning(this, tpl::tr("Расчёт не запущен", "The calculation is not started"),
+                                     tpl::tr("Не удалось удалить %1 — файл занят другой программой?",
+                                             "Could not delete %1 — is the file open in another program?")
+                                         .arg(QDir::toNativeSeparators(path)));
+                return;
+            }
+        }
+    }
+
+    const QString tplPath = QDir(dir).filePath(m_project.name + QStringLiteral(".tpl"));
+    const auto startNew = [&](const QString &why) {
+        QString error;
+        if (!kernelrun::startKernel(m_project.kernel, tplPath, m_project.output.timingReport, &error)) {
+            QMessageBox::warning(this, tpl::tr("Расчёт не запущен", "The calculation is not started"),
+                                 error + tpl::tr("\n\nЗадание сохранено: %1", "\n\nThe task is saved: %1")
+                                             .arg(QDir::toNativeSeparators(tplPath)));
+            setRunNote(tpl::tr("Задание сохранено, расчёт не запущен.", "The task is saved; the calculation is not started."));
+            return;
+        }
+        setRunNote(why + tpl::tr("Запущено ядро %1: оно открыло %2 и считает в своём окне.",
+                                 "Kernel %1 is started: it opened %2 and is calculating in its window.")
+                             .arg(kernelName, QDir::toNativeSeparators(tplPath)));
+    };
+
+    if (!kernelrun::hasCaller()) {
+        startNew(QString());
+        return;
+    }
+    const QString callerName = kernelrun::callerKernel() == Kernel::X ? QStringLiteral("X") : QStringLiteral("H");
+    if (kernelrun::callerKernel() != m_project.kernel) {
+        startNew(tpl::tr("Задание для ядра %1, а TPL Designer открыт из ядра %2. ",
+                         "The task is for kernel %1, but TPL Designer was opened from kernel %2. ")
+                     .arg(kernelName, callerName));
+        return;
+    }
+    QString detail;
+    switch (kernelrun::sendToCaller(tplPath, &detail)) {
+    case kernellink::SendResult::Ok:
+        setRunNote(tpl::tr("Задание %1 передано ядру %2, из которого открыт TPL Designer: расчёт идёт в его окне.",
+                           "The task %1 is passed to kernel %2 TPL Designer was opened from: it is calculating in its window.")
+                       .arg(QDir::toNativeSeparators(tplPath), kernelName));
+        return;
+    case kernellink::SendResult::NoKernel:
+        // Ядро закрыли: дальше TPL Designer работает как запущенный сам.
+        kernelrun::setCaller(QString(), m_project.kernel);
+        startNew(tpl::tr("Ядро, из которого открыт TPL Designer, уже закрыто. ",
+                         "The kernel TPL Designer was opened from is already closed. "));
+        return;
+    case kernellink::SendResult::Busy: {
+        QMessageBox box(QMessageBox::Question, tpl::tr("Ядро занято", "The kernel is busy"),
+                        tpl::tr("Ядро %1, из которого открыт TPL Designer, сейчас считает другое задание.\n\n"
+                                "Запустить для этого задания новое ядро %1?",
+                                "Kernel %1 TPL Designer was opened from is calculating another task now.\n\n"
+                                "Start a new kernel %1 for this task?")
+                            .arg(kernelName),
+                        QMessageBox::NoButton, this);
+        QPushButton *fresh = box.addButton(tpl::tr("Запустить новое ядро", "Start a new kernel"), QMessageBox::AcceptRole);
+        box.addButton(tpl::tr("Отмена", "Cancel"), QMessageBox::RejectRole);
+        box.setDefaultButton(fresh);
+        box.exec();
+        if (box.clickedButton() == fresh)
+            startNew(QString());
+        else
+            setRunNote(tpl::tr("Задание сохранено, расчёт не запущен.", "The task is saved; the calculation is not started."));
+        return;
+    }
+    case kernellink::SendResult::Failed:
+        QMessageBox::warning(this, tpl::tr("Расчёт не запущен", "The calculation is not started"),
+                             tpl::tr("Ядро %1 не приняло задание: %2\n\nЗадание сохранено: %3",
+                                     "Kernel %1 did not accept the task: %2\n\nThe task is saved: %3")
+                                 .arg(kernelName, detail.isEmpty() ? tpl::tr("нет ответа", "no reply") : detail,
+                                      QDir::toNativeSeparators(tplPath)));
+        setRunNote(tpl::tr("Задание сохранено, расчёт не запущен.", "The task is saved; the calculation is not started."));
+        return;
+    }
+}
+
+void MainWindow::onGenerate()
+{
+    QString dir;
+    WriteResult wr;
+    if (!saveTaskFiles(&dir, &wr))
+        return;
     const QStringList &written = wr.written;
     const bool lossy = wr.lossy;
 
@@ -2387,10 +2577,6 @@ void MainWindow::onGenerate()
                        "\n\nSome characters of the description were replaced with '?': the task "
                        "encoding does not have them.");
     }
-    // Дальше «сохранить туда же» означает уже эту папку и это имя.
-    m_sourceDir = dir;
-    m_sourceName = m_project.name;
-
     // Работа закончена — и выход из неё предлагаем сразу. Раньше окно просто
     // сообщало об успехе и оставляло пользователя на странице проверки, откуда
     // до стартового экрана надо было идти самому.

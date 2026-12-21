@@ -34,6 +34,7 @@ class QTimer;
 class QToolButton;
 class QTreeWidget;
 class QTreeWidgetItem;
+namespace tpl { struct WriteResult; }
 QT_END_NAMESPACE
 
 class MemoryDonut;
@@ -146,6 +147,15 @@ private slots:
     /// (`kernelRunCommand` с `tpl::runFlags`) или имя пакетного файла конвейера, предупреждает
     /// о символах вне CP1251; предлагает вернуться на стартовый экран.
     void onGenerate();
+    /// @brief «Рассчитать в ядре»: сохраняет задание, как «Создать файл задания», и запускает расчёт.
+    ///
+    /// TPL Designer запущен из ядра того же вида — задание уходит этому ядру
+    /// (`kernelrun::sendToCaller`); запущен сам или задание для другого ядра — запускается
+    /// новое ядро рядом с программой (`kernelrun::startKernel`); конвейер из нескольких
+    /// заданий — пакетный файл в окне консоли. Старые `.s` перед расчётом удаляются с
+    /// согласия пользователя: ядро их дописывает.
+    /// @see https://www.tamic.ru/docs/code/tpl-designer.html#gui-run
+    void onRunKernel();
     /// Импорт геометрии срезом 3D-модели. Путь пуст — спросить файл.
     void onImport3D(const QString &path = QString());
     /// @brief Сохраняет задание в «Мои образцы» (`samples::saveUserSample`) с названием и описанием.
@@ -246,6 +256,15 @@ private:
     /// Имя файла, из которого читали, без расширения. Нужно, чтобы честно сказать
     /// «перезапишете оригинал», когда имя задания не меняли.
     QString m_sourceName;
+    /// @brief Общая часть «Создать файл задания» и «Рассчитать в ядре»: проверка, папка,
+    ///        вопрос о перезаписи, запись файлов.
+    /// @param[out] dirOut  папка, куда записано задание.
+    /// @param[out] result  итог записи (имена файлов, замена символов).
+    /// @return false — задание не записано (ошибка проверки, отказ, ошибка записи; сообщение уже показано).
+    bool saveTaskFiles(QString *dirOut, tpl::WriteResult *result);
+    /// @brief Показывает под кнопками строку о запуске расчёта.
+    /// @param[in] text  текст; пусто — строка скрыта.
+    void setRunNote(const QString &text);
 
     /// Сопутствующие файлы задания (имя -> байты): пишутся рядом с .tpl.
     QMap<QString, QByteArray> m_companions;
@@ -383,4 +402,8 @@ private:
     QPlainTextEdit *m_preview = nullptr;
     /// Кнопка «Создать файл задания».
     QPushButton *m_generate = nullptr;
+    /// Кнопка «Рассчитать в ядре».
+    QPushButton *m_runKernel = nullptr;
+    /// Строка под кнопками: кому передано задание и где идёт расчёт.
+    QLabel *m_runNote = nullptr;
 };

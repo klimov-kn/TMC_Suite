@@ -37,6 +37,8 @@
 #include <QStandardPaths>
 
 #include "pathcheck.h"
+#include "kernellink.h"
+#include <QTimer>
 
 // Программы просмотра по умолчанию — программы пакета, как их прописывал
 // установщик MFC-версии (installer/TMC_Suite.iss: ExternViewerName -> TMCROS,
@@ -186,6 +188,10 @@ int main(int argc, char *argv[])
     QStringList tail = QApplication::arguments();
     if (!tail.isEmpty())
         tail.removeFirst();
+    // `--run` (21.12.2026): открыть задание и сразу считать, окно не закрывать — так ядро
+    // запускает кнопка «Рассчитать в ядре» TPL Designer. Ключ разбирается здесь, а не в
+    // Set_CommandLine_Flags: расчётный код его не знает и знать не должен.
+    const bool runOnOpen = tail.removeAll(QString::fromLatin1(kernellink::kRunOption)) > 0;
 #ifdef _WIN32
     restoreShellKeys(&tail);
 #endif
@@ -259,8 +265,11 @@ int main(int argc, char *argv[])
         ConsolePrint("File: %s", taskFile.toLocal8Bit().constData());
     }
 #endif
-    if (!taskFile.isEmpty())
+    if (!taskFile.isEmpty()) {
         window.openDocument(taskFile);
+        if (runOnOpen && !IsAutoRun())
+            QTimer::singleShot(0, &window, [&window] { window.runActiveDocument(); });
+    }
 
     const int rc = app.exec();
 #ifdef _WIN32

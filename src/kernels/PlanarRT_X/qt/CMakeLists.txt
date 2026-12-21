@@ -78,7 +78,7 @@ if(TMC_BUILD_GUI)
   target_include_directories(planarrt_x_gui PUBLIC
       ${CMAKE_CURRENT_SOURCE_DIR} ${PLANRT_COMMON})
   target_link_libraries(planarrt_x_gui PUBLIC
-      planarrt_x_core tmc_gui_common tmc_compute Qt6::Widgets)
+      planarrt_x_core tmc_gui_common tmc_compute tmc_kernel_link Qt6::Widgets)
   target_compile_options(planarrt_x_gui PRIVATE ${PLANRT_PRELUDE})
 
   add_executable(planarrt_x ${PLANRT_COMMON}/main.cpp)

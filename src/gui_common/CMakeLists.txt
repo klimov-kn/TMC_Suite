@@ -20,6 +20,13 @@ add_library(tmc_ui_base STATIC theme.cpp aboutbox.cpp)
 target_include_directories(tmc_ui_base PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(tmc_ui_base PUBLIC Qt6::Widgets Qt6::Svg tmc_i18n)
 
+# Связь ядра с TPL Designer, запущенным из него (21.12.2026): кнопка «Рассчитать в ядре»
+# передаёт задание тому же ядру. Отдельная библиотека — её берут ядра и TPL Designer.
+find_package(Qt6 REQUIRED COMPONENTS Network)
+add_library(tmc_kernel_link STATIC kernellink.cpp)
+target_include_directories(tmc_kernel_link PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(tmc_kernel_link PUBLIC Qt6::Core Qt6::Network)
+
 add_library(tmc_gui_common STATIC
     ${CMAKE_SOURCE_DIR}/src/compat/mfc_gdi.cpp
     ${CMAKE_SOURCE_DIR}/src/compat/mfc_view.cpp

@@ -24,6 +24,7 @@ set(GUI_SOURCES
     meshview.cpp
     import3ddialog.cpp
     wheelguard.cpp
+    kernelrun.cpp
     resources.qrc
 )
 
@@ -58,7 +59,7 @@ qt_add_big_resources(GUI_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../../data/kits/kit
 # WIN32 убирает консольное окно у оконного приложения.
 add_executable(TplDesigner WIN32 ${GUI_SOURCES})
 # tmc_ui_base — общее с программами пакета: шрифты, окно «О программе», язык интерфейса.
-target_link_libraries(TplDesigner PRIVATE tpl_core tmc_ui_base Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets)
+target_link_libraries(TplDesigner PRIVATE tpl_core tmc_ui_base tmc_kernel_link Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets)
 target_include_directories(TplDesigner PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 # OpenCASCADE на Windows — это DLL рядом с программой: windeployqt их не знает.

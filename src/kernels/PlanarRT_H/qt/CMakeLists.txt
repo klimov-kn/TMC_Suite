@@ -86,7 +86,7 @@ if(TMC_BUILD_GUI)
   target_include_directories(planarrt_h_gui PUBLIC
       ${CMAKE_CURRENT_SOURCE_DIR} ${PLANRT_COMMON})
   target_link_libraries(planarrt_h_gui PUBLIC
-      planarrt_h_core tmc_gui_common tmc_compute Qt6::Widgets)
+      planarrt_h_core tmc_gui_common tmc_compute tmc_kernel_link Qt6::Widgets)
   target_compile_options(planarrt_h_gui PRIVATE ${PLANRT_PRELUDE})
 
   # Сама программа.

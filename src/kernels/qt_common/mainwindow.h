@@ -31,6 +31,7 @@ class QMdiSubWindow;
 class QProgressBar;
 class QTimer;
 class TmcRecentFiles;
+namespace kernellink { class Server; }
 QT_END_NAMESPACE
 
 class MfcViewWidget;
@@ -81,6 +82,11 @@ public:
     /// @param[in] path путь к файлу .tpl (относительный приводится к абсолютному).
     /// @see https://www.tamic.ru/docs/code/kernel-shell.html#open-task
     void openDocument(const QString &path);
+
+    /// Начать расчёт активного задания — то же, что Run -> Run (ключ `--run` и задание от
+    /// TPL Designer). Окно после расчёта не закрывается.
+    /// @see https://www.tamic.ru/docs/code/kernel-shell.html#run-from-designer
+    void runActiveDocument();
 
 public slots:
     /// Текст в панель строки состояния. Вызывается в том числе из расчётного
@@ -171,6 +177,15 @@ private:
     /// @param[in] askIfMissing true — если не найден, спросить файл и запомнить выбор.
     /// @return Абсолютный путь программы; пусто — не найдена.
     QString tplDesignerPath(bool askIfMissing);
+    /// @brief Задание от TPL Designer, запущенного из этого ядра (кнопка «Рассчитать в ядре»).
+    ///
+    /// Идёт расчёт — `BUSY`: второе задание в том же ядре одновременно не считается. То же
+    /// задание уже открыто — его окно закрывается (TPL Designer файл перезаписал), задание
+    /// открывается заново и считается.
+    /// @param[in] path полный путь к `.tpl`.
+    /// @return Ответ по каналу: `OK`, `BUSY` или `ERROR <текст>`.
+    /// @see https://www.tamic.ru/docs/code/kernel-shell.html#run-from-designer
+    QString runFromDesigner(const QString &path);
 
     /// Ход расчёта для полосы в строке состояния: этап и проценты разбираются из
     /// тех же сообщений ядра, что идут в панели строки состояния.
@@ -205,6 +220,8 @@ private:
     CMainFrame               *m_frame = nullptr;         // рамка для кода из MFC-версии
     /// Таймер пересчёта команд, 200 мс.
     QTimer                   *m_uiTimer = nullptr;       // обновление меню, как в MFC
+    /// Канал для TPL Designer, запущенного из этого ядра; открывается при первом запуске.
+    kernellink::Server       *m_link = nullptr;
     /// Надпись «Расчёт: CPU» / «Расчёт: GPU — карта».
     QLabel                   *m_statusCompute = nullptr; // на чём считаем: CPU / GPU
     /// Подпись этапа и итога расчёта (свойство `state`: run, ok, warn, err).
