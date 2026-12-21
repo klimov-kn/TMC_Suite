@@ -89,6 +89,9 @@
 
 ### Исправлено
 
+- **TPL Designer, комплект «ЭПР и радиолокационный портрет»:** контуры крыльев и самолёта в заданиях замкнуты (ядро не
+  замыкает `POLYGON_STAT` само), серии пересчитаны. Наибольшая ЭПР крыльев теперь под углом стреловидности: 31,2 дБ·м при
+  47,25° и 29,3 дБ·м при 33°, а не при 133° и 148°; самолёт почти не изменился.
 - **TMCGROUT, TMCROS, TMC_DN:** в маленьком окне числа осей не наезжают друг на друга — лишние пропускаются.
 - **TMC_DN:** масштаб, сдвиг и смена цветов больше не запускают полный расчёт диаграммы: у больших решёток он занимал
   десятки секунд.
@@ -130,6 +133,8 @@ kernel window only gained the link to TPL Designer and the `--run` key.
 
 **Fixed**
 
+- **TPL Designer, RCS and radar signature kit:** the outlines of the wings and the aircraft are closed in the tasks and the
+  series are recalculated; the largest wing RCS is now at the sweep angle (47.25° and 33°).
 - **TMCGROUT, TMCROS, TMC_DN:** axis numbers no longer overlap in a small window.
 - **FieldView:** an occasional crash on closing with open fields; Russian messages in the English interface; a field opened in
   an empty frame without height; “Value at Point” placed in the corner of the field. TMC_DN no longer recalculates the

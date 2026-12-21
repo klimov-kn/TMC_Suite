@@ -188,11 +188,20 @@ KITS = [
                  ('plane', 'самолёт, 721 ракурс', 'aircraft, 721 angles'), ('wing47', 'летающее крыло 47°', 'flying wing, 47°'), ('wing33', 'летающее крыло 33°', 'flying wing, 33°'),
                  ('wing33abs', 'крыло 33° с поглотителем', '33° wing with an absorber'), ('film_plane_0', 'самолёт в нос, поле по тактам', 'aircraft nose-on, field step by step')],
          rows=[('Самолёт: в нос / в борт', 'Aircraft: nose / side', '11,7 / 20,1 дБ·м', '11,7 / 20,1 дБ·м'), ('Самолёт: наибольшая, 43,25° (кромка крыла)', 'Aircraft: maximum at 43.25° (wing edge)', '26,2 дБ·м', '26,2 дБ·м'),
-               ('Крыло 47°: в нос / в борт', '47° wing: nose / side', '15,8 / 19,6 дБ·м', '15,6 / 19,6 дБ·м'), ('Крыло 33°: в нос / в борт', '33° wing: nose / side', '4,2 / 9,0 дБ·м', '4,2 / 9,0 дБ·м'),
+               ('Крыло 47°: в нос / в борт', '47° wing: nose / side', '15,8 / 19,6 дБ·м', '−6,0 / 7,6 дБ·м'), ('Крыло 47°: наибольшая, 47,25° (блик кромки)', '47° wing: maximum at 47.25° (edge flash)', '', '31,2 дБ·м'),
+               ('Крыло 33°: в нос / в борт', '33° wing: nose / side', '4,2 / 9,0 дБ·м', '−4,4 / −9,0 дБ·м'), ('Крыло 33°: наибольшая, 33,00° (блик кромки)', '33° wing: maximum at 33.00° (edge flash)', '', '29,3 дБ·м'),
                ('Крыло 33° с поглотителем: в нос / в борт', '33° wing with the absorber: nose / side', '−18,4 / −20,1 дБ·м', '−18,4 / −20,1 дБ·м'),
                ('Цилиндр, 0,8–1,2 ГГц: отличие от точного ряда', 'Cylinder, 0.8–1.2 GHz: deviation from the exact series', '0,20 дБ', '0,20 дБ')],
-         view=('Эхо одного ракурса — TMCROS, файл .t. ЭПР по всем ракурсам и портрет считает scripts/rcs.py, проверку по цилиндру — scripts/mie_check.py.',
-               'Echo at one angle: TMCROS, .t file. RCS over all angles and the signature are computed by scripts/rcs.py, the cylinder check by scripts/mie_check.py.'),
+         view=('ЭПР по всем ракурсам — TMC_DN, «Файл» → «Открыть ЭПР…», любой файл .t серии. Эхо одного ракурса — TMCROS. Портрет и ISAR строит '
+               'scripts/rcs.py, проверку по цилиндру — scripts/mie_check.py.',
+               'RCS over all angles: TMC_DN, File, Open RCS..., any .t file of a series. Echo at one angle: TMCROS. The signature and ISAR are plotted by '
+               'scripts/rcs.py, the cylinder check by scripts/mie_check.py.'),
+         note=('Контуры крыльев и самолёта в заданиях замкнуты (21.12.2026): ядро не замыкает POLYGON_STAT само, а в ролике у крыльев не хватало '
+               'замыкающей стороны контура. Поэтому числа крыльев отличаются от ролика, а наибольшая ЭПР теперь там, где ей и быть, — под углом стреловидности '
+               '(47° и 33°), а не при 133° и 148°. Самолёт и крыло с поглотителем почти не изменились.',
+               'The outlines of the wings and the aircraft are closed in the tasks (21.12.2026): the kernel does not close POLYGON_STAT itself, and in '
+               'the video the wings lacked the closing side of the outline. So the wing numbers differ from the video, and the largest RCS is now where it should be, '
+               'at the sweep angle (47° and 33°) rather than at 133° and 148°. The aircraft and the wing with the absorber have hardly changed.'),
          scripts=['rcs.py', 'gen_rcs.py', 'targets.py', 'make_tasks.py', 'mie_check.py']),
 
     dict(id='plume', src='TMC_Fakel', title=('Факел ракетного двигателя и связь', 'Rocket plume and the radio link'),
