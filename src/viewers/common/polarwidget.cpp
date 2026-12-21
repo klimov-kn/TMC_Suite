@@ -44,6 +44,12 @@ void PolarWidget::setScale(bool decibels, double range)
     rebuild();
 }
 
+void PolarWidget::setRim(double rim)
+{
+    m_rim = rim;
+    update();
+}
+
 void PolarWidget::setLevel(double db)
 {
     m_level = db;
@@ -106,20 +112,22 @@ void PolarWidget::paintGrid(QPainter &p, const Canvas &c) const
         p.drawLine(zero, c.at(std::polar(1.0, a * kRad)));
 
     // Окружности. Подписи — вдоль луча 90° + половина шага: там нет линии луча.
-    const double full = m_decibels ? m_range : 1, ring = roundStep(1.9 * line / c.radius * full);
+    const double rim = std::isnan(m_rim) ? (m_decibels ? 0 : 1) : m_rim;
+    const double full = m_decibels ? m_range : rim, ring = roundStep(1.9 * line / c.radius * full);
     const double along = 90 + step / 2.0;
     std::vector<std::pair<QPointF, QString>> labels;
     for (int k = m_decibels ? 1 : 0; k * ring < full * (1 - 1e-9); ++k) {
-        const double r = m_decibels ? 1 - k * ring / full : 1 - k * ring;
+        // Линейные подписи — круглые числа от центра, децибелы — от внешней окружности.
+        const double r = m_decibels ? 1 - k * ring / full : k * ring / full;
         if (!m_decibels && k == 0)
             continue;   // внешняя окружность рисуется отдельно
         p.drawEllipse(zero, r * c.radius, r * c.radius);
         if (r * c.radius > line)
-            labels.emplace_back(c.at(std::polar(r, along * kRad)), QString::number(m_decibels ? -k * ring : r, 'g', 4));
+            labels.emplace_back(c.at(std::polar(r, along * kRad)), QString::number(m_decibels ? rim - k * ring : k * ring, 'g', 4));
     }
     p.setPen(QPen(c.dim, 1.2));
     p.drawEllipse(zero, c.radius, c.radius);
-    labels.emplace_back(c.at(std::polar(1.0, along * kRad)), m_decibels ? QStringLiteral("0") : QStringLiteral("1"));
+    labels.emplace_back(c.at(std::polar(1.0, along * kRad)), QString::number(rim, 'g', 4));
     for (const auto &[at, text] : labels) {
         const double w = fm.horizontalAdvance(text) + 4;
         const QRectF box(at.x() - w / 2, at.y() - line / 2, w, line);

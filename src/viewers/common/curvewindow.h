@@ -58,6 +58,13 @@ QColor distinctColor(const QList<QColor> &used);
 /// @return Текст с табуляциями, первая строка — заголовки.
 QString tableAsText(const QTableWidget *table);
 
+/// @brief Спрашивает имя файла и записывает рисунок: PNG, JPG или BMP.
+/// @param[in] window    окно, к которому относятся вопрос и сообщение об ошибке
+/// @param[in] image     рисунок
+/// @param[in] document  путь, по которому предлагаются папка и имя; может быть пустым
+/// @return Записанный файл; пусто — пользователь отказался или запись не удалась (сообщение показано).
+QString saveImageAs(QWidget *window, const QImage &image, const QString &document);
+
 /// @brief Окно с графиком: строка выбора сверху, график, замечание, координаты, кнопки копирования.
 ///
 /// Немодальное; удаляется при закрытии.

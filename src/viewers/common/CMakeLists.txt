@@ -8,7 +8,8 @@ add_library(tmc_viewer_math STATIC
     matchtools.cpp
     lobetools.cpp
     markertools.cpp
-    spectrumtools.cpp)
+    spectrumtools.cpp
+    echotools.cpp)
 target_include_directories(tmc_viewer_math PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(tmc_viewer_math PRIVATE -Wall -Wextra)
 

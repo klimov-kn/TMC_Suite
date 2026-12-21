@@ -66,10 +66,14 @@ QString helpOpen()
     return tpl::tr(
         "\n\nОткрытое пространство — коробка с поглотителем по краям, плоская волна приходит "
         "слева. Первый вариант считает ту же сцену без объекта: его отклик вычитают, чтобы "
-        "отделить рассеяние от отражений самой области.",
+        "отделить рассеяние от отражений самой области.\n\nЭПР показывает TMC_DN: «Файл» → "
+        "«Открыть ЭПР…», любой файл .t расчёта. На одной частоте в такой небольшой области "
+        "погрешность — несколько децибел.",
         "\n\nOpen space is a box with an absorber along the edges; the plane wave comes from the "
         "left. The first variant computes the same scene without the object: its response is "
-        "subtracted to separate the scattering from the reflections of the domain itself.");
+        "subtracted to separate the scattering from the reflections of the domain itself.\n\nThe RCS "
+        "is shown by TMC_DN: File, Open RCS..., any .t file of the calculation. At a single "
+        "frequency in such a small domain the error is several decibels.");
 }
 
 // ------------------------------------------------------------ слой
@@ -726,12 +730,11 @@ Build buildStrip(const Values &v)
                             "sigma = %1 mm (%2 dB*m)").arg(num(s, 4), num(10 * std::log10(std::max(s, 1e-9) / 1000.0), 3))};
     }
     return b.done(rows, {tpl::tr("При повороте 0° полоса стоит поперёк волны — зеркальное "
-                                 "отражение, максимум ЭПР k w². Точка .s подписана углом: "
-                                 "в TMCGROUT по горизонтали будет угол, а не частота.",
+                                 "отражение, максимум ЭПР k w². Зависимость от угла "
+                                 "показывает TMC_DN: «Файл» → «Открыть ЭПР…».",
                                  "At 0 deg rotation the strip stands across the wave: specular "
-                                 "reflection, maximum RCS k w^2. The .s point is labelled by the "
-                                 "angle: in TMCGROUT the horizontal axis will show the angle, not "
-                                 "the frequency.")});
+                                 "reflection, maximum RCS k w^2. The dependence on the angle is "
+                                 "shown by TMC_DN: File, Open RCS...")});
 }
 
 /// @brief Рецепт «ЭПР профиля крыла» (`rcs_airfoil`).
@@ -1160,17 +1163,15 @@ void addMedia(QVector<Sample> *out)
                      "волна приходит всегда слева, а полоса на каждом шаге повёрнута на следующий "
                      "угол — повернуть сам источник язык не позволяет, а для рассеяния важен "
                      "только угол между волной и телом.\n\nШаг описан ОДИН раз макросом с углом в "
-                     "параметре; первым идёт шаг без объекта (опора). Точка .s подписана углом, "
-                     "поэтому TMCGROUT покажет зависимость от угла. Угол 0 подписан как 360: "
-                     "точку с подписью 0 ядро теряет.",
+                     "параметре; первым идёт шаг без объекта (опора). У каждого угла свои "
+                     "файлы .t и .s, угол — в имени файла.",
                      "Monostatic RCS of a metal strip versus angle. The plane wave always comes "
                      "from the left, and at each step the strip is rotated to the next angle: the "
                      "language does not allow rotating the source itself, and for scattering only "
                      "the angle between the wave and the body matters.\n\nThe step is described "
                      "ONCE by a macro with the angle as a parameter; the first step is without the "
-                     "object (reference). The .s point is labelled by the angle, so TMCGROUT shows "
-                     "the dependence on the angle. Angle 0 is labelled as 360: the kernel loses a "
-                     "point labelled 0.")
+                     "object (reference). Each angle has its own .t and .s files, with the angle in "
+                     "the file name.")
                  + helpOpen();
         s.params = {Param::number(QStringLiteral("w"), tpl::tr("Ширина полосы",
                                                                "Strip width"), tpl::tr("λ",

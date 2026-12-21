@@ -35,6 +35,7 @@
 #include "phasewindows.h"
 #include "polarwindow.h"
 #include "freqset.h"
+#include "echowindow.h"
 
 // Классы, перенесённые из Windows-версии: документ, вид и рамка окна.
 // c2darray.h идёт первым: документ держит указатель на решётку излучателей,
@@ -376,6 +377,9 @@ void MainWindow::createMenus()
             QAction *all = file->addAction(QStringLiteral("Open all frequencies..."));
             all->setObjectName(QStringLiteral("actionOpenAllFrequencies"));
             connect(all, &QAction::triggered, this, &MainWindow::onOpenAllFrequencies);
+            QAction *echo = file->addAction(QStringLiteral("Open RCS..."));
+            echo->setObjectName(QStringLiteral("actionOpenEcho"));
+            connect(echo, &QAction::triggered, this, &MainWindow::onOpenEcho);
         }
     }
 
@@ -719,6 +723,31 @@ void MainWindow::openAllFrequencies(const QString &path)
         openDocument(document);
 }
 
+void MainWindow::onOpenEcho()
+{
+    const QString path = EchoWindow::chooseFile(this);
+    if (!path.isEmpty())
+        openEcho(path);
+}
+
+void MainWindow::openEcho(const QString &path)
+{
+    EchoSeries series;
+    if (!EchoWindow::addTo(series, path, this))
+        return;
+    CWinApp *app = AfxGetApp();
+    EchoSettings settings;
+    settings.view = app->GetProfileInt("Settings", "EchoView", settings.view);
+    settings.unit = app->GetProfileInt("Settings", "EchoUnit", settings.unit);
+    settings.range = atof(app->GetProfileString("Settings", "EchoRange", "40"));
+    const auto save = [app](const EchoSettings &s) {
+        app->WriteProfileInt("Settings", "EchoView", s.view);
+        app->WriteProfileInt("Settings", "EchoUnit", s.unit);
+        app->WriteProfileString("Settings", "EchoRange", QByteArray::number(s.range).constData());
+    };
+    (new EchoWindow(series, settings, save, this))->show();
+}
+
 void MainWindow::openDocument(const QString &path, const QString &newTitle)
 {
     if (!path.isEmpty()) {
@@ -729,6 +758,11 @@ void MainWindow::openDocument(const QString &path, const QString &newTitle)
         if (!QFileInfo(path).isFile()) {
             QMessageBox::warning(this, windowTitle(),
                 tmci18n::tr("Файл не найден:\n%1", "File not found:\n%1").arg(QDir::toNativeSeparators(path)));
+            return;
+        }
+        // Сигналы на входах документом TMC_DN не бывают: по ним строится ЭПР.
+        if (QFileInfo(path).suffix().compare(QLatin1String("t"), Qt::CaseInsensitive) == 0) {
+            openEcho(path);
             return;
         }
         if (!tmcui::pathFitsCodePage(QFileInfo(path).absoluteFilePath())) {

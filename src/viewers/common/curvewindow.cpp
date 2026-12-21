@@ -9,10 +9,14 @@
 #include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QTableWidget>
@@ -95,6 +99,30 @@ QString tableAsText(const QTableWidget *table)
         out += QLatin1Char('\n');
     }
     return out;
+}
+
+QString saveImageAs(QWidget *window, const QImage &image, const QString &path)
+{
+    const QFileInfo document(path);
+    QFileDialog dialog(window, tmci18n::tr("Сохранить рисунок", "Save image"), document.absolutePath(),
+                       QStringLiteral("PNG (*.png);;JPEG (*.jpg);;BMP (*.bmp)"));
+    dialog.setObjectName(QStringLiteral("saveImage"));
+    dialog.setAcceptMode(QFileDialog::AcceptSave);
+    dialog.setDefaultSuffix(QStringLiteral("png"));
+    QObject::connect(&dialog, &QFileDialog::filterSelected, &dialog, [&dialog](const QString &filter) {
+        dialog.setDefaultSuffix(filter.startsWith(QLatin1String("PNG")) ? QStringLiteral("png")
+                                : filter.startsWith(QLatin1String("JPEG")) ? QStringLiteral("jpg") : QStringLiteral("bmp"));
+    });
+    dialog.selectFile((document.completeBaseName().isEmpty() ? QStringLiteral("graph") : document.completeBaseName())
+                      + QStringLiteral(".png"));
+    if (dialog.exec() != QDialog::Accepted || dialog.selectedFiles().isEmpty())
+        return QString();
+    const QString file = dialog.selectedFiles().constFirst();
+    if (image.save(file))
+        return file;
+    QMessageBox::warning(window, window->windowTitle(),
+                         tmci18n::tr("Не удалось записать %1", "Cannot write %1").arg(QDir::toNativeSeparators(file)));
+    return QString();
 }
 
 CurveWindow::CurveWindow(const QString &title, QWidget *parent)

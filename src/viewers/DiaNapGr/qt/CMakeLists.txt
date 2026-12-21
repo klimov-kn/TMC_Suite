@@ -64,6 +64,8 @@ if(TMC_BUILD_GUI)
       dnviewwidget.cpp          # виджет-хозяин, безопасный для потока расчёта
       phasewindows.cpp          # фазовая диаграмма, фазы излучателей
       freqset.cpp               # файлы .DAT многочастотного расчёта
+      echoseries.cpp            # файлы .t расчёта ЭПР
+      echowindow.cpp            # окно «ЭПР объекта»
       dialogs/dialog_registry.cpp
       ${TMC_DN_DIALOG_UI}
       resources/tmc_dn.qrc)

@@ -1,7 +1,7 @@
 // roundwindow.h — окно с круглой диаграммой.
 
 /// @file roundwindow.h
-/// @brief Общая часть окон «Диаграмма Смита» и «Полярная диаграмма»: таблица маркеров, копирование, печать.
+/// @brief Общая часть окон «Диаграмма Смита», «Полярная диаграмма» и «ЭПР объекта»: таблица маркеров, копирование, печать.
 ///
 /// Часть модуля «Общие средства вьюверов», библиотека `tmc_viewer_ui`. Окно только читает данные.
 /// Только поток интерфейса.
@@ -11,6 +11,9 @@
 #include <QDialog>
 #include <QStringList>
 
+#include <functional>
+
+#include "plotwidget.h"
 #include "roundwidget.h"
 
 QT_BEGIN_NAMESPACE
@@ -69,13 +72,37 @@ protected:
     /// @brief Возвращает строку для элементов выбора.
     /// @return Раскладка; принадлежит окну.
     QHBoxLayout *controls() const { return m_controls; }
+    /// @brief Добавляет строку элементов под строкой выбора.
+    /// @return Виджет с горизонтальной раскладкой; его можно скрыть целиком. Принадлежит окну.
+    QWidget *addControlsRow();
+    /// @brief Добавляет обычный график, который можно показать вместо круглой диаграммы.
+    /// @param[in] plot  график; переходит во владение окна, сначала скрыт
+    void addPlot(PlotWidget *plot);
+    /// @brief Выбирает, что показано: график или круглая диаграмма с маркерами.
+    /// @param[in] on  true — график; копирование и сохранение относятся к нему, печать и маркеры скрыты
+    void showPlot(bool on);
+    /// @brief Добавляет кнопку «Сохранить рисунок…».
+    /// @param[in] document  возвращает путь, по которому предлагаются папка и имя файла
+    void addSaveImage(std::function<QString()> document);
     /// @brief Вставляет таблицу отсчётов под диаграмму; она печатается вместе с маркерами.
     /// @param[in] table  таблица; переходит во владение окна
     void addTable(QTableWidget *table);
 
 private:
+    /// @brief Возвращает то, что показано: график или диаграмму.
+    /// @return Виджет окна.
+    QWidget *shown() const;
+
     /// Диаграмма.
     RoundWidget *m_chart;
+    /// График; NULL — его в окне нет.
+    PlotWidget *m_plot = nullptr;
+    /// true — показан график.
+    bool m_plotShown = false;
+    /// Строка кнопок.
+    QHBoxLayout *m_buttons;
+    /// Кнопки, которые относятся только к круглой диаграмме.
+    QList<QWidget *> m_roundOnly;
     /// Раскладка окна.
     QVBoxLayout *m_all;
     /// Строка элементов выбора.

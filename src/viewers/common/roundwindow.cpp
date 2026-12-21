@@ -56,7 +56,7 @@ RoundWindow::RoundWindow(const QString &title, RoundWidget *chart, const QString
     m_cursor->setObjectName(QStringLiteral("cursor"));
     m_all->addWidget(m_cursor);
 
-    QHBoxLayout *bottom = new QHBoxLayout;
+    QHBoxLayout *bottom = m_buttons = new QHBoxLayout;
     bottom->addStretch(1);
     QPushButton *clear = new QPushButton(QStringLiteral("Remove markers"), this);
     QPushButton *image = new QPushButton(QStringLiteral("Copy image"), this);
@@ -72,11 +72,12 @@ RoundWindow::RoundWindow(const QString &title, RoundWidget *chart, const QString
         bottom->addWidget(b);
     }
     m_all->addLayout(bottom);
+    m_roundOnly = {clear, print, m_table};
 
     connect(m_chart, &RoundWidget::markersChanged, this, [this]() { fillMarkers(); });
     connect(clear, &QPushButton::clicked, m_chart, &RoundWidget::clearMarkers);
-    connect(image, &QPushButton::clicked, this, [this]() { QGuiApplication::clipboard()->setPixmap(m_chart->grab()); });
-    connect(data, &QPushButton::clicked, this, [this]() { QGuiApplication::clipboard()->setText(dataAsText()); });
+    connect(image, &QPushButton::clicked, this, [this]() { QGuiApplication::clipboard()->setPixmap(shown()->grab()); });
+    connect(data, &QPushButton::clicked, this, [this]() { QGuiApplication::clipboard()->setText(m_plotShown ? m_plot->dataAsText() : dataAsText()); });
     connect(print, &QPushButton::clicked, this, [this]() {
         QPrinter printer(QPrinter::HighResolution);
         QPrintDialog dialog(&printer, this);
@@ -84,6 +85,44 @@ RoundWindow::RoundWindow(const QString &title, RoundWidget *chart, const QString
             printTo(printer);
     });
     connect(close, &QPushButton::clicked, this, &QWidget::close);
+}
+
+QWidget *RoundWindow::shown() const
+{
+    return m_plotShown ? static_cast<QWidget *>(m_plot) : m_chart;
+}
+
+QWidget *RoundWindow::addControlsRow()
+{
+    QWidget *row = new QWidget(this);
+    (new QHBoxLayout(row))->setContentsMargins(0, 0, 0, 0);
+    m_all->insertWidget(m_all->indexOf(m_chart), row);
+    return row;
+}
+
+void RoundWindow::addPlot(PlotWidget *plot)
+{
+    m_plot = plot;
+    plot->hide();
+    m_all->insertWidget(m_all->indexOf(m_chart) + 1, plot, 1);
+}
+
+void RoundWindow::showPlot(bool on)
+{
+    m_plotShown = on;
+    m_plot->setVisible(on);
+    m_chart->setVisible(!on);
+    for (QWidget *w : m_roundOnly)
+        w->setVisible(!on);
+}
+
+void RoundWindow::addSaveImage(std::function<QString()> document)
+{
+    QPushButton *save = new QPushButton(QStringLiteral("Save image..."), this);
+    save->setObjectName(QStringLiteral("saveImageButton"));
+    save->setAutoDefault(false);
+    m_buttons->insertWidget(m_buttons->count() - 5, save);   // перед остальными кнопками
+    connect(save, &QPushButton::clicked, this, [this, document]() { saveImageAs(this, shown()->grab().toImage(), document()); });
 }
 
 void RoundWindow::addTable(QTableWidget *table)

@@ -83,6 +83,11 @@ public:
     /// @note Документ `<имя>_all.dop` создаётся рядом с файлами; частоты в имени нет или запись не
     ///       удалась — сообщение, ничего не открывается.
     void openAllFrequencies(const QString &path);
+    /// @brief Открывает окно «ЭПР объекта» по файлам `.t`.
+    /// @param[in] path  любой файл серии; остальные углы, частоты и пустая сцена находятся по именам
+    /// @note Файл не подходит — сообщение, окно не создаётся.
+    /// @see https://www.tamic.ru/docs/code/tmc-dn.html#echo
+    void openEcho(const QString &path);
 
     /// Текст в строку состояния от кода Windows-версии (PutTrace, PutStatistics).
     /// @param[in] pane номер ячейки: 0 — левая, 1 — правая
@@ -119,6 +124,9 @@ private slots:
     /// @brief Команда File > Open all frequencies: выбор одного файла `.DAT` и открытие всех частот его расчёта.
     /// @see https://www.tamic.ru/docs/code/tmc-dn.html#frequencies
     void onOpenAllFrequencies();
+    /// @brief Команда File > Open RCS: выбор файла `.t` и показ ЭПР объекта.
+    /// @see https://www.tamic.ru/docs/code/tmc-dn.html#echo
+    void onOpenEcho();
 
 private:
     /// @brief Строит меню File, Edit, View (с подменю Zoom и Translate, флажками строки состояния и панели), Config (язык, редактор, цвета, шрифт), Window, Help по таблицам команд.

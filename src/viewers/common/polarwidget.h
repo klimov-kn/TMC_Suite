@@ -10,6 +10,8 @@
 
 #include "roundwidget.h"
 
+#include <limits>
+
 /// @brief Диаграмма одной решётки.
 struct PolarPattern
 {
@@ -43,6 +45,10 @@ public:
     /// @param[in] decibels  true — децибелы, false — линейный
     /// @param[in] range     уровень в центре, дБ ниже внешней окружности; больше 0
     void setScale(bool decibels, double range);
+    /// @brief Задаёт величину внешней окружности: подписи окружностей становятся абсолютными.
+    /// @param[in] rim  в децибелах — уровень, дБ; в линейном масштабе — значение, больше 0. Значения кривых
+    ///                 по-прежнему относятся к внешней окружности
+    void setRim(double rim);
     /// @brief Задаёт штриховую окружность уровня.
     /// @param[in] db  уровень, дБ относительно внешней окружности; 0 — окружности нет
     void setLevel(double db);
@@ -78,6 +84,8 @@ private:
     bool m_decibels = true;
     /// Уровень в центре, дБ ниже внешней окружности.
     double m_range = 40;
+    /// Величина внешней окружности; NaN — подписи относительные: 0 дБ или 1.
+    double m_rim = std::numeric_limits<double>::quiet_NaN();
     /// Уровень штриховой окружности, дБ; 0 — нет.
     double m_level = 0;
     /// Подписи углов -180 ... 180 вместо 0 ... 360.

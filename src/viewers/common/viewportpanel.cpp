@@ -14,7 +14,6 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDir>
-#include <QFileDialog>
 #include <QFileInfo>
 #include <QGridLayout>
 #include <QGroupBox>
@@ -22,7 +21,6 @@
 #include <QHash>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QVBoxLayout>
 
@@ -31,6 +29,7 @@
 #include <utility>
 
 #include "graphmarkers.h"
+#include "curvewindow.h"
 #include "i18n/tmci18n.h"
 #include "viewportlink.h"
 
@@ -168,27 +167,10 @@ void ViewportPanel::setDocumentOpen(bool open)
 
 void ViewportPanel::saveImage(const ViewportGraph &graph)
 {
-    const QImage image = graph.image();   // до окна выбора файла: расчёт может идти дальше
-    const QFileInfo document(graph.path());
-    QFileDialog dialog(m_window, tmci18n::tr("Сохранить рисунок", "Save image"), document.absolutePath(),
-                       QStringLiteral("PNG (*.png);;JPEG (*.jpg);;BMP (*.bmp)"));
-    dialog.setObjectName(QStringLiteral("saveImage"));
-    dialog.setAcceptMode(QFileDialog::AcceptSave);
-    dialog.setDefaultSuffix(QStringLiteral("png"));
-    connect(&dialog, &QFileDialog::filterSelected, &dialog, [&dialog](const QString &filter) {
-        dialog.setDefaultSuffix(filter.startsWith(QLatin1String("PNG")) ? QStringLiteral("png")
-                                : filter.startsWith(QLatin1String("JPEG")) ? QStringLiteral("jpg") : QStringLiteral("bmp"));
-    });
-    dialog.selectFile((document.completeBaseName().isEmpty() ? QStringLiteral("graph") : document.completeBaseName())
-                      + QStringLiteral(".png"));
-    if (dialog.exec() != QDialog::Accepted || dialog.selectedFiles().isEmpty())
-        return;
-    const QString file = dialog.selectedFiles().constFirst();
-    if (image.save(file))
+    // Рисунок берётся до окна выбора файла: расчёт может идти дальше.
+    const QString file = saveImageAs(m_window, graph.image(), graph.path());
+    if (!file.isEmpty())
         emit reported(tmci18n::tr("Сохранено: %1", "Saved: %1").arg(QDir::toNativeSeparators(file)));
-    else
-        QMessageBox::warning(m_window, m_window->windowTitle(),
-                             tmci18n::tr("Не удалось записать %1", "Cannot write %1").arg(QDir::toNativeSeparators(file)));
 }
 
 QGroupBox *ViewportPanel::buttons(const QString &title, const QList<QAction *> &actions, QDialog *dialog)

@@ -13,6 +13,7 @@
 #include <QTableWidget>
 #include <QTimer>
 
+#include "echowindow.h"
 #include "knowndevices.h"
 #include "phasetools.h"
 #include "phasewindows.h"
@@ -52,8 +53,20 @@ private slots:
     void polarFollowsFile();
     /// @brief Одна команда открывает все частоты по порядку; лишние файлы не попадают, документы не портятся.
     void openAllFrequencies();
+    /// @brief ЭПР поворота по шагам: файлы находятся сами, значения и лепесток известны, виды и единицы переключаются.
+    void echoAngles();
+    /// @brief ЭПР обновляется по мере расчёта; недописанные файлы не показываются; пустая сцена меняется — пересчёт.
+    void echoFollowsCalculation();
+    /// @brief Имена файлов TPL Designer и комплекта, несколько целей, частоты отдельными файлами, `calib/empty.t`.
+    void echoNames();
 
 private:
+    /// @brief Записывает файл `.t` с синусоидой на входе шириной 0,3 м.
+    /// @param[in] name   имя файла относительно временной папки
+    /// @param[in] ghz    частота, ГГц
+    /// @param[in] gain   коэффициент отражения
+    /// @param[in] total  длительность записи, нс
+    void writeEcho(const QString &name, double ghz, double gain, double total = 10);
     /// @brief Записывает файл излучателей синфазной решётки вдоль оси Y.
     /// @param[in] file   имя файла
     /// @param[in] n      число излучателей
@@ -483,6 +496,157 @@ void TestTmcDn::openAllFrequencies()
 /// @param[in] argc  число аргументов
 /// @param[in] argv  аргументы Qt Test
 /// @return Число непройденных проверок.
+void TestTmcDn::writeEcho(const QString &name, double ghz, double gain, double total)
+{
+    QByteArray text = "#TMC_GROTS_Wideband 0\n#TMC_GROTS_Port 4 0.001 0.3 " + QByteArray::number(ghz * 1e9, 'g', 12) + " 0\n";
+    for (int i = 0; i * 0.01 <= total + 1e-9; ++i) {
+        const double u = std::sin(2 * 3.14159265358979323846 * ghz * i * 0.01);
+        text += QString::asprintf("%d %.9e 4 %.9g %.9g\n", i, i * 1e-11, u, gain * u).toLatin1();
+    }
+    const QString path = m_dir.filePath(name);
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    probe::writeText(path, text);
+}
+
+/// @brief ЭПР входа 0,3 м, дБ·м.
+/// @param[in] ghz   частота, ГГц
+/// @param[in] gain  отражение объекта без отражения пустой сцены
+/// @return Уровень.
+static double echoLevel(double ghz, double gain)
+{
+    return 10 * std::log10(2 * 3.14159265358979323846 * ghz * 1e9 / 299792458 * 0.09 * gain * gain);
+}
+
+void TestTmcDn::echoAngles()
+{
+    // Лепесток с известной шириной: на -3 дБ — при отклонении на 10° от 90°.
+    writeEcho(QStringLiteral("echo/strip_ref.t"), 5, 0.01);
+    const auto gain = [](double deg) { return 0.2 * std::pow(10.0, -3.0 / 20 * std::pow((deg - 90) / 10, 2)); };
+    for (int a = 60; a <= 120; a += 2)
+        writeEcho(QStringLiteral("echo/strip_a%1.t").arg(a), 5, 0.01 + gain(a));
+    MainWindow w;
+    w.show();
+    w.openDocument(m_dir.filePath(QStringLiteral("echo/strip_a90.t")));   // как из командной строки
+    EchoWindow *e = w.findChild<EchoWindow *>();
+    QVERIFY(e);
+    QVERIFY(!probe::activeView(w));
+    QCOMPARE(e->targets().size(), 1);
+    const EchoTarget &t = e->targets()[0];
+    QCOMPARE(t.name, QStringLiteral("strip"));
+    QCOMPARE(t.emptyName, QStringLiteral("strip_ref"));
+    QCOMPARE(t.angle.size(), size_t(31));
+    for (size_t i = 0; i < t.angle.size(); ++i)
+        QVERIFY(std::fabs(tmcecho::decibels(t.sigma[i][0]) - echoLevel(5, gain(t.angle[i]))) < 1e-3);
+
+    // Полярная диаграмма: радиус точки отвечает уровню от внешней окружности, кратной 5 дБ.
+    QVERIFY(e->chart()->isVisible() && !e->plot()->isVisible());
+    const double rim = 5 * std::ceil(echoLevel(5, 0.2) / 5);
+    const RoundCurve c = e->chart()->curves()[0];
+    QVERIFY(std::fabs(std::abs(c.point[15]) - (1 - (rim - echoLevel(5, 0.2)) / 40)) < 1e-4);
+    QTableWidget *summary = e->findChild<QTableWidget *>(QStringLiteral("summary"));
+    QVERIFY(std::fabs(summary->item(0, 1)->text().toDouble() - echoLevel(5, 0.2)) < 0.01);
+    QCOMPARE(summary->item(0, 2)->text(), QStringLiteral("90"));
+    QVERIFY(std::fabs(summary->item(0, 3)->text().toDouble() - 20) < 0.3);
+
+    e->chart()->addMarker(0, 90);
+    const QTableWidget *markers = e->findChild<QTableWidget *>(QStringLiteral("markers"));
+    QVERIFY(std::fabs(markers->item(0, 3)->text().toDouble() - echoLevel(5, 0.2)) < 0.01);
+
+    // График от угла, метры, копирование.
+    QComboBox *view = e->findChild<QComboBox *>(QStringLiteral("view")), *unit = e->findChild<QComboBox *>(QStringLiteral("unit"));
+    view->setCurrentIndex(1);
+    unit->setCurrentIndex(1);
+    QVERIFY(e->plot()->isVisible() && !e->chart()->isVisible());
+    QVERIFY(std::fabs(e->plot()->series()[0].y[15] / std::pow(10.0, echoLevel(5, 0.2) / 10) - 1) < 1e-3);
+    e->findChild<QPushButton *>(QStringLiteral("copyData"))->click();
+    QCOMPARE(QGuiApplication::clipboard()->text().count(QLatin1Char('\n')), 32);
+    // Частота одна: графика от частоты нет.
+    QVERIFY(!(view->model()->flags(view->model()->index(2, 0)) & Qt::ItemIsEnabled));
+
+    // Настройки запомнены.
+    w.openEcho(m_dir.filePath(QStringLiteral("echo/strip_ref.t")));
+    const QList<EchoWindow *> both = w.findChildren<EchoWindow *>();
+    QCOMPARE(both.size(), 2);
+    for (EchoWindow *x : both) {
+        QCOMPARE(x->findChild<QComboBox *>(QStringLiteral("unit"))->currentIndex(), 1);
+        QCOMPARE(x->targets()[0].angle.size(), size_t(31));
+    }
+    view->setCurrentIndex(0);
+    unit->setCurrentIndex(0);
+}
+
+void TestTmcDn::echoFollowsCalculation()
+{
+    writeEcho(QStringLiteral("live/x_ref.t"), 4, 0);
+    writeEcho(QStringLiteral("live/x_a0.t"), 4, 0.1);
+    MainWindow w;
+    w.show();
+    w.openEcho(m_dir.filePath(QStringLiteral("live/x_a0.t")));
+    EchoWindow *e = w.findChild<EchoWindow *>();
+    QVERIFY(e);
+    QCOMPARE(e->targets()[0].angle.size(), size_t(1));
+    writeEcho(QStringLiteral("live/x_a10.t"), 4, 0.2);
+    writeEcho(QStringLiteral("live/x_am10.t"), 4, 0.3, 4);   // ещё считается
+    QTRY_COMPARE_WITH_TIMEOUT(e->targets()[0].angle.size(), size_t(2), 5000);
+    QTRY_COMPARE_WITH_TIMEOUT(e->targets()[0].unfinished, 1, 5000);
+    writeEcho(QStringLiteral("live/x_am10.t"), 4, 0.3);
+    QTRY_COMPARE_WITH_TIMEOUT(e->targets()[0].angle.size(), size_t(3), 5000);
+    QCOMPARE(e->targets()[0].angle[0], -10.0);
+    QVERIFY(std::fabs(tmcecho::decibels(e->targets()[0].sigma[0][0]) - echoLevel(4, 0.3)) < 1e-3);
+    writeEcho(QStringLiteral("live/x_ref.t"), 4, 0.05);
+    QTRY_VERIFY_WITH_TIMEOUT(std::fabs(tmcecho::decibels(e->targets()[0].sigma[0][0]) - echoLevel(4, 0.25)) < 1e-3, 5000);
+}
+
+void TestTmcDn::echoNames()
+{
+    QCOMPARE(echoName(QStringLiteral("strip_a12p5")).angle, 12.5);
+    QCOMPARE(echoName(QStringLiteral("strip_am15")).angle, -15.0);
+    QCOMPARE(echoName(QStringLiteral("plane_04325")).angle, 43.25);
+    QCOMPARE(echoName(QStringLiteral("plane_04325")).target, QStringLiteral("plane"));
+    QCOMPARE(echoName(QStringLiteral("cyl_body_f3p5")).target, QStringLiteral("cyl_body"));
+    QVERIFY(std::isnan(echoName(QStringLiteral("su_35")).angle));
+
+    // Варианты и частоты отдельными файлами; третья частота без пустой сцены.
+    for (const double f : {2.0, 2.5}) {
+        const QString tag = QString::number(f).replace(QLatin1Char('.'), QLatin1Char('p'));
+        writeEcho(QStringLiteral("var/c_ref_f%1.t").arg(tag), f, 0);
+        writeEcho(QStringLiteral("var/c_metal_f%1.t").arg(tag), f, 0.1);
+        writeEcho(QStringLiteral("var/c_plasma_f%1.t").arg(tag), f, 0.05);
+    }
+    writeEcho(QStringLiteral("var/c_metal_f3.t"), 3, 0.1);
+    // Комплект: цель в своей папке, пустая сцена в соседней.
+    writeEcho(QStringLiteral("kit/calib/empty.t"), 2, 0);
+    for (int a = 0; a < 3; ++a)
+        writeEcho(QStringLiteral("kit/plane/plane_%1.t").arg(a * 25, 5, 10, QLatin1Char('0')), 2, 0.1);
+
+    MainWindow w;
+    w.show();
+    w.openEcho(m_dir.filePath(QStringLiteral("var/c_metal_f2.t")));
+    EchoWindow *e = w.findChild<EchoWindow *>();
+    QVERIFY(e);
+    QCOMPARE(e->targets().size(), 2);
+    QCOMPARE(e->targets()[0].name, QStringLiteral("c_metal"));
+    QCOMPARE(e->targets()[1].name, QStringLiteral("c_plasma"));
+    QCOMPARE(e->targets()[0].freq, (std::vector<double>{2, 2.5}));
+    QCOMPARE(e->targets()[0].unusable, 1);
+    QVERIFY(e->plot()->isVisible());   // углов нет — график от частоты
+    QCOMPARE(e->plot()->series().size(), 2);
+    QVERIFY(std::fabs(e->plot()->series()[1].y[1] - echoLevel(2.5, 0.05)) < 1e-3);
+    e->close();
+
+    EchoSeries series;
+    QCOMPARE(series.add(m_dir.filePath(QStringLiteral("kit/plane/plane_00025.t"))), EchoSeries::Added);
+    QCOMPARE(series.targets()[0].angle, (std::vector<double>{0, 0.25, 0.5}));
+    QVERIFY(series.targets()[0].emptyFolder.endsWith(QStringLiteral("kit/calib")));
+    // Без пустой сцены цель не добавляется, с указанной — добавляется к уже открытой.
+    writeEcho(QStringLiteral("alone/y_a0.t"), 2, 0.1);
+    QCOMPARE(series.add(m_dir.filePath(QStringLiteral("alone/y_a0.t"))), EchoSeries::NeedsEmpty);
+    QCOMPARE(series.targets().size(), 1);
+    QCOMPARE(series.add(m_dir.filePath(QStringLiteral("alone/y_a0.t")), m_dir.filePath(QStringLiteral("kit/calib/empty.t"))), EchoSeries::Added);
+    QCOMPARE(series.targets().size(), 2);
+    QCOMPARE(series.add(m_array), EchoSeries::NotEcho);
+}
+
 int main(int argc, char *argv[])
 {
     QTemporaryDir settings;
