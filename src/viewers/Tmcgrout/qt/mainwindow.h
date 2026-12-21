@@ -88,22 +88,24 @@ private slots:
     /// @param[in] text текст
     void onStatusText(int pane, const QString &text);
 
-    /// @brief Команда Config > Phase difference of two curves: окно разности фаз кривых активного документа.
+    /// @brief Кнопка Phase difference of two curves в окне Viewport: окно разности фаз кривых активного документа.
     /// @see https://www.tamic.ru/docs/code/tmcgrout.html#phase-view
     void showPhaseDifference();
-    /// @brief Команда View > Smith chart: окно диаграммы Смита для кривых отражения активного документа.
+    /// @brief Кнопка Smith chart в окне Viewport: окно диаграммы Смита для кривых отражения активного документа.
     /// @see https://www.tamic.ru/docs/code/tmcgrout.html#smith
     void showSmithChart();
-    /// @brief Команда View > Matching analysis: окно анализа согласования для элементов S активного документа.
+    /// @brief Кнопка Matching analysis в окне Viewport: окно анализа согласования для элементов S активного документа.
     /// @see https://www.tamic.ru/docs/code/tmcgrout.html#match
     void showMatching();
 
 private:
-    /// @brief Строит подменю Config > Phase view и пункт окна разности фаз; читает сохранённый вид фазы.
-    /// @param[in] config       меню Config
+    /// @brief Наполняет блок графиков окна Viewport: графики в отдельных окнах, картинка и данные, маркеры, вид фазы, флажки.
+    /// @see https://www.tamic.ru/docs/code/viewers-common.html#viewport
+    void createViewportPanel();
+    /// @brief Добавляет в окно Viewport список Phase view; читает сохранённый вид фазы.
     /// @param[in] unwrapAction прежний флажок разворота; доступен только при виде «как раньше»
-    void createPhaseMenu(QMenu *config, QAction *unwrapAction);
-    /// @brief Строит меню File, Edit, View, Config, Window, Help по таблицам команд; добавляет список недавних файлов, выбор языка и флажок разворота фазы.
+    void createPhaseChoice(QAction *unwrapAction);
+    /// @brief Строит меню File, Edit, View, Config, Window, Help по таблицам команд; добавляет список недавних файлов и выбор языка.
     void createMenus();
     /// @brief Строит панель инструментов по таблице `kToolBar` (порядок и подсказки из ресурсов Windows-версии).
     void createToolBar();
@@ -150,14 +152,8 @@ private:
     QLabel              *m_statusExtra = nullptr;
     /// Рамка `CMainFrame` — главное окно для кода вьювера; владеет главное окно.
     CMainFrame          *m_frame = nullptr;   // строка состояния для кода из MFC-версии
-    /// Пункт окна разности фаз; доступен, когда есть активный документ.
-    QAction             *m_phaseDifference = nullptr;
-    /// Пункт диаграммы Смита; доступен, когда есть активный документ.
-    QAction             *m_smithChart = nullptr;
-    /// Пункты маркеров; доступны, когда есть активный документ.
-    QList<QAction *>     m_markerActions;
-    /// Пункт анализа согласования; доступен, когда есть активный документ.
-    QAction             *m_matching = nullptr;
+    /// Блок графиков в окне Viewport.
+    class ViewportPanel *m_viewport = nullptr;
     /// Меню Window.
     QMenu               *m_windowMenu = nullptr;
 };

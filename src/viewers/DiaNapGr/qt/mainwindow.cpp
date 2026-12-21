@@ -31,6 +31,7 @@
 #include "windowplacement.h"
 #include "autofit.h"
 #include "liverefresh.h"
+#include "viewportpanel.h"
 #include "phasewindows.h"
 #include "polarwindow.h"
 #include "freqset.h"
@@ -297,6 +298,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_mdi, &QMdiArea::subWindowActivated, this, &MainWindow::onSubWindowActivated);
 
     createMenus();
+    createViewportPanel();
 
     // Перед показом каждого меню обновляем состояние его пунктов — тот же
     // порядок, что был в MFC: каркас опрашивал обработчики обновления,
@@ -405,16 +407,6 @@ void MainWindow::createMenus()
                                       it.shortcut ? QString::fromLatin1(it.shortcut) : QString()));
 
     view->addSeparator();
-    AutoFitScroll::addAction(view, AfxGetApp()->GetProfileInt("Settings", "AutoFit", 1) == 1, [this](bool on) {
-        AfxGetApp()->WriteProfileInt("Settings", "AutoFit", on ? 1 : 0);
-        for (TmcDocumentWindow *d : m_documents)
-            d->widget->viewport()->update();
-    });
-    m_markerActions = GraphMarkers::addActions(view, this, [this]() {
-        TmcDocumentWindow *d = activeDocument();
-        return d ? d->markers : nullptr;
-    });
-    view->addSeparator();
     QAction *statusAction = new QAction(QStringLiteral("&Status Bar"), this);
     statusAction->setCheckable(true);
     statusAction->setChecked(true);
@@ -438,24 +430,6 @@ void MainWindow::createMenus()
     for (const MenuItem &it : kColorMenu)
         color->addAction(makeAction(it.id, QString::fromLatin1(it.text)));
     config->addAction(makeAction(ID_CONFIG_FONT, QStringLiteral("&Font")));
-    config->addSeparator();
-    m_polarPattern = config->addAction(QStringLiteral("Polar pattern..."));
-    m_polarPattern->setObjectName(QStringLiteral("actionPolarPattern"));
-    connect(m_polarPattern, &QAction::triggered, this, &MainWindow::showPolarPattern);
-    m_phasePattern = config->addAction(QStringLiteral("Phase pattern..."));
-    m_phasePattern->setObjectName(QStringLiteral("actionPhasePattern"));
-    connect(m_phasePattern, &QAction::triggered, this, &MainWindow::showPhasePattern);
-    m_emitters = config->addAction(QStringLiteral("Emitter phases..."));
-    m_emitters->setObjectName(QStringLiteral("actionEmitters"));
-    connect(m_emitters, &QAction::triggered, this, &MainWindow::showEmitters);
-    // Пока ядро считает, файлы проверяются раз в секунду — тем же кодом вида, что и раз в 10 с.
-    new LiveRefresh(config, AfxGetApp()->GetProfileInt("Settings", "LiveRefresh", 1) == 1,
-        [this]() {
-            for (TmcDocumentWindow *d : m_documents)
-                if (d->sub->isVisible())
-                    static_cast<CScrollView *>(d->view)->OnTimer(1);
-        },
-        [](bool on) { AfxGetApp()->WriteProfileInt("Settings", "LiveRefresh", on ? 1 : 0); }, this);
 
     m_windowMenu = menuBar()->addMenu(QStringLiteral("&Window"));
     QAction *newWindow = new QAction(QStringLiteral("&New Window"), this);
@@ -471,6 +445,49 @@ void MainWindow::createMenus()
 
     QMenu *help = menuBar()->addMenu(QStringLiteral("&Help"));
     help->addAction(makeAction(ID_APP_ABOUT, QStringLiteral("&About TMC_DN...")));
+}
+
+void MainWindow::createViewportPanel()
+{
+    m_viewport = new ViewportPanel(this);
+    connect(m_viewport, &ViewportPanel::reported, this, [this](const QString &text) { onStatusText(0, text); });
+    m_viewport->addChart(QStringLiteral("Polar pattern..."), "actionPolarPattern", [this]() { showPolarPattern(); });
+    m_viewport->addChart(QStringLiteral("Phase pattern..."), "actionPhasePattern", [this]() { showPhasePattern(); });
+    m_viewport->addChart(QStringLiteral("Emitter phases..."), "actionEmitters", [this]() { showEmitters(); });
+    m_viewport->addGraphTools({
+        [this]() {
+            TmcDocumentWindow *d = activeDocument();
+            if (!d)
+                return QImage();
+            const CSize size = d->view->FitSize();
+            return d->widget->picture(QSize(size.cx, size.cy));
+        },
+        [this]() {
+            TmcDocumentWindow *d = activeDocument();
+            return d ? d->markers->graph() : MarkerGraph();
+        },
+        [this]() {
+            TmcDocumentWindow *d = activeDocument();
+            return d ? QString::fromLocal8Bit(d->doc->GetPathName()) : QString();
+        }});
+    m_viewport->addTools(GraphMarkers::createActions(this, [this]() {
+        TmcDocumentWindow *d = activeDocument();
+        return d ? d->markers : nullptr;
+    }));
+    m_viewport->addFlag(AutoFitScroll::createAction(this, AfxGetApp()->GetProfileInt("Settings", "AutoFit", 1) == 1, [this](bool on) {
+        AfxGetApp()->WriteProfileInt("Settings", "AutoFit", on ? 1 : 0);
+        for (TmcDocumentWindow *d : m_documents)
+            d->widget->viewport()->update();
+    }));
+    // Пока ядро считает, файлы проверяются раз в секунду — тем же кодом вида, что и раз в 10 с.
+    LiveRefresh *live = new LiveRefresh(AfxGetApp()->GetProfileInt("Settings", "LiveRefresh", 1) == 1,
+        [this]() {
+            for (TmcDocumentWindow *d : m_documents)
+                if (d->sub->isVisible())
+                    static_cast<CScrollView *>(d->view)->OnTimer(1);
+        },
+        [](bool on) { AfxGetApp()->WriteProfileInt("Settings", "LiveRefresh", on ? 1 : 0); }, this);
+    m_viewport->addFlag(live->action());
 }
 
 /// @brief Читает рассчитанные решётки показываемых кривых документа.
@@ -802,11 +819,7 @@ void MainWindow::updateMenuForDocument()
                              id == ID_APP_EXIT || id == ID_APP_ABOUT);
         it.value()->setEnabled(always || hasDoc);
     }
-    m_polarPattern->setEnabled(hasDoc);
-    m_phasePattern->setEnabled(hasDoc);
-    m_emitters->setEnabled(hasDoc);
-    for (QAction *a : m_markerActions)
-        a->setEnabled(hasDoc);
+    m_viewport->setDocumentOpen(hasDoc);
 }
 
 void MainWindow::updateCommandStates()

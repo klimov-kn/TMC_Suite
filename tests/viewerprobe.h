@@ -10,12 +10,21 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QCheckBox>
+#include <QClipboard>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QFile>
+#include <QFileDialog>
 #include <QMdiArea>
 #include <QMdiSubWindow>
 #include <QMenu>
+#include <QMenuBar>
 #include <QMouseEvent>
+#include <QPushButton>
+#include <QRadioButton>
+#include <QScrollArea>
 #include <QScrollBar>
 #include <QTableWidget>
 #include <QTemporaryDir>
@@ -23,6 +32,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
+#include <utility>
 
 #include "curvewindow.h"
 #include "mfcviewwidget.h"
@@ -405,6 +416,145 @@ inline QString checkMarkers(MainWindow &w, int curve)
     v->OnViewResizewindow();
     delete w.findChild<MarkerWindow *>();
     return QString();
+}
+
+/// @brief Открывает окно «Параметры окна» правым щелчком внутри осей и выполняет в нём действия.
+/// @param[in] w    показанное главное окно с открытым документом
+/// @param[in] use  действия; после них окно закрывается отменой, если ещё открыто
+/// @return true — окно открылось и построено с блоком графиков.
+inline bool withViewport(MainWindow &w, const std::function<void(QDialog *)> &use)
+{
+    bool opened = false;
+    QTimer::singleShot(100, &w, [&]() {
+        QDialog *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (!d)
+            return;
+        opened = d->findChild<QWidget *>(QStringLiteral("viewportPanel"));
+        if (opened)
+            use(d);
+        if (d->isVisible())
+            d->reject();
+    });
+    MfcViewWidget *host = activeHost(w);
+    const tmcmark::Frame f = host->findChild<GraphMarkers *>()->graph().frame;
+    QTest::mouseClick(host->viewport(), Qt::RightButton, Qt::NoModifier, QPoint(int(f.right) - 30, int(f.bottom) - 20));
+    return opened;
+}
+
+/// @brief Проверяет блок графиков в окне «Параметры окна».
+/// @param[in] w       показанное главное окно с открытым документом
+/// @param[in] charts  кнопки графиков: имя действия и имя объекта открываемого окна
+/// @param[in] radio   переключатель величины оси Y, которая сейчас не выбрана
+/// @param[in] file    имя картинки, которое должно предложить окно записи: имя документа и .png
+/// @return Пустая строка — всё верно; иначе описание ошибки.
+inline QString checkViewport(MainWindow &w, const QList<std::pair<const char *, const char *>> &charts, const char *radio, const QString &file)
+{
+    CTMCGROUTView *v = activeView(w);
+    QStringList names{QStringLiteral("actionSaveImage"), QStringLiteral("actionCopyImage"), QStringLiteral("actionCopyData"),
+                      QStringLiteral("actionMarkerTable"), QStringLiteral("actionClearMarkers")};
+    for (const auto &c : charts)
+        names << QString::fromLatin1(c.first);
+
+    // В верхнем меню этих команд больше нет.
+    for (QMenu *menu : w.menuBar()->findChildren<QMenu *>())
+        for (QAction *a : menu->actions())
+            if (names.contains(a->objectName()) || a->objectName() == QLatin1String("actionAutoFit")
+                || a->objectName() == QLatin1String("actionLiveRefresh") || a->objectName().startsWith(QLatin1String("actionPhase")))
+                return QStringLiteral("в меню осталась команда ") + a->objectName();
+
+    // Все кнопки доступны и видны целиком, OK остаётся кнопкой по умолчанию.
+    QString wrong;
+    const int yType = v->tmcgrwin.nYType;
+    const bool fit = action(w, "actionAutoFit")->isChecked();
+    bool opened = withViewport(w, [&](QDialog *d) {
+        for (const QString &name : names) {
+            QPushButton *b = d->findChild<QPushButton *>(name);
+            if (!b || !b->isVisible() || !b->isEnabled())
+                wrong = QStringLiteral("кнопки нет или она недоступна: ") + name;
+            else if (!d->rect().contains(QRect(b->mapTo(d, QPoint(0, 0)), b->size())) || b->width() < b->sizeHint().width())
+                wrong = QStringLiteral("кнопка обрезана: %1, x %2, ширина %3 из %4; окно %5 x %6").arg(name).arg(b->mapTo(d, QPoint(0, 0)).x())
+                            .arg(b->width()).arg(b->sizeHint().width()).arg(d->width()).arg(d->height());
+        }
+        if (d->findChild<QScrollArea *>()->verticalScrollBar()->maximum() || d->findChild<QScrollArea *>()->horizontalScrollBar()->maximum())
+            wrong = QStringLiteral("прежние поля окна не помещаются");
+        // Отмена ничего не меняет.
+        d->findChild<QRadioButton *>(QString::fromLatin1(radio))->click();
+        d->findChild<QCheckBox *>(QStringLiteral("actionAutoFit"))->setChecked(!fit);
+        d->findChild<QAbstractButton *>(QStringLiteral("IDCANCEL"))->click();
+    });
+    if (!opened)
+        return QStringLiteral("окно «Параметры окна» не открылось");
+    if (!wrong.isEmpty())
+        return wrong;
+    if (v->tmcgrwin.nYType != yType || action(w, "actionAutoFit")->isChecked() != fit)
+        return QStringLiteral("отмена изменила график");
+
+    // Флажок применяется по OK.
+    for (const bool on : {!fit, fit}) {
+        withViewport(w, [&](QDialog *d) {
+            d->findChild<QCheckBox *>(QStringLiteral("actionAutoFit"))->setChecked(on);
+            d->findChild<QAbstractButton *>(QStringLiteral("IDOK"))->click();
+        });
+        if (action(w, "actionAutoFit")->isChecked() != on)
+            return QStringLiteral("флажок подгона не применён");
+    }
+
+    // «Копировать данные»: сначала применяется новая величина, копируется уже она.
+    QGuiApplication::clipboard()->clear();
+    withViewport(w, [&](QDialog *d) {
+        d->findChild<QRadioButton *>(QString::fromLatin1(radio))->click();
+        d->findChild<QPushButton *>(QStringLiteral("actionCopyData"))->click();
+    });
+    if (v->tmcgrwin.nYType == yType)
+        return QStringLiteral("кнопка блока не применила поля окна");
+    const MarkerGraph g = activeHost(w)->findChild<GraphMarkers *>()->graph();
+    const QStringList lines = QGuiApplication::clipboard()->text().split(QLatin1Char('\n'));
+    int curves = 0, rows = 0;
+    for (const tmcmark::Curve &c : g.curves) {
+        curves += c.count > 0;
+        rows = std::max(rows, c.count);
+    }
+    if (lines.size() != rows + 2 || !lines[0].contains(g.yName) || !lines[0].startsWith(g.xName))
+        return QStringLiteral("скопированы не те данные: строк %1, заголовок %2").arg(lines.size()).arg(lines[0]);
+    const QStringList cells = lines[1 + rows / 2].split(QLatin1Char('\t'));
+    if (cells.size() != 2 * curves || std::fabs(cells[0].toDouble() - g.curves[0].x(rows / 2)) > 1e-5 * std::fabs(g.curves[0].x(rows / 2)) + 1e-9)
+        return QStringLiteral("неверная строка данных: ") + cells.join(QLatin1Char(' '));
+
+    // Картинка — весь рисунок, как на экране.
+    QGuiApplication::clipboard()->clear();
+    withViewport(w, [&](QDialog *d) { d->findChild<QPushButton *>(QStringLiteral("actionCopyImage"))->click(); });
+    QImage copied = QGuiApplication::clipboard()->image();
+    activeHost(w)->viewport()->repaint();
+    QImage screen = activeHost(w)->viewport()->grab().toImage();
+    if (copied.size() != screen.size())
+        return QStringLiteral("размер картинки %1 x %2").arg(copied.width()).arg(copied.height());
+    if (copied.convertToFormat(QImage::Format_RGB32) != screen.convertToFormat(QImage::Format_RGB32))
+        return QStringLiteral("картинка отличается от экрана");
+
+    // Запись в файл.
+    QTimer waiting;
+    QObject::connect(&waiting, &QTimer::timeout, &w, [&]() {
+        if (QFileDialog *f = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
+            waiting.stop();
+            f->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Save)->click();
+        }
+    });
+    waiting.start(50);
+    withViewport(w, [&](QDialog *d) { d->findChild<QPushButton *>(QStringLiteral("actionSaveImage"))->click(); });
+    if (QImage(file).size() != copied.size())
+        return QStringLiteral("файл картинки: %1 x %2 вместо %3 x %4").arg(QImage(file).width()).arg(QImage(file).height()).arg(copied.width()).arg(copied.height());
+
+    // Кнопки графиков: окно «Параметры окна» закрыто, окно графика открыто и не мешает основному.
+    for (const auto &c : charts) {
+        withViewport(w, [&](QDialog *d) { d->findChild<QPushButton *>(QString::fromLatin1(c.first))->click(); });
+        QDialog *chart = w.findChild<QDialog *>(QString::fromLatin1(c.second));
+        if (!chart || !chart->isVisible() || chart->isModal() || QApplication::activeModalWidget())
+            return QStringLiteral("не открылось окно ") + QString::fromLatin1(c.second);
+        delete chart;
+    }
+    // Повторное обычное OK прошлую команду не повторяет.
+    withViewport(w, [&](QDialog *d) { d->findChild<QAbstractButton *>(QStringLiteral("IDOK"))->click(); });
+    return w.findChild<QDialog *>(QString::fromLatin1(charts.last().second)) ? QStringLiteral("команда выполнена повторно") : QString();
 }
 
 /// @brief Копирует файл из `tests/data` в рабочую папку (вьювер пишет рядом с файлом свой документ).

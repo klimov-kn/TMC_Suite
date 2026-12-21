@@ -26,6 +26,7 @@ if(TMC_BUILD_GUI)
       matchwindow.cpp
       spectrumwindow.cpp
       graphmarkers.cpp
+      viewportpanel.cpp
       liverefresh.cpp
       autofit.cpp)
   target_link_libraries(tmc_viewer_ui PUBLIC tmc_viewer_math tmc_ui_base tmc_i18n Qt6::Widgets Qt6::PrintSupport)

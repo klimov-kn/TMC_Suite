@@ -15,7 +15,6 @@
 #include <QHashFunctions>
 #include <QKeyEvent>
 #include <QLabel>
-#include <QMenu>
 #include <QMouseEvent>
 #include <QPushButton>
 #include <QScrollBar>
@@ -55,9 +54,10 @@ GraphMarkers::GraphMarkers(QAbstractScrollArea *area, tmcmark::Set *set, Source 
     area->viewport()->installEventFilter(this);
 }
 
-QList<QAction *> GraphMarkers::addActions(QMenu *menu, QWidget *window, std::function<GraphMarkers *()> active)
+QList<QAction *> GraphMarkers::createActions(QWidget *window, std::function<GraphMarkers *()> active)
 {
-    QAction *table = menu->addAction(QStringLiteral("Marker table..."));
+    QAction *table = new QAction(QStringLiteral("Marker table..."), window);
+    window->addAction(table);   // в меню команды нет, сочетание клавиш действует во всём окне
     table->setObjectName(QStringLiteral("actionMarkerTable"));
     table->setShortcut(QKeySequence(QStringLiteral("Ctrl+M")));
     connect(table, &QAction::triggered, window, [window, active]() {
@@ -73,7 +73,7 @@ QList<QAction *> GraphMarkers::addActions(QMenu *menu, QWidget *window, std::fun
         }
         (new MarkerWindow(m, window))->show();
     });
-    QAction *clear = menu->addAction(QStringLiteral("Remove all markers"));
+    QAction *clear = new QAction(QStringLiteral("Remove all markers"), window);
     clear->setObjectName(QStringLiteral("actionClearMarkers"));
     connect(clear, &QAction::triggered, window, [active]() {
         if (GraphMarkers *m = active())

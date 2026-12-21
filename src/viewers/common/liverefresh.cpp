@@ -9,17 +9,16 @@
 #include <QAction>
 #include <QApplication>
 #include <QElapsedTimer>
-#include <QMenu>
 #include <QTimer>
 
-LiveRefresh::LiveRefresh(QMenu *menu, bool on, std::function<void()> refresh, std::function<void(bool)> save, QObject *parent)
+LiveRefresh::LiveRefresh(bool on, std::function<void()> refresh, std::function<void(bool)> save, QObject *parent)
     : QObject(parent), m_refresh(std::move(refresh))
 {
     m_timer = new QTimer(this);
     m_timer->setSingleShot(true);
     connect(m_timer, &QTimer::timeout, this, &LiveRefresh::tick);
 
-    m_action = menu->addAction(QStringLiteral("Follow the calculation (refresh every second)"));
+    m_action = new QAction(QStringLiteral("Follow the calculation (refresh every second)"), this);
     m_action->setObjectName(QStringLiteral("actionLiveRefresh"));
     m_action->setCheckable(true);
     m_action->setChecked(on);

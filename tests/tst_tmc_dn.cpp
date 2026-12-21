@@ -30,6 +30,8 @@ private slots:
     void legacyGraphsUnchanged();
     /// @brief График вместе с подписями кривых подгоняется под окно и под лист.
     void fitsWindow();
+    /// @brief Окно «Параметры окна»: графики, картинка и данные активного документа.
+    void viewportPanel();
     /// @brief Маркеры на графике: мышь, клавиши, таблица, прежнее поведение без маркеров.
     void markers();
     /// @brief Фазовая диаграмма трёх излучателей равна аргументу суммы полей; градусы и радианы согласованы.
@@ -117,6 +119,18 @@ void TestTmcDn::markers()
     QVERIFY(openAndWait(w, m_array));
     w.show();
     const QString wrong = probe::checkMarkers(w, 0);
+    QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
+}
+
+void TestTmcDn::viewportPanel()
+{
+    MainWindow w;
+    CTMCGROUTView *v = openAndWait(w, m_array);
+    QVERIFY(v);
+    probe::setYType(v, 0);
+    const QString wrong = probe::checkViewport(w, {{"actionPolarPattern", "polarWindow"}, {"actionPhasePattern", "phasePattern"},
+                                                   {"actionEmitters", "emitterPhases"}},
+                                               "IDC_GREDIT_SFILENAME6", m_dir.filePath(QStringLiteral("array.png")));
     QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
 }
 

@@ -817,6 +817,30 @@ static void tmcRefitAfterShow(QDialog* dlg, QWidget* content, QScrollArea* area)
         windowSize.setHeight(qMin(windowSize.height(), int(avail.height() * 0.92)));
     }
     area->setMinimumSize(windowSize);
+    // Оформитель окна мог добавить строки под разметкой: окно вмещает и их, а если экран мал,
+    // уступает место разметка — она прокручивается.
+    if (dlg->layout() && dlg->layout()->count() > 1) {
+        // Размеры вложенных раскладок запомнены до перевода подписей: пересчитать от внутренних к внешним.
+        const QList<QWidget*> inner = dlg->findChildren<QWidget*>();
+        for (auto it = inner.crbegin(); it != inner.crend(); ++it) {
+            if (QLayout* l = (*it)->layout()) {
+                l->invalidate();
+                l->activate();
+                (*it)->updateGeometry();
+            }
+        }
+        // Именно sizeHint: наименьшая ширина кнопок в оформлении — 0, подпись была бы обрезана.
+        const QSize extra = dlg->layout()->totalSizeHint() - windowSize;
+        QSize whole = windowSize + QSize(qMax(0, extra.width()), qMax(0, extra.height()));
+        if (QScreen* screen = QGuiApplication::primaryScreen()) {
+            const int limit = int(screen->availableGeometry().height() * 0.92);
+            if (whole.height() > limit) {
+                area->setMinimumHeight(qMax(120, windowSize.height() - (whole.height() - limit)));
+                whole.setHeight(limit);
+            }
+        }
+        windowSize = whole;
+    }
     dlg->setMinimumSize(windowSize);
     if (dlg->size().width() < windowSize.width() || dlg->size().height() < windowSize.height())
         dlg->resize(windowSize);

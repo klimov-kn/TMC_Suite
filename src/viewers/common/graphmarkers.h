@@ -21,7 +21,6 @@ QT_BEGIN_NAMESPACE
 class QAbstractScrollArea;
 class QAction;
 class QComboBox;
-class QMenu;
 class QTableWidget;
 QT_END_NAMESPACE
 
@@ -76,12 +75,11 @@ public:
     /// @param[in] source  источник графика
     GraphMarkers(QAbstractScrollArea *area, tmcmark::Set *set, Source source);
 
-    /// @brief Добавляет в меню пункты «Таблица маркеров» и «Убрать маркеры».
-    /// @param[in] menu    меню; владелец пунктов
-    /// @param[in] window  окно программы — родитель таблицы
+    /// @brief Создаёт команды «Таблица маркеров» (Ctrl+M в окне программы) и «Убрать маркеры».
+    /// @param[in] window  окно программы — владелец команд и родитель таблицы
     /// @param[in] active  возвращает маркеры активного графика; NULL — графика нет
-    /// @return Пункты: их выключают, когда документов нет.
-    static QList<QAction *> addActions(QMenu *menu, QWidget *window, std::function<GraphMarkers *()> active);
+    /// @return Команды: их выключают, когда документов нет.
+    static QList<QAction *> createActions(QWidget *window, std::function<GraphMarkers *()> active);
 
     /// @brief Читает график.
     /// @return Нынешнее состояние вида.

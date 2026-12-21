@@ -179,7 +179,12 @@ Where is TPL Designer?	Где находится TPL Designer?	planarrt_common/m
 Computation in progress. Stop and close?	Идёт расчёт. Остановить и закрыть?	planarrt_common/mainwindow.cpp, win_src/kernels/*/childfrm.cpp, mainfrm.cpp
 Creating a new task will become available together with the characteristics dialog.	Создание нового задания появится вместе с диалогом характеристик.	tmc_dn/mainwindow.cpp
 
-# --- Фаза во вьюверах (viewers/common, меню Config)
+# --- Блок графиков в окне Viewport (viewers/common)
+Charts in separate windows	Графики в отдельных окнах	common/viewportpanel.cpp
+Image, data, markers	Рисунок, данные, маркеры	common/viewportpanel.cpp
+Save image...	Сохранить рисунок…	common/viewportpanel.cpp
+
+# --- Фаза во вьюверах (viewers/common)
 Fit the graph to the window	Подгонять график под окно
 Phase view	Вид фазы	tmcgrout/mainwindow.cpp
 As before	Как раньше	tmcgrout/mainwindow.cpp
@@ -244,7 +249,7 @@ Marker at minimum	Маркер в минимум	common/graphmarkers.cpp
 Remove	Убрать	common/graphmarkers.cpp
 Remove all	Убрать все	common/graphmarkers.cpp
 Ctrl + click on a curve adds a marker, dragging moves it along the curve, Ctrl + arrow keys move it by one point, right click or Delete removes it. Differences are from marker 1.	Ctrl + щелчок по кривой ставит маркер, перетаскивание ведёт его по кривой, Ctrl + стрелки сдвигают на точку, правый щелчок или Delete убирает. Разности Δ — от маркера 1.	common/graphmarkers.cpp
-Signal spectrum...	Спектр сигнала…	tmcros/mainwindow.cpp
+Signal spectrum (FFT)...	Спектр сигнала (FFT)…	tmcros/mainwindow.cpp
 Signal spectrum	Спектр сигнала	common/spectrumwindow.cpp
 Divide by:	Делить на:	common/spectrumwindow.cpp
 A window suppresses the side lobes of a signal cut while it is still running and widens the line; a pulse that has died out does not need it	Окно ослабляет боковые лепестки сигнала, обрезанного на ходу, и расширяет линию; затухшему импульсу оно не нужно	common/spectrumwindow.cpp

@@ -18,6 +18,7 @@
 #include "DialogDoc.h"
 #include "TmcGroutColorGraphDialog.h"
 #include "TmcPhaseView.h"
+#include "viewportlink.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -1125,6 +1126,7 @@ void CTMCGROUTView::OnEditGraphicsparameters()
 	pDoc->WriteDocFile();
 
 	RedrawViewGr();	
+	TmcViewportAccepted();	// графики, вид фазы, картинка и данные из того же окна
 
 	if( dlg.m_Font )
 	{

@@ -29,6 +29,8 @@ private slots:
     void legacyGraphsUnchanged();
     /// @brief График вместе с подписями кривых подгоняется под окно и под лист.
     void fitsWindow();
+    /// @brief Окно «Параметры окна»: графики, картинка и данные активного документа.
+    void viewportPanel();
     /// @brief Фаза TMCROS равна минус фазе сигнала: у прошедшей волны +beta*L (обратный знак к TMCGROUT).
     void phaseSignIsOppositeToSmatrix();
     /// @brief Флажок разворота: у сигнала со сдвигом частоты фаза уходит по прямой, скачков нет, конец прежний.
@@ -74,6 +76,17 @@ void TestTmcros::initTestCase()
                      "line.t In1 1 1 1 1 1\r\n"
                      "line.t Out1 1 1 1 2 1\r\n"
                      "line.t Out2 1 2 1 2 1\r\n");
+}
+
+void TestTmcros::viewportPanel()
+{
+    MainWindow w;
+    w.show();
+    w.openDocument(m_doc);
+    probe::setYType(probe::activeView(w), TMC_GROTS_TYPE_FULL);
+    const QString wrong = probe::checkViewport(w, {{"actionSpectrum", "spectrumWindow"}, {"actionPhaseDifference", "phaseDifference"}},
+                                               "IDC_GREDIT_SFILENAME2", m_dir.filePath(QStringLiteral("line.png")));
+    QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
 }
 
 void TestTmcros::fitsWindow()

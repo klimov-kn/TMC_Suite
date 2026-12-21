@@ -1,5 +1,5 @@
 /// @file autofit.cpp
-/// @brief Полосы прокрутки подогнанного графика и пункт меню.
+/// @brief Полосы прокрутки подогнанного графика и флажок подгона.
 ///
 /// Часть модуля «Общие средства вьюверов». Описание методов — в `autofit.h`.
 /// @see https://www.tamic.ru/docs/code/viewers-common.html#fit
@@ -8,7 +8,6 @@
 #include <QAbstractScrollArea>
 #include <QAction>
 #include <QEvent>
-#include <QMenu>
 #include <QScrollBar>
 #include <QTimer>
 
@@ -20,17 +19,18 @@ AutoFitScroll::AutoFitScroll(QAbstractScrollArea *area, std::function<QSize()> s
     area->viewport()->installEventFilter(this);
 }
 
-void AutoFitScroll::addAction(QMenu *menu, bool on, std::function<void(bool)> changed)
+QAction *AutoFitScroll::createAction(QObject *owner, bool on, std::function<void(bool)> changed)
 {
     g_nTmcAutoFit = on ? 1 : 0;
-    QAction *a = menu->addAction(QStringLiteral("Fit the graph to the window"));
+    QAction *a = new QAction(QStringLiteral("Fit the graph to the window"), owner);
     a->setObjectName(QStringLiteral("actionAutoFit"));
     a->setCheckable(true);
     a->setChecked(on);
-    connect(a, &QAction::toggled, menu, [changed](bool checked) {
+    connect(a, &QAction::toggled, owner, [changed](bool checked) {
         g_nTmcAutoFit = checked ? 1 : 0;
         changed(checked);
     });
+    return a;
 }
 
 bool AutoFitScroll::eventFilter(QObject *, QEvent *event)

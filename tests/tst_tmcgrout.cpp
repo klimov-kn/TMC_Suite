@@ -62,6 +62,8 @@ private slots:
     void degenerateData();
     /// @brief Без документов команды фазы ничего не делают.
     void noDocument();
+    /// @brief Окно «Параметры окна»: графики, картинка, данные; вид фазы выбирается списком.
+    void viewportPanel();
     /// @brief Окно разности фаз: arg S12 - arg S21 равна 0,5 рад; B = A даёт ноль.
     void phaseDifferenceWindow();
     /// @brief Диаграмма Смита: только S11 и S22 из пяти кривых; КСВ маркера равен прежнему графику.
@@ -249,6 +251,49 @@ void TestTmcgrout::markersLayout()
     const double where = m->readings(m->graph())[0].x;
     QVERIFY2(std::fabs(g.px(where) - g.px(d.x(12))) < 3, qPrintable(QStringLiteral("%1 вместо %2").arg(where).arg(d.x(12))));
     probe::action(w, "actionAutoFit")->setChecked(true);
+}
+
+void TestTmcgrout::viewportPanel()
+{
+    MainWindow w;
+    w.show();
+    w.openDocument(m_doc);
+    CTMCGROUTView *v = probe::activeView(w);
+    probe::setYType(v, TMC_GR_TYPE_WSVR);
+    const QString wrong = probe::checkViewport(w, {{"actionSmithChart", "smithWindow"}, {"actionMatching", "matchWindow"},
+                                                   {"actionPhaseDifference", "phaseDifference"}},
+                                               "IDC_GREDIT_SFILENAME2", m_dir.filePath(QStringLiteral("known.png")));
+    QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
+
+    // Вид фазы: список сам включает фазу, флажок разворота доступен только при прежнем виде.
+    const auto choose = [&w](int index, const char *radio) {
+        bool unwrap = true;
+        probe::withViewport(w, [&](QDialog *d) {
+            QComboBox *list = d->findChild<QComboBox *>(QStringLiteral("phaseView"));
+            list->setCurrentIndex(index);
+            emit list->activated(index);
+            unwrap = d->findChild<QCheckBox *>(QStringLiteral("actionPhaseUnwrap"))->isEnabled();
+            if (radio)
+                d->findChild<QRadioButton *>(QString::fromLatin1(radio))->click();
+            d->findChild<QAbstractButton *>(QStringLiteral("IDOK"))->click();
+        });
+        return unwrap;
+    };
+    probe::setYType(v, TMC_GR_TYPE_L);
+    QVERIFY(!choose(TMC_PHASE_DELAY, nullptr));
+    QCOMPARE(g_nTmcPhaseView, int(TMC_PHASE_DELAY));
+    QCOMPARE(int(v->tmcgrwin.nYType), TMC_GR_TYPE_SFD);
+    QVERIFY(QString::fromLocal8Bit(v->AxisYName()).contains(QStringLiteral("ns")));
+    // Другая величина, выбранная после вида фазы, остаётся.
+    choose(TMC_PHASE_CONTINUOUS, "IDC_GREDIT_SFILENAME2");
+    QCOMPARE(g_nTmcPhaseView, int(TMC_PHASE_CONTINUOUS));
+    QCOMPARE(int(v->tmcgrwin.nYType), TMC_GR_TYPE_L);
+    // Радианы не заменяются градусами.
+    probe::setYType(v, TMC_GR_TYPE_SFR);
+    choose(TMC_PHASE_WRAPPED, nullptr);
+    QCOMPARE(int(v->tmcgrwin.nYType), TMC_GR_TYPE_SFR);
+    QVERIFY(choose(TMC_PHASE_LEGACY, nullptr));
+    QCOMPARE(g_nTmcPhaseView, int(TMC_PHASE_LEGACY));
 }
 
 void TestTmcgrout::fitsWindow()

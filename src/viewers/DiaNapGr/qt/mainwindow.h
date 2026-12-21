@@ -107,13 +107,13 @@ private slots:
     /// @param[in] text текст
     void onStatusText(int pane, const QString &text);
 
-    /// @brief Команда Config > Phase pattern: окно фазовой диаграммы решёток активного документа.
+    /// @brief Кнопка Phase pattern в окне Viewport: окно фазовой диаграммы решёток активного документа.
     /// @see https://www.tamic.ru/docs/code/tmc-dn.html#phase
     void showPhasePattern();
-    /// @brief Команда Config > Emitter phases: окно фаз и амплитуд излучателей активного документа.
+    /// @brief Кнопка Emitter phases в окне Viewport: окно фаз и амплитуд излучателей активного документа.
     /// @see https://www.tamic.ru/docs/code/tmc-dn.html#phase
     void showEmitters();
-    /// @brief Команда Config > Polar pattern: окно полярной диаграммы кривых активного документа.
+    /// @brief Кнопка Polar pattern в окне Viewport: окно полярной диаграммы кривых активного документа.
     /// @see https://www.tamic.ru/docs/code/tmc-dn.html#polar
     void showPolarPattern();
     /// @brief Команда File > Open all frequencies: выбор одного файла `.DAT` и открытие всех частот его расчёта.
@@ -123,6 +123,9 @@ private slots:
 private:
     /// @brief Строит меню File, Edit, View (с подменю Zoom и Translate, флажками строки состояния и панели), Config (язык, редактор, цвета, шрифт), Window, Help по таблицам команд.
     void createMenus();
+    /// @brief Наполняет блок графиков окна Viewport: диаграммы, картинка и данные, маркеры, флажки.
+    /// @see https://www.tamic.ru/docs/code/viewers-common.html#viewport
+    void createViewportPanel();
     /// @brief Строит панель инструментов по таблице `kToolBar` (порядок и подсказки из ресурсов Windows-версии).
     void createToolBar();
     /// @brief Создаёт строку состояния из двух ячеек (`Ready` и пустая правая).
@@ -163,14 +166,8 @@ private:
     CMainFrame          *m_frame = nullptr;   // строка состояния для кода из MFC-версии
     /// Хозяин строки состояния рамки (`StatusBarHost`); владеет главное окно.
     class MfcQtHost     *m_statusHost = nullptr;  // хозяин этой строки состояния
-    /// Пункт окна фазовой диаграммы; доступен, когда есть активный документ.
-    QAction             *m_phasePattern = nullptr;
-    /// Пункт окна фаз излучателей; доступен, когда есть активный документ.
-    QAction             *m_emitters = nullptr;
-    /// Пункт окна полярной диаграммы; доступен, когда есть активный документ.
-    QAction             *m_polarPattern = nullptr;
-    /// Пункты маркеров; доступны, когда есть активный документ.
-    QList<QAction *>     m_markerActions;
+    /// Блок графиков в окне Viewport.
+    class ViewportPanel *m_viewport = nullptr;
     /// Меню Window.
     QMenu               *m_windowMenu = nullptr;
 };

@@ -19,6 +19,7 @@
 #include <QAbstractScrollArea>
 #include <QColor>
 #include <QElapsedTimer>
+#include <QImage>
 #include <QMap>
 #include <QMutex>
 
@@ -58,6 +59,11 @@ public:
     /// совпадала с оригиналом.
     /// @param[in] color  цвет фона документа; в Windows-сборке белый и чёрный заменяются фоном темы, серый 192 — цветом панелей
     void setDocumentBackground(const QColor &color);
+
+    /// @brief Рисует вид целиком, без прокрутки, тем же кодом, что и на экране.
+    /// @param[in] size  размер рисунка, пиксели; берётся не меньше области просмотра
+    /// @return Картинка в разрешении экрана; пустая — вида нет.
+    QImage picture(const QSize &size);
 
 signals:
     /// Текст для строки состояния: вид шлёт его через hostSetStatusText.

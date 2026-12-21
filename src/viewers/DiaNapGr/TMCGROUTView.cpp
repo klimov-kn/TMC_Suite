@@ -20,6 +20,7 @@
 #include "DialogTtoS.h"
 #include "TmcGroutColorGraphDialog.h"
 #include "ThreadCalcDirPat.h"
+#include "viewportlink.h"
 
 // Функция потока расчёта ДН (объявление; описание и определение — в конце файла).
 UINT ReadDocFileW_Thread1( LPVOID pParam );
@@ -1358,6 +1359,7 @@ void CTMCGROUTView::OnEditGraphicsparameters()
 	pDoc->WriteDocFile();
 
 	RedrawViewGr();	
+	TmcViewportAccepted();	// графики, вид фазы, картинка и данные из того же окна
 
 	if( dlg.m_Font )
 	{

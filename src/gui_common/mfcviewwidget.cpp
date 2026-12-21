@@ -82,6 +82,31 @@ void MfcViewWidget::paintEvent(QPaintEvent *event)
     m_painting = false;
 }
 
+QImage MfcViewWidget::picture(const QSize &size)
+{
+    if (!m_view)
+        return QImage();
+    const double ratio = viewport()->devicePixelRatioF();
+    const QSize whole = size.expandedTo(viewport()->size());
+    QImage image((QSizeF(whole) * ratio).toSize(), QImage::Format_RGB32);
+    image.setDevicePixelRatio(ratio);
+    // Режим MM_HIMETRIC берёт пиксели из разрешения устройства — оно то же, что у экрана.
+    image.setDotsPerMeterX(qRound(viewport()->logicalDpiX() / 0.0254));
+    image.setDotsPerMeterY(qRound(viewport()->logicalDpiY() / 0.0254));
+    image.fill(m_background);
+
+    QPainter painter(&image);
+    painter.setFont(viewport()->font());
+    CDC dc;
+    dc.Attach(&painter, &image);
+    dc.SetMapMode(MM_HIMETRIC);
+    dc.SetViewportOrg(0, 0);
+    m_painting = true;
+    m_view->OnDraw(&dc);
+    m_painting = false;
+    return image;
+}
+
 UINT MfcViewWidget::mouseFlags(QMouseEvent *event) const
 {
     UINT flags = 0;

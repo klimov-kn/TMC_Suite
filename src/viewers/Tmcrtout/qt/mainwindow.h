@@ -89,16 +89,19 @@ private slots:
     /// @param[in] text текст
     void onStatusText(int pane, const QString &text);
 
-    /// @brief Команда Config > Phase difference of two curves: окно разности фаз сигналов активного документа.
+    /// @brief Кнопка Phase difference of two curves в окне Viewport: окно разности фаз сигналов активного документа.
     /// @see https://www.tamic.ru/docs/code/tmcros.html#phase-unwrap
     void showPhaseDifference();
-    /// @brief Команда Config > Signal spectrum: окно спектров сигналов активного документа.
+    /// @brief Кнопка Signal spectrum в окне Viewport: окно спектров сигналов активного документа.
     /// @see https://www.tamic.ru/docs/code/viewers-common.html#spectrum
     void showSpectrum();
 
 private:
-    /// @brief Строит меню File, Edit, View, Config, Window, Help по таблицам команд; добавляет список недавних файлов, выбор языка и флажок разворота фазы.
+    /// @brief Строит меню File, Edit, View, Config, Window, Help по таблицам команд; добавляет список недавних файлов и выбор языка.
     void createMenus();
+    /// @brief Наполняет блок графиков окна Viewport: спектр, разность фаз, картинка и данные, маркеры, флажки.
+    /// @see https://www.tamic.ru/docs/code/viewers-common.html#viewport
+    void createViewportPanel();
     /// @brief Строит панель инструментов по таблице `kToolBar` (порядок и подсказки из ресурсов Windows-версии).
     void createToolBar();
     /// @brief Создаёт строку состояния из двух ячеек (`Ready` и пустая правая).
@@ -144,12 +147,8 @@ private:
     QLabel              *m_statusExtra = nullptr;
     /// Рамка `CMainFrame` — главное окно для кода вьювера; владеет главное окно.
     CMainFrame          *m_frame = nullptr;   // строка состояния для кода из MFC-версии
-    /// Пункт окна разности фаз; доступен, когда есть активный документ.
-    QAction             *m_phaseDifference = nullptr;
-    /// Пункт окна спектра; доступен, когда есть активный документ.
-    QAction             *m_spectrum = nullptr;
-    /// Пункты маркеров; доступны, когда есть активный документ.
-    QList<QAction *>     m_markerActions;
+    /// Блок графиков в окне Viewport.
+    class ViewportPanel *m_viewport = nullptr;
     /// Меню Window.
     QMenu               *m_windowMenu = nullptr;
 };

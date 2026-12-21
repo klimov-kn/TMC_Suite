@@ -35,6 +35,7 @@
 #include "TmcPowerBalance.h"
 #include "autofit.h"
 #include "liverefresh.h"
+#include "viewportpanel.h"
 
 // Классы, перенесённые из Windows-версии: документ, вид и рамка окна.
 #include "TMCGROUTDoc.h"
@@ -211,6 +212,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_mdi, &QMdiArea::subWindowActivated, this, &MainWindow::onSubWindowActivated);
 
     createMenus();
+    createViewportPanel();
 
     // Перед показом каждого меню обновляем состояние его пунктов — тот же
     // порядок, что был в MFC: каркас опрашивал обработчики обновления,
@@ -330,23 +332,6 @@ void MainWindow::createMenus()
                                       it.shortcut ? QString::fromLatin1(it.shortcut) : QString()));
 
     view->addSeparator();
-    m_smithChart = view->addAction(QStringLiteral("Smith chart..."));
-    m_smithChart->setObjectName(QStringLiteral("actionSmithChart"));
-    connect(m_smithChart, &QAction::triggered, this, &MainWindow::showSmithChart);
-    m_matching = view->addAction(QStringLiteral("Matching analysis..."));
-    m_matching->setObjectName(QStringLiteral("actionMatching"));
-    connect(m_matching, &QAction::triggered, this, &MainWindow::showMatching);
-    view->addSeparator();
-    AutoFitScroll::addAction(view, AfxGetApp()->GetProfileInt("Settings", "AutoFit", 1) == 1, [this](bool on) {
-        AfxGetApp()->WriteProfileInt("Settings", "AutoFit", on ? 1 : 0);
-        for (TmcDocumentWindow *d : m_documents)
-            d->widget->viewport()->update();
-    });
-    m_markerActions = GraphMarkers::addActions(view, this, [this]() {
-        TmcDocumentWindow *d = activeDocument();
-        return d ? d->markers : nullptr;
-    });
-    view->addSeparator();
     QAction *statusAction = new QAction(QStringLiteral("&Status Bar"), this);
     statusAction->setCheckable(true);
     statusAction->setChecked(true);
@@ -370,29 +355,6 @@ void MainWindow::createMenus()
     for (const MenuItem &it : kColorMenu)
         color->addAction(makeAction(it.id, QString::fromLatin1(it.text)));
     config->addAction(makeAction(ID_CONFIG_FONT, QStringLiteral("&Font")));
-    // Д-8: флажок разворота фазы; выбор хранится в настройках программы.
-    config->addSeparator();
-    QAction *phaseAction = new QAction(QStringLiteral("Phase unwrapping: standard (threshold pi)"), this);
-    phaseAction->setObjectName(QStringLiteral("actionPhaseUnwrap"));
-    phaseAction->setCheckable(true);
-    g_nTmcPhaseUnwrap = (AfxGetApp()->GetProfileInt("Settings", "PhaseUnwrap", 0) == 1) ? 1 : 0;
-    phaseAction->setChecked(g_nTmcPhaseUnwrap == 1);
-    connect(phaseAction, &QAction::toggled, this, [this](bool on) {
-        g_nTmcPhaseUnwrap = on ? 1 : 0;
-        AfxGetApp()->WriteProfileInt("Settings", "PhaseUnwrap", g_nTmcPhaseUnwrap);
-        if (activeDocument())
-            dispatch(ID_VIEW_GRAPHICS);   // перерисовать графики активного окна
-    });
-    config->addAction(phaseAction);
-    createPhaseMenu(config, phaseAction);
-    // Пока ядро считает, файлы проверяются раз в секунду — тем же кодом вида, что и раз в 10 с.
-    new LiveRefresh(config, AfxGetApp()->GetProfileInt("Settings", "LiveRefresh", 1) == 1,
-        [this]() {
-            for (TmcDocumentWindow *d : m_documents)
-                if (d->sub->isVisible())
-                    static_cast<CScrollView *>(d->view)->OnTimer(1);
-        },
-        [](bool on) { AfxGetApp()->WriteProfileInt("Settings", "LiveRefresh", on ? 1 : 0); }, this);
 
     m_windowMenu = menuBar()->addMenu(QStringLiteral("&Window"));
     QAction *newWindow = new QAction(QStringLiteral("&New Window"), this);
@@ -410,9 +372,66 @@ void MainWindow::createMenus()
     help->addAction(makeAction(ID_APP_ABOUT, QStringLiteral("&About TMCGROUT...")));
 }
 
-void MainWindow::createPhaseMenu(QMenu *config, QAction *unwrapAction)
+void MainWindow::createViewportPanel()
 {
-    /// @brief Пункт подменю: вид фазы, имя объекта, подпись.
+    m_viewport = new ViewportPanel(this);
+    connect(m_viewport, &ViewportPanel::reported, this, [this](const QString &text) { onStatusText(0, text); });
+    m_viewport->addChart(QStringLiteral("Smith chart..."), "actionSmithChart", [this]() { showSmithChart(); });
+    m_viewport->addChart(QStringLiteral("Matching analysis..."), "actionMatching", [this]() { showMatching(); });
+    m_viewport->addChart(QStringLiteral("Phase difference of two curves..."), "actionPhaseDifference", [this]() { showPhaseDifference(); });
+    m_viewport->addGraphTools({
+        [this]() {
+            TmcDocumentWindow *d = activeDocument();
+            if (!d)
+                return QImage();
+            const CSize size = d->view->FitSize();
+            return d->widget->picture(QSize(size.cx, size.cy));
+        },
+        [this]() {
+            TmcDocumentWindow *d = activeDocument();
+            return d ? d->markers->graph() : MarkerGraph();
+        },
+        [this]() {
+            TmcDocumentWindow *d = activeDocument();
+            return d ? QString::fromLocal8Bit(d->doc->GetPathName()) : QString();
+        }});
+    m_viewport->addTools(GraphMarkers::createActions(this, [this]() {
+        TmcDocumentWindow *d = activeDocument();
+        return d ? d->markers : nullptr;
+    }));
+    // Д-8: флажок разворота фазы; выбор хранится в настройках программы.
+    QAction *unwrap = new QAction(QStringLiteral("Phase unwrapping: standard (threshold pi)"), this);
+    unwrap->setObjectName(QStringLiteral("actionPhaseUnwrap"));
+    unwrap->setCheckable(true);
+    g_nTmcPhaseUnwrap = (AfxGetApp()->GetProfileInt("Settings", "PhaseUnwrap", 0) == 1) ? 1 : 0;
+    unwrap->setChecked(g_nTmcPhaseUnwrap == 1);
+    connect(unwrap, &QAction::toggled, this, [this](bool on) {
+        g_nTmcPhaseUnwrap = on ? 1 : 0;
+        AfxGetApp()->WriteProfileInt("Settings", "PhaseUnwrap", g_nTmcPhaseUnwrap);
+        if (activeDocument())
+            dispatch(ID_VIEW_GRAPHICS);   // перерисовать графики активного окна
+    });
+    m_viewport->addFlag(unwrap);
+    createPhaseChoice(unwrap);
+    m_viewport->addFlag(AutoFitScroll::createAction(this, AfxGetApp()->GetProfileInt("Settings", "AutoFit", 1) == 1, [this](bool on) {
+        AfxGetApp()->WriteProfileInt("Settings", "AutoFit", on ? 1 : 0);
+        for (TmcDocumentWindow *d : m_documents)
+            d->widget->viewport()->update();
+    }));
+    // Пока ядро считает, файлы проверяются раз в секунду — тем же кодом вида, что и раз в 10 с.
+    LiveRefresh *live = new LiveRefresh(AfxGetApp()->GetProfileInt("Settings", "LiveRefresh", 1) == 1,
+        [this]() {
+            for (TmcDocumentWindow *d : m_documents)
+                if (d->sub->isVisible())
+                    static_cast<CScrollView *>(d->view)->OnTimer(1);
+        },
+        [](bool on) { AfxGetApp()->WriteProfileInt("Settings", "LiveRefresh", on ? 1 : 0); }, this);
+    m_viewport->addFlag(live->action());
+}
+
+void MainWindow::createPhaseChoice(QAction *unwrapAction)
+{
+    /// @brief Строка списка: вид фазы, имя объекта, подпись.
     struct Item
     {
         /// Вид фазы.
@@ -432,10 +451,10 @@ void MainWindow::createPhaseMenu(QMenu *config, QAction *unwrapAction)
     const int saved = AfxGetApp()->GetProfileInt("Settings", "PhaseView", TMC_PHASE_LEGACY);
     g_nTmcPhaseView = saved >= TMC_PHASE_LEGACY && saved <= TMC_PHASE_DEVIATION ? saved : TMC_PHASE_LEGACY;
 
-    QMenu *menu = config->addMenu(QStringLiteral("Phase view"));
     QActionGroup *group = new QActionGroup(this);
+    group->setObjectName(QStringLiteral("phaseView"));
     for (const Item &it : items) {
-        QAction *a = menu->addAction(QString::fromLatin1(it.text));
+        QAction *a = new QAction(QString::fromLatin1(it.text), this);
         a->setObjectName(QString::fromLatin1(it.name));
         a->setCheckable(true);
         a->setChecked(it.view == g_nTmcPhaseView);
@@ -446,11 +465,12 @@ void MainWindow::createPhaseMenu(QMenu *config, QAction *unwrapAction)
             AfxGetApp()->WriteProfileInt("Settings", "PhaseView", view);
             unwrapAction->setEnabled(view == TMC_PHASE_LEGACY);
             // Настройка общая: перестраиваются все окна; ось на фазу переключает только активное.
+            // В окне «Параметры окна» величину оси Y выбрал сам пользователь — она остаётся.
             TmcDocumentWindow *active = activeDocument();
             for (TmcDocumentWindow *d : m_documents) {
                 if (!d->sub->isVisible())
                     continue;
-                d->view->TmcPhaseViewChanged(d == active && view != TMC_PHASE_LEGACY);
+                d->view->TmcPhaseViewChanged(d == active && view != TMC_PHASE_LEGACY && !m_viewport->applying());
                 d->widget->viewport()->update();
             }
             updateCommandStates();
@@ -458,10 +478,9 @@ void MainWindow::createPhaseMenu(QMenu *config, QAction *unwrapAction)
     }
     // Остальные виды разворачивают фазу сами — прежний флажок на них не действует.
     unwrapAction->setEnabled(g_nTmcPhaseView == TMC_PHASE_LEGACY);
-
-    m_phaseDifference = config->addAction(QStringLiteral("Phase difference of two curves..."));
-    m_phaseDifference->setObjectName(QStringLiteral("actionPhaseDifference"));
-    connect(m_phaseDifference, &QAction::triggered, this, &MainWindow::showPhaseDifference);
+    // Фаза в градусах; радианы, если они уже выбраны, остаются.
+    m_viewport->addChoice(QStringLiteral("Phase view"), group,
+                          {QStringLiteral("IDC_GREDIT_SFILENAME5"), QStringLiteral("IDC_GREDIT_SFILENAME4")}, unwrapAction);
 }
 
 /// @brief Собирает фазы показываемых кривых документа: абсцисса — частота, ГГц; фаза — градусы.
@@ -853,11 +872,7 @@ void MainWindow::updateMenuForDocument()
                              id == ID_APP_EXIT || id == ID_APP_ABOUT);
         it.value()->setEnabled(always || hasDoc);
     }
-    m_phaseDifference->setEnabled(hasDoc);
-    m_smithChart->setEnabled(hasDoc);
-    m_matching->setEnabled(hasDoc);
-    for (QAction *a : m_markerActions)
-        a->setEnabled(hasDoc);
+    m_viewport->setDocumentOpen(hasDoc);
 }
 
 void MainWindow::updateCommandStates()
