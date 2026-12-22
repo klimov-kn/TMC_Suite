@@ -21,6 +21,7 @@ target_include_directories(tpl_model PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(tpl_model PUBLIC Qt6::Core)
 
 add_library(tpl_core STATIC
+    focus.cpp          # сложение импульсов в точке: задержки входов
     # Импорт геометрии из 3D-модели (см. docs/import3d-concept.md).
     mesh3d.cpp
     meshio.cpp
@@ -48,7 +49,7 @@ add_library(tpl_core STATIC
 
 target_include_directories(tpl_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
                                            ${CMAKE_CURRENT_SOURCE_DIR}/samples)
-target_link_libraries(tpl_core PUBLIC tpl_model Qt6::Core)
+target_link_libraries(tpl_core PUBLIC tpl_model tmc_viewer_math Qt6::Core)
 
 # --- STEP через OpenCASCADE ---
 #

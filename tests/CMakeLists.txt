@@ -46,6 +46,12 @@ set(TPL_GUI ${CMAKE_SOURCE_DIR}/src/tpl_designer/src/gui)
 tmc_add_test(tst_tplcanvas FILES tst_tplcanvas.cpp ${TPL_GUI}/geometryview.cpp ${TPL_GUI}/propertypanel.cpp
     ${TPL_GUI}/epstabledialog.cpp ${TPL_GUI}/settings.cpp ${TPL_GUI}/dtheme.cpp LIBS tpl_core tmc_ui_base tmc_compute Qt6::Widgets)
 target_include_directories(tst_tplcanvas PRIVATE ${TPL_GUI})
+# Сложение импульсов нескольких входов в точке: расчёт задержек и окно.
+tmc_add_test(tst_focus FILES tst_focus.cpp ${TPL_GUI}/focuswindow.cpp ${TPL_GUI}/kernelrun.cpp
+    LIBS tpl_core tmc_viewer_ui tmc_kernel_link Qt6::Widgets)
+target_include_directories(tst_focus PRIVATE ${TPL_GUI})
+# Проверка суммы настоящим ядром: программа пакета, собранная build_win.sh.
+target_compile_definitions(tst_focus PRIVATE TMC_KERNEL_DIR="${CMAKE_SOURCE_DIR}/dist/win64/bin")
 target_compile_definitions(tst_translations PRIVATE
     TMC_UI_STRINGS="${CMAKE_SOURCE_DIR}/src/resources/i18n/ui_strings.tsv"
     TMC_PACKAGE_VERSION="${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}")

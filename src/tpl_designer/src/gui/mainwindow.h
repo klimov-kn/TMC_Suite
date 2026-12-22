@@ -156,6 +156,8 @@ private slots:
     /// согласия пользователя: ядро их дописывает.
     /// @see https://www.tamic.ru/docs/code/tpl-designer.html#gui-run
     void onRunKernel();
+    /// Окно «Сложение импульсов».
+    void onFocus();
     /// Импорт геометрии срезом 3D-модели. Путь пуст — спросить файл.
     void onImport3D(const QString &path = QString());
     /// @brief Сохраняет задание в «Мои образцы» (`samples::saveUserSample`) с названием и описанием.

@@ -85,6 +85,8 @@ public:
     /// @brief Сообщает, что документ — разность двух расчётов, а не файл.
     /// @return `true` — `DifferenceDocument`.
     virtual bool isDifference() const { return false; }
+    /// @brief Сообщает, что это карта максимумов по тактам другого документа.
+    virtual bool isMaximum() const { return false; }
     /// @brief Объясняет, почему тактов нет, если причина не в самом файле.
     /// @return Текст на языке интерфейса; пусто — сообщение составляется по файлу.
     virtual QString emptyReason() const { return QString(); }

@@ -10,6 +10,7 @@
 #include "i18n/tmci18n.h"
 #endif
 #include "differencedocument.h"
+#include "maximumdocument.h"
 #include "fielddocument.h"
 #include "fieldpane.h"
 #ifdef TMC_FV_CURVES
@@ -238,6 +239,10 @@ void MainWindow::buildActions()
     cmd(QStringLiteral("ID_FILE_DIFFERENCE"), QStringLiteral("&Разность с другим расчётом…"),
         QStringLiteral("Вычесть из поля этого окна поле другого файла на той же сетке"), {}, [this](FieldPane *) { fileDifference(); },
         nullptr, [](FieldPane *p) { return p->document()->hasData() && !p->document()->isDifference(); });
+    cmd(QStringLiteral("ID_FIELD_MAXIMUM"), QStringLiteral("&Карта максимумов |поля|"),
+        QStringLiteral("Наибольшее |поле| каждого узла за все такты: видно, где импульсы сложились"), {K(Qt::CTRL | Qt::Key_M)},
+        [this](FieldPane *p) { openMaximum(p); }, nullptr,
+        [](FieldPane *p) { return p->document()->hasData() && !p->document()->isMaximum() && !p->document()->path().endsWith(QLatin1String(".FAZ"), Qt::CaseInsensitive); });
     cmd(QStringLiteral("ID_FILE_CLOSE"), QStringLiteral("&Закрыть"), QStringLiteral("Закрыть окно документа (File → Close)"),
         {K(Qt::CTRL | Qt::Key_F4)}, [this](FieldPane *) { m_mdi->closeActiveSubWindow(); });
     cmd(QStringLiteral("ID_FILE_SAVE_IMAGE"), QStringLiteral("Сохранить &изображение…"),
@@ -588,6 +593,7 @@ void MainWindow::buildMenus()
     fld->addAction(A("ID_FIELD_PROFILE"));
     fld->addAction(A("ID_FIELD_SIGNAL"));
 #endif
+    fld->addAction(A("ID_FIELD_MAXIMUM"));
     fld->addAction(A("ID_FIELD_MODUL"));
     fld->addSeparator();
     QMenu *sc = fld->addMenu(QStringLiteral("Цветовая шкала"));
@@ -1027,6 +1033,30 @@ FieldPane *MainWindow::openDifference(FieldPane *pane, const QString &path)
     s.field.zAuto = true;
     s.field.gain = 1;
     auto *out = new FieldPane(std::make_shared<DifferenceDocument>(a, b), s);
+    addPane(out);
+    return out;
+}
+
+FieldPane *MainWindow::openMaximum(FieldPane *pane)
+{
+    const std::shared_ptr<FieldDocument> source = pane->document();
+    for (QMdiSubWindow *w : m_mdi->subWindowList()) {
+        auto *p = qobject_cast<FieldPane *>(w->widget());
+        const auto d = p ? std::dynamic_pointer_cast<MaximumDocument>(p->document()) : nullptr;
+        if (d && d->source() == source) {
+            m_mdi->setActiveSubWindow(w);
+            return p;
+        }
+    }
+    ViewSettings s = pane->settings();
+    s.field.zAuto = true;
+    // У раскрывов поле в разы сильнее, чем там, где импульсы складываются: иначе это место бледное.
+    s.field.gain = source->sensors().empty() ? 1 : 3;
+    s.field.modulus = false;    // значения и так неотрицательны
+    s.field.dim3d = false;      // пятно фокуса читается на плоской карте, вид сверху
+    s.camera.angleX = s.camera.angleY = s.camera.angleZ = 0;
+    auto *out = new FieldPane(std::make_shared<MaximumDocument>(source), s);
+    out->applyCamera();
     addPane(out);
     return out;
 }

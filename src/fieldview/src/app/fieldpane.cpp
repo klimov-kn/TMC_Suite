@@ -1446,7 +1446,7 @@ std::vector<LevelInfo> FieldPane::fieldLevels() const
 
 // --- Команды -------------------------------------------------------------------
 
-void FieldPane::settingsChanged(bool geometryToo)
+void FieldPane::applyCamera()
 {
     CameraParams c = m_view->camera();
     c.angleX = m_s.camera.angleX;
@@ -1457,6 +1457,11 @@ void FieldPane::settingsChanged(bool geometryToo)
     c.transZ = m_s.camera.transZ;
     c.zoom = m_s.camera.zoom;
     m_view->setCamera(c);
+}
+
+void FieldPane::settingsChanged(bool geometryToo)
+{
+    applyCamera();
     if (geometryToo) {
         updateWindow();
         updateFieldValues();
@@ -1467,7 +1472,8 @@ void FieldPane::settingsChanged(bool geometryToo)
         drawLabelsSprite();
     }
     updateStatus();
-    m_s.save();   // WriteIniFile
+    if (!m_doc->isMaximum())    // вид карты сверху — её собственный, обычным окнам он не нужен
+        m_s.save();   // WriteIniFile
     Q_EMIT stateChanged();
 }
 

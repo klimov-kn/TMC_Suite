@@ -1158,3 +1158,5 @@ MB	МБ	gui_common/compute/tmccompute.cpp (размер памяти: число
 Field &Sensors	Датчи&ки поля	fieldview_rhi/ui/mainwindow.cpp
 Show field sensors: points, arcs and lines with names	Показывать датчики поля: точки, дуги и линии с именами	fieldview_rhi/ui/mainwindow.cpp
 Field sensors	Датчики поля	fieldview_rhi/ui/parametersdialog.cpp
+&Map of |Field| Maximums	&Карта максимумов |поля|	fieldview_rhi/ui/mainwindow.cpp
+The largest |field| of every node over all frames: shows where the pulses add up	Наибольшее |поле| каждого узла за все такты: видно, где импульсы сложились	fieldview_rhi/ui/mainwindow.cpp

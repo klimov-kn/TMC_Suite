@@ -8,6 +8,7 @@
 
 #include "calculatordialog.h"
 #include "filemaker.h"
+#include "focuswindow.h"
 #include "cp1251.h"
 #include "emitter.h"
 #include "epstabledialog.h"
@@ -622,6 +623,17 @@ QWidget *MainWindow::buildToolPalette()
                                                   : QStringLiteral("STL, OBJ")));
     connect(imp, &QPushButton::clicked, this, [this] { onImport3D(); });
     l->addWidget(imp);
+
+    // Несколько входов и датчик: задержки, при которых импульсы складываются в точке.
+    auto *focus = new QPushButton(tpl::tr("Сложение импульсов…", "Pulse summation…"));
+    focus->setObjectName(QStringLiteral("focusPulses"));
+    focus->setMinimumHeight(34);
+    focus->setStyleSheet(QStringLiteral("padding-left: 4px; padding-right: 4px;"));   // надпись длиннее соседних
+    focus->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    focus->setToolTip(tpl::tr("Рассчитать задержки активных входов, при которых их импульсы приходят в датчик одновременно и в фазе",
+                              "Find the delays of the active ports for their pulses to reach the sensor together and in phase"));
+    connect(focus, &QPushButton::clicked, this, &MainWindow::onFocus);
+    l->addWidget(focus);
 
     l->addSpacing(10);
     auto *note = new QLabel(tpl::tr("Колесо — зум, средняя кнопка или Alt+ЛКМ — сдвиг.\n"
@@ -2359,6 +2371,24 @@ void MainWindow::insertImport(const tpl::ImportShapes &res, std::optional<tpl::B
     refreshAll();
     m_view->setSelectedIds(ids);
     m_view->zoomToFit();
+}
+
+void MainWindow::onFocus()
+{
+    FocusWindow w(m_project, m_sourceDir, this);
+    w.setAttribute(Qt::WA_DeleteOnClose, false);    // окно на стеке, а базовый класс удаляет себя сам
+    connect(&w, &FocusWindow::applied, this, [this](const Project &p) {
+        snapshot();
+        m_project = p;
+        pushToForm();
+        m_view->setProject(&m_project);
+        m_panel->setProject(&m_project);
+        m_plan->setProject(&m_project);
+        refreshAll();
+    });
+    w.exec();
+    if (m_sourceDir.isEmpty())
+        m_sourceDir = w.folder();   // основной расчёт предложит ту же папку
 }
 
 void MainWindow::snapshot()

@@ -4,6 +4,7 @@
 /// Цвет проверяется по готовой картинке окна, поэтому вместе с программой проверяется и шейдер.
 /// @see https://www.tamic.ru/docs/code/fieldview.html#palettes
 #include "differencedocument.h"
+#include "maximumdocument.h"
 #include "fieldcurves.h"
 #include "fieldpane.h"
 #include "palette.h"
@@ -670,6 +671,45 @@ private slots:
     }
 
     /// @brief Главное окно уничтожается вместе с открытыми полями: область документов больше не зовёт его обработчики.
+    /// @brief Карта максимумов: наибольшее |поле| узла за все такты, во время счёта дополняется, новый счёт — новая карта.
+    void maximumOverFrames()
+    {
+        const auto pulse = [](int step, double sign) {
+            return [=](int j, int i) { return sign * std::exp(-0.05 * ((j - step) * (j - step) + (i - 10) * (i - 10))) * (1 + 0.1 * step); };
+        };
+        const QString file = m_dir.filePath("run.ex");
+        QVERIFY(writeField(file, 1, pulse(5, 1), 1e-9));
+        FieldPane *p = open("run.ex");
+        m_w->action("ID_FIELD_MAXIMUM")->trigger();
+        FieldPane *m = m_w->activePane();
+        const auto d = std::dynamic_pointer_cast<MaximumDocument>(m->document());
+        QVERIFY(m != p && d && d->isMaximum());
+        QCOMPARE(m_w->openMaximum(p), m);
+        QVERIFY(!m_w->action("ID_FIELD_MAXIMUM")->isEnabled());
+        QTRY_COMPARE(d->counted(), 1);
+        for (int k = 2; k <= 4; ++k) {
+            QTest::qWait(60);
+            QVERIFY(writeField(file, k, pulse(5 * k, k % 2 ? 1 : -1), k * 1e-9));
+            QTRY_COMPARE(d->counted(), k);
+        }
+        const auto &v = d->frame(0)->values;
+        for (int k = 1; k <= 4; ++k)     // отрицательный импульс считается по модулю
+            QVERIFY(std::fabs(v[size_t(10 * kNx + 5 * k)] - (1 + 0.5 * k)) < 0.35);
+        QCOMPARE(v[size_t(10 * kNx + 20)], 3.0f);
+        QVERIFY2(m->infoLines().join('|').contains("4 frames") && m->infoLines().join('|').contains("(20; 10) mm"), qPrintable(m->infoLines().join('|')));
+        QVERIFY(!d->frameNote(0).contains("counted"));        // такты подряд
+        QCOMPARE(d->frameCount(), 1);
+        QVERIFY(!m->grabImage().isNull());
+        QTest::qWait(60);
+        QVERIFY(writeField(file, 1, pulse(5, 1), 1e-9));      // расчёт повторили
+        QTRY_COMPARE(d->counted(), 1);
+        QCOMPARE(d->frame(0)->values[size_t(10 * kNx + 5)], 1.5f);
+        QTest::qWait(60);
+        QVERIFY(writeField(file, 4, pulse(20, 1), 4e-9));     // такты 2 и 3 прошли мимо
+        QTRY_COMPARE(d->counted(), 2);
+        QVERIFY2(d->frameNote(0).contains("2 of 4 time steps"), qPrintable(d->frameNote(0)));
+    }
+
     /// @brief Датчики: чтение из топологии и из `.sns`, значок на месте датчика, выключатель.
     void sensorsOnTheField()
     {

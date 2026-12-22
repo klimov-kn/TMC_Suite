@@ -117,6 +117,16 @@
   поверх поля на каждом кадре анимации: точка — значок с именем, дуга — ряд точек, линия — отрезок со стрелкой положительного
   потока. Выключатель — «Топология» → «Датчики поля» (Shift+K), цвет — в параметрах топологии. Без `TOPOLOGY` места берутся
   из файлов `.sns` расчёта. Прежние программы новый файл топологии читают как раньше.
+- **Сложение импульсов в точке (TPL Designer, «Геометрия» → «Сложение импульсов…»):** любое число входов с любыми, в том
+  числе неравными, промежутками; задержки, при которых импульсы приходят в датчик одновременно и в фазе.
+  - Два прохода. «Предварительный расчёт»: каждый вход излучает один, датчик записывает импульс. По записям находятся
+    моменты прихода и задержки, сумма показывается до основного расчёта. Учтено всё, что есть в задании: длина рупора,
+    дисперсия, диэлектрики, отражения. Есть и задержки по геометрии, и для луча под углом.
+  - Сдвигается весь сигнал вместе с несущей: и центр импульса, и Faza. Вес каждого входа задаётся в таблице.
+  - «Сравнить с расчётом…» кладёт запись датчика основного расчёта поверх предсказанной суммы.
+- **Карта максимумов поля (FieldView, «Поле» → «Карта максимумов |поля|», Ctrl+M):** наибольшее |поле| каждого узла за все
+  такты; видно, где импульсы сложились. Строится и во время счёта, показывает значения у датчиков. Чтобы вошли все такты,
+  в ядре включают вывод полей и «Синхронизацию»; если такты пропущены, карта пишет, сколько учтено.
 - **TMCROS, TMCGROUT, TMC_DN, настройки графиков в дополнительных окнах:** кнопка «Настройки графика…» и правый щелчок по
   графику — в окнах спектра, спектрограммы, резонансов, датчиков, импульса, дуги, согласования, фаз. Маркеры: Ctrl + щелчок
   ставит, перетаскивание и стрелки ведут, отсчёты и разности (для времени и 1/Δt) — под графиком. Пределы осей X и Y,
@@ -198,6 +208,15 @@ kernels' computational code, the formulas and the existing file formats have not
   them over the field in every animation frame: a point as a named icon, an arc as a row of dots, a line with an arrow of
   positive flow. Topology → Field Sensors (Shift+K) switches them. Without `TOPOLOGY`, positions come from the `.sns` files.
   Earlier programs read the new topology file as before.
+- **Summing pulses at a point (TPL Designer, Geometry → Pulse summation…):** any number of ports with any spacing, equal or
+  not; the delays that bring the pulses to a sensor together and in phase. Two passes: in the preliminary run every port
+  radiates alone and the sensor records its pulse; arrival times and delays are found from the records, and the sum is shown
+  before the main run. Horn length, dispersion, dielectrics and reflections are thus included. Delays by geometry and for a
+  beam at an angle are available too. The whole signal is shifted with its carrier: both the pulse centre and Faza. Every
+  port has a weight. Compare with a run puts the sensor record of the main run over the predicted sum.
+- **Map of field maximums (FieldView, Field → Map of |Field| Maximums, Ctrl+M):** the largest |field| of every node over all
+  time steps shows where the pulses add up. It grows during the run and gives the values at the sensors. For every time step
+  to be counted, turn on field output and Synchronization in the kernel; otherwise the map states how many were counted.
 - **TMCROS, TMCGROUT, TMC_DN, chart settings in the extra windows:** the Chart settings button and a right click on the chart,
   in the spectrum, spectrogram, resonance, sensor, pulse, arc, matching and phase windows. Markers (Ctrl + click, drag, arrow
   keys) with readings and differences under the chart; X and Y limits, for example 0 to 1; axis units; a logarithmic axis;
