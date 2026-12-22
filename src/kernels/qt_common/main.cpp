@@ -38,6 +38,7 @@
 
 #include "pathcheck.h"
 #include "kernellink.h"
+#include "viewerpath.h"
 #include <QTimer>
 
 // Программы просмотра по умолчанию — программы пакета, как их прописывал
@@ -48,9 +49,9 @@
 // склеивает папку задания с именем без разделителя («…\taskTMCGROUT.EXE»), и
 // кнопки просмотра не открывают ничего (L-3, Т-18; так же сделано в Linux-версии).
 //
-// Запись не трогается, если в ней указана существующая программа (человек выбрал
-// свою в Config -> Viewer). Заменяются пустые, «winword.exe»/«notepad.exe» и пути
-// к несуществующим файлам. Имена ключей — из PlanRT_HDoc.h (раздел
+// Запись не трогается, если в ней указана существующая чужая программа (человек выбрал
+// свою в Config -> Viewer). Заменяются пустые, «winword.exe»/«notepad.exe», пути
+// к несуществующим файлам и та же программа пакета из другой папки (viewerpath.h). Имена ключей — из PlanRT_HDoc.h (раздел
 // PLANRT_H_RAZDEL_INI общий для H и X).
 /// @brief Записывает в настройки программы пакета вместо негодных значений просмотрщиков и редактора.
 ///
@@ -79,23 +80,11 @@ static void seedViewerDefaults()
     for (const auto &v : kViewers) {
         const CString stored = AfxGetApp()->GetProfileString(section, v.key, "");
         const QString value = QString::fromLocal8Bit(static_cast<const char *>(stored));
-        const QString base = QFileInfo(value).fileName().toLower();
-        bool usable = !value.isEmpty() && base != QLatin1String("winword.exe")
-                      && base != QLatin1String("notepad.exe")
-                      && base != QLatin1String("winword") && base != QLatin1String("notepad");
-        if (usable) {
-            if (value.contains(QLatin1Char('/')) || value.contains(QLatin1Char('\\')))
-                usable = QFileInfo(value).isFile();
-            else
-                usable = !QStandardPaths::findExecutable(value).isEmpty()
-                         || QFileInfo(dir + QLatin1Char('/') + value).isFile();
-        }
-        const QString program = QDir::toNativeSeparators(
-            dir + QLatin1Char('/') + QLatin1String(v.program) + QLatin1String(kExe));
+        const QString program = packageViewer(value, dir, QLatin1String(v.program) + QLatin1String(kExe));
         // Путь, который не переводится в кодовую страницу Windows без потерь,
         // не записываем: ядро открыло бы по нему другой файл (Т-20).
         const QByteArray local = program.toLocal8Bit();
-        if (!usable && QFileInfo(program).isFile() && QString::fromLocal8Bit(local) == program)
+        if (!program.isEmpty() && QString::fromLocal8Bit(local) == program)
             AfxGetApp()->WriteProfileString(section, v.key, local.constData());
     }
 
@@ -108,7 +97,7 @@ static void seedViewerDefaults()
         const CString stored = AfxGetApp()->GetProfileString(section, "ExternEditorName", "");
         const QString value = QString::fromLocal8Bit(static_cast<const char *>(stored));
         const bool fullPath = value.contains(QLatin1Char('\\')) || value.contains(QLatin1Char('/'));
-        if (!(fullPath && QFileInfo(value).isFile())) {
+        if (!(fullPath && QFileInfo(value).isFile()) || !packageViewer(value, dir, QStringLiteral("TplDesigner.exe")).isEmpty()) {
             QString editor = QDir::toNativeSeparators(dir + QStringLiteral("/TplDesigner.exe"));
             if (!QFileInfo(editor).isFile()) {
                 wchar_t sys[MAX_PATH];
@@ -181,7 +170,6 @@ int main(int argc, char *argv[])
 
     theme::setProgram(QString::fromLatin1(TmcPlanRtApp().appName).toLower());   // planarrt_h / planarrt_x
     theme::apply();
-    seedViewerDefaults();
 
     // Ключи режима разбираются так же, как в Windows-версии: тем же кодом и по
     // всей командной строке целиком (в MFC это было theApp.m_lpCmdLine).
@@ -213,6 +201,8 @@ int main(int argc, char *argv[])
     QByteArray cmdLine = quoted.join(QLatin1Char(' ')).toLocal8Bit();
     cmdLine.append('\0');
     Set_CommandLine_Flags(cmdLine.data());
+    if (!IsAutoRun())   // пакетному расчёту просмотрщики не нужны, и настройки человека он не меняет
+        seedViewerDefaults();
 
     MainWindow window;
     window.show();

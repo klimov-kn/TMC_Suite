@@ -175,6 +175,9 @@
 - **Знак импульса в датчиках X-ядра** (окна датчиков TMCROS, «Сложение импульсов»): E лежит в плоскости и рисуется вдоль
   своей главной оси, а направление оси выбиралось произвольно, и положительный импульс мог получиться отрицательным.
   Теперь знак E совпадает со знаком Hz; в H-ядре так же согласован знак H с Ez. Величины не изменились.
+- **Кнопки ядра TMCROS, FieldView, TMCGROUT, TMC_DN и TPL Designer** открывают программу из папки самого ядра. Раньше ядро
+  брало путь из общих настроек, и если его записала другая копия пакета, кнопка запускала чужую программу или ничего не
+  открывала. Другая программа, выбранная в «Настройка», сохраняется. Пакетный расчёт (`/Ar`, `/Arb`) эти настройки не меняет.
 - **TPL Designer, комплект «ЭПР и радиолокационный портрет»:** контуры крыльев и самолёта в заданиях замкнуты (ядро не
   замыкает `POLYGON_STAT` само), серии пересчитаны. Наибольшая ЭПР крыльев теперь под углом стреловидности: 31,2 дБ·м при
   47,25° и 29,3 дБ·м при 33°, а не при 133° и 148°; самолёт почти не изменился.
@@ -289,6 +292,10 @@ kernels' computational code, the formulas and the existing file formats have not
 - **Sign of the pulse in X-kernel sensors** (TMCROS sensor windows, Pulse summation): E lies in the plane and is drawn along its
   principal axis; the direction of the axis was arbitrary, so a positive pulse could come out negative. Now E has the sign of
   Hz; in the H kernel the sign of H follows Ez. The magnitudes have not changed.
+- **Kernel buttons TMCROS, FieldView, TMCGROUT, TMC_DN and TPL Designer** open the program from the folder of the kernel itself.
+  The kernel used to take the path from the shared settings, and if another copy of the package had written it, the button
+  started the wrong program or opened nothing. A different program chosen in Config is kept. A batch run (`/Ar`, `/Arb`) does not
+  change these settings.
 - **TPL Designer, RCS and radar signature kit:** the outlines of the wings and the aircraft are closed in the tasks and the
   series are recalculated; the largest wing RCS is now at the sweep angle (47.25° and 33°).
 - **Kernels H and X:** “Preparing” no longer stays on during a run with FieldView: the progress is shown at once and twice a

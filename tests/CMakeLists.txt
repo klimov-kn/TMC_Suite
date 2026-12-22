@@ -38,6 +38,9 @@ tmc_add_test(tst_timefreqtools FILES tst_timefreqtools.cpp LIBS tmc_viewer_math 
 tmc_add_test(tst_echotools FILES tst_echotools.cpp LIBS tmc_viewer_math Qt6::Core)
 tmc_add_test(tst_sensortools FILES tst_sensortools.cpp LIBS tmc_viewer_math Qt6::Core)
 tmc_add_test(tst_fartools FILES tst_fartools.cpp LIBS tmc_viewer_math Qt6::Core)
+# Кнопки ядра: какая программа просмотра откроется при испорченных или чужих настройках.
+tmc_add_test(tst_viewerpath FILES tst_viewerpath.cpp LIBS Qt6::Core)
+target_include_directories(tst_viewerpath PRIVATE ${CMAKE_SOURCE_DIR}/src/kernels/qt_common)
 tmc_add_test(tst_translations FILES tst_translations.cpp LIBS Qt6::Core)
 # TPL Designer: проверка задания до запуска (ROADMAP 5.3) — точность сетки, стенка у входа, память карты.
 tmc_add_test(tst_tpldesigner FILES tst_tpldesigner.cpp LIBS tpl_core Qt6::Core)

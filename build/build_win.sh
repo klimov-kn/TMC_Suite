@@ -15,5 +15,7 @@ elif ! grep -q '^OpenCASCADE_DIR:' build/obj/CMakeCache.txt; then
 fi
 cmake --build build/obj -j ${TMC_JOBS:-4} -- -k 0 "$@" > build/build-win.log 2>&1
 rc=$?
+# Программы из папки сборки находят модули Qt сами: иначе окно «no Qt platform plugin». В комплект файл не попадает.
+[ -d dist/win64/bin ] && printf '[Paths]\nPlugins=C:/Qt/6.11.3/mingw_64/plugins\n' > dist/win64/bin/qt.conf
 echo "exit $rc"
 exit $rc
