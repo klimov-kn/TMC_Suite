@@ -562,6 +562,9 @@ void TestTmcDn::farSensor()
     auto *angles = f->findChild<QLineEdit *>(QStringLiteral("angles"));
     auto *r = f->findChild<QDoubleSpinBox *>(QStringLiteral("distance"));
     QVERIFY(run->isEnabled());
+    // Ядро по файлам не узнать: поле можно выбрать и при найденном задании.
+    QVERIFY(f->findChild<QComboBox *>(QStringLiteral("field"))->isEnabled());
+    QVERIFY(!f->findChild<QDoubleSpinBox *>(QStringLiteral("windowTo"))->isEnabled());
     r->setValue(0.03);  // внутри контура
     QTest::mouseClick(run, Qt::LeftButton);
     QVERIFY(note->text().contains(QChar(0x26A0)));
@@ -603,6 +606,17 @@ void TestTmcDn::farSensor()
     QCOMPARE(dir.entryList({QStringLiteral("fs-far2*")}, QDir::Files, QDir::Name),
              (QStringList{QStringLiteral("fs-far2.t"), QStringLiteral("fs-far2_deg20.sns")}));
     QCOMPARE(w.findChildren<SensorWindow *>().size(), 1);
+    f->close();
+
+    // Без задания: окно накопления — вся запись, программа просит его проверить.
+    QVERIFY(QFile::remove(dir.filePath(QStringLiteral("other.tpl"))));
+    QVERIFY(QFile::rename(dir.filePath(QStringLiteral("sig.t")), dir.filePath(QStringLiteral("fs.t"))));
+    w.openFar(dir.filePath(QStringLiteral("fs_9000MHz.DAT")));
+    QTest::qWait(50);
+    f = w.findChildren<FarWindow *>().constLast();
+    QVERIFY(f->findChild<QDoubleSpinBox *>(QStringLiteral("windowTo"))->isEnabled());
+    QVERIFY(f->findChild<QLabel *>(QStringLiteral("note"))->text().contains(QStringLiteral("FIELD_DISTRIBUTION_M")));
+    QVERIFY(f->findChild<QPushButton *>(QStringLiteral("run"))->isEnabled());
     f->close();
 
     // Мало частот: причина названа, кнопка недоступна.

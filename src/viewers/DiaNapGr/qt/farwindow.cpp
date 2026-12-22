@@ -170,9 +170,11 @@ FarWindow::FarWindow(const FarSource &source, const FarSettings &settings, std::
     m_field->setObjectName(QStringLiteral("field"));
     m_field->addItems({tr("Ez, Hx, Hy — ядро H", "Ez, Hx, Hy - H kernel"), tr("Hz, Ex, Ey — ядро X", "Hz, Ex, Ey - X kernel")});
     m_field->setCurrentIndex(m_source.xKernel);
-    m_field->setEnabled(!m_source.task);
+    m_field->setToolTip(tr("Каким ядром посчитано. В файлах ДН и сигналов этого нет: если задание не называет ядро X, выберите его сами.",
+                           "The kernel that did the calculation. The pattern and signal files do not tell it: if the task does not name the X kernel, choose it yourself."));
     m_begin = spin(this, "windowFrom", 0, 1e9, 4, m_source.from * 1e9, ns);
     m_end = spin(this, "windowTo", 0, 1e9, 4, m_source.to * 1e9, ns);
+    m_end->setSpecialValueText(tr("до конца записи", "to the end of the record"));
     m_begin->setEnabled(!m_source.task);
     m_end->setEnabled(!m_source.task);
 
@@ -236,8 +238,13 @@ FarWindow::FarWindow(const FarSource &source, const FarSettings &settings, std::
             error = tr("В файле ДН не контур ядра: %1", "The pattern file is not a kernel contour: %1").arg(m_source.files.first().name);
         m_x->setValue(500 * (a.box[0] + a.box[1]));
         m_y->setValue(500 * (a.box[2] + a.box[3]));
-        m_note->setText(tr("Модель двумерная: поле убывает как 1/√R, и форма импульса не такая, как у трёхмерной антенны.",
-                           "The model is two-dimensional: the field decays as 1/√R and the pulse shape differs from that of a 3D antenna."));
+        QString text = tr("Модель двумерная: поле убывает как 1/√R, и форма импульса не такая, как у трёхмерной антенны.",
+                          "The model is two-dimensional: the field decays as 1/√R and the pulse shape differs from that of a 3D antenna.");
+        if (!m_source.task)
+            text.prepend(tr("Задание .tpl этого расчёта не найдено: проверьте поле и окно накопления (Tmin и Tmax строки FIELD_DISTRIBUTION_M).",
+                            "The .tpl task of this calculation was not found: check the field and the pattern window (Tmin and Tmax of FIELD_DISTRIBUTION_M).")
+                         + QLatin1Char('\n'));
+        m_note->setText(text);
     }
     if (!error.isEmpty()) {
         fail(error);
