@@ -2121,6 +2121,7 @@ void CTmcRTHRectNode::PutTopology()
 		};
 	};
 	
+	fprintf( fp, "%s", (LPCSTR)m_cSensor.GetTopologyList() );	// sensors: read by FieldView, older programs stop at the grids
 	fclose(fp);
 
 	return;

@@ -248,6 +248,27 @@ void CTmcSensorRecorder::Prepare( const std::vector<CTmcSensorSpec> &v, int nX, 
 	vNodes.erase( std::unique( vNodes.begin(), vNodes.end() ), vNodes.end() );
 }
 
+CString CTmcSensorRecorder::GetTopologyList( void ) const
+{
+	if( vS.empty() ) return CString( "" );
+	CString csAll( "\r\n#SensorListBegin" ), cs;
+	for( size_t i = 0; i < vS.size(); i++ )
+	{
+		const Sensor &s = vS[i];
+		static const char *kind[3] = { "POINT", "ARC", "LINE" };
+		// у точки и дуги — узлы, в которых датчик стоит на самом деле; у линии — её концы
+		cs.Format( "\r\n%s %s", kind[s.cS.nKind], (LPCSTR)s.cS.csName );
+		csAll += cs;
+		const size_t nStep = ( s.cS.nKind == CTmcSensorSpec::LINE ) ? __max( s.vP.size() - 1, (size_t)1 ) : 1;
+		for( size_t k = 0; k < s.vP.size(); k += nStep )
+		{
+			cs.Format( " %.8lg %.8lg", s.vP[k].dX, s.vP[k].dY );
+			csAll += cs;
+		}
+	}
+	return csAll + CString( "\r\n#SensorListEnd\r\n" );
+}
+
 CString CTmcSensorRecorder::GetNameByNode( TmcIdx n ) const
 {
 	for( size_t i = 0; i < vS.size(); i++ )

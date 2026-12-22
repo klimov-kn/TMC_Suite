@@ -120,8 +120,8 @@ QPixmap scalePreview(ScaleKind k, const Colors20 &custom, bool smooth, int w = 2
 }
 
 /// Подписи типов блоков на вкладке «Топология» (порядок — как у цветов материалов).
-const char *kTopoNames[6] = {"Диэлектрик (Eps)", "Металл (Metal)", "Магнитная стенка (Magnetic)",
-                             "Вход (Input)", "Поглотитель (Absorber)", "Плазма (новое)"};
+const char *kTopoNames[7] = {"Диэлектрик (Eps)", "Металл (Metal)", "Магнитная стенка (Magnetic)",
+                             "Вход (Input)", "Поглотитель (Absorber)", "Плазма (новое)", "Датчики поля"};
 
 } // namespace
 
@@ -248,7 +248,7 @@ QWidget *ParametersDialog::buildTopology()
     auto *g = new QGridLayout(w);
     auto *flags = new QGroupBox(QStringLiteral("Что показывать и цвета (Draw flags)"));
     auto *fl = new QGridLayout(flags);
-    for (int i = 0; i < 6; ++i) {
+    for (int i = 0; i < 7; ++i) {
         m_tFlag[i] = new QCheckBox(QString::fromUtf8(kTopoNames[i]));
         m_tSwatch[i] = new QLabel;
         auto *chg = new QPushButton(QStringLiteral("Изменить…"));
@@ -264,9 +264,9 @@ QWidget *ParametersDialog::buildTopology()
         });
     }
     auto *def = new QPushButton(QStringLiteral("Цвета по умолчанию (Default)"));
-    fl->addWidget(def, 6, 0, 1, 3);
+    fl->addWidget(def, 7, 0, 1, 3);
     connect(def, &QPushButton::clicked, this, [this]() {
-        for (int i = 0; i < 6; ++i)
+        for (int i = 0; i < 7; ++i)
             m_s.topo.colors[i] = defaultTopologyColor(i);
         refreshSwatches();
     });
@@ -434,8 +434,8 @@ void ParametersDialog::load()
     m_prop->setChecked(p.proportional);
 
     const TopologySettings &t = m_s.topo;
-    const bool flags[6] = {t.eps, t.metal, t.magnetic, t.input, t.absorber, t.plasma};
-    for (int i = 0; i < 6; ++i)
+    const bool flags[7] = {t.eps, t.metal, t.magnetic, t.input, t.absorber, t.plasma, t.sensors};
+    for (int i = 0; i < 7; ++i)
         m_tFlag[i]->setChecked(flags[i]);
     m_tLine->setChecked(t.line);
     m_tSurf->setChecked(t.surface);
@@ -496,6 +496,7 @@ void ParametersDialog::store()
     t.input = m_tFlag[3]->isChecked();
     t.absorber = m_tFlag[4]->isChecked();
     t.plasma = m_tFlag[5]->isChecked();
+    t.sensors = m_tFlag[6]->isChecked();
     t.line = m_tLine->isChecked();
     t.surface = m_tSurf->isChecked();
     t.dim3d = m_t3d->isChecked();
@@ -548,7 +549,7 @@ void ParametersDialog::updateEnables()
 
 void ParametersDialog::refreshSwatches()
 {
-    for (int i = 0; i < 6; ++i)
+    for (int i = 0; i < 7; ++i)
         m_tSwatch[i]->setPixmap(swatch(m_s.topo.colors[i]));
     QPixmap pm(90, 26);
     pm.fill(Qt::transparent);

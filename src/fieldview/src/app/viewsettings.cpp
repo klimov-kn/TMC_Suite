@@ -104,7 +104,7 @@ ViewSettings ViewSettings::defaults()
     v.eps.zMax = -1.0;
     v.eps.scale = ScaleKind::Glow;
     v.eps.custom = classicEpsColors();
-    for (int i = 0; i < 6; ++i)
+    for (int i = 0; i < 7; ++i)
         v.topo.colors[i] = defaultTopologyColor(i);
     v.place.axesColor = theme::accent3();
     v.place.axesFont = theme::uiFont(13, QFont::DemiBold);
@@ -146,9 +146,11 @@ ViewSettings ViewSettings::load()
         v.topo.input = t[9].toInt();
         v.topo.absorber = t[10].toInt();
         v.topo.plasma = t[11].toInt();
+        if (t.size() > 12)
+            v.topo.sensors = t[12].toInt();
     }
     const QStringList tc = s.value(QStringLiteral("TMC_GraphOutFld_TopologyColor_EpsMetMagInp")).toString().split(QLatin1Char(' '), Qt::SkipEmptyParts);
-    for (int i = 0; i < 6 && i < tc.size(); ++i) {
+    for (int i = 0; i < 7 && i < tc.size(); ++i) {
         const QColor c(tc[i]);
         if (c.isValid())
             v.topo.colors[i] = c;
@@ -212,11 +214,11 @@ void ViewSettings::save() const
     s.setValue(QStringLiteral("TMC_GraphOutFld_EpsType"), eps.type);
     s.setValue(QStringLiteral("TMC_GraphOutFld_ColorZEps"), colorsToString(eps.custom));
     s.setValue(QStringLiteral("TMC_GraphOutFld_Topology"),
-               QStringLiteral("%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12")
+               QStringLiteral("%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13")
                    .arg(int(topo.line)).arg(int(topo.surface)).arg(int(topo.dim3d)).arg(topo.blend)
                    .arg(int(topo.sizeBlock)).arg(int(topo.sizeLinkList)).arg(int(topo.magnetic))
                    .arg(int(topo.metal)).arg(int(topo.eps)).arg(int(topo.input)).arg(int(topo.absorber))
-                   .arg(int(topo.plasma)));
+                   .arg(int(topo.plasma)).arg(int(topo.sensors)));
     QStringList tc;
     for (const QColor &c : topo.colors)
         tc << c.name();

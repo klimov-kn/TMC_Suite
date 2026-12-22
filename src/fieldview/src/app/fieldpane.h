@@ -304,6 +304,8 @@ private:
     void addLineGeometry();
     /// @brief Рисует надписи сцены в картинку размера окна (проекция точек текущей камерой).
     void drawLabelsSprite();
+    /// Значки датчиков поверх поля: место датчика видно на каждом кадре анимации.
+    void drawSensors(QPainter &p);
 
     /// Документ окна.
     std::shared_ptr<FieldDocument> m_doc;

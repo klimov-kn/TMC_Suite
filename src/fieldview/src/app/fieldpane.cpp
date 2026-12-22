@@ -1080,7 +1080,8 @@ void FieldPane::drawLabelsSprite()
 {
     Sprite &sp = m_sprites[0];
     const QSizeF sz(m_view->width(), m_view->height());
-    if (m_scene.labels.empty() || sz.isEmpty()) {
+    const bool sensors = m_s.topo.sensors && !m_doc->sensors().empty() && m_scene.nX >= 2 && m_scene.nY >= 2;
+    if ((m_scene.labels.empty() && !sensors) || sz.isEmpty()) {
         sp.visible = false;
         m_view->update();
         return;
@@ -1090,6 +1091,8 @@ void FieldPane::drawLabelsSprite()
     QPainter p(&img);
     QFont f = m_s.place.axesFont;
     const QFontMetricsF fm(f);
+    if (sensors)
+        drawSensors(p);
     for (const SceneLabel &l : m_scene.labels) {
         QPointF at;
         if (!m_view->project(l.pos, &at))
@@ -1108,6 +1111,77 @@ void FieldPane::drawLabelsSprite()
     sp.visible = true;
     ++sp.version;
     m_view->update();
+}
+
+void FieldPane::drawSensors(QPainter &p)
+{
+    // Координаты датчиков — задания; поле показано от первого узла сетки.
+    const double x0 = m_doc->hasData() ? m_doc->header(0).xMin : m_doc->topology().xMin();
+    const double y0 = m_doc->hasData() ? m_doc->header(0).yMin : m_doc->topology().yMin();
+    const QColor color = m_s.topo.colors[6], edge = theme::bg();
+    const QFont font = m_s.place.axesFont;
+    const double ascent = QFontMetricsF(font).ascent();
+    p.setRenderHint(QPainter::Antialiasing);
+    for (const TopSensor &s : m_doc->sensors()) {
+        QPolygonF at;
+        const double eps = 1e-6 * m_delta;
+        for (size_t k = 0; k < s.x.size(); ++k) {
+            const double x = s.x[k] - x0, y = s.y[k] - y0;
+            QPointF q;
+            if (x >= m_xMin - eps && x <= m_xMax + eps && y >= m_yMin - eps && y <= m_yMax + eps
+                && m_view->project(QVector3D(float(sceneX(x)), float(sceneY(y)), 0.0f), &q))
+                at << q;
+        }
+        if (at.isEmpty())
+            continue;
+        // Тёмная подложка: значок виден на любой шкале.
+        const auto both = [&](double width, const auto &draw) {
+            p.setBrush(Qt::NoBrush);
+            p.setPen(QPen(edge, width + 2.5, Qt::SolidLine, Qt::RoundCap));
+            draw();
+            p.setPen(QPen(color, width, Qt::SolidLine, Qt::RoundCap));
+            draw();
+        };
+        QPointF name = at.first() + QPointF(13, 0);
+        if (s.kind == TopSensor::Point) {
+            const QPointF c = at.first();
+            both(2, [&]() {
+                p.drawEllipse(c, 7, 7);
+                for (const QPointF &d : {QPointF(1, 0), QPointF(-1, 0), QPointF(0, 1), QPointF(0, -1)})
+                    p.drawLine(c + 7 * d, c + 11 * d);
+            });
+            p.setPen(QPen(edge, 1));
+            p.setBrush(color);
+            p.drawEllipse(c, 2.5, 2.5);
+        } else if (s.kind == TopSensor::Arc) {
+            // Частые точки слились бы в полосу: между показанными — не меньше 9 точек экрана.
+            QPointF last(-1e6, -1e6);
+            p.setPen(QPen(edge, 1));
+            p.setBrush(color);
+            for (const QPointF &q : at)
+                if (std::hypot(q.x() - last.x(), q.y() - last.y()) >= 9) {
+                    p.drawEllipse(q, 3, 3);
+                    last = q;
+                }
+            name = at[at.size() / 2] + QPointF(8, 0);
+        } else if (at.size() == 2) {
+            const QPointF a = at[0], b = at[1], m = (a + b) / 2;
+            const double len = std::max(1e-6, std::hypot(b.x() - a.x(), b.y() - a.y()));
+            const QPointF along = (b - a) / len;
+            // Положительный поток — вправо от направления «точка 1 — точка 2».
+            const QPointF way(-along.y(), along.x());
+            both(2, [&]() {
+                p.drawLine(a, b);
+                p.drawLine(a - 5 * way, a + 5 * way);
+                p.drawLine(b - 5 * way, b + 5 * way);
+                p.drawLine(m, m + 20 * way);
+                p.drawLine(m + 20 * way, m + 14 * way + 4 * along);
+                p.drawLine(m + 20 * way, m + 14 * way - 4 * along);
+            });
+            name = b + QPointF(9, 0);
+        }
+        drawHaloText(p, QPointF(name.x(), name.y() + ascent / 2 - 1), s.name, color, font);
+    }
 }
 
 void FieldPane::updateHud(bool infoOnly)

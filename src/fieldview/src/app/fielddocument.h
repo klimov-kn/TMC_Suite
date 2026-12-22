@@ -183,6 +183,8 @@ public:
     /// @brief Возвращает путь к файлу топологии (существующему или ожидаемому).
     /// @return Путь к `.tt`.
     QString topologyPath() const { return m_topologyPath; }
+    /// @brief Датчики расчёта: из файла топологии, без списка в нём — из файлов `.sns`.
+    const std::vector<TopSensor> &sensors() const { return m_sensors; }
     /// @brief Возвращает причину, по которой топология не прочитана.
     /// @return Текст; пусто — топология прочитана.
     QString topologyError() const;
@@ -343,6 +345,8 @@ protected:
     std::vector<BlockBoundary> m_bounds;
     /// Путь к файлу топологии.
     QString m_topologyPath;
+    /// Датчики поля.
+    std::vector<TopSensor> m_sensors;
     /// Почему файл топологии не прочитан; пусто — файл прочитан или его нет.
     QString m_topologyError;
     /// Время изменения прочитанного `.tt`.

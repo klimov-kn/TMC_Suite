@@ -1155,3 +1155,6 @@ In{%s}%s;	В{%s}%s;	win_src/kernels/planarrt_h+x/
 In{%s}%s	В{%s}%s	win_src/kernels/planarrt_h+x/
 GB	ГБ	gui_common/compute/tmccompute.cpp (размер памяти: число + « GB»)
 MB	МБ	gui_common/compute/tmccompute.cpp (размер памяти: число + « MB»)
+Field &Sensors	Датчи&ки поля	fieldview_rhi/ui/mainwindow.cpp
+Show field sensors: points, arcs and lines with names	Показывать датчики поля: точки, дуги и линии с именами	fieldview_rhi/ui/mainwindow.cpp
+Field sensors	Датчики поля	fieldview_rhi/ui/parametersdialog.cpp

@@ -91,6 +91,11 @@ public:
 	const std::vector<TmcIdx> & GetNodes( void ) const { return vNodes; }
 	/// Имя датчика, который читает узел; для сообщений.
 	CString GetNameByNode( TmcIdx n ) const;
+	/// @brief Список датчиков для файла топологии: виды, имена и места, метры. FieldView рисует по нему значки.
+	/// @return Строки от `#SensorListBegin` до `#SensorListEnd` с предшествующим концом строки; без датчиков — пусто.
+	///
+	/// Пишется после всех сеток файла `.tt`: прежние программы читают файл до сеток и список не замечают.
+	CString GetTopologyList( void ) const;
 	/// Есть ли датчики.
 	BOOL IsOn( void ) const { return !vS.empty(); }
 	/// Закрывает файлы.

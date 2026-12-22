@@ -208,6 +208,14 @@ void paintIcon(QPainter &p, const QString &id)
         boundary(p, QColor(0x34, 0xe3, 0xc4), QStringLiteral("I"));
     } else if (id == QLatin1String("ID_VIEW_TOPOLOGY_BOUNDARY_PLASMA")) {
         boundary(p, QColor(0xff, 0xcf, 0x5c), QStringLiteral("P"));
+    } else if (id == QLatin1String("ID_VIEW_TOPOLOGY_SENSORS")) {
+        p.setPen(QPen(QColor(0xff, 0x5f, 0xd2), 1.6));
+        p.setBrush(Qt::NoBrush);
+        p.drawEllipse(QPointF(12, 12), 5.5, 5.5);
+        for (const QPointF &d : {QPointF(1, 0), QPointF(-1, 0), QPointF(0, 1), QPointF(0, -1)})
+            p.drawLine(QPointF(12, 12) + 5.5 * d, QPointF(12, 12) + 9.5 * d);
+        p.setBrush(QColor(0xff, 0x5f, 0xd2));
+        p.drawEllipse(QPointF(12, 12), 1.2, 1.2);
     } else if (id == QLatin1String("ID_VIEW_TOPOLOGY_SIZE_BLOCK")) {
         p.setPen(QPen(cTopo(), 1.4));
         p.setBrush(Qt::NoBrush);

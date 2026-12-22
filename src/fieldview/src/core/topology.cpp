@@ -8,7 +8,9 @@
 #include "topology.h"
 #include "textscan.h"
 
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 
 #include <algorithm>
 #include <cmath>
@@ -82,6 +84,32 @@ bool readGrid(const char *&p, const char *end, int nX, int nY, std::vector<doubl
         p += (end - p >= 2) ? 2 : (end - p);
     }
     return true;
+}
+
+/// Начало списка датчиков (`CTmcSensorRecorder::GetTopologyList`).
+const char kSensorBegin[] = "#SensorListBegin";
+
+/// Разбирает строки «ВИД имя x y x y …» до `#SensorListEnd`.
+std::vector<TopSensor> readSensors(const QByteArray &text)
+{
+    std::vector<TopSensor> out;
+    for (const QByteArray &line : text.split('\n')) {
+        const QList<QByteArray> w = line.simplified().split(' ');
+        if (w[0] == "#SensorListEnd")
+            break;
+        if (w.size() < 4 || (w[0] != "POINT" && w[0] != "ARC" && w[0] != "LINE"))
+            continue;
+        TopSensor s;
+        s.kind = w[0] == "POINT" ? TopSensor::Point : w[0] == "ARC" ? TopSensor::Arc : TopSensor::Line;
+        s.name = QString::fromLatin1(w[1]);
+        for (qsizetype i = 2; i + 1 < w.size(); i += 2) {
+            s.x.push_back(w[i].toDouble());
+            s.y.push_back(w[i + 1].toDouble());
+        }
+        if (s.kind != TopSensor::Line || s.x.size() == 2)
+            out.push_back(s);
+    }
+    return out;
 }
 
 // --- CTmcBoundaryTpl ---------------------------------------------------------
@@ -409,14 +437,54 @@ bool TopologyFile::read(const QString &path, QString *error)
         return false;
     }
     // X-мода: ещё N, Y, B. Нет — плазмы нет (bHasPlasma = 0), ε остаётся.
-    m_hasPlasma = readGrid(p, end, m_nX, m_nY, &m_n) && readGrid(p, end, m_nX, m_nY, &m_y)
+    // Список датчиков стоит после сеток; у ядра H — сразу за ε, и за сетки N, Y, B его принимать нельзя.
+    const auto atSensors = [&]() { return QByteArray::fromRawData(p, end - p).startsWith(kSensorBegin); };
+    m_hasPlasma = !atSensors() && readGrid(p, end, m_nX, m_nY, &m_n) && readGrid(p, end, m_nX, m_nY, &m_y)
                   && readGrid(p, end, m_nX, m_nY, &m_b);
+    if (atSensors())
+        m_sensors = readSensors(QByteArray(p, end - p));
     if (!m_hasPlasma) {
         m_n.clear();
         m_y.clear();
         m_b.clear();
     }
     return true;
+}
+
+std::vector<TopSensor> sensorsFromFiles(const QString &base)
+{
+    std::vector<TopSensor> out;
+    const QFileInfo b(base);
+    const QStringList names = b.dir().entryList({b.fileName() + QStringLiteral("_*.sns")}, QDir::Files, QDir::Name);
+    for (const QString &name : names) {
+        QFile f(b.dir().filePath(name));
+        if (!f.open(QIODevice::ReadOnly))
+            continue;
+        TopSensor s;
+        bool known = false;
+        // Заголовок кончается строкой !DATA; у линии точек много, нужны только концы.
+        for (int k = 0; k < 5000 && !f.atEnd(); ++k) {
+            const QList<QByteArray> w = f.readLine().simplified().split(' ');
+            if (w[0] == "!DATA")
+                break;
+            if (w[0] == "!NAME" && w.size() > 1)
+                s.name = QString::fromLatin1(w[1]);
+            if (w[0] == "!KIND" && w.size() > 1) {
+                known = true;
+                s.kind = w[1].startsWith("ARC") ? TopSensor::Arc : w[1].startsWith("LINE") ? TopSensor::Line : TopSensor::Point;
+            }
+            const bool ends = w[0] == "!LINE" && w.size() >= 5;
+            if (ends || (w[0] == "!P" && w.size() >= 3 && s.kind != TopSensor::Line))
+                for (int i = 1; i <= (ends ? 3 : 1); i += 2) {
+                    s.x.push_back(w[i].toDouble());
+                    s.y.push_back(w[i + 1].toDouble());
+                }
+        }
+        // «a_b_side.sns» — датчик расчёта «a_b», а не датчик «b_side» расчёта «a».
+        if (known && !s.x.empty() && name.compare(b.fileName() + QLatin1Char('_') + s.name + QStringLiteral(".sns"), Qt::CaseInsensitive) == 0)
+            out.push_back(s);
+    }
+    return out;
 }
 
 const std::vector<double> &TopologyFile::grid(int type) const

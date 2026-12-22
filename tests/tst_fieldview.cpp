@@ -71,6 +71,24 @@ bool writeField(const QString &path, int nT, const std::function<double(int, int
 #endif
 }
 
+/// @brief Записывает файл топологии ядра H (`plasma` — X) со списком датчиков или без него.
+bool writeTopology(const QString &path, const QByteArray &sensors, bool plasma = false)
+{
+    QByteArray b = "#TMC_TopologyOutputFile FormVer2.0 2000\r\n#BlockListBegin\r\n#BlockListEnd\r\n"
+                   "#TMCGROFLD_nT 1\r\n#TMCGROFLD_Time 1e-9\r\n#TMCGROFLD_Delta 0.001\r\n#TMCGROFLD_Xmin 0\r\n#TMCGROFLD_Ymin 0\r\n#TMCGROFLD_nX "
+        + QByteArray::number(kNx) + "\r\n#TMCGROFLD_nY " + QByteArray::number(kNy);
+    for (int g = 0; g < (plasma ? 4 : 1); ++g)
+        for (int i = 0; i < kNy; ++i) {
+            b += "\r\n";
+            for (int j = 0; j < kNx; ++j) {
+                const double v = g + 1;
+                b.append(reinterpret_cast<const char *>(&v), sizeof v);
+            }
+        }
+    QFile f(path);
+    return f.open(QIODevice::WriteOnly) && f.write(b + sensors) > 0;
+}
+
 /// @brief Наибольшее расхождение каналов двух цветов.
 /// @param[in] a,b  цвета
 /// @return 0 … 255.
@@ -652,6 +670,69 @@ private slots:
     }
 
     /// @brief Главное окно уничтожается вместе с открытыми полями: область документов больше не зовёт его обработчики.
+    /// @brief Датчики: чтение из топологии и из `.sns`, значок на месте датчика, выключатель.
+    void sensorsOnTheField()
+    {
+        const QByteArray list = "\r\n#SensorListBegin\r\nPOINT near 0.02 0.01\r\nARC ring 0.005 0.005 0.01 0.005 0.015 0.005\r\n"
+                                "LINE cut 0.03 0.002 0.03 0.018\r\n#SensorListEnd\r\n";
+        TopologyFile t;
+        QString error;
+        QVERIFY(writeTopology(m_dir.filePath("s.tt"), list, true) && t.read(m_dir.filePath("s.tt"), &error));
+        QVERIFY(t.hasPlasma() && t.sensors().size() == 3);
+        QVERIFY(writeTopology(m_dir.filePath("s.tt"), {}) && t.read(m_dir.filePath("s.tt"), &error));
+        QVERIFY(!t.hasPlasma() && t.sensors().empty());
+        QVERIFY(writeTopology(m_dir.filePath("s.tt"), list) && t.read(m_dir.filePath("s.tt"), &error));
+        QVERIFY(!t.hasPlasma() && t.grid(0).size() == size_t(kNx * kNy));
+        QCOMPARE(t.sensors().size(), size_t(3));
+        QCOMPARE(t.sensors()[1].x.size(), size_t(3));
+        QCOMPARE(t.sensors()[2].kind, TopSensor::Line);
+
+        QVERIFY(writeField(m_dir.filePath("s.ex"), 1, [](int, int) { return 0.0; }));
+        FieldPane *p = open("s.ex");
+        QCOMPARE(p->document()->sensors().size(), size_t(3));
+        const auto pink = [&]() {
+            const QImage img = p->grabImage();
+            const QColor c = p->settings().topo.colors[6];
+            QRect r;
+            for (int y = 0; y < img.height(); ++y)
+                for (int x = 0; x < img.width(); ++x)
+                    if (distance(img.pixelColor(x, y), c) < 12)
+                        r |= QRect(x, y, 1, 1);
+            return r;
+        };
+        QVERIFY(pink().isValid());
+        ViewSettings s = p->settings();
+        s.topo.line = s.topo.surface = false;      // датчики видны и без контуров
+        p->applySettings(s);
+        QVERIFY(pink().isValid());
+        m_w->action("ID_VIEW_TOPOLOGY_SENSORS")->trigger();
+        QVERIFY(!p->settings().topo.sensors && !pink().isValid());
+        m_w->action("ID_VIEW_TOPOLOGY_SENSORS")->trigger();
+        p->settings().save();
+        QVERIFY(ViewSettings::load().topo.sensors);
+
+        // Точка в середине поля — значок в середине картинки.
+        QVERIFY(writeTopology(m_dir.filePath("s1.tt"), "\r\n#SensorListBegin\r\nPOINT a 0.02 0.01\r\n#SensorListEnd\r\n"));
+        QVERIFY(writeField(m_dir.filePath("s1.ex"), 1, [](int, int) { return 0.0; }));
+        p = open("s1.ex");
+        const QRect r = pink();
+        QVERIFY2(std::abs(r.left() + 11 - p->grabImage().width() / 2) <= 3 && std::abs(r.center().y() - p->grabImage().height() / 2) <= 3,
+                 qPrintable(QString("%1 %2 %3 %4").arg(r.left()).arg(r.right()).arg(r.top()).arg(r.bottom())));
+
+        // Без TOPOLOGY места берутся из файлов датчиков; чужой файл с похожим именем не подходит.
+        const auto sns = [&](const char *file, const char *head) {
+            QFile f(m_dir.filePath(file));
+            QVERIFY(f.open(QIODevice::WriteOnly) && f.write(head) > 0);
+        };
+        QVERIFY(writeField(m_dir.filePath("n.ex"), 1, [](int, int) { return 0.0; }));
+        sns("n_a.sns", "#TMC_SENSOR\n!NAME a\n!KIND POINT\n!P 0.01 0.01 0 0 1 0\n!DATA nT t[s] U\n1 2 3\n");
+        sns("n_c.sns", "#TMC_SENSOR\n!NAME c\n!KIND LINE\n!LINE 0.01 0.002 0.01 0.018\n!P 0.01 0.002 0 0 1 0\n!DATA\n");
+        sns("n_b_d.sns", "#TMC_SENSOR\n!NAME d\n!KIND POINT\n!P 0.01 0.01 0 0 1 0\n!DATA\n");
+        p = open("n.ex");
+        QCOMPARE(p->document()->sensors().size(), size_t(2));
+        QCOMPARE(p->document()->sensors()[1].x.size(), size_t(2));
+    }
+
     void destroyedWithOpenFields()
     {
         for (int k = 0; k < 20; ++k) {

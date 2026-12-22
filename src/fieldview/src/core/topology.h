@@ -162,6 +162,21 @@ struct BlockBoundary
     ///@}
 };
 
+/// @brief Датчик поля: вид, имя и точки в координатах задания, м.
+struct TopSensor
+{
+    /// Вид: точка, дуга точек, отрезок (поток мощности).
+    enum Kind { Point, Arc, Line };
+    Kind kind = Point;
+    QString name;
+    /// Точки: одна — у точки, все узлы — у дуги, два конца — у отрезка.
+    std::vector<double> x, y;
+};
+
+/// @brief Датчики по заголовкам файлов `<основа>_<имя>.sns`: расчёт без TOPOLOGY или с топологией без списка.
+/// @param[in] base  путь к файлам расчёта без расширения
+std::vector<TopSensor> sensorsFromFiles(const QString &base);
+
 /// @brief Содержимое файла топологии `.tt`: список блоков, заголовок сетки и сетки eps (и N, Y, B у X-ядра).
 ///
 /// Создаётся `FieldDocument`, читается `read()` целиком в память. Сетки — `double`,
@@ -183,6 +198,8 @@ public:
     /// @brief Возвращает блоки файла (записи с номером блока 0 отброшены).
     /// @return Ссылка на список блоков.
     const std::vector<TopBlock> &blocks() const { return m_blocks; }
+    /// @brief Датчики поля из списка в конце файла; пусто — их нет или файл записан прежней программой.
+    const std::vector<TopSensor> &sensors() const { return m_sensors; }
     /// @brief Возвращает номер такта из заголовка сетки.
     /// @return Номер такта.
     int nT() const { return m_nT; }
@@ -219,6 +236,8 @@ public:
 private:
     /// Блоки файла.
     std::vector<TopBlock> m_blocks;
+    /// Датчики поля.
+    std::vector<TopSensor> m_sensors;
     /// Номер такта.
     int m_nT = 0;
     /// Модельное время, с.

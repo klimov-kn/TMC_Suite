@@ -345,7 +345,9 @@ void FieldDocument::readTopology(bool force)
         m_topology = TopologyFile();
         m_bounds.clear();
         m_topologyError.clear();
-        if (had || force)
+        const size_t before = m_sensors.size();
+        m_sensors = sensorsFromFiles(tt.chopped(3));
+        if (had || force || before != m_sensors.size())
             Q_EMIT topologyChanged();
         return;
     }
@@ -370,6 +372,9 @@ void FieldDocument::readTopology(bool force)
                                    m_topology.yMin());
         m_boundsDelta = delta;
     }
+    m_sensors = m_topology.sensors();
+    if (m_sensors.empty())
+        m_sensors = sensorsFromFiles(tt.chopped(3));
     Q_EMIT topologyChanged();
 }
 

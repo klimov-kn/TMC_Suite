@@ -181,6 +181,7 @@ QColor defaultTopologyColor(int slot)
     case 3: return hex("#34e3c4");   // порт — accent
     case 4: return hex("#3a4a6b");   // поглотитель — чуть светлее line, чтобы был виден на фоне
     case 5: return hex("#ffcf5c");   // плазма — accent-3
+    case 6: return hex("#ff5fd2");   // датчик поля — в шкалах поля такого цвета нет
     default: return hex("#b07cff");  // диэлектрик — accent-2
     }
 }

@@ -306,6 +306,10 @@ void MainWindow::buildActions()
     cmd(QStringLiteral("ID_VIEW_TOPOLOGY_BOUNDARY_PLASMA"), QStringLiteral("П&лазма (контуры)"),
         QStringLiteral("Новое: контуры плазменных блоков X-моды (RECT_STAT_N/_B/_Y …)"), {},
         [](FieldPane *p) { p->toggle(p->settings().topo.plasma); }, [](FieldPane *p) { return p->settings().topo.plasma; }, topoOn);
+    cmd(QStringLiteral("ID_VIEW_TOPOLOGY_SENSORS"), QStringLiteral("Датчи&ки поля"),
+        QStringLiteral("Показывать датчики поля: точки, дуги и линии с именами"), {K(Qt::SHIFT | Qt::Key_K)},
+        [](FieldPane *p) { p->toggle(p->settings().topo.sensors); }, [](FieldPane *p) { return p->settings().topo.sensors; },
+        [](FieldPane *p) { return p->document() && !p->document()->sensors().empty(); });
     // Eps.
     cmd(QStringLiteral("ID_FLAGDRAWLINEEPS"), QStringLiteral("&Сетка"), QStringLiteral("Слой ε: сетка (Eps → Line)"),
         {K(Qt::ALT | Qt::Key_L)}, [](FieldPane *p) { p->toggle(p->settings().eps.line); },
@@ -560,7 +564,7 @@ void MainWindow::buildMenus()
     tdim->addAction(A("ID_VIEW_TOPOLOGY_SIZE_LINKLIST"));
     QMenu *tb = topo->addMenu(QStringLiteral("Границы (Boundary)"));
     for (const char *id : {"ID_VIEW_TOPOLOGY_BOUNDARY_EPS", "ID_VIEW_TOPOLOGY_BOUNDARY_METAL", "ID_VIEW_TOPOLOGY_BOUNDARY_MAGNETIC",
-                           "ID_VIEW_TOPOLOGY_BOUNDARY_ABSORBER", "ID_VIEW_TOPOLOGY_BOUNDARY_INPUT", "ID_VIEW_TOPOLOGY_BOUNDARY_PLASMA"})
+                           "ID_VIEW_TOPOLOGY_BOUNDARY_ABSORBER", "ID_VIEW_TOPOLOGY_BOUNDARY_INPUT", "ID_VIEW_TOPOLOGY_BOUNDARY_PLASMA", "ID_VIEW_TOPOLOGY_SENSORS"})
         tb->addAction(A(id));
     QMenu *eps = view->addMenu(QStringLiteral("&ε и плазма (Eps)"));
     eps->addAction(A("ID_FLAGDRAWLINEEPS"));

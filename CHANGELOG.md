@@ -113,6 +113,10 @@
     файлам ДН многочастотного расчёта и сигналу `.t`. Для рупора на 1 м пик отличается от настоящего датчика на 1–4 % при
     углах до 50°. Модель двумерная: поле убывает как 1/√R.
   - **Примеры:** `samples/GRAPHS/08_SENSOR` — рупор излучает импульс: датчики в 0,5 и 1 м, дуга, линия и дальний датчик.
+- **Датчики на поле в FieldView:** ядра записывают места датчиков в конец файла топологии (`TOPOLOGY;`), FieldView рисует их
+  поверх поля на каждом кадре анимации: точка — значок с именем, дуга — ряд точек, линия — отрезок со стрелкой положительного
+  потока. Выключатель — «Топология» → «Датчики поля» (Shift+K), цвет — в параметрах топологии. Без `TOPOLOGY` места берутся
+  из файлов `.sns` расчёта. Прежние программы новый файл топологии читают как раньше.
 - **TMCROS, TMCGROUT, TMC_DN, настройки графиков в дополнительных окнах:** кнопка «Настройки графика…» и правый щелчок по
   графику — в окнах спектра, спектрограммы, резонансов, датчиков, импульса, дуги, согласования, фаз. Маркеры: Ctrl + щелчок
   ставит, перетаскивание и стрелки ведут, отсчёты и разности (для времени и 1/Δt) — под графиком. Пределы осей X и Y,
@@ -190,6 +194,10 @@ kernels' computational code, the formulas and the existing file formats have not
   energy and the -3 and -10 dB bands. TMC_DN, File →
   Far sensor, gives the pulse at any distance outside the area from multi-frequency patterns. The model is
   two-dimensional: the field decays as 1/√R. Sample: `samples/GRAPHS/08_SENSOR`.
+- **Sensors on the field in FieldView:** the kernels write sensor positions at the end of the topology file and FieldView draws
+  them over the field in every animation frame: a point as a named icon, an arc as a row of dots, a line with an arrow of
+  positive flow. Topology → Field Sensors (Shift+K) switches them. Without `TOPOLOGY`, positions come from the `.sns` files.
+  Earlier programs read the new topology file as before.
 - **TMCROS, TMCGROUT, TMC_DN, chart settings in the extra windows:** the Chart settings button and a right click on the chart,
   in the spectrum, spectrogram, resonance, sensor, pulse, arc, matching and phase windows. Markers (Ctrl + click, drag, arrow
   keys) with readings and differences under the chart; X and Y limits, for example 0 to 1; axis units; a logarithmic axis;
