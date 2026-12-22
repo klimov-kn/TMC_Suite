@@ -768,6 +768,17 @@ void MainWindow::runActiveDocument()
         dispatch(ID_RUN_RUN);
 }
 
+void MainWindow::runStepWithFields(int step)
+{
+    for (int k = 1; k < step && activeDocument(); ++k)
+        dispatch(ID_RUN_SKIPSTEP);
+    if (TmcPlanRtWindow *d = activeDocument()) {
+        d->doc->SetOutFieldOutFlag(TRUE);
+        d->doc->SetOutSinchrFieldOutFlag(TRUE);
+        dispatch(ID_RUN_STARTSTEP);
+    }
+}
+
 void MainWindow::onComputeSettings()
 {
     ComputeDialog dlg(this);

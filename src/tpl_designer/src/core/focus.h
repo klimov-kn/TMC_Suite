@@ -11,6 +11,8 @@
 
 #include "project.h"
 
+#include <QByteArray>
+#include <QMap>
 #include <QString>
 #include <QVector>
 
@@ -54,6 +56,24 @@ QString applyDelays(Project *p, const QVector<int> &ports, const QVector<double>
 Project preliminaryProject(const Project &p, const QVector<int> &ports, QString *error);
 /// Файл датчика, записанный предварительным расчётом для входа `port`.
 QString preliminaryFile(const Project &p, int port, const QString &sensor);
+
+/// Шаг задания «по датчикам»: куда складываются импульсы и с какими задержками.
+struct FocusStep
+{
+    int sensor = 0;             ///< номер датчика (`Sensor::id`)
+    QVector<double> delays;     ///< по порядку входов, нс
+};
+/// Имя задания «по датчикам».
+QString stepsTaskName(const Project &p);
+/// Основа имён файлов шага датчика `sensor`: `<имя>_<датчик>`.
+QString stepName(const Project &p, const QString &sensor);
+/// @brief Одно задание, в котором у каждого датчика свой шаг `#STEP`: свои задержки, свой датчик, свои файлы.
+///
+/// Геометрия и веса у шагов общие. Топология и поля выводятся: шаги считают, чтобы смотреть поле.
+/// @param[out] files  файлы падающей волны `.sig`, если входы заданы файлами
+/// @param[out] error  причина отказа; тогда текст пуст
+QString stepsTask(const Project &p, const QVector<int> &ports, const QVector<FocusStep> &steps, const QVector<double> &weights,
+                  QMap<QString, QByteArray> *files, QString *error);
 
 /// Импульс одного входа в датчике: E, В/м. У ядра H составляющая одна, у X — две.
 struct FocusWave

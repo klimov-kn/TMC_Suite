@@ -35,6 +35,8 @@ struct PlotSeries
     /// true — точки отмечаются кружками (отдельные излучатели, отсчёты). Если точек больше, чем
     /// помещается кружков, рисуются мелкие точки без соединительной линии.
     bool dots = false;
+    /// Пояснение после имени на своей дорожке (см. `PlotWidget::setLanes`).
+    QString note;
 };
 
 /// @brief Виджет графика.
@@ -76,6 +78,11 @@ public:
     QRectF range() const;
     /// @brief Показывает все кривые целиком (по точкам с конечными значениями).
     void resetRange() override;
+    /// @brief Рисует каждую видимую кривую на своей дорожке: ось X общая, шкала Y у дорожек одинаковая.
+    void setLanes(bool on);
+    bool lanes() const { return m_lanes; }
+    /// @brief Показывает участок оси X (значения графика), ось Y не меняется.
+    void showX(double lo, double hi);
     bool hasLog() const override { return true; }
     std::pair<double, double> visible(Axis a) const override;
     QStringList curveNames() const override;
@@ -131,7 +138,15 @@ private:
     double place(Axis a, double v) const;
     double value(Axis a, double place) const;
     /// Точка экрана по местам на осях.
-    QPointF screen(double x, double y) const;
+    QPointF screen(double x, double y, int curve) const;
+    /// Дорожек: видимых кривых или одна.
+    int laneCount() const;
+    /// Номер дорожки кривой.
+    int laneOf(int curve) const;
+    /// Рамка дорожки.
+    QRectF laneRect(int lane) const;
+    /// Рамка дорожки под точкой экрана.
+    QRectF laneAt(const QPointF &p) const;
     /// Кривая маркера и номер его точки; -1 — нет.
     int seriesOf(const ChartMarker &m) const;
     int indexOf(const PlotSeries &s, double x) const;
@@ -147,4 +162,6 @@ private:
     ///@}
     /// Масштаб изменён колесом: обновление данных его не сбрасывает.
     bool m_zoomed = false;
+    /// Кривые на отдельных дорожках.
+    bool m_lanes = false;
 };

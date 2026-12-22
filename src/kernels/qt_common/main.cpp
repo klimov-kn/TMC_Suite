@@ -192,6 +192,10 @@ int main(int argc, char *argv[])
     // запускает кнопка «Рассчитать в ядре» TPL Designer. Ключ разбирается здесь, а не в
     // Set_CommandLine_Flags: расчётный код его не знает и знать не должен.
     const bool runOnOpen = tail.removeAll(QString::fromLatin1(kernellink::kRunOption)) > 0;
+    int onlyStep = 0;
+    for (int i = int(tail.size()) - 1; i >= 0; --i)
+        if (tail[i].startsWith(QLatin1String(kernellink::kStepOption)))
+            onlyStep = tail.takeAt(i).mid(int(qstrlen(kernellink::kStepOption))).toInt();
 #ifdef _WIN32
     restoreShellKeys(&tail);
 #endif
@@ -267,7 +271,9 @@ int main(int argc, char *argv[])
 #endif
     if (!taskFile.isEmpty()) {
         window.openDocument(taskFile);
-        if (runOnOpen && !IsAutoRun())
+        if (onlyStep > 0 && !IsAutoRun())
+            QTimer::singleShot(0, &window, [&window, onlyStep] { window.runStepWithFields(onlyStep); });
+        else if (runOnOpen && !IsAutoRun())
             QTimer::singleShot(0, &window, [&window] { window.runActiveDocument(); });
     }
 

@@ -1,5 +1,6 @@
 /// @file tst_focus.cpp
 /// @brief Сложение импульсов: задержки по геометрии и по записям, сдвиг сигнала, окно TPL Designer.
+#include "cp1251.h"
 #include "emitter.h"
 #include "focus.h"
 #include "focuswindow.h"
@@ -7,6 +8,7 @@
 #include "taskfiles.h"
 
 #include <QComboBox>
+#include <QDoubleSpinBox>
 #include <QDir>
 #include <QFile>
 #include <QProcess>
@@ -203,6 +205,13 @@ private slots:
         p.kernel = x ? Kernel::X : Kernel::H;
         p.timeMax = 5;
         p.sensors[0].a = {600, 480};
+        for (const auto &[name, place] : {std::pair<QString, QPointF>{"front", {640, 300}}, {"low", {560, 60}}}) {
+            Sensor s = p.sensors[0];
+            s.id = p.sensors.last().id + 1;
+            s.name = name;
+            s.a = place;
+            p.sensors << s;
+        }
         // Стенки-волноводы у входов и поглотитель вокруг: рупора здесь не нужны.
         const auto rect = [&](Material m, double x0, double x1, double y0, double y1) {
             Shape s;
@@ -274,6 +283,38 @@ private slots:
         }
         // X-ядро: E лежит в плоскости, и направления E у волн с разных сторон различаются — предел немного недостижим.
         QVERIFY(peak[1] > (x ? 0.95 : 0.97) * limit && peak[1] > 1.3 * peak[0]);
+        if (count != 5)
+            return;
+        // Одно задание, у каждого датчика свой шаг: в каждом импульсы складываются у своего датчика.
+        QVector<FocusStep> steps;
+        QVector<QVector<FocusWave>> all;
+        for (const Sensor &s : p.sensors) {
+            QVector<FocusWave> w(count);
+            for (int i = 0; i < count; ++i)
+                QVERIFY(readFocusWave(dir.filePath(preliminaryFile(p, ports[i], s.name)), &w[i]));
+            steps << FocusStep{s.id, measuredDelays(w).delay};
+            all << w;
+        }
+        QMap<QString, QByteArray> files;
+        // Поля здесь не нужны, а расчёт с ними дольше.
+        const QString text = stepsTask(p, ports, steps, {}, &files, &error).remove(QRegularExpression(" *FIELDS;[^\n]*\n"));
+        QCOMPARE(error, QString());
+        QCOMPARE(text.count("#STEP"), 3);
+        QCOMPARE(text.count("#EOF"), 1);
+        QCOMPARE(text.count(QRegularExpression("SENSOR [a-z]+;")), 3);
+        QVERIFY(writeCp1251File(dir.filePath("steps.tpl"), text));
+        QProcess k;
+        k.setWorkingDirectory(dir.path());
+        k.start(kernel, {dir.filePath("steps.tpl"), "/Arb"});
+        QVERIFY(k.waitForFinished(100000));
+        QCOMPARE(k.exitCode(), 0);
+        for (int i = 0; i < steps.size(); ++i) {
+            FocusWave actual;
+            QVERIFY(readFocusWave(dir.filePath(stepName(p, p.sensors[i].name) + "_" + p.sensors[i].name + ".sns"), &actual));
+            const double got = focusPeak(actual), want = focusPeak(superpose(all[i], steps[i].delays));
+            qInfo("step %d (%s): peak %.4f V/m, predicted %.4f", i + 1, qPrintable(p.sensors[i].name), got, want);
+            QVERIFY(std::fabs(got - want) < 0.005 * want);
+        }
     }
 
     void windowAppliesDelays()
@@ -307,17 +348,53 @@ private slots:
         w.show();
         QVERIFY2(std::isfinite(w.delays()[0]), qPrintable(w.note()));
         QVERIFY(std::fabs(w.delays()[0] - 0.42) < 1e-3 && std::fabs(w.delays()[2]) < 1e-3);
-        QCOMPARE(w.plot()->series().size(), 3);
+        QCOMPARE(w.plot()->series().size(), 2);         // сумма с задержками и без них
+        QCOMPARE(w.inputs()->series().size(), 3);       // импульс каждого входа — на своей дорожке
+        QVERIFY(w.inputs()->lanes());
+        // С задержками импульсы приходят вместе, без задержек — в разное время.
+        const auto top = [&](int i) {
+            const PlotSeries s = w.inputs()->series()[i];
+            return s.x[size_t(std::max_element(s.y.begin(), s.y.end()) - s.y.begin())];
+        };
+        QVERIFY(std::fabs(top(0) - top(2)) < 0.01);
+        w.findChild<QComboBox *>("focusMethod")->setCurrentIndex(0);
+        QVERIFY(std::fabs(top(2) - top(0) - 0.42) < 0.01);
+        w.findChild<QComboBox *>("focusMethod")->setCurrentIndex(2);
         QTableWidget *t = w.findChild<QTableWidget *>("focusTable");
         QCOMPARE(t->rowCount(), 3);
-        t->item(1, 3)->setText("0.5");
-        QTRY_VERIFY2(w.findChild<QLabel *>("focusResult")->text().contains(QRegularExpression(QString::fromUtf8("×2\\.(49|50) of one"))), qPrintable(w.findChild<QLabel *>("focusResult")->text()));
+        t->item(1, 2)->setText("0.5");
+        QTRY_VERIFY2(w.findChild<QLabel *>("focusResult")->text().contains(QRegularExpression(QString::fromUtf8("×2\\.(49|50) of the strongest port"))), qPrintable(w.findChild<QLabel *>("focusResult")->text()));
         QSignalSpy applied(&w, &FocusWindow::applied);
         w.findChild<QPushButton *>("focusApply")->click();
         QCOMPARE(applied.count(), 1);
         const Project out = applied[0][0].value<Project>();
         QCOMPARE(out.ports[1].signal.amplitude, 0.5);
         QVERIFY(std::fabs(out.ports[0].signal.center - 1.02) < 1e-3);
+        // Задержка, введённая в таблице, — способ «Вручную».
+        t->item(0, 7)->setText("0.3");
+        QTRY_COMPARE(w.findChild<QComboBox *>("focusMethod")->currentIndex(), 3);
+        QCOMPARE(w.delays()[0], 0.3);
+        QVERIFY(std::fabs(w.delays()[1] - 0.21) < 1e-3);
+        w.findChild<QComboBox *>("focusMethod")->setCurrentIndex(2);
+        // Датчик передвинули полем X: главное окно получает задание, прежние записи не годятся.
+        QCOMPARE(w.findChild<QDoubleSpinBox *>("focusX")->value(), 1050.0);
+        applied.clear();
+        w.findChild<QDoubleSpinBox *>("focusX")->setValue(1000);
+        QCOMPARE(applied.count(), 1);
+        QCOMPARE(applied[0][0].value<Project>().sensors[0].a.x(), 1000.0);
+        QTRY_VERIFY(std::isnan(w.delays()[0]));
+        // Другой датчик — поля X и Y показывают его место.
+        Project two = p;
+        two.sensors << p.sensors[0];
+        two.sensors[1].id++;
+        two.sensors[1].name = "front";
+        two.sensors[1].a = {900, 500};
+        FocusWindow s(two, dir.path(), nullptr);
+        QSignalSpy silent(&s, &FocusWindow::applied);
+        s.findChild<QComboBox *>("focusTarget")->setCurrentIndex(1);
+        QCOMPARE(s.findChild<QDoubleSpinBox *>("focusX")->value(), 900.0);
+        QCOMPARE(s.findChild<QDoubleSpinBox *>("focusY")->value(), 500.0);
+        QCOMPARE(silent.count(), 0);
         // Язык сменили: в задании другие комментарии, записи прежние.
         setEnglish(false);
         FocusWindow ru(p, dir.path(), nullptr);

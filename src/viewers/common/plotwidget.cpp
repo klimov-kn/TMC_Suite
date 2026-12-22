@@ -105,9 +105,60 @@ double PlotWidget::value(Axis a, double place) const
     return log(a) ? std::pow(10.0, place) : place;
 }
 
-QPointF PlotWidget::screen(double x, double y) const
+int PlotWidget::laneCount() const
+{
+    int n = 0;
+    for (int k = 0; m_lanes && k < m_series.size(); ++k)
+        n += !curveHidden(k);
+    return std::max(1, n);
+}
+
+int PlotWidget::laneOf(int curve) const
+{
+    int n = 0;
+    for (int k = 0; m_lanes && k < curve; ++k)
+        n += !curveHidden(k);
+    return n;
+}
+
+QRectF PlotWidget::laneRect(int lane) const
 {
     const QRectF r = plotRect();
+    const int n = laneCount();
+    // Над каждой дорожкой — строка с именем кривой.
+    const double gap = m_lanes ? fontMetrics().height() + 4 : 0, h = std::max(4.0, r.height() / n - gap);
+    return QRectF(r.left(), r.top() + lane * (h + gap) + gap, r.width(), h);
+}
+
+QRectF PlotWidget::laneAt(const QPointF &p) const
+{
+    const QRectF r = plotRect();
+    const int n = laneCount();
+    return laneRect(std::clamp(int((p.y() - r.top()) / std::max(1.0, r.height()) * n), 0, n - 1));
+}
+
+void PlotWidget::setLanes(bool on)
+{
+    if (m_lanes == on)
+        return;
+    m_lanes = on;
+    resetRange();
+}
+
+void PlotWidget::showX(double lo, double hi)
+{
+    const double a = place(X, lo), b = place(X, hi);
+    if (!(a < b))
+        return;
+    m_range.setLeft(a);
+    m_range.setRight(b);
+    m_zoomed = true;
+    update();
+}
+
+QPointF PlotWidget::screen(double x, double y, int curve) const
+{
+    const QRectF r = laneRect(laneOf(curve));
     return QPointF(r.left() + (x - m_range.left()) / m_range.width() * r.width(),
                    r.bottom() - (y - m_range.top()) / m_range.height() * r.height());
 }
@@ -229,6 +280,8 @@ QRectF PlotWidget::plotRect() const
 
 int PlotWidget::legendRows() const
 {
+    if (m_lanes)
+        return 0;       // имена стоят на дорожках
     int rows = 1;
     double x = 0;
     const double room = width() - 28 - fontMetrics().horizontalAdvance(QStringLiteral("-0.000000"));
@@ -245,7 +298,7 @@ int PlotWidget::legendRows() const
 
 QPointF PlotWidget::toValue(const QPointF &p) const
 {
-    const QRectF r = plotRect();
+    const QRectF r = laneAt(p);
     return QPointF(m_range.left() + (p.x() - r.left()) / r.width() * m_range.width(),
                    m_range.top() + (r.bottom() - p.y()) / r.height() * m_range.height());
 }
@@ -260,25 +313,36 @@ void PlotWidget::paintEvent(QPaintEvent *)
         return;
     const int line = fontMetrics().height();
     const auto px = [&](double x) { return r.left() + (x - m_range.left()) / m_range.width() * r.width(); };
-    const auto py = [&](double y) { return r.bottom() - (y - m_range.top()) / m_range.height() * r.height(); };
+    QRectF band = r;    // дорожка кривой, которая рисуется
+    const auto py = [&](double y) { return band.bottom() - (y - m_range.top()) / m_range.height() * band.height(); };
+    const int bands = laneCount();
 
     // Сетка и подписи делений.
     for (const Tick &t : ticksOf(m_range.left(), m_range.right(), log(X), factor(X), int(r.width() / 90))) {
         const double x = px(t.place);
         p.setPen(look.grid);
-        p.drawLine(QPointF(x, r.top()), QPointF(x, r.bottom()));
+        for (int i = 0; i < bands; ++i)
+            p.drawLine(QPointF(x, laneRect(i).top()), QPointF(x, laneRect(i).bottom()));
         p.setPen(look.axes);
         p.drawText(QRectF(x - 60, r.bottom() + 2, 120, line), Qt::AlignCenter, t.text);
     }
-    for (const Tick &t : ticksOf(m_range.top(), m_range.bottom(), log(Y), factor(Y), int(r.height() / 45))) {
-        const double y = py(t.place);
-        p.setPen(look.grid);
-        p.drawLine(QPointF(r.left(), y), QPointF(r.right(), y));
+    for (int i = 0; i < bands; ++i) {
+        band = laneRect(i);
+        const int count = bands > 1 ? std::max(2, int(band.height() / 30)) : int(band.height() / 45);
+        double last = INFINITY;     // подписи узкой дорожки не должны налезать друг на друга
+        for (const Tick &t : ticksOf(m_range.top(), m_range.bottom(), log(Y), factor(Y), count)) {
+            const double y = py(t.place);
+            p.setPen(look.grid);
+            p.drawLine(QPointF(r.left(), y), QPointF(r.right(), y));
+            if (std::fabs(last - y) < line)
+                continue;
+            last = y;
+            p.setPen(look.axes);
+            p.drawText(QRectF(0, y - line / 2.0, r.left() - 6, line), Qt::AlignRight | Qt::AlignVCenter, t.text);
+        }
         p.setPen(look.axes);
-        p.drawText(QRectF(0, y - line / 2.0, r.left() - 6, line), Qt::AlignRight | Qt::AlignVCenter, t.text);
+        p.drawRect(band);
     }
-    p.setPen(look.axes);
-    p.drawRect(r);
     p.setPen(look.text);
     p.drawText(QRectF(8, 4, width() - 16, line), Qt::AlignLeft | Qt::AlignVCenter, axisName(Y));
     p.drawText(QRectF(r.left(), r.bottom() + line + 2, r.width(), line), Qt::AlignRight | Qt::AlignVCenter, axisName(X));
@@ -293,6 +357,8 @@ void PlotWidget::paintEvent(QPaintEvent *)
         if (curveHidden(k))
             continue;
         const QColor color = shownColor(k);
+        band = laneRect(laneOf(k));
+        p.setClipRect(band);
         p.setPen(QPen(color, look.width));
         const size_t count = std::min(s.x.size(), s.y.size());
         const bool crowded = s.dots && double(count) > r.width() / 7;   // кружки касаются друг друга
@@ -356,6 +422,21 @@ void PlotWidget::paintEvent(QPaintEvent *)
     drawMarkers(p);
     p.restore();
 
+    if (m_lanes) {
+        for (int k = 0; k < m_series.size(); ++k) {
+            if (curveHidden(k))
+                continue;
+            const QRectF b = laneRect(laneOf(k)).translated(0, -line - 2);
+            p.setPen(shownColor(k));
+            p.drawText(QRectF(b.left(), b.top(), b.width(), line), Qt::AlignLeft | Qt::AlignVCenter, m_series[k].name);
+            p.setPen(look.text);
+            const double at = b.left() + fontMetrics().horizontalAdvance(m_series[k].name) + 12;
+            p.drawText(QRectF(at, b.top(), b.right() - at, line), Qt::AlignLeft | Qt::AlignVCenter, m_series[k].note);
+        }
+        drawReadings(p, r.left(), r.bottom() + 2 * line + 4, r.width());
+        return;
+    }
+
     // Легенда — под осью X, при нехватке места в несколько строк.
     double x = r.left();
     double y = r.bottom() + 2 * line + 4;
@@ -379,6 +460,13 @@ int PlotWidget::legendAt(const QPointF &at) const
 {
     const QRectF r = plotRect();
     const int line = fontMetrics().height();
+    for (int k = 0; m_lanes && k < m_series.size(); ++k) {
+        const QRectF b = laneRect(laneOf(k));
+        if (!curveHidden(k) && QRectF(b.left(), b.top() - line - 4, fontMetrics().horizontalAdvance(m_series[k].name) + 8, line + 4).contains(at))
+            return k;
+    }
+    if (m_lanes)
+        return -1;
     double x = r.left(), y = r.bottom() + 2 * line + 4;
     for (int k = 0; k < m_series.size(); ++k) {
         const int w = fontMetrics().horizontalAdvance(m_series[k].name);
@@ -427,15 +515,18 @@ ChartMarker PlotWidget::markerFor(int curve, size_t index) const
 bool PlotWidget::findPoint(const QPointF &at, ChartMarker *m) const
 {
     // Ближайшая к указателю точка: расстояние — до линии, как у маркеров главного графика.
-    const QRectF r = plotRect();
-    if (!r.contains(at) && m->curve.isEmpty())
+    if (!plotRect().contains(at) && m->curve.isEmpty())
         return false;
+    // На дорожках ищется кривая той дорожки, на которой указатель.
+    QRectF r = laneAt(at);
     std::vector<std::vector<double>> flat;
     std::vector<tmcmark::Curve> curves;
     for (int k = 0; k < m_series.size(); ++k) {
         const PlotSeries &s = m_series[k];
-        if (curveHidden(k) || (!m->curve.isEmpty() && curveKey(s.name) != m->curve))
+        if (curveHidden(k) || (!m->curve.isEmpty() ? curveKey(s.name) != m->curve : m_lanes && laneRect(laneOf(k)) != r))
             continue;
+        if (m_lanes)
+            r = laneRect(laneOf(k));
         const size_t n = std::min(s.x.size(), s.y.size());
         std::vector<double> xy(2 * n);
         for (size_t i = 0; i < n; ++i) {
@@ -523,7 +614,7 @@ bool PlotWidget::markerPoint(const ChartMarker &m, QPointF *at) const
     if (!r.valid || !std::isfinite(x) || !std::isfinite(y) || x < m_range.left() || x > m_range.right())
         return false;
     // Точка за пределами Y стоит на краю, как и сама кривая.
-    *at = screen(x, std::clamp(y, m_range.top(), m_range.bottom()));
+    *at = screen(x, std::clamp(y, m_range.top(), m_range.bottom()), seriesOf(m));
     return true;
 }
 

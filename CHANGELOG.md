@@ -123,8 +123,17 @@
     моменты прихода и задержки, сумма показывается до основного расчёта. Учтено всё, что есть в задании: длина рупора,
     дисперсия, диэлектрики, отражения. Есть и задержки по геометрии, и для луча под углом.
   - Сдвигается весь сигнал вместе с несущей: и центр импульса, и Faza. Вес каждого входа задаётся в таблице.
+  - Импульс каждого входа виден отдельно, на своей дорожке: форма, пик, время прихода, задержка. Ниже — сумма с задержками и
+    без них; время у графиков общее. Способ задержек: без задержек, по геометрии, по расчёту, вручную (ввод в таблице).
+  - Окно не закрывает чертёж. Датчик двигают мышью или полями X и Y, и предварительный расчёт повторяется сам; если задержки
+    уже применялись, новые применяются тоже.
+  - Несколько датчиков: одного предварительного расчёта хватает на все. «Поле для этого датчика» записывает задание
+    `<имя>_steps.tpl`, где у каждого датчика свой шаг со своими задержками, и считает шаг выбранного датчика; поле показывает
+    FieldView.
   - «Сравнить с расчётом…» кладёт запись датчика основного расчёта поверх предсказанной суммы.
-  - **Пример:** `samples/GRAPHS/09_FOCUS` — пять рупоров с неравными промежутками, датчики впереди и по сторонам.
+  - **Пример:** `samples/GRAPHS/09_FOCUS` — пять рупоров с неравными промежутками, раскрывы не перекрываются; датчики впереди и
+    по сторонам.
+- **Ключ ядер `--step=N`:** открыть задание и посчитать только шаг N с выводом топологии и полей и с синхронизацией.
 - **Карта максимумов поля (FieldView, «Поле» → «Карта максимумов |поля|», Ctrl+M):** наибольшее |поле| каждого узла за все
   такты; видно, где импульсы сложились. Строится и во время счёта, показывает значения у датчиков. Чтобы вошли все такты,
   в ядре включают вывод полей и «Синхронизацию»; если такты пропущены, карта пишет, сколько учтено.
@@ -214,8 +223,14 @@ kernels' computational code, the formulas and the existing file formats have not
   radiates alone and the sensor records its pulse; arrival times and delays are found from the records, and the sum is shown
   before the main run. Horn length, dispersion, dielectrics and reflections are thus included. Delays by geometry and for a
   beam at an angle are available too. The whole signal is shifted with its carrier: both the pulse centre and Faza. Every
-  port has a weight. Compare with a run puts the sensor record of the main run over the predicted sum. Sample:
-  `samples/GRAPHS/09_FOCUS`.
+  port has a weight. Every port has its own strip with the waveform, peak, arrival time and delay; the sum with and without
+  delays is below, on the same time axis. Delays: none, by geometry, by the run, or manual (typed into the table). The window
+  stays open beside the drawing: move the sensor with the mouse or the X and Y fields and the preliminary run repeats itself;
+  delays that were applied are applied again. One preliminary run serves all the sensors. Field for this sensor writes
+  `<name>_steps.tpl`, where every sensor has its own step with its own delays, and calculates the step of the chosen sensor
+  with FieldView open. Compare with a run puts the sensor record of the main run over the predicted sum. Sample:
+  `samples/GRAPHS/09_FOCUS` (the horn apertures do not overlap).
+- **Kernel option `--step=N`:** opens a task and calculates only step N with topology, fields and synchronization on.
 - **Map of field maximums (FieldView, Field → Map of |Field| Maximums, Ctrl+M):** the largest |field| of every node over all
   time steps shows where the pulses add up. It grows during the run and gives the values at the sensors. For every time step
   to be counted, turn on field output and Synchronization in the kernel; otherwise the map states how many were counted.

@@ -30,6 +30,9 @@ inline constexpr const char *kKernelOption = "--kernel";
 /// Ключ ядра: открыть задание и сразу начать расчёт; окно после расчёта не закрывается
 /// (в отличие от `/Ar`, после которого окно закрывается при удачном расчёте).
 inline constexpr const char *kRunOption = "--run";
+/// Ключ ядра `--step=N`: открыть задание, перейти к шагу N и посчитать только его с выводом топологии и полей и с
+/// синхронизацией. Так TPL Designer показывает поле для выбранного датчика.
+inline constexpr const char *kStepOption = "--step=";
 
 /// @brief Имя канала ядра.
 /// @param[in] kernel  `'H'` или `'X'`.

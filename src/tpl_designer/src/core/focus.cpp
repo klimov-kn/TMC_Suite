@@ -3,7 +3,9 @@
 #include "focus.h"
 
 #include "lang.h"
+#include "emitter.h"
 #include "sensortools.h"
+#include "sigfile.h"
 
 #include <QFile>
 
@@ -210,6 +212,52 @@ Project preliminaryProject(const Project &p, const QVector<int> &ports, QString 
     return out;
 }
 
+QString stepsTaskName(const Project &p)
+{
+    return p.name + QStringLiteral("_steps");
+}
+
+QString stepName(const Project &p, const QString &sensor)
+{
+    return p.name + QLatin1Char('_') + sensor;
+}
+
+QString stepsTask(const Project &p, const QVector<int> &ports, const QVector<FocusStep> &steps, const QVector<double> &weights,
+                  QMap<QString, QByteArray> *files, QString *error)
+{
+    QString out;
+    for (const FocusStep &s : steps) {
+        const auto sensor = std::find_if(p.sensors.begin(), p.sensors.end(), [&](const Sensor &q) { return q.id == s.sensor; });
+        if (sensor == p.sensors.end())
+            continue;
+        Project one = p;
+        *error = applyDelays(&one, ports, s.delays, weights);
+        if (!error->isEmpty())
+            return QString();
+        one.name = stepName(p, sensor->name);
+        one.sensors = {*sensor};
+        one.output = OutputSettings();
+        one.output.signalFile = one.name;
+        one.output.sMatrix = false;
+        one.output.topology = true;
+        one.output.fields = OutputSettings::Fields::AllSteps;
+        one.chunking = Chunking();
+        files->insert(signalCompanions(one));
+        const QString text = emitMono(one);
+        const qsizetype step = text.indexOf(QStringLiteral("#STEP")), end = text.indexOf(QStringLiteral("#EOF"));
+        if (out.isEmpty()) {
+            // Шапка общая; пояснение шага у каждого своё.
+            const qsizetype head = text.lastIndexOf(QStringLiteral("! ====="), step);
+            out = text.left(head > 0 ? head : step);
+        }
+        out += tr("! ===== Шаг для датчика %1: импульсы складываются в точке %2; %3 мм =====\n",
+                  "! ===== Step for sensor %1: the pulses add up at %2; %3 mm =====\n")
+                   .arg(sensor->name).arg(sensor->a.x()).arg(sensor->a.y())
+               + text.mid(step, end - step);
+    }
+    return out.isEmpty() ? out : out + QStringLiteral("#EOF\n");
+}
+
 QString preliminaryFile(const Project &p, int port, const QString &sensor)
 {
     return QStringLiteral("%1_pre_p%2_%3.sns").arg(p.name).arg(p.portOrdinal(port)).arg(sensor);
@@ -321,15 +369,24 @@ FocusWave superpose(const QVector<FocusWave> &waves, const QVector<double> &dela
 
 double focusPeak(const FocusWave &w, double *time)
 {
-    double most = 0;
-    for (size_t i = 0; i < w.a.size(); ++i) {
-        const double v = w.b.empty() ? std::fabs(w.a[i]) : std::hypot(w.a[i], w.b[i]);
-        if (v > most) {
-            most = v;
-            if (time)
-                *time = w.t0 + double(i) * w.dt;
+    const auto at = [&](size_t i) { return w.b.empty() ? std::fabs(w.a[i]) : std::hypot(w.a[i], w.b[i]); };
+    double most = 0, part = 0;
+    size_t top = 0;
+    for (size_t i = 0; i < w.a.size(); ++i)
+        if (at(i) > most) {
+            most = at(i);
+            top = i;
+        }
+    // Вершина между отсчётами — парабола по трём точкам: иначе сумма могла бы превысить «предел».
+    if (top > 0 && top + 1 < w.a.size()) {
+        const double l = at(top - 1), r = at(top + 1), bend = l - 2 * most + r;
+        if (bend < 0) {
+            part = 0.5 * (l - r) / bend;
+            most -= 0.25 * (l - r) * part;
         }
     }
+    if (time)
+        *time = w.t0 + (double(top) + part) * w.dt;
     return most;
 }
 

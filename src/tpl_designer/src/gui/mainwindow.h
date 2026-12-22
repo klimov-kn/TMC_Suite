@@ -12,10 +12,13 @@
 #include "meshimport.h"
 #include "project.h"
 
+#include <QPointer>
 #include <QByteArray>
 #include <QMap>
 #include <QVector>
 #include <QWidget>
+
+class FocusWindow;
 
 QT_BEGIN_NAMESPACE
 class QAction;
@@ -259,6 +262,8 @@ private:
     /// true — идёт `pushToForm`; сигналы полей не записываются в проект.
     bool m_loading = false;
 
+    /// Окно «Сложение импульсов»; пусто — закрыто.
+    QPointer<FocusWindow> m_focus;
     /// Откуда открыли файл. Сохранение предлагает эту же папку — иначе «сохранить
     /// туда же» превращается в поиск папки вручную при каждой правке.
     QString m_sourceDir;

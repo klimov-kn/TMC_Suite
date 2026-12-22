@@ -87,6 +87,8 @@ public:
     /// TPL Designer). Окно после расчёта не закрывается.
     /// @see https://www.tamic.ru/docs/code/kernel-shell.html#run-from-designer
     void runActiveDocument();
+    /// Перейти к шагу `step` (с единицы) и посчитать только его; поля выводятся с синхронизацией (ключ `--step=N`).
+    void runStepWithFields(int step);
 
 public slots:
     /// Текст в панель строки состояния. Вызывается в том числе из расчётного

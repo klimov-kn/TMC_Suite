@@ -62,6 +62,12 @@ QString kernelExecutable(tpl::Kernel k);
 /// @return true — ядро запущено.
 bool startKernel(tpl::Kernel k, const QString &tplPath, bool timing, QString *error);
 
+/// @brief Открывает FieldView с файлом поля шага `step`, затем ядро, которое считает только этот шаг.
+///
+/// FieldView запускается первым: при синхронном выводе ядро ждёт, пока он прочитает каждый такт.
+/// @param[in] field  файл поля шага; его может ещё не быть
+bool startStepWithField(tpl::Kernel k, const QString &tplPath, int step, const QString &field, QString *error);
+
 /// @brief Запускает пакетный файл конвейера `<имя>_run.bat` (`.sh`) в окне консоли.
 ///
 /// Ядро для него — рядом с TPL Designer (переменная `KERNEL` пакетного файла).

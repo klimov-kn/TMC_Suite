@@ -94,6 +94,26 @@ QString kernelExecutable(tpl::Kernel k)
     return QFileInfo::exists(path) ? QFileInfo(path).absoluteFilePath() : QString();
 }
 
+bool startStepWithField(tpl::Kernel k, const QString &tplPath, int step, const QString &field, QString *error)
+{
+    const QString exe = kernelExecutable(k), dir = QFileInfo(tplPath).absolutePath();
+#if defined(Q_OS_WIN)
+    const QString viewer = QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("fieldview.exe"));
+#else
+    const QString viewer = QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("fieldview"));
+#endif
+    if (exe.isEmpty()) {
+        *error = tpl::tr("Рядом с TPL Designer нет программы %1.", "There is no %1 next to TPL Designer.").arg(kernelProgram(k));
+        return false;
+    }
+    if (QFileInfo::exists(viewer))
+        QProcess::startDetached(viewer, {field}, dir);
+    if (QProcess::startDetached(exe, {tplPath, QString::fromLatin1(kernellink::kStepOption) + QString::number(step)}, dir))
+        return true;
+    *error = tpl::tr("Не удалось запустить %1.", "Could not start %1.").arg(QDir::toNativeSeparators(exe));
+    return false;
+}
+
 bool startKernel(tpl::Kernel k, const QString &tplPath, bool timing, QString *error)
 {
     const QString exe = kernelExecutable(k);

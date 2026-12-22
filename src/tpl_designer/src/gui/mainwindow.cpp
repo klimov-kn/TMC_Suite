@@ -1630,6 +1630,8 @@ void MainWindow::followTimeWindow(double tOld, const OutputSettings &old)
 
 void MainWindow::refreshAll()
 {
+    if (m_focus)
+        m_focus->setProject(m_project, m_sourceDir);
     // Многочастотный ли режим, зависит от входов: после правки порта доступность окна
     // SMATRIX надо пересчитать и здесь, а не только при правке полей вывода.
     updateEnabledStates();
@@ -2375,20 +2377,26 @@ void MainWindow::insertImport(const tpl::ImportShapes &res, std::optional<tpl::B
 
 void MainWindow::onFocus()
 {
-    FocusWindow w(m_project, m_sourceDir, this);
-    w.setAttribute(Qt::WA_DeleteOnClose, false);    // окно на стеке, а базовый класс удаляет себя сам
-    connect(&w, &FocusWindow::applied, this, [this](const Project &p) {
-        snapshot();
+    if (m_focus) {
+        m_focus->showNormal();
+        m_focus->raise();
+        m_focus->activateWindow();
+        return;
+    }
+    m_focus = new FocusWindow(m_project, m_sourceDir, this);
+    connect(m_focus, &FocusWindow::applied, this, [this](const Project &p, bool step) {
+        if (step)
+            snapshot();
         m_project = p;
+        if (m_sourceDir.isEmpty())
+            m_sourceDir = m_focus->folder();    // основной расчёт предложит ту же папку
         pushToForm();
         m_view->setProject(&m_project);
         m_panel->setProject(&m_project);
         m_plan->setProject(&m_project);
         refreshAll();
     });
-    w.exec();
-    if (m_sourceDir.isEmpty())
-        m_sourceDir = w.folder();   // основной расчёт предложит ту же папку
+    m_focus->show();
 }
 
 void MainWindow::snapshot()

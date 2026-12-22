@@ -45,6 +45,8 @@ private slots:
     void denseDotsStayDots();
     /// @brief Заданный участок оси Y виден всегда, а кривая больше него — целиком.
     void keptRangeStaysVisible();
+    /// @brief Каждая кривая на своей дорожке: маркер берёт кривую той дорожки, где щёлкнули.
+    void separateLanes();
 };
 
 void TestPlotWidget::legendFits()
@@ -71,6 +73,54 @@ void TestPlotWidget::noiseIsNotMagnified()
     QVERIFY(w.range().top() < 0 && w.range().bottom() > 0);
     w.setSeries({PlotSeries{"a", Qt::red, {0, 1, 2}, {0, 1e-3, 0}, 0, false}});
     QVERIFY(w.range().height() < 2e-3);
+}
+
+void TestPlotWidget::separateLanes()
+{
+    PlotWidget w;
+    w.resize(700, 500);
+    QList<PlotSeries> list;
+    for (int k = 0; k < 4; ++k) {
+        PlotSeries s;
+        s.name = QStringLiteral("port %1").arg(k + 1);
+        s.color = QColor::fromHsv(k * 80, 255, 200);
+        for (int i = 0; i <= 200; ++i) {
+            s.x.push_back(i * 0.01);
+            s.y.push_back((k + 1) * std::exp(-std::pow((i * 0.01 - 0.4 - 0.4 * k) / 0.1, 2)));
+        }
+        list << s;
+    }
+    w.setLanes(true);
+    w.setSeries(list);
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+    // Цвет кривой есть только на её дорожке. Маркер добавляет строку отсчётов, и дорожки сжимаются.
+    int first[4], last[4];
+    const auto look = [&]() {
+        const QImage image = w.grab().toImage();
+        for (int k = 0; k < 4; ++k) {
+            first[k] = image.height();
+            last[k] = 0;
+            for (int y = 0; y < image.height(); ++y)
+                for (int x = 0; x < image.width(); ++x)
+                    if (image.pixel(x, y) == list[k].color.rgb()) {
+                        first[k] = std::min(first[k], y);
+                        last[k] = std::max(last[k], y);
+                    }
+        }
+    };
+    look();
+    for (int k = 0; k < 4; ++k)
+        QVERIFY2(last[k] > 0 && (k == 0 || first[k] > last[k - 1]), qPrintable(QStringLiteral("%1: %2 %3").arg(k).arg(first[k]).arg(last[k])));
+    for (int k = 0; k < 4; ++k) {
+        look();
+        QTest::mouseClick(&w, Qt::LeftButton, Qt::ControlModifier, QPoint(w.width() / 2, last[k] - 5));
+    }
+    QCOMPARE(w.readings().size(), 4);
+    for (int k = 0; k < 4; ++k)
+        QCOMPARE(w.readings()[k].curve, list[k].name);
+    w.showX(0.5, 1);
+    QCOMPARE(w.visible(ChartWidget::X), (std::pair<double, double>(0.5, 1)));
 }
 
 void TestPlotWidget::keptRangeStaysVisible()
