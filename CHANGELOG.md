@@ -124,6 +124,7 @@
     дисперсия, диэлектрики, отражения. Есть и задержки по геометрии, и для луча под углом.
   - Сдвигается весь сигнал вместе с несущей: и центр импульса, и Faza. Вес каждого входа задаётся в таблице.
   - «Сравнить с расчётом…» кладёт запись датчика основного расчёта поверх предсказанной суммы.
+  - **Пример:** `samples/GRAPHS/09_FOCUS` — пять рупоров с неравными промежутками, датчики впереди и по сторонам.
 - **Карта максимумов поля (FieldView, «Поле» → «Карта максимумов |поля|», Ctrl+M):** наибольшее |поле| каждого узла за все
   такты; видно, где импульсы сложились. Строится и во время счёта, показывает значения у датчиков. Чтобы вошли все такты,
   в ядре включают вывод полей и «Синхронизацию»; если такты пропущены, карта пишет, сколько учтено.
@@ -213,7 +214,8 @@ kernels' computational code, the formulas and the existing file formats have not
   radiates alone and the sensor records its pulse; arrival times and delays are found from the records, and the sum is shown
   before the main run. Horn length, dispersion, dielectrics and reflections are thus included. Delays by geometry and for a
   beam at an angle are available too. The whole signal is shifted with its carrier: both the pulse centre and Faza. Every
-  port has a weight. Compare with a run puts the sensor record of the main run over the predicted sum.
+  port has a weight. Compare with a run puts the sensor record of the main run over the predicted sum. Sample:
+  `samples/GRAPHS/09_FOCUS`.
 - **Map of field maximums (FieldView, Field → Map of |Field| Maximums, Ctrl+M):** the largest |field| of every node over all
   time steps shows where the pulses add up. It grows during the run and gives the values at the sensors. For every time step
   to be counted, turn on field output and Synchronization in the kernel; otherwise the map states how many were counted.
