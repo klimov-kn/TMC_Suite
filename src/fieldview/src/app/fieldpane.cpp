@@ -282,12 +282,12 @@ void FieldPane::setFrame(int f)
     if (f == m_frame && m_current)
         return;
     m_frame = f;
-    const double zMin = m_zMin, zMax = m_zMax;
+    const double zMin = m_zMin, zMax = m_zMax, hMin = m_hMin, hMax = m_hMax;
     updateFieldValues();
     // Геометрия и шкала зависят от такта, только если изменились пределы или стоит
     // метка значения — иначе при проигрывании обновляются лишь значения и сведения.
     const bool rangeChanged = zMin != m_zMin || zMax != m_zMax;
-    if (rangeChanged || m_s.probe || m_lineShown)
+    if (rangeChanged || hMin != m_hMin || hMax != m_hMax || m_s.probe || m_lineShown)
         updateGeometry();
     updateHud(!rangeChanged);
     updateStatus();
@@ -453,7 +453,7 @@ double FieldPane::sceneY(double y) const
 double FieldPane::zf(double v) const
 {
     // ZtoGLWinCoord с учётом множителя высоты рельефа.
-    const double h = 2.0 * ((v - m_zMin) / (m_zMax - m_zMin) - 0.5);
+    const double h = 2.0 * ((v - m_hMin) / (m_hMax - m_hMin) - 0.5);
     return h * (m_s.field.dim3d ? m_s.field.heightScale : 1.0);
 }
 
@@ -613,6 +613,20 @@ void FieldPane::updateFieldRange()
     // Нормировка для шейдера: zmin -> h = -1, zmax -> h = +1.
     L.k = float(2.0 / (zmax - zmin));
     L.off = float(-2.0 * zmin / (zmax - zmin) - 1.0);
+    // Высота: пределы шкалы, но не уже размаха поля. Контраст и ручные пределы красят сильнее, а волна видна вся.
+    // Размах — по всему расчёту (как у шкалы), поэтому затухающая волна при проигрывании становится ниже.
+    m_hMin = zmin;
+    m_hMax = zmax;
+    if (have && m_phasePeriod == 0) {
+        m_hMin = std::min(zmin, s.min);
+        m_hMax = std::max(zmax, s.max);
+        if (zmin == -zmax) {        // ноль остаётся посередине
+            m_hMax = std::max(m_hMax, -m_hMin);
+            m_hMin = -m_hMax;
+        }
+    }
+    L.hk = float(2.0 / (m_hMax - m_hMin));
+    L.hoff = float(-2.0 * m_hMin / (m_hMax - m_hMin) - 1.0);
     L.colorMode = m_phasePeriod > 0 ? 2 : fs.modulus ? 1 : 0;
     L.levels = fs.smooth ? 0 : 20;
     L.surface = fs.surface;
@@ -722,6 +736,8 @@ void FieldPane::updateEps()
     L.alpha = float(es.blend / 100.0);
     L.k = float(2.0 / (zmax - zmin));             // Z_EpstoGLWinCoord
     L.off = float(-2.0 * zmin / (zmax - zmin) - 1.0);
+    L.hk = L.k;
+    L.hoff = L.off;
     L.colorMode = 0;                              // SetColor_Eps: 10 + z·10
     L.levels = es.smooth ? 0 : 20;
     L.heightScale = 1.0f;
@@ -849,9 +865,9 @@ void FieldPane::updateGeometry()
             arrowXY(P(xc, m_yMax, z0), P(xc - 0.02 * dx, m_yMax - 0.04 * dy, z0), P(xc + 0.02 * dx, m_yMax - 0.04 * dy, z0));
             g.line(P(xc, yc, z0), P(m_xMax, yc, z0), axes);
             arrowXY(P(m_xMax, yc, z0), P(m_xMax - 0.04 * dx, yc - 0.02 * dy, z0), P(m_xMax - 0.04 * dx, yc + 0.02 * dy, z0));
-            const double zt = zf(m_zMax);
+            const double zt = zf(m_hMax);
             g.line(P(xc, yc, z0), P(xc, yc, zt), axes);
-            arrowXY(P(xc, yc, zt), P(xc - 0.02 * dx, yc, zf((1 - 0.04) * m_zMax)), P(xc + 0.02 * dx, yc, zf((1 - 0.04) * m_zMax)));
+            arrowXY(P(xc, yc, zt), P(xc - 0.02 * dx, yc, zf((1 - 0.04) * m_hMax)), P(xc + 0.02 * dx, yc, zf((1 - 0.04) * m_hMax)));
             m_scene.labels.push_back({P(m_xMax, yc, z0), QStringLiteral("X"), axes, 0});
             m_scene.labels.push_back({P(xc, m_yMax, z0), QStringLiteral("Y"), axes, 0});
             m_scene.labels.push_back({P(xc, yc, zt), QStringLiteral("Z"), axes, 0});
@@ -879,14 +895,14 @@ void FieldPane::updateGeometry()
         // --- Шкала Z поля (DrawAxiesSizeZField) и ε (DrawAxiesSizeZEps).
         // Вертикальная шкала Z у левого края окна: от -zMax до zMax, подписи пределов слоя.
         const auto zAxis = [&](double y, const QString &prefix, double lo, double hi) {
-            g.line(P(m_xMin, y, zf(-m_zMax)), P(m_xMin, y, zf(m_zMax)), axes);
-            arrowXY(P(m_xMin, y, zf(m_zMax)), P(m_xMin - 0.02 * dx, y, zf((1 - 0.04) * m_zMax)), P(m_xMin + 0.02 * dx, y, zf((1 - 0.04) * m_zMax)));
-            arrowXY(P(m_xMin, y, zf(-m_zMax)), P(m_xMin - 0.02 * dx, y, zf(-(1 - 0.04) * m_zMax)), P(m_xMin + 0.02 * dx, y, zf(-(1 - 0.04) * m_zMax)));
-            m_scene.labels.push_back({P(m_xMin, y, zf(m_zMin)), prefix + num(lo), axes, 2});
-            m_scene.labels.push_back({P(m_xMin, y, zf(m_zMax)), prefix + num(hi), axes, 2});
+            g.line(P(m_xMin, y, zf(-m_hMax)), P(m_xMin, y, zf(m_hMax)), axes);
+            arrowXY(P(m_xMin, y, zf(m_hMax)), P(m_xMin - 0.02 * dx, y, zf((1 - 0.04) * m_hMax)), P(m_xMin + 0.02 * dx, y, zf((1 - 0.04) * m_hMax)));
+            arrowXY(P(m_xMin, y, zf(-m_hMax)), P(m_xMin - 0.02 * dx, y, zf(-(1 - 0.04) * m_hMax)), P(m_xMin + 0.02 * dx, y, zf(-(1 - 0.04) * m_hMax)));
+            m_scene.labels.push_back({P(m_xMin, y, zf(m_hMin)), prefix + num(lo), axes, 2});
+            m_scene.labels.push_back({P(m_xMin, y, zf(m_hMax)), prefix + num(hi), axes, 2});
         };
         if (m_s.field.drawZSize)
-            zAxis(m_yMin, m_s.eps.drawZSize ? QStringLiteral("Field ") : QString(), m_zMin, m_zMax);
+            zAxis(m_yMin, m_s.eps.drawZSize ? QStringLiteral("Field ") : QString(), m_hMin, m_hMax);
         if (m_s.eps.drawZSize) {
             // Н-35: у сеток N/Y/B подпись — их имя и единицы, а не «Eps».
             const QString prefix[] = {QStringLiteral("Eps "), uiText("N, м⁻³ ", "N, m⁻³ "), QStringLiteral("Y "), uiText("B, Тл ", "B, T ")};

@@ -485,7 +485,9 @@ void FieldRhiView::render(QRhiCommandBuffer *cb)
         g.misc[3] = 1.0f;
         g.color[0] = g.color[1] = g.color[2] = g.color[3] = 1.0f;
         g.extra[0] = (!wire && l.dim3d) ? 0.35f : 0.0f;
-        g.extra[1] = g.extra[2] = g.extra[3] = 0.0f;
+        g.extra[1] = l.hk;
+        g.extra[2] = l.hoff;
+        g.extra[3] = 0.0f;
         if (wire && l.surface) {
             // Каркас поверх заливки — один цвет (у Windows-версии белый 0,8); без заливки —
             // по шкале, как DrawFieldLine.

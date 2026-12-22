@@ -784,7 +784,7 @@ Frame	Такт	fieldview_rhi/ui/mainwindow.cpp
 fps	кадр/с	fieldview_rhi/ui/mainwindow.cpp
 contrast ×	контраст ×	fieldview_rhi/ui/mainwindow.cpp
 Frame playback speed	Скорость проигрывания тактов	fieldview_rhi/ui/mainwindow.cpp
-Color and height contrast: auto scale limits are divided by this number (values beyond them get the end color)	Контраст раскраски и высоты: авто-пределы шкалы делятся на это число (значения за пределами — крайним цветом)	fieldview_rhi/ui/mainwindow.cpp
+Color contrast: the color scale limits are divided by this number, so a weak field looks brighter. The height does not change: the whole wave is shown, its peaks are not cut off	Контраст раскраски: пределы шкалы цвета делятся на это число, и слабое поле видно ярче. Высота от него не меняется: волна показана целиком, пики не срезаются	fieldview_rhi/ui/mainwindow.cpp
 Color Levels	Уровни цвета	fieldview_rhi/ui/mainwindow.cpp
 Value From	Значение от	fieldview_rhi/ui/mainwindow.cpp
 FieldView — Field Viewer	FieldView — просмотр полей	fieldview_rhi/ui/mainwindow.cpp

@@ -769,8 +769,8 @@ void MainWindow::buildToolbars()
     gainLabel->setProperty("dim", true);
     m_gain = new QSpinBox;
     m_gain->setRange(1, 100);
-    m_gain->setToolTip(QStringLiteral("Контраст раскраски и высоты: авто-пределы шкалы делятся на это число "
-                                      "(значения за пределами — крайним цветом)"));
+    m_gain->setToolTip(QStringLiteral("Контраст раскраски: пределы шкалы цвета делятся на это число, и слабое поле видно ярче. "
+                                      "Высота от него не меняется: волна показана целиком, пики не срезаются"));
     m_gain->setFocusPolicy(Qt::ClickFocus);
     connect(m_gain, &QSpinBox::valueChanged, this, [this](int v) {
         if (m_updating)

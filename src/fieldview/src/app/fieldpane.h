@@ -142,6 +142,10 @@ public:
     /// @brief Возвращает действующий нижний предел шкалы поля.
     /// @return Значение поля (единицы файла).
     double fieldZMin() const { return m_zMin; }
+    /// Значение, которому отвечает верх рельефа.
+    double reliefTop() const { return m_hMax; }
+    /// Слой поля так, как он уходит на видеокарту.
+    const GridLayer &fieldLayer() const { return m_scene.field; }
     /// @brief Возвращает действующий верхний предел шкалы поля.
     /// @return Значение поля (единицы файла).
     double fieldZMax() const { return m_zMax; }
@@ -361,7 +365,8 @@ private:
     /// @name Действующие пределы шкалы поля
     ///@{
     /// Нижний и верхний пределы, единицы файла поля.
-    double m_zMin = -1, m_zMax = 1;   // действующие пределы поля
+    double m_zMin = -1, m_zMax = 1;   // действующие пределы поля (цвет)
+    double m_hMin = -1, m_hMax = 1;   // пределы высоты рельефа: не уже размаха поля
     ///@}
     /// Накопленный размах действителен.
     bool m_accValid = false;

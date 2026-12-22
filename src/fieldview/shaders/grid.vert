@@ -26,7 +26,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 map;    // k, off (h = v·k + off); режим цвета (0: (h+1)/2, 1: |h|, 2: фаза); уровней (0 — плавно)
     vec4 misc;   // множитель высоты (0 — плоско); подъём; непрозрачность; 1 — цвет по шкале
     vec4 color;  // цвет каркаса (если не по шкале)
-    vec4 extra;  // x — сила затенения склонов
+    vec4 extra;  // x — сила затенения склонов; y, z — высота рельефа: v·y + z (у фазы — высота по шкале)
 };
 
 void main()
@@ -46,7 +46,9 @@ void main()
         t = i / (map.w - 1.0);
     }
     vT = t;
-    vec3 p = vec3(rect.x + uv.x * rect.z, rect.y + uv.y * rect.w, clamp(h, -1.0001, 1.0001) * misc.x + misc.y);
+    // Шкала цвета с контрастом уже размаха поля, а рельеф показывает волну целиком: у него свой перевод.
+    float z = map.z > 1.5 ? h : value * extra.y + extra.z;
+    vec3 p = vec3(rect.x + uv.x * rect.z, rect.y + uv.y * rect.w, clamp(z, -1.0001, 1.0001) * misc.x + misc.y);
     vPos = p;
     gl_Position = mvp * vec4(p, 1.0);
 }

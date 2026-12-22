@@ -25,10 +25,12 @@
 #include <QSettings>
 #include <QToolBar>
 #include <QTemporaryDir>
+#include <QThread>
 #include <QtTest>
 
 #include <atomic>
 #include <cmath>
+#include <memory>
 #include <functional>
 #include <thread>
 
@@ -517,6 +519,46 @@ private slots:
         QVERIFY(w->note().contains("previous one in memory: 4"));
     }
 
+    /// @brief Контраст и узкие ручные пределы красят сильнее, но волну по высоте не срезают.
+    void contrastKeepsThePeaks()
+    {
+        QVERIFY(writeField(m_dir.filePath("wave.ex"), 3, [](int j, int) { return 4 * std::sin(j * 0.9); }));
+        FieldPane *p = open("wave.ex");
+        const auto heights = [p]() {
+            QVector<double> h;
+            for (float v : p->document()->frame(p->frame())->values)
+                h << v * p->fieldLayer().hk + p->fieldLayer().hoff;
+            return h;
+        };
+        const auto check = [&](const char *what) {
+            QVector<double> h = heights();
+            std::sort(h.begin(), h.end());
+            QVERIFY2(h.first() >= -1.0001 && h.last() <= 1.0001, what);
+            // Верхушка не плоская: следующее значение ниже пика.
+            const auto below = std::find_if(h.crbegin(), h.crend(), [&](double v) { return v < h.last() - 1e-4; });
+            QVERIFY2(below != h.crend() && *below > 0, what);
+        };
+        ViewSettings s = p->settings();
+        s.field.gain = 1;
+        p->applySettings(s);
+        const float k = p->fieldLayer().k;
+        QCOMPARE(p->fieldLayer().hk, k);            // без контраста высота и цвет идут по одной шкале
+        s.field.gain = 10;
+        p->applySettings(s);
+        QVERIFY(std::fabs(p->fieldLayer().k / k - 10) < 1e-3);
+        check("contrast 10");
+        QCOMPARE(p->fieldLayer().hk, k);            // высота от контраста не зависит
+        QVERIFY(std::fabs(p->reliefTop() / p->fieldZMax() - 10) < 1e-3);
+        // Ручные пределы уже поля: цвет по ним, волна целиком.
+        s.field.gain = 1;
+        s.field.zAuto = false;
+        s.field.zMin = -0.5;
+        s.field.zMax = 0.5;
+        p->applySettings(s);
+        QCOMPARE(p->fieldZMax(), 0.5);
+        check("manual limits");
+    }
+
     /// @brief Разность: значения, шкала, сведения, топология и ход за расчётом.
     void differenceOfCalculations()
     {
@@ -784,13 +826,14 @@ private slots:
         const auto next = [&](int from, int to) {
             bool ok = false;
             std::atomic_bool done = false;
-            std::thread kernel([&] {
+            const std::unique_ptr<QThread> kernel(QThread::create([&] {
                 ok = kernellink::showNextField(m_dir.filePath(QString("step%1.ex").arg(from)), m_dir.filePath(QString("step%1.ex").arg(to)));
                 done = true;
-            });
+            }));
+            kernel->start();
             while (!done)
                 QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
-            kernel.join();
+            kernel->wait();
             return ok;
         };
         MainWindow w;
