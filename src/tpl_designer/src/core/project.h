@@ -11,6 +11,7 @@
 /// @see https://www.tamic.ru/docs/code/tpl-designer.html#model
 #pragma once
 
+#include <QMap>
 #include <QPointF>
 #include <QString>
 #include <QVector>
@@ -1042,6 +1043,19 @@ QPointF rotatePoint(const QPointF &p, const QPointF &pivot, double angleDeg);
 ///         повёрнуты вершины; пользовательский анкер плазмы повёрнут вместе с фигурой.
 struct Shape rotatedShape(const struct Shape &s, const QPointF &pivot, double angleDeg);
 
+/// Шаг задания со своими сигналами входов: геометрия, сетка и частота у всех шагов общие.
+///
+/// Так записаны задания «по датчикам» (`tpl::stepsProject`): в каждом шаге свои задержки входов, свой датчик и
+/// свои файлы. Сигналы ТЕКУЩЕГО шага живут в `Project::ports`, здесь лежат сигналы остальных.
+struct SignalStep {
+    QString name;               ///< имя шага для человека: у шага датчика — имя датчика
+    QString file;               ///< `FILE` шага, без расширения
+    QString sFile;              ///< файл `SMATRIX`; пусто — общий
+    QString patternFile;        ///< файл ДН; пусто — общий
+    QMap<int, Signal> signalOf; ///< сигнал по номеру порта; нет номера — сигнал как у текущего шага
+    QVector<int> sensors;       ///< датчики только этого шага (`Sensor::id`); датчик, не названный ни в одном шаге, общий
+};
+
 /// Всё задание целиком — то, что мастер собирает по шагам.
 /// @note Создаётся мастером, библиотекой образцов или чтением `.tpl`
 ///       (`readTplText`); передаётся по значению, потоков не касается.
@@ -1089,6 +1103,18 @@ struct Project {
 
     /// Разложить сетку частот по нескольким файлам задания.
     Chunking chunking;
+
+    /// Шаги, которые отличаются сигналами входов. Пусто — такого деления нет.
+    QVector<SignalStep> signalSteps;
+    /// Номер шага, сигналы которого сейчас в `ports`.
+    int signalStep = 0;
+
+    /// @brief Делает шаг `i` текущим: сигналы входов меняются на его сигналы, прежние запоминаются.
+    void selectSignalStep(int i);
+    /// Номер шага, которому принадлежит датчик; -1 — нет такого.
+    int signalStepOf(int sensor) const;
+    /// @brief Один шаг как отдельное задание: его сигналы, датчики и имена файлов.
+    Project atSignalStep(int i) const;
 
     /// Свободный номер блока: у портов и фигур общее пространство номеров.
     /// @return Наибольший номер среди фигур и портов плюс один (не меньше 1).

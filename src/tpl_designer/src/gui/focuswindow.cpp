@@ -131,6 +131,7 @@ FocusWindow::FocusWindow(const tpl::Project &p, const QString &dir, QWidget *par
     m_result = new QLabel(this);
     m_result->setObjectName(QStringLiteral("focusResult"));
     m_result->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_result->setWordWrap(true);
     static_cast<QHBoxLayout *>(addControlsRow()->layout())->addWidget(m_result, 1);
 
     // Слева графики друг под другом — время у них общее; справа таблица.
@@ -240,7 +241,7 @@ FocusWindow::FocusWindow(const tpl::Project &p, const QString &dir, QWidget *par
     resize(QSize(1440, 880).boundedTo(room));
     readRun();
     refresh();
-    sides->setSizes({width() - 640, 640});
+    sides->setSizes({width() - 720, 720});
 }
 
 FocusWindow::~FocusWindow()
@@ -467,11 +468,13 @@ void FocusWindow::refresh()
         const QPointF c = tpl::portCenter(m_p, *port);
         rows << QStringList{QString::number(m_p.portOrdinal(port->id)), s ? digits(std::hypot(s->a.x() - c.x(), s->a.y() - c.y()), 1) : QStringLiteral("—"),
                             QString::number(m_weights[i], 'g', 5), digits(m_waves.isEmpty() ? NAN : tpl::focusPeak(m_waves[i]), 3),
-                            digits(measured.arrival.value(i, NAN), 4), digits(geometry[i], 4), digits(measured.delay.value(i, NAN), 4), digits(m_used[i], 4)};
+                            digits(measured.arrival.value(i, NAN), 4), digits(geometry[i], 4), digits(measured.delay.value(i, NAN), 4), digits(m_used[i], 4),
+                            digits(measured.arrival.value(i, NAN) + m_used[i], 4)};
     }
     fillTable(m_table, {tpl::tr("Вход", "Port"), tpl::tr("Путь,\nмм", "Path,\nmm"), tpl::tr("Вес", "Weight"), tpl::tr("Пик,\nВ/м", "Peak,\nV/m"),
-                        tpl::tr("Приход,\nнс", "Arrival,\nns"), tpl::tr("По геометрии,\nнс", "By geometry,\nns"),
-                        tpl::tr("По расчёту,\nнс", "By the run,\nns"), tpl::tr("Задержка,\nнс", "Delay,\nns")},
+                        tpl::tr("Пришёл,\nнс", "Arrived,\nns"), tpl::tr("По геометрии,\nнс", "By geometry,\nns"),
+                        tpl::tr("По расчёту,\nнс", "By the run,\nns"), tpl::tr("Задержка,\nнс", "Delay,\nns"),
+                        tpl::tr("Придёт,\nнс", "Will\narrive, ns")},
               rows);
     for (int i = 0; i < m_table->rowCount(); ++i)
         for (int j = 0; j < m_table->columnCount(); ++j)
@@ -506,8 +509,11 @@ void FocusWindow::refresh()
             PlotSeries c = curve(tpl::tr("вход %1", "port %1").arg(m_p.portOrdinal(m_ports[i])), one, seriesColor(i));
             for (double &v : c.y)
                 v *= m_weights[i];
-            c.note = tpl::tr("пик %1 В/м, приход %2 нс, задержка %3 нс", "peak %1 V/m, arrival %2 ns, delay %3 ns")
-                         .arg(digits(peak, 2), digits(measured.arrival.value(i, NAN) + shift[i], 3), digits(shift[i], 3));
+            const double arrived = measured.arrival.value(i, NAN);
+            c.ghost = -shift[i];
+            c.note = shift[i] == 0 ? tpl::tr("пик %1 В/м, пришёл в %2 нс, без задержки", "peak %1 V/m, arrived at %2 ns, no delay").arg(digits(peak, 2), digits(arrived, 3))
+                                   : tpl::tr("пик %1 В/м, пришёл в %2 нс + задержка %3 = %4 нс", "peak %1 V/m, arrived at %2 ns + delay %3 = %4 ns")
+                                         .arg(digits(peak, 2), digits(arrived, 3), digits(shift[i], 3), digits(arrived + shift[i], 3));
             pulses << c;
         }
         const tpl::FocusWave together = tpl::superpose(m_waves, QVector<double>(n, 0.0), m_weights), sum = tpl::superpose(m_waves, shift, m_weights);
@@ -521,6 +527,24 @@ void FocusWindow::refresh()
                                   "Peak of the sum %1 V/m at t = %2 ns: %3 of the strongest port, %4 of the sum without delays, %5 % of the limit %6 V/m (sum of peaks)")
                               .arg(peak, 0, 'g', 4).arg(time, 0, 'f', 3).arg(times(peak, best), times(peak, plain)).arg(limit > 0 ? 100 * peak / limit : 0, 0, 'f', 1)
                               .arg(limit, 0, 'g', 4));
+        const auto [first, last] = std::minmax_element(measured.arrival.cbegin(), measured.arrival.cend());
+        QString more = tpl::tr("Без задержек импульсы приходят с %1 по %2 нс, разброс %3 нс.", "Without delays the pulses arrive from %1 to %2 ns, a spread of %3 ns.")
+                           .arg(*first, 0, 'f', 3).arg(*last, 0, 'f', 3).arg(*last - *first, 0, 'f', 3);
+        if (method != None && ready && s) {
+            double main = 0, spacing = 0;
+            QStringList beams;
+            for (const tpl::SideBeam &b : tpl::sideBeams(m_p, m_ports, m_used, m_weights, s->a, m_lead->value(), &main, &spacing))
+                beams << tpl::tr("%1° (%2 % главного)", "%1° (%2 % of the main one)").arg(b.angle, 0, 'f', 0).arg(100 * b.level, 0, 'f', 0);
+            const double wave = 299.792458 / m_p.freqs.value(0, 1);
+            if (!beams.isEmpty())
+                more += QLatin1Char('\n')
+                        + tpl::tr("Луч на датчик — под углом %1°. Кроме него поле уйдёт под углами %2. Входы стоят через %3 мм, это много при длине волны %4 мм. "
+                                  "Углы — от оси X, оценка без диаграммы рупоров.",
+                                  "The beam to the sensor goes at %1°. Besides it the field also goes at %2. The ports are %3 mm apart, which is a lot for a "
+                                  "wavelength of %4 mm. Angles are from the X axis; the pattern of the horns is not included.")
+                              .arg(main, 0, 'f', 0).arg(beams.join(QStringLiteral(", "))).arg(spacing, 0, 'f', 0).arg(wave, 0, 'f', 0);
+        }
+        m_result->setText(m_result->text() + QLatin1Char('\n') + more);
     }
     if (!m_actual.a.empty())
         sums << curve(tpl::tr("расчёт: %1", "run: %1").arg(m_actualName), m_actual, seriesColor(3));
@@ -533,7 +557,7 @@ void FocusWindow::refresh()
                 top = std::max(top, std::fabs(v));
             for (size_t k = 0; k < c.y.size(); ++k)
                 if (std::fabs(c.y[k]) > 0.03 * top) {
-                    from = std::min(from, c.x[k]);
+                    from = std::min(from, c.x[k] + std::min(0.0, c.ghost));
                     to = std::max(to, c.x[k]);
                 }
         }
@@ -560,7 +584,8 @@ void FocusWindow::refresh()
             c = part;
         }
     const QString time = tpl::tr("Время, нс", "Time, ns");
-    m_inputs->setAxisNames(time, tpl::tr("Импульсы входов в датчике: E, В/м", "Pulses of the ports at the sensor: E, V/m"));
+    m_inputs->setAxisNames(time, tpl::tr("Импульсы входов в датчике: E, В/м. Бледные — как пришли, яркие — с задержкой",
+                                          "Pulses of the ports at the sensor: E, V/m. Pale: as they arrived, bright: with the delay"));
     plot()->setAxisNames(time, tpl::tr("Сумма: E, В/м", "Sum: E, V/m"));
     m_inputs->setSeries(pulses);
     plot()->setSeries(sums);
@@ -679,6 +704,18 @@ void FocusWindow::finishRun(const QString &problem)
 void FocusWindow::apply(bool step)
 {
     tpl::Project p = m_p;
+    const tpl::Sensor *const own = target();
+    if (own && !p.signalSteps.isEmpty()) {
+        // В задании с шагами задержки идут в шаг своего датчика; нет такого шага — он добавляется.
+        if (p.signalStepOf(own->id) < 0) {
+            tpl::SignalStep add;
+            add.name = own->name;
+            add.file = tpl::stepName(p, own->name);
+            add.sensors << own->id;
+            p.signalSteps << add;
+        }
+        p.selectSignalStep(p.signalStepOf(own->id));
+    }
     const QString error = tpl::applyDelays(&p, m_ports, m_used, m_weights);
     if (!error.isEmpty()) {
         setNote(error);
@@ -692,7 +729,11 @@ void FocusWindow::apply(bool step)
                         "The delays for sensor %1 are written into the port signals. Calculate the task; for a field map turn on topology, fields and "
                         "synchronization in the kernel. Button 3 does this by itself.").arg(s->name)
               : tpl::tr("Задержки записаны в сигналы входов.", "The delays are written into the port signals.");
-    if (s && m_p.sensors.size() > 1)
+    if (s && !m_p.signalSteps.isEmpty())
+        m_done = tpl::tr("Задержки для датчика %1 записаны в его шаг: %2 из %3. Сохраните задание и рассчитайте этот шаг в ядре или нажмите кнопку 3.",
+                         "The delays for sensor %1 are written into its step: %2 of %3. Save the task and run this step in the kernel, or press button 3.")
+                     .arg(s->name).arg(m_p.signalStep + 1).arg(m_p.signalSteps.size());
+    else if (s && m_p.sensors.size() > 1)
         m_done += tpl::tr(" В задании теперь один шаг — задержки только этого датчика. Все датчики по шагам даёт кнопка 3: файл %1.",
                           " The task now has one step: the delays of this sensor only. Button 3 gives all the sensors by steps: the file %1.")
                       .arg(tpl::stepsTaskName(m_p) + QStringLiteral(".tpl"));
@@ -724,6 +765,7 @@ void FocusWindow::showField()
     QMap<QString, QByteArray> files;
     QString error;
     const QString text = tpl::stepsTask(m_p, m_ports, steps, m_weights, &files, &error), name = tpl::stepsTaskName(m_p) + QStringLiteral(".tpl");
+    const QString base = tpl::stepName(m_p, target()->name);
     bool lossy = false;
     if (error.isEmpty())
         tpl::writeCp1251File(QDir(m_dir).filePath(name), text, &error, &lossy);
@@ -732,7 +774,15 @@ void FocusWindow::showField()
         if (!f.open(QIODevice::WriteOnly) || f.write(it.value()) != it.value().size())
             error = tpl::tr("Не удалось записать %1.", "Could not write %1.").arg(f.fileName());
     }
-    const QString base = tpl::stepName(m_p, target()->name);
+    // Открыто само задание с шагами: в редакторе должно быть то же, что записано.
+    if (error.isEmpty() && !m_p.signalSteps.isEmpty()) {
+        const QVector<tpl::Sensor> all = m_p.sensors;
+        tpl::Project p = tpl::stepsProject(m_p, m_ports, steps, m_weights, &error);
+        p.sensors = all;
+        p.selectSignalStep(chosen - 1);
+        m_p = p;
+        emit applied(p, true);
+    }
     if (error.isEmpty())
         kernelrun::startStepWithField(m_p.kernel, QDir(m_dir).filePath(name), chosen, QDir(m_dir).filePath(base + QStringLiteral(".ex")), &error);
     m_done = !error.isEmpty() ? error

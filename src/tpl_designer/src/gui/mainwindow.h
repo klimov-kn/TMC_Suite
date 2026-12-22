@@ -350,6 +350,10 @@ private:
     PropertyPanel *m_panel = nullptr;
     /// Список объектов задания (фигуры, затем порты); данные строки — номер объекта.
     QListWidget *m_legend = nullptr;
+    /// Строка выбора шага (`Project::signalSteps`).
+    QWidget *m_stepsBar = nullptr;
+    /// Шаг, сигналы которого на экране.
+    QComboBox *m_steps = nullptr;
     /// Список объектов и холст показывают одно выделение и толкают друг друга.
     /// Флаг разрывает круг: без него Ctrl-клик уходил бы в бесконечную переустановку.
     bool m_syncingSelection = false;

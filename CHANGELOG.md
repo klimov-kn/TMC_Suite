@@ -164,6 +164,14 @@
 
 ### Исправлено
 
+- **FieldView:** контраст и узкие ручные пределы срезали верх и низ волны. Теперь они меняют только цвет, а рельеф всегда
+  показывает волну целиком.
+- **TPL Designer:** задание, шаги которого отличаются сигналами входов (`<имя>_steps.tpl`), открывается полностью: у каждого
+  шага свои задержки, датчик и файлы. Шаг выбирают в строке «Шаг задания» над чертежом. Раньше оставались сигналы одного шага.
+- **Сложение импульсов:** у каждого входа показано, когда импульс пришёл, какая добавлена задержка и что получилось; бледная
+  кривая — импульс, как он пришёл, яркая — с задержкой. Раньше подписью «приход» была уже сумма, одинаковая у всех входов.
+  Окно предупреждает о лучах в другие стороны, когда входы стоят реже длины волны. В задании с шагами задержки
+  записываются в шаг своего датчика, имя задания не удлиняется.
 - **TPL Designer, комплект «ЭПР и радиолокационный портрет»:** контуры крыльев и самолёта в заданиях замкнуты (ядро не
   замыкает `POLYGON_STAT` само), серии пересчитаны. Наибольшая ЭПР крыльев теперь под углом стреловидности: 31,2 дБ·м при
   47,25° и 29,3 дБ·м при 33°, а не при 133° и 148°; самолёт почти не изменился.
@@ -175,6 +183,10 @@
 - **TMCGROUT, TMCROS, TMC_DN:** в маленьком окне числа осей не наезжают друг на друга — лишние пропускаются.
 - **TMC_DN:** масштаб, сдвиг и смена цветов больше не запускают полный расчёт диаграммы: у больших решёток он занимал
   десятки секунд.
+- **TPL Designer:** шаблон «Отрезок волновода» писал в освобождённую память, из-за чего программа изредка могла закрыться со
+  сбоем. Задание шаблона не изменилось.
+- **TMC_DN:** при чтении серий файлов и в окне дальнего датчика рабочие потоки завершались ошибкой памяти. Windows её гасила, и
+  результаты были верными, но программа подтормаживала.
 - **FieldView:** закрытие программы с открытыми полями изредка завершалось сбоем.
 - **FieldView:** в английском интерфейсе сведения и сообщения поверх поля оставались русскими.
 - **TMCROS, TMC_DN:** окна датчиков поля, дуги датчиков и дальнего датчика открывались на русском и в английском интерфейсе.
@@ -264,6 +276,13 @@ kernels' computational code, the formulas and the existing file formats have not
 
 **Fixed**
 
+- **FieldView:** contrast and narrow manual limits cut off the top and bottom of the wave. Now they change only the color, and the
+  relief always shows the whole wave.
+- **TPL Designer:** a task whose steps differ in the port signals (`<name>_steps.tpl`) opens completely: every step has its own
+  delays, sensor and files; the step is chosen above the drawing. Before, the signals of one step were kept.
+- **Pulse summation:** every port shows when its pulse arrived, the delay added and the result; the pale curve is the pulse as it
+  arrived, the bright one is delayed. The window warns about beams in other directions when the ports are farther apart than the
+  wavelength. In a task with steps the delays go into the step of their sensor.
 - **TPL Designer, RCS and radar signature kit:** the outlines of the wings and the aircraft are closed in the tasks and the
   series are recalculated; the largest wing RCS is now at the sweep angle (47.25° and 33°).
 - **Kernels H and X:** “Preparing” no longer stays on during a run with FieldView: the progress is shown at once and twice a
@@ -271,6 +290,10 @@ kernels' computational code, the formulas and the existing file formats have not
 - **TPL Designer:** the port signal chart took the phase with the wrong sign (the task itself was right) and drew the spectrum of
   a short run as a comb; Apply in the port properties rounded the calculated delays to the digits shown.
 - **TMCGROUT, TMCROS, TMC_DN:** axis numbers no longer overlap in a small window.
+- **TPL Designer:** the “Waveguide section” template wrote to freed memory, which could occasionally crash the program. Its task is
+  the same.
+- **TMC_DN:** worker threads that read a series of files, and those of the far sensor window, ended with a memory fault. Windows
+  suppressed it and the results were right, but the program slowed down.
 - **TMCROS, TMC_DN:** the field sensor, sensor arc and far sensor windows opened in Russian in the English interface; open
   chart windows of the viewers were translated only in part when the language was switched.
 - **FieldView:** an occasional crash on closing with open fields; Russian messages in the English interface; a field opened in

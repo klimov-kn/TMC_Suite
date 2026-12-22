@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <complex>
 
 namespace tpl {
 
@@ -187,6 +188,8 @@ QString applyDelays(Project *p, const QVector<int> &ports, const QVector<double>
 Project preliminaryProject(const Project &p, const QVector<int> &ports, QString *error)
 {
     Project out = p;
+    out.signalSteps.clear();
+    out.signalStep = 0;
     *error = applyDelays(&out, ports, QVector<double>(ports.size(), 0.0));
     const auto fail = [&](const QString &text) {
         if (error->isEmpty())
@@ -214,18 +217,26 @@ Project preliminaryProject(const Project &p, const QVector<int> &ports, QString 
 
 QString stepsTaskName(const Project &p)
 {
-    return p.name + QStringLiteral("_steps");
+    return p.signalSteps.isEmpty() ? p.name + QStringLiteral("_steps") : p.name;
 }
 
 QString stepName(const Project &p, const QString &sensor)
 {
-    return p.name + QLatin1Char('_') + sensor;
+    return (p.signalSteps.isEmpty() || p.output.signalFile.isEmpty() ? p.name : p.output.signalFile) + QLatin1Char('_') + sensor;
 }
 
-QString stepsTask(const Project &p, const QVector<int> &ports, const QVector<FocusStep> &steps, const QVector<double> &weights,
-                  QMap<QString, QByteArray> *files, QString *error)
+Project stepsProject(const Project &p, const QVector<int> &ports, const QVector<FocusStep> &steps, const QVector<double> &weights, QString *error)
 {
-    QString out;
+    Project out = p;
+    out.name = stepsTaskName(p);
+    out.output = OutputSettings();
+    out.output.signalFile = stepName(p, QString()).chopped(1);
+    out.output.sMatrix = false;
+    out.output.topology = true;
+    out.output.fields = OutputSettings::Fields::AllSteps;
+    out.chunking = Chunking();
+    out.signalSteps.clear();
+    out.signalStep = 0;
     for (const FocusStep &s : steps) {
         const auto sensor = std::find_if(p.sensors.begin(), p.sensors.end(), [&](const Sensor &q) { return q.id == s.sensor; });
         if (sensor == p.sensors.end())
@@ -233,29 +244,91 @@ QString stepsTask(const Project &p, const QVector<int> &ports, const QVector<Foc
         Project one = p;
         *error = applyDelays(&one, ports, s.delays, weights);
         if (!error->isEmpty())
-            return QString();
-        one.name = stepName(p, sensor->name);
-        one.sensors = {*sensor};
-        one.output = OutputSettings();
-        one.output.signalFile = one.name;
-        one.output.sMatrix = false;
-        one.output.topology = true;
-        one.output.fields = OutputSettings::Fields::AllSteps;
-        one.chunking = Chunking();
-        files->insert(signalCompanions(one));
-        const QString text = emitMono(one);
-        const qsizetype step = text.indexOf(QStringLiteral("#STEP")), end = text.indexOf(QStringLiteral("#EOF"));
-        if (out.isEmpty()) {
-            // Шапка общая; пояснение шага у каждого своё.
-            const qsizetype head = text.lastIndexOf(QStringLiteral("! ====="), step);
-            out = text.left(head > 0 ? head : step);
+            return p;
+        SignalStep step;
+        step.name = sensor->name;
+        step.file = stepName(p, sensor->name);
+        step.sensors << sensor->id;
+        for (const Port &q : one.ports)
+            step.signalOf[q.id] = q.signal;
+        if (out.signalSteps.isEmpty()) {
+            out.ports = one.ports;
+            out.exciters.clear();
         }
-        out += tr("! ===== Шаг для датчика %1: импульсы складываются в точке %2; %3 мм =====\n",
-                  "! ===== Step for sensor %1: the pulses add up at %2; %3 mm =====\n")
-                   .arg(sensor->name).arg(sensor->a.x()).arg(sensor->a.y())
-               + text.mid(step, end - step);
+        out.signalSteps << step;
     }
-    return out.isEmpty() ? out : out + QStringLiteral("#EOF\n");
+    // Датчики без своего шага в таком задании не нужны: общий датчик писался бы в каждом шаге.
+    out.sensors.removeIf([&](const Sensor &q) { return out.signalStepOf(q.id) < 0; });
+    return out;
+}
+
+QString stepsTask(const Project &p, const QVector<int> &ports, const QVector<FocusStep> &steps, const QVector<double> &weights,
+                  QMap<QString, QByteArray> *files, QString *error)
+{
+    const Project out = stepsProject(p, ports, steps, weights, error);
+    if (!error->isEmpty() || out.signalSteps.isEmpty())
+        return QString();
+    files->insert(signalCompanions(out));
+    return emitMono(out);
+}
+
+QVector<SideBeam> sideBeams(const Project &p, const QVector<int> &ports, const QVector<double> &delays, const QVector<double> &weights,
+                            const QPointF &target, double lead, double *main, double *spacing)
+{
+    QVector<SideBeam> out;
+    QVector<QPointF> at;
+    QPointF axis, centre;
+    for (int id : ports)
+        if (const Port *q = portById(p, id)) {
+            if (!at.isEmpty() && portAxis(*q) != axis)
+                return out;             // входы смотрят в разные стороны: это не решётка
+            axis = portAxis(*q);
+            at << portCenter(p, *q) + lead * axis;
+            centre += at.last();
+        }
+    const Signal pulse = commonPulse(p, ports);
+    const double freq = p.freqs.value(0);
+    if (at.size() < 2 || at.size() != delays.size() || pulse.source != SignalSource::Formula || pulse.shape != SignalShape::Gaussian
+        || pulse.duration <= 0 || freq <= 0)
+        return out;
+    centre /= double(at.size());
+    double lo = INFINITY, hi = -INFINITY;
+    for (const QPointF &q : at) {
+        const double along = QPointF::dotProduct(q, QPointF(-axis.y(), axis.x()));
+        lo = std::min(lo, along);
+        hi = std::max(hi, along);
+    }
+    *spacing = (hi - lo) / double(at.size() - 1);
+    const QPointF way = target - centre;
+    const double radius = std::hypot(way.x(), way.y()), normal = std::atan2(axis.y(), axis.x()) * 180 / kPi;
+    *main = std::atan2(way.y(), way.x()) * 180 / kPi;
+    const auto level = [&](double degrees) {
+        const QPointF q = centre + radius * QPointF(std::cos(degrees * kPi / 180), std::sin(degrees * kPi / 180));
+        QVector<double> t;
+        for (int i = 0; i < at.size(); ++i)
+            t << std::hypot(q.x() - at[i].x(), q.y() - at[i].y()) / kLight + delays[i];
+        const auto [first, last] = std::minmax_element(t.cbegin(), t.cend());
+        double most = 0;
+        for (double s = *first - pulse.duration; s <= *last + pulse.duration; s += pulse.duration / 12) {
+            std::complex<double> sum;
+            for (int i = 0; i < t.size(); ++i)
+                sum += weights.value(i, 1.0) * std::exp(-std::pow((s - t[i]) / pulse.duration, 2)) * std::polar(1.0, -2 * kPi * freq * (t[i] - *first));
+            most = std::max(most, std::abs(sum));
+        }
+        return most;
+    };
+    const double top = level(*main);
+    if (!(top > 0))
+        return out;
+    QVector<double> v;
+    for (int a = -80; a <= 80; ++a)
+        v << level(normal + a) / top;
+    for (int k = 1; k + 1 < v.size(); ++k) {
+        const double a = normal + k - 80;
+        if (v[k] >= v[k - 1] && v[k] > v[k + 1] && v[k] > 0.35 && std::fabs(std::remainder(a - *main, 360.0)) > 10)
+            out << SideBeam{a, v[k]};
+    }
+    return out;
 }
 
 QString preliminaryFile(const Project &p, int port, const QString &sensor)

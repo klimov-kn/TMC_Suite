@@ -121,6 +121,27 @@ void TestPlotWidget::separateLanes()
         QCOMPARE(w.readings()[k].curve, list[k].name);
     w.showX(0.5, 1);
     QCOMPARE(w.visible(ChartWidget::X), (std::pair<double, double>(0.5, 1)));
+    // Бледная копия кривой стоит на месте «до сдвига», сама кривая не меняется.
+    PlotWidget g;
+    g.resize(700, 300);
+    PlotSeries one{"a", Qt::red, {}, {}, 0, false};
+    for (int i = 0; i <= 400; ++i) {
+        one.x.push_back(i * 0.01);
+        one.y.push_back(std::exp(-std::pow((i * 0.01 - 3) / 0.1, 2)));
+    }
+    const auto tall = [&g](const PlotSeries &s) {
+        g.setSeries({s});
+        g.showX(0, 4);
+        const QImage image = g.grab().toImage();
+        int n = 0;                  // красное в левой половине, выше линии нуля
+        for (int x = 0; x < image.width() / 2; ++x)
+            for (int y = image.height() / 4; y < image.height() / 2; ++y)
+                n += image.pixelColor(x, y).red() > image.pixelColor(x, y).green() + 40;
+        return n;
+    };
+    QCOMPARE(tall(one), 0);
+    one.ghost = -2;
+    QVERIFY(tall(one) > 0);
 }
 
 void TestPlotWidget::keptRangeStaysVisible()

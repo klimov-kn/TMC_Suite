@@ -938,6 +938,10 @@ Band projectBand(const Project &p)
 QMap<QString, QByteArray> signalCompanions(const Project &p, bool *lossy)
 {
     QMap<QString, QByteArray> out;
+    for (int i = 0; i < p.signalSteps.size(); ++i)
+        out.insert(signalCompanions(p.atSignalStep(i), lossy));
+    if (!p.signalSteps.isEmpty())
+        return out;
     for (const Port &port : p.ports) {
         if (!portUsesSignalFile(p, port))
             continue;

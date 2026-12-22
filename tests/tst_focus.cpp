@@ -6,6 +6,7 @@
 #include "focuswindow.h"
 #include "lang.h"
 #include "taskfiles.h"
+#include "tplreader.h"
 
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -317,6 +318,92 @@ private slots:
         }
     }
 
+    // Задание «по датчикам» открывается целиком: у каждого шага свои сигналы, замечаний нет, запись даёт тот же текст.
+    void stepsTaskOpens()
+    {
+        Project p = array({200, 320, 480});
+        p.sensors << p.sensors[0] << p.sensors[0];
+        p.sensors[1].id++;
+        p.sensors[1].name = "right";
+        p.sensors[1].a = {900, 100};
+        p.sensors[2].id += 2;
+        p.sensors[2].name = "rear";         // общая буква с «right» в имя задания не попадает
+        p.sensors[2].a = {900, 300};
+        const QVector<int> ports = focusPorts(p);
+        const QVector<QVector<double>> delays{{0.42, 0.21, 0}, {0, 0.1, 0.3}, {0.05, 0, 0.15}};
+        QVector<FocusStep> steps;
+        for (int i = 0; i < 3; ++i)
+            steps << FocusStep{p.sensors[i].id, delays[i]};
+        QMap<QString, QByteArray> files;
+        QString error;
+        const QString text = stepsTask(p, ports, steps, {}, &files, &error);
+        QCOMPARE(error, QString());
+        const ReadResult r = readTplText(text);
+        QVERIFY2(r.ok() && r.warnings.isEmpty(), qPrintable(r.warnings.join('|') + r.errors.join('|')));
+        Project q = r.project;
+        q.name = "horns_steps";             // так задание называет окно: по имени файла
+        QCOMPARE(q.signalSteps.size(), 3);
+        QCOMPARE(q.stepCount(), 3);
+        QCOMPARE(q.sensors.size(), 3);
+        QVERIFY2(validate(q).errors.isEmpty(), qPrintable(validate(q).errors.join('|')));
+        for (int i = 0; i < 3; ++i) {
+            q.selectSignalStep(i);
+            QCOMPARE(q.signalSteps[i].name, p.sensors[i].name);
+            QCOMPARE(q.signalSteps[i].file, "horns_" + p.sensors[i].name);
+            const Project one = q.atSignalStep(i);
+            QCOMPARE(one.sensors.size(), 1);
+            QCOMPARE(one.sensors[0].name, p.sensors[i].name);
+            for (int k = 0; k < 3; ++k) {
+                QVERIFY(std::fabs(q.ports[k].signal.center - 0.6 - delays[i][k]) < 1e-8);
+                QCOMPARE(one.ports[k].signal.center, q.ports[k].signal.center);
+            }
+        }
+        // Какой шаг ни показан, задание записывается одинаково.
+        const auto body = [](QString t) { return t.mid(t.indexOf("#STEP")); };
+        const QString again = emitMono(q);
+        q.selectSignalStep(0);
+        QCOMPARE(emitMono(q), again);
+        const Project twice = readTplText(again).project;
+        QCOMPARE(twice.signalSteps.size(), 3);
+        Project named = twice;
+        named.name = q.name;
+        QCOMPARE(body(emitMono(named)), body(again));
+        QCOMPARE(again.count("SENSOR "), 3);
+        // Имя задания и файлов не растёт: horns_steps, horns_right.
+        QCOMPARE(stepsTaskName(q), QString("horns_steps"));
+        QCOMPARE(stepName(q, "right"), QString("horns_right"));
+        const Project pre = preliminaryProject(q, ports, &error);
+        QVERIFY(pre.signalSteps.isEmpty());
+        // Правка сигнала текущего шага остаётся в нём.
+        q.ports[0].signal.amplitude = 0.7;
+        q.selectSignalStep(2);
+        QCOMPARE(q.ports[0].signal.amplitude, 1.0);
+        q.selectSignalStep(0);
+        QCOMPARE(q.ports[0].signal.amplitude, 0.7);
+    }
+
+    // Входы реже длины волны дают второй луч, входы чаще половины волны — нет.
+    void secondBeam()
+    {
+        const auto beams = [](double step, const QPointF &to) {
+            QVector<double> y;
+            for (int i = 0; i < 5; ++i)
+                y << 600 + step * (i - 2);
+            const Project p = array(y);
+            const QVector<int> ports = focusPorts(p);
+            double main = 0, spacing = 0;
+            const auto list = sideBeams(p, ports, pointDelays(p, ports, to), {}, to, 0, &main, &spacing);
+            for (const SideBeam &b : list)
+                qInfo("step %.0f mm, main %.0f deg: beam %.0f deg, %.2f", step, main, b.angle, b.level);
+            return list;
+        };
+        const auto wide = beams(92, {866, 1100});
+        QVERIFY(!wide.isEmpty());
+        // Решётка: sin θ₂ = sin 30° − λ/d = 0,5 − 49,97/92.
+        QVERIFY(std::any_of(wide.begin(), wide.end(), [](const SideBeam &b) { return std::fabs(b.angle + 2.5) < 4 && b.level > 0.35 && b.level < 0.8; }));
+        QVERIFY(beams(24, {866, 1100}).isEmpty());
+    }
+
     void windowAppliesDelays()
     {
         QTemporaryDir dir;
@@ -357,6 +444,16 @@ private slots:
             return s.x[size_t(std::max_element(s.y.begin(), s.y.end()) - s.y.begin())];
         };
         QVERIFY(std::fabs(top(0) - top(2)) < 0.01);
+        // У каждого входа виден и импульс, как он пришёл, и сказано когда.
+        QVERIFY(std::fabs(w.inputs()->series()[0].ghost + 0.42) < 1e-3 && w.inputs()->series()[2].ghost == 0);
+        QVERIFY2(w.inputs()->series()[0].note.contains(QRegularExpression("arrived at 2\\.(09|10)\\d ns \\+ delay 0\\.420 = 2\\.5[12]")),
+                 qPrintable(w.inputs()->series()[0].note));
+        {
+            const QTableWidget *all = w.findChild<QTableWidget *>("focusTable");
+            const auto cell = [all](int row, int column) { return all->item(row, column)->text().toDouble(); };
+            QVERIFY(std::fabs(cell(2, 4) - cell(0, 4) - 0.42) < 2e-3 && std::fabs(cell(1, 4) - cell(0, 4) - 0.21) < 2e-3);
+            QVERIFY(std::fabs(cell(0, 8) - cell(2, 8)) < 2e-3 && std::fabs(cell(1, 8) - cell(2, 8)) < 2e-3);
+        }
         w.findChild<QComboBox *>("focusMethod")->setCurrentIndex(0);
         QVERIFY(std::fabs(top(2) - top(0) - 0.42) < 0.01);
         w.findChild<QComboBox *>("focusMethod")->setCurrentIndex(2);

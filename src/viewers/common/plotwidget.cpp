@@ -352,11 +352,16 @@ void PlotWidget::paintEvent(QPaintEvent *)
     p.save();
     p.setClipRect(r);
     p.setRenderHint(QPainter::Antialiasing);
-    for (int k = 0; k < m_series.size(); ++k) {
+    for (int pass = 0; pass < 2 * m_series.size(); ++pass) {
+        // Сначала бледная копия, потом сама кривая.
+        const int k = pass / 2;
         const PlotSeries &s = m_series[k];
-        if (curveHidden(k))
+        const double shift = pass % 2 ? 0 : s.ghost;
+        if (curveHidden(k) || (pass % 2 == 0 && s.ghost == 0))
             continue;
-        const QColor color = shownColor(k);
+        QColor color = shownColor(k);
+        if (shift != 0)
+            color.setAlphaF(0.55f);
         band = laneRect(laneOf(k));
         p.setClipRect(band);
         p.setPen(QPen(color, look.width));
@@ -381,7 +386,7 @@ void PlotWidget::paintEvent(QPaintEvent *)
             run.clear();
         };
         for (size_t i = 0; !crowded && i < count; ++i) {
-            const double x = place(X, s.x[i]), y = place(Y, s.y[i]);
+            const double x = place(X, s.x[i] + shift), y = place(Y, s.y[i]);
             if (!std::isfinite(x) || !std::isfinite(y)) {
                 flush();
                 continue;
@@ -404,7 +409,7 @@ void PlotWidget::paintEvent(QPaintEvent *)
             lastY = y;
         }
         flush();
-        if (s.dots) {
+        if (s.dots && shift == 0) {
             p.setBrush(color);
             const double radius = crowded ? 0.8 : 3;
             for (size_t i = 0; i < count; ++i) {

@@ -372,7 +372,49 @@ int Project::stepCount() const
     const int v = std::max(1, int(variants.size()));
     const int e = std::max(1, int(exciters.size()));
     const int f = std::max(1, int(freqs.size()));
-    return v * e * f;
+    return v * e * f * std::max(1, int(signalSteps.size()));
+}
+
+void Project::selectSignalStep(int i)
+{
+    if (i < 0 || i >= signalSteps.size() || i == signalStep)
+        return;
+    if (signalStep >= 0 && signalStep < signalSteps.size())
+        for (const Port &q : std::as_const(ports))
+            signalSteps[signalStep].signalOf[q.id] = q.signal;
+    for (Port &q : ports)
+        q.signal = signalSteps.at(i).signalOf.value(q.id, q.signal);
+    signalStep = i;
+}
+
+int Project::signalStepOf(int sensor) const
+{
+    for (int i = 0; i < signalSteps.size(); ++i)
+        if (signalSteps.at(i).sensors.contains(sensor))
+            return i;
+    return -1;
+}
+
+Project Project::atSignalStep(int i) const
+{
+    Project out = *this;
+    if (i < 0 || i >= signalSteps.size())
+        return out;
+    out.selectSignalStep(i);
+    const SignalStep s = out.signalSteps.at(i);
+    out.sensors.clear();
+    for (const Sensor &q : sensors)
+        if (s.sensors.contains(q.id) || signalStepOf(q.id) < 0)
+            out.sensors << q;
+    out.name = s.file;
+    out.output.signalFile = s.file;
+    if (!s.sFile.isEmpty())
+        out.output.sMatrixFile = s.sFile;
+    if (!s.patternFile.isEmpty())
+        out.output.patternFile = s.patternFile;
+    out.signalSteps.clear();
+    out.signalStep = 0;
+    return out;
 }
 
 int Project::chunkCount() const

@@ -63,7 +63,7 @@ struct FocusStep
     int sensor = 0;             ///< номер датчика (`Sensor::id`)
     QVector<double> delays;     ///< по порядку входов, нс
 };
-/// Имя задания «по датчикам».
+/// Имя задания «по датчикам»; задание, в котором такие шаги уже есть, сохраняет своё.
 QString stepsTaskName(const Project &p);
 /// Основа имён файлов шага датчика `sensor`: `<имя>_<датчик>`.
 QString stepName(const Project &p, const QString &sensor);
@@ -74,6 +74,25 @@ QString stepName(const Project &p, const QString &sensor);
 /// @param[out] error  причина отказа; тогда текст пуст
 QString stepsTask(const Project &p, const QVector<int> &ports, const QVector<FocusStep> &steps, const QVector<double> &weights,
                   QMap<QString, QByteArray> *files, QString *error);
+/// То же задание моделью: шаги — `Project::signalSteps`.
+Project stepsProject(const Project &p, const QVector<int> &ports, const QVector<FocusStep> &steps, const QVector<double> &weights,
+                     QString *error);
+
+/// Второй луч решётки входов.
+struct SideBeam
+{
+    double angle = 0;           ///< направление от оси X, градусы
+    double level = 0;           ///< наибольшее поле относительно главного луча
+};
+/// @brief Лучи, которые появляются кроме главного, когда входы стоят реже длины волны.
+///
+/// Складываются импульсы с их огибающими: на дуге, проходящей через цель, ищутся побочные максимумы суммы. Диаграмма
+/// самих рупоров не учитывается, поэтому уровень — оценка. Для сигналов из файла оценки нет.
+/// @param[in] target   цель, мм; вдали — точка на луче на большом расстоянии
+/// @param[out] main    направление главного луча, градусы
+/// @param[out] spacing среднее расстояние между соседними входами, мм
+QVector<SideBeam> sideBeams(const Project &p, const QVector<int> &ports, const QVector<double> &delays, const QVector<double> &weights,
+                            const QPointF &target, double lead, double *main, double *spacing);
 
 /// Импульс одного входа в датчике: E, В/м. У ядра H составляющая одна, у X — две.
 struct FocusWave

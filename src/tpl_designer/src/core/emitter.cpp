@@ -1465,6 +1465,8 @@ bool needsMacro(const Project &p)
     // Угловой свип — тот же свип, только по углу: шаг описывается один раз.
     if (p.sweep.active())
         return true;
+    if (!p.signalSteps.isEmpty())
+        return false;   // у каждого шага свои сигналы: шаги пишутся явно
     // Среда своя на каждой частоте: одного тела на все шаги нет, шаги пишутся явно.
     return p.freqs.size() > 1 && !mediumDependsOnFreq(p);
 }
@@ -1807,6 +1809,24 @@ static Diagnostics validateByFreq(const Project &p)
 
 Diagnostics validate(const Project &p)
 {
+    if (!p.signalSteps.isEmpty()) {
+        // Геометрия у шагов общая: одинаковые замечания — один раз.
+        Diagnostics all;
+        for (int i = 0; i < p.signalSteps.size(); ++i) {
+            const Diagnostics d = validate(p.atSignalStep(i));
+            for (const QString &t : d.errors)
+                if (!all.errors.contains(t))
+                    all.errors << t;
+            for (const QString &t : d.warnings)
+                if (!all.warnings.contains(t))
+                    all.warnings << t;
+            for (int k = 0; k < i; ++k)
+                if (p.signalSteps.at(k).file.compare(p.signalSteps.at(i).file, Qt::CaseInsensitive) == 0)
+                    all.errors << tpl::tr("шаги «%1» и «%2» пишут в один файл %3", "steps '%1' and '%2' write to the same file %3")
+                                      .arg(p.signalSteps.at(k).name, p.signalSteps.at(i).name, p.signalSteps.at(i).file);
+        }
+        return all;
+    }
     if (mediumDependsOnFreq(p))
         return validateByFreq(p);
 
@@ -3192,8 +3212,35 @@ MacroFiles emitSweepMacro(const Project &p)
 
 } // namespace
 
+/// Задание, шаги которого отличаются сигналами входов: шапка общая, пояснение у каждого шага своё.
+static QString emitSignalSteps(const Project &p)
+{
+    QString out;
+    for (int i = 0; i < p.signalSteps.size(); ++i) {
+        const Project one = p.atSignalStep(i);
+        const QString text = emitMono(one);
+        const qsizetype step = text.indexOf(QStringLiteral("#STEP")), end = text.indexOf(QStringLiteral("#EOF"));
+        if (out.isEmpty()) {
+            const qsizetype head = text.lastIndexOf(QStringLiteral("! ====="), step);
+            out = text.left(head > 0 ? head : step);
+        }
+        const SignalStep &s = p.signalSteps.at(i);
+        const auto own = std::find_if(p.sensors.cbegin(), p.sensors.cend(), [&s](const Sensor &q) { return s.sensors.value(0, -1) == q.id; });
+        if (own != p.sensors.cend() && own->kind == Sensor::Kind::Point)
+            out += tpl::tr("! ===== Шаг для датчика %1: импульсы складываются в точке %2; %3 мм =====\n",
+                           "! ===== Step for sensor %1: the pulses add up at %2; %3 mm =====\n")
+                       .arg(own->name).arg(own->a.x()).arg(own->a.y());
+        else
+            out += tpl::tr("! ===== Шаг %1: свои сигналы входов =====\n", "! ===== Step %1: its own port signals =====\n").arg(s.name);
+        out += text.mid(step, end - step);
+    }
+    return out + QStringLiteral("#EOF\n");
+}
+
 QString emitMono(const Project &p)
 {
+    if (!p.signalSteps.isEmpty() && !p.sweep.active())
+        return emitSignalSteps(p);
     if (p.sweep.active())
         return emitSweepMono(mediumDependsOnFreq(p) ? projectAtFreq(p, p.freqs.value(0)) : p);
 

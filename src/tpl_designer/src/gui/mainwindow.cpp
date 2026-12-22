@@ -735,6 +735,27 @@ QWidget *MainWindow::buildGeometryPage()
     auto *cl = new QVBoxLayout(canvasBox);
     cl->setContentsMargins(0, 0, 0, 0);
     cl->setSpacing(6);
+    // Задание, шаги которого отличаются сигналами входов: какой шаг сейчас на экране.
+    m_stepsBar = new QWidget;
+    auto *stepsRow = new QHBoxLayout(m_stepsBar);
+    stepsRow->setContentsMargins(0, 0, 0, 0);
+    stepsRow->addWidget(new QLabel(tpl::tr("Шаг задания:", "Task step:")));
+    m_steps = new QComboBox;
+    m_steps->setObjectName(QStringLiteral("signalSteps"));
+    m_steps->setToolTip(tpl::tr("Геометрия у шагов общая, а сигналы входов свои. Показаны и правятся сигналы выбранного шага.",
+                                "The steps share the geometry but have their own port signals. The signals of the chosen step are shown and edited."));
+    stepsRow->addWidget(m_steps, 1);
+    m_stepsBar->hide();
+    cl->addWidget(m_stepsBar);
+    connect(m_steps, &QComboBox::activated, this, [this](int i) {
+        if (i == m_project.signalStep)
+            return;
+        snapshot();
+        m_project.selectSignalStep(i);
+        m_view->setProject(&m_project);
+        m_panel->setProject(&m_project);
+        refreshAll();
+    });
     cl->addWidget(m_view, 1);
 
     auto *status = new QWidget;
@@ -1376,6 +1397,13 @@ bool MainWindow::loadFromFile(const QString &path)
                                          : tpl::tr("  ядро: H-мода\n", "  kernel: H-mode\n");
     if (!m_project.sensors.isEmpty())
         msg += tpl::tr("  датчиков поля: %1\n", "  field sensors: %1\n").arg(m_project.sensors.size());
+    if (!m_project.signalSteps.isEmpty()) {
+        QStringList names;
+        for (const SignalStep &s : std::as_const(m_project.signalSteps))
+            names << s.name;
+        msg += tpl::tr("  шагов со своими сигналами входов: %1 (%2)\n", "  steps with their own port signals: %1 (%2)\n")
+                   .arg(names.size()).arg(names.join(QStringLiteral(", ")));
+    }
     if (mediumDependsOnFreq(m_project))
         msg += tpl::tr("  среда: eps своя на каждой частоте\n", "  medium: its own eps at each frequency\n");
     if (!m_project.variants.isEmpty())
@@ -1630,6 +1658,14 @@ void MainWindow::followTimeWindow(double tOld, const OutputSettings &old)
 
 void MainWindow::refreshAll()
 {
+    {
+        const QSignalBlocker block(m_steps);
+        m_steps->clear();
+        for (int i = 0; i < m_project.signalSteps.size(); ++i)
+            m_steps->addItem(tpl::tr("%1 из %2: %3", "%1 of %2: %3").arg(i + 1).arg(m_project.signalSteps.size()).arg(m_project.signalSteps.at(i).name));
+        m_steps->setCurrentIndex(m_project.signalStep);
+        m_stepsBar->setVisible(!m_project.signalSteps.isEmpty());
+    }
     if (m_focus)
         m_focus->setProject(m_project, m_sourceDir);
     // Многочастотный ли режим, зависит от входов: после правки порта доступность окна

@@ -2794,6 +2794,7 @@ ReadResult readTplText(const QString &text, const QString &baseDir, bool unitsFi
     QSet<int> usedIds;
     QVector<QVector<int>> stepShapeIds(steps.size());
     QVector<QVector<int>> stepActiveIds(steps.size());
+    QVector<QMap<int, Signal>> stepSignals(steps.size());
 
     int freeId = 0;
     const auto reserve = [&](int id) {
@@ -2872,6 +2873,7 @@ ReadResult readTplText(const QString &text, const QString &baseDir, bool unitsFi
                 portByKey.insert(key, prj.ports.size());
                 prj.ports << copy;
             }
+            stepSignals[si].insert(prj.ports.at(portByKey.value(key)).id, p.signal);
             if (p.active)
                 stepActiveIds[si] << prj.ports.at(portByKey.value(key)).id;
         }
@@ -3072,6 +3074,42 @@ ReadResult readTplText(const QString &text, const QString &baseDir, bool unitsFi
                                   .arg(s.name);
             }
         }
+    }
+
+    // --- шаги, которые отличаются только сигналами входов, датчиками и именами файлов ---
+    if (steps.size() > 1 && !sweepOk && activeSets.size() == 1 && prj.stepCount() == 1) {
+        QStringList files;
+        for (const StepModel &step : std::as_const(steps))
+            files << step.out.file;
+        // Общая часть имени — до последнего «_»: horns_right и horns_rear отличаются на right и rear.
+        QString base = commonPrefix(files);
+        base = base.left(base.lastIndexOf(QLatin1Char('_')) + 1);
+        for (int si = 0; si < steps.size(); ++si) {
+            SignalStep one;
+            one.file = files.at(si);
+            one.name = one.file.mid(base.size());
+            if (one.name.isEmpty())
+                one.name = QString::number(si + 1);
+            one.sFile = steps.at(si).out.sFile;
+            one.patternFile = steps.at(si).out.pFile;
+            one.signalOf = stepSignals.at(si);
+            for (const Sensor &q : steps.at(si).out.sensors)
+                for (const Sensor &known : std::as_const(prj.sensors))
+                    if (known.name.compare(q.name, Qt::CaseInsensitive) == 0)
+                        one.sensors << known.id;
+            prj.signalSteps << one;
+        }
+        // Датчик, который пишут все шаги, общий.
+        for (const Sensor &q : std::as_const(prj.sensors)) {
+            bool everywhere = true;
+            for (const SignalStep &one : std::as_const(prj.signalSteps))
+                everywhere &= one.sensors.contains(q.id);
+            for (SignalStep &one : prj.signalSteps)
+                if (everywhere)
+                    one.sensors.removeAll(q.id);
+        }
+        if (base.size() > 1)
+            prj.output.signalFile = base.chopped(1);
     }
 
     int fieldsCount = 0;
