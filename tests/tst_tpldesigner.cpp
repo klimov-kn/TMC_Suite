@@ -7,9 +7,11 @@
 #include "gridaccuracy.h"
 #include "lang.h"
 #include "physics.h"
+#include "placement.h"
 #include "ramestimate.h"
 #include "samples/kit.h"
 #include "samples/sample.h"
+#include "tplreader.h"
 
 #include <cmath>
 
@@ -291,6 +293,175 @@ private slots:
         for (const QString &r : report)
             qInfo().noquote() << r;
         QVERIFY(total > 40);
+    }
+
+    // --- датчики ---
+
+    void sensorsSurviveFile()
+    {
+        Project p = waveguide().project;
+        const QPointF c = p.box.width() > 0 ? QPointF((p.box.xMin + p.box.xMax) / 2, (p.box.yMin + p.box.yMax) / 2) : QPointF();
+        Sensor a, b, l;
+        a.name = QStringLiteral("z1");
+        a.a = c;
+        a.showH = false;
+        b.kind = Sensor::Kind::Arc;
+        b.name = QStringLiteral("arc_1");
+        b.a = c;
+        b.r = 3.5;
+        b.fiMin = -45;
+        b.fiMax = 90.5;
+        b.fiStep = 0.5;
+        l.kind = Sensor::Kind::Line;
+        l.name = QStringLiteral("cut-1");
+        l.a = c + QPointF(0, -2);
+        l.b = c + QPointF(1.25, 2);
+        for (Sensor *s : {&a, &b, &l}) {
+            s->id = p.nextSensorId();
+            p.sensors << *s;
+        }
+        const QString text = emitMono(p);
+        QVERIFY2(text.contains(QStringLiteral(" SENSOR z1;")) && text.contains(QStringLiteral(" E,S;"))
+                     && text.contains(QStringLiteral(" SENSOR_ARC arc_1;")) && text.contains(QStringLiteral(" SENSOR_LINE cut-1;")),
+                 qPrintable(text));
+        const ReadResult r = readTplText(text);
+        QVERIFY(r.ok());
+        QCOMPARE(r.project.sensors.size(), 3);
+        for (int i = 0; i < 3; ++i) {
+            const Sensor &x = p.sensors.at(i), &y = r.project.sensors.at(i);
+            QCOMPARE(y.name, x.name);
+            QVERIFY(y.kind == x.kind && y.id == x.id);
+            QVERIFY(std::hypot(y.a.x() - x.a.x(), y.a.y() - x.a.y()) < 1e-6 && std::hypot(y.b.x() - x.b.x(), y.b.y() - x.b.y()) < 1e-6);
+            QVERIFY(std::fabs(y.r - x.r) < 1e-9 && std::fabs(y.fiMin - x.fiMin) < 1e-9 && std::fabs(y.fiMax - x.fiMax) < 1e-9
+                    && std::fabs(y.fiStep - x.fiStep) < 1e-9);
+            QVERIFY(y.showE == x.showE && y.showH == x.showH && y.showS == x.showS);
+        }
+        QCOMPARE(emitMono(r.project).count(QStringLiteral("SENSOR")), text.count(QStringLiteral("SENSOR")));
+        // Чужие единицы: сантиметры и выражения.
+        QString cm = text;
+        cm.replace(QStringLiteral(" SENSOR z1;"), QStringLiteral(" SENSOR z2; (1+0.5)*2; 4;\n SENSOR z1;"));
+        const ReadResult q = readTplText(cm);
+        QCOMPARE(q.project.sensors.size(), 4);
+        QCOMPARE(q.project.sensors.first().a, QPointF(3, 4));
+    }
+
+    void sensorRules()
+    {
+        Project p;
+        p.delta = 1.0;
+        p.timeMax = 10.0;
+        p.box.xMin = p.box.yMin = 0;
+        p.box.xMax = 200;
+        p.box.yMax = 100;
+        Shape wall;
+        wall.id = 1;
+        wall.name = QStringLiteral("стенка");
+        wall.xMin = 50;
+        wall.xMax = 150;
+        wall.yMin = 20;
+        wall.yMax = 21;
+        p.shapes << wall;
+        const auto errors = [&p](Sensor s) {
+            int n = 0;
+            for (const SensorIssue &i : sensorIssues(p, s))
+                n += i.error;
+            return n;
+        };
+        const auto at = [](double x, double y) {
+            Sensor s;
+            s.name = QStringLiteral("a");
+            s.a = QPointF(x, y);
+            return s;
+        };
+        QCOMPARE(errors(at(100, 60)), 0);
+        QCOMPARE(errors(at(-5, 60)), 1);      // вне области
+        QCOMPARE(errors(at(100, 200)), 1);
+        QCOMPARE(errors(at(2, 60)), 1);       // ближе трёх шагов к краю
+        QCOMPARE(errors(at(3, 60)), 0);
+        QCOMPARE(errors(at(100, 21)), 1);     // на стенке
+        QCOMPARE(errors(at(100, 23)), 1);     // в двух шагах
+        QCOMPARE(errors(at(100, 24)), 0);     // в трёх
+        QCOMPARE(errors(at(153, 20)), 0);
+        QCOMPARE(errors(at(152, 20)), 1);
+        QCOMPARE(insideForSensor(p, QPointF(-40, 60)), QPointF(3, 60));
+
+        // Магнитная стенка — так же; поглотитель и вход рядом — только предупреждение.
+        p.shapes[0].material = Material::Magnetic;
+        QCOMPARE(errors(at(100, 23)), 1);
+        p.shapes[0].material = Material::Absorber;
+        QCOMPARE(errors(at(100, 23)), 0);
+        QCOMPARE(sensorIssues(p, at(100, 23)).size(), 1);
+        QCOMPARE(errors(at(100, 21)), 1);
+        p.shapes[0].material = Material::Metal;
+        Port port;
+        port.id = 2;
+        port.active = true;
+        port.from = 30;
+        port.to = 90;
+        port.plane = 0.0;
+        p.ports << port;
+        p.ports[0].plane = 20.0;
+        QCOMPARE(errors(at(22, 60)), 0);
+        QCOMPARE(sensorIssues(p, at(22, 60)).size(), 1);
+        p.timeMax = 0.3;                      // 90 мм/нс за 0,3 нс
+        QCOMPARE(sensorIssues(p, at(180, 60)).size(), 1);
+        p.timeMax = 10;
+
+        // Дуга: вся внутри, частью снаружи, частью у стенки.
+        Sensor arc = at(100, 60);
+        arc.kind = Sensor::Kind::Arc;
+        arc.r = 30;
+        arc.fiMin = 0;
+        arc.fiMax = 180;
+        arc.fiStep = 1;
+        QCOMPARE(sensorPoints(arc).size(), 181);
+        QCOMPARE(errors(arc), 0);
+        arc.r = 45;
+        QCOMPARE(errors(arc), 2);             // и за краем, и у края
+        arc.r = 30;
+        arc.fiMax = 360;
+        QCOMPARE(sensorPoints(arc).size(), 360);
+        arc.r = 38;
+        QVERIFY(errors(arc) >= 1);
+        arc.fiStep = 0.01;
+        QCOMPARE(errors(arc), 1);             // точек больше предела ядра
+
+        // Линия идёт от стенки до стенки, но не за область.
+        Sensor line = at(100, 21);
+        line.kind = Sensor::Kind::Line;
+        line.b = QPointF(100, 100);
+        QCOMPARE(errors(line), 0);
+        line.b = QPointF(100, 101);
+        QCOMPARE(errors(line), 1);
+        line.b = line.a;
+        QCOMPARE(errors(line), 1);
+
+        // Имя: латиница и без повторов; ошибка доходит до проверки задания.
+        Sensor name = at(100, 60);
+        name.id = p.nextSensorId();
+        p.sensors << name;
+        Sensor same = at(100, 70);
+        same.id = p.nextSensorId();
+        same.name = QStringLiteral("A");
+        QCOMPARE(errors(same), 1);
+        same.name = QStringLiteral("датчик");
+        QCOMPARE(errors(same), 1);
+        QCOMPARE(p.freshSensorName(Sensor::Kind::Point), QStringLiteral("s1"));
+        p.sensors << same;
+        QVERIFY(has(validate(p).errors, QStringLiteral("датчик «датчик»")));
+
+        // X-ядро в среде — предупреждение.
+        p.sensors.clear();
+        p.kernel = Kernel::X;
+        Shape slab = wall;
+        slab.id = 3;
+        slab.material = Material::Dielectric;
+        slab.eps = 4;
+        slab.yMin = 40;
+        slab.yMax = 80;
+        p.shapes << slab;
+        QCOMPARE(sensorIssues(p, at(100, 60)).size(), 1);
+        QVERIFY(!sensorIssues(p, at(100, 60)).first().error);
     }
 };
 

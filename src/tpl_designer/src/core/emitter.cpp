@@ -1138,6 +1138,30 @@ QStringList stepLines(const Project &p, const StepArgs &a)
                    .arg(a.patternFile, a.freq, formatNumber(p.output.patternTMin),
                         formatNumber(p.output.patternTMax));
     }
+    for (const Sensor &s : p.sensors) {
+        QString line;
+        const auto num = [](double v) { return QLatin1Char(' ') + formatNumber(v) + QLatin1Char(';'); };
+        switch (s.kind) {
+        case Sensor::Kind::Point:
+            line = QStringLiteral(" SENSOR %1;").arg(s.name) + num(s.a.x()) + num(s.a.y());
+            break;
+        case Sensor::Kind::Arc:
+            line = QStringLiteral(" SENSOR_ARC %1;").arg(s.name) + num(s.a.x()) + num(s.a.y()) + num(s.r) + num(s.fiMin)
+                   + num(s.fiMax) + num(s.fiStep);
+            break;
+        case Sensor::Kind::Line:
+            line = QStringLiteral(" SENSOR_LINE %1;").arg(s.name) + num(s.a.x()) + num(s.a.y()) + num(s.b.x()) + num(s.b.y());
+            break;
+        }
+        // Все три величины — это и есть умолчание. У дуги и отрезка величина одна.
+        QStringList show;
+        if (s.showE) show << QStringLiteral("E");
+        if (s.showH) show << QStringLiteral("H");
+        if (s.showS) show << QStringLiteral("S");
+        if (s.kind == Sensor::Kind::Point && !show.isEmpty() && show.size() < 3)
+            line += QLatin1Char(' ') + show.join(QLatin1Char(',')) + QLatin1Char(';');
+        out << line;
+    }
     out << QStringLiteral("#END_OUTPUT")
         << QStringLiteral("#END_STEP");
 

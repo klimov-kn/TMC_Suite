@@ -40,6 +40,11 @@ tmc_add_test(tst_sensortools FILES tst_sensortools.cpp LIBS tmc_viewer_math Qt6:
 tmc_add_test(tst_translations FILES tst_translations.cpp LIBS Qt6::Core)
 # TPL Designer: проверка задания до запуска (ROADMAP 5.3) — точность сетки, стенка у входа, память карты.
 tmc_add_test(tst_tpldesigner FILES tst_tpldesigner.cpp LIBS tpl_core Qt6::Core)
+# Датчики на чертеже: холст и панель свойств берутся исходниками — библиотеки у интерфейса нет.
+set(TPL_GUI ${CMAKE_SOURCE_DIR}/src/tpl_designer/src/gui)
+tmc_add_test(tst_tplcanvas FILES tst_tplcanvas.cpp ${TPL_GUI}/geometryview.cpp ${TPL_GUI}/propertypanel.cpp
+    ${TPL_GUI}/epstabledialog.cpp ${TPL_GUI}/settings.cpp ${TPL_GUI}/dtheme.cpp LIBS tpl_core tmc_ui_base tmc_compute Qt6::Widgets)
+target_include_directories(tst_tplcanvas PRIVATE ${TPL_GUI})
 target_compile_definitions(tst_translations PRIVATE
     TMC_UI_STRINGS="${CMAKE_SOURCE_DIR}/src/resources/i18n/ui_strings.tsv"
     TMC_PACKAGE_VERSION="${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}")

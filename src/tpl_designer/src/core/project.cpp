@@ -336,6 +336,26 @@ int Project::nextFreeId() const
     return id + 1; // номера произвольные, требование только >= 1 и уникальность
 }
 
+int Project::nextSensorId() const
+{
+    int id = kSensorIdBase;
+    for (const Sensor &s : sensors)
+        id = std::max(id, s.id);
+    return id + 1;
+}
+
+QString Project::freshSensorName(Sensor::Kind kind) const
+{
+    const QString base = kind == Sensor::Kind::Arc ? QStringLiteral("arc")
+                         : kind == Sensor::Kind::Line ? QStringLiteral("line") : QStringLiteral("s");
+    for (int n = 1;; ++n) {
+        const QString name = base + QString::number(n);
+        if (std::none_of(sensors.cbegin(), sensors.cend(),
+                         [&name](const Sensor &s) { return s.name.compare(name, Qt::CaseInsensitive) == 0; }))
+            return name;
+    }
+}
+
 int Project::portOrdinal(int id) const
 {
     for (int i = 0; i < ports.size(); ++i) {

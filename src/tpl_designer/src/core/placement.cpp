@@ -445,8 +445,190 @@ double steadyStateTime(const Project &p)
     return start + diag * std::sqrt(eps) / kC;
 }
 
+namespace {
+
+/// Расстояние от точки до отрезка, мм.
+double segmentDistance(const QPointF &pt, const QPointF &a, const QPointF &b)
+{
+    const QPointF ab = b - a;
+    const double len = QPointF::dotProduct(ab, ab);
+    const double t = len > 0.0 ? std::clamp(QPointF::dotProduct(pt - a, ab) / len, 0.0, 1.0) : 0.0;
+    const QPointF d = pt - (a + ab * t);
+    return std::hypot(d.x(), d.y());
+}
+
+/// Имя датчика годится для ядра и файла.
+bool sensorNameOk(const QString &name)
+{
+    return !name.isEmpty() && name.size() <= 64
+           && std::all_of(name.cbegin(), name.cend(), [](QChar c) {
+                  const ushort u = c.unicode();
+                  return (u >= 'a' && u <= 'z') || (u >= 'A' && u <= 'Z') || (u >= '0' && u <= '9') || u == '_' || u == '-';
+              });
+}
+
+} // namespace
+
+QVector<QPointF> sensorPoints(const Sensor &s, double step)
+{
+    QVector<QPointF> out;
+    if (s.kind == Sensor::Kind::Point) {
+        out << s.a;
+    } else if (s.kind == Sensor::Kind::Arc) {
+        if (!(s.r > 0.0) || !(s.fiStep > 0.0) || s.fiMax < s.fiMin || (s.fiMax - s.fiMin) / s.fiStep > 3600.0)
+            return out;
+        // Полный круг: последняя точка совпала бы с первой — ядро её тоже не ставит.
+        const bool full = s.fiMax - s.fiMin >= 360.0 - 1e-9;
+        for (int i = 0;; ++i) {
+            const double fi = s.fiMin + i * s.fiStep;
+            if (fi > s.fiMax + 1e-9 || (full && fi > s.fiMin + 360.0 - 1e-9))
+                break;
+            const double a = fi * 3.14159265358979323846 / 180.0;
+            out << s.a + QPointF(s.r * std::cos(a), s.r * std::sin(a));
+        }
+    } else {
+        const double len = std::hypot(s.b.x() - s.a.x(), s.b.y() - s.a.y());
+        if (!(len > 0.0) || !(step > 0.0))
+            return out;
+        const int n = std::clamp(int(std::ceil(len / step)), 1, 20000);
+        for (int i = 0; i <= n; ++i)
+            out << s.a + (s.b - s.a) * (double(i) / n);
+    }
+    return out;
+}
+
+QPointF insideForSensor(const Project &p, const QPointF &pt)
+{
+    const double m = std::min({kSensorCells * p.delta, p.box.width() / 2.0, p.box.height() / 2.0});
+    return QPointF(std::clamp(pt.x(), p.box.xMin + m, p.box.xMax - m), std::clamp(pt.y(), p.box.yMin + m, p.box.yMax - m));
+}
+
+QVector<SensorIssue> sensorIssues(const Project &p, const Sensor &s)
+{
+    QVector<SensorIssue> bad, note;
+    const auto nice = [](double v) { return QString::number(v, 'g', 6); };
+    if (!sensorNameOk(s.name)) {
+        bad << SensorIssue{true, tpl::tr("имя датчика — 1…64 латинские буквы, цифры, «_» и «-»: оно входит в имя файла",
+                                         "a sensor name is 1-64 Latin letters, digits, '_' and '-': it is a part of the file name")};
+    }
+    for (const Sensor &q : p.sensors) {
+        if (q.id != s.id && q.name.compare(s.name, Qt::CaseInsensitive) == 0) {
+            bad << SensorIssue{true, tpl::tr("датчик с таким именем уже есть: второй файл стёр бы первый",
+                                             "a sensor with this name already exists: the second file would overwrite the first")};
+            break;
+        }
+    }
+    if (p.delta <= 0.0 || p.box.width() <= 0.0 || p.box.height() <= 0.0)
+        return bad;
+    const bool line = s.kind == Sensor::Kind::Line;
+    const QVector<QPointF> pts = sensorPoints(s, p.delta);
+    if (pts.isEmpty()) {
+        bad << SensorIssue{true, line ? tpl::tr("концы отрезка совпадают", "the ends of the segment coincide")
+                                      : tpl::tr("у дуги нужны R > 0, шаг угла > 0, начало не больше конца и не больше 3601 точки",
+                                                "an arc needs R > 0, angle step > 0, start not above end and at most 3601 points")};
+        return bad;
+    }
+
+    const double gap = kSensorCells * p.delta, tol = 1e-6 * p.delta;
+    // Отрезок доходит до края области и стенок: ядру нужен только сам узел внутри сетки.
+    const double edge = line ? 0.0 : gap;
+    int outside = 0, atEdge = 0, atWall = 0, inAbsorber = 0, nearAbsorber = 0, nearPort = 0, inMedium = 0;
+    QString wallName, absorberName, portName, mediumName;
+    double nearest = 1e300;
+    for (const QPointF &pt : pts) {
+        const double in = std::min({pt.x() - p.box.xMin, p.box.xMax - pt.x(), pt.y() - p.box.yMin, p.box.yMax - pt.y()});
+        outside += in < -tol;
+        atEdge += in >= -tol && in < edge - tol;
+        if (line || in < -tol)
+            continue;
+        bool wall = false, absorber = false, close = false;
+        for (const Shape &shape : p.shapes) {
+            if (shape.isContour()) {
+                for (const Segment &g : outline(shape)) {
+                    const double dist = segmentDistance(pt, g.a, g.b);
+                    if (dist >= gap - tol)
+                        continue;
+                    if (g.material == Material::Absorber) {
+                        close = true;
+                        absorber |= dist < p.delta - tol;
+                        absorberName = titleOf(shape);
+                    } else {
+                        wall = true;
+                        wallName = titleOf(shape);
+                    }
+                }
+            } else if (p.kernel == Kernel::X && shapeCovers(shape, pt)
+                       && (shape.plasma.any() || shape.hasEpsProfile() || shape.eps != 1.0 || hasEpsTable(shape))) {
+                ++inMedium;
+                mediumName = titleOf(shape);
+            }
+        }
+        atWall += wall;
+        inAbsorber += absorber;
+        nearAbsorber += close && !absorber;
+        for (const Port &q : p.ports) {
+            const bool alongY = portAlongY(q.side);
+            const double plane = portPlane(q, p.box);
+            const QPointF a = alongY ? QPointF(plane, q.from) : QPointF(q.from, plane);
+            const QPointF b = alongY ? QPointF(plane, q.to) : QPointF(q.to, plane);
+            const double dist = segmentDistance(pt, a, b);
+            if (dist < gap - tol) {
+                ++nearPort;
+                portName = q.name;
+            }
+            if (q.active)
+                nearest = std::min(nearest, dist);
+        }
+    }
+
+    const auto count = [&](int n) {
+        return s.kind == Sensor::Kind::Arc ? tpl::tr(" (точек дуги: %1 из %2)", " (arc points: %1 of %2)").arg(n).arg(pts.size()) : QString();
+    };
+    const QString steps = tpl::tr("%1 шага сетки = %2 мм", "%1 grid steps = %2 mm").arg(int(kSensorCells)).arg(nice(gap));
+    if (outside)
+        bad << SensorIssue{true, tpl::tr("датчик вне счётной области%1: поля там нет", "the sensor is outside the domain%1: there is no field there")
+                                     .arg(count(outside))};
+    if (atEdge)
+        bad << SensorIssue{true, tpl::tr("датчик слишком близко к краю области%1: нужен отступ не меньше %2",
+                                         "the sensor is too close to the domain edge%1: the offset must be at least %2")
+                                     .arg(count(atEdge), steps)};
+    if (atWall)
+        bad << SensorIssue{true, tpl::tr("датчик вплотную к стенке «%1»%2: нужен отступ не меньше %3",
+                                         "the sensor is right at the wall '%1'%2: the offset must be at least %3")
+                                     .arg(wallName, count(atWall), steps)};
+    if (inAbsorber)
+        bad << SensorIssue{true, tpl::tr("датчик стоит на поглотителе «%1»%2: волна там уже ослаблена",
+                                         "the sensor is on the absorber '%1'%2: the wave is already attenuated there")
+                                     .arg(absorberName, count(inAbsorber))};
+    if (nearAbsorber)
+        note << SensorIssue{false, tpl::tr("датчик ближе %1 к поглотителю «%2»%3: видны отражения от него",
+                                           "the sensor is closer than %1 to the absorber '%2'%3: its reflections are seen")
+                                       .arg(steps, absorberName, count(nearAbsorber))};
+    if (nearPort)
+        note << SensorIssue{false, tpl::tr("датчик ближе %1 к входу «%2»%3: поле у входа ещё не сложилось в волну",
+                                           "the sensor is closer than %1 to the port '%2'%3: the field has not formed a wave there yet")
+                                       .arg(steps, portName, count(nearPort))};
+    if (inMedium)
+        note << SensorIssue{false, tpl::tr("датчик X-ядра стоит в среде «%1»%2: поток энергии верен, а E и H по отдельности — "
+                                           "предварительные",
+                                           "an X-kernel sensor is inside the medium '%1'%2: the energy flow is right, E and H taken "
+                                           "separately are preliminary")
+                                       .arg(mediumName, count(inMedium))};
+    constexpr double kC = 299.792458; // мм/нс
+    if (nearest < 1e299 && nearest / kC > p.timeMax)
+        note << SensorIssue{false, tpl::tr("волна не дойдёт до датчика за время счёта: ей нужно не меньше %1 нс",
+                                           "the wave will not reach the sensor within the computation time: it needs at least %1 ns")
+                                       .arg(nice(nearest / kC))};
+    return bad + note;
+}
+
 void checkPlacement(const Project &p, Diagnostics *d)
 {
+    for (const Sensor &s : p.sensors) {
+        for (const SensorIssue &i : sensorIssues(p, s))
+            (i.error ? d->errors : d->warnings) << tpl::tr("датчик «%1»: %2", "sensor '%1': %2").arg(s.name, i.text);
+    }
+
     QStringList &e = d->errors;
     QStringList &w = d->warnings;
     if (p.delta <= 0.0 || p.box.width() <= 0.0 || p.box.height() <= 0.0)

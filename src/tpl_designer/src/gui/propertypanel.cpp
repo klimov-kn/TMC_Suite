@@ -308,6 +308,38 @@ void PropertyPanel::build()
     m_portCutoff->setWordWrap(true);
     m_form->addRow(QString(), m_portCutoff);
 
+    const auto sensorSpin = [this](const char *name, QDoubleSpinBox *box, const QString &label) {
+        box->setObjectName(QLatin1String(name));
+        m_form->addRow(label, box);
+        return box;
+    };
+    m_sensorX = sensorSpin("sensorX", mmSpin(), tpl::tr("X:", "X:"));
+    m_sensorY = sensorSpin("sensorY", mmSpin(), tpl::tr("Y:", "Y:"));
+    m_sensorX2 = sensorSpin("sensorX2", mmSpin(), tpl::tr("X конца:", "End X:"));
+    m_sensorY2 = sensorSpin("sensorY2", mmSpin(), tpl::tr("Y конца:", "End Y:"));
+    m_sensorR = sensorSpin("sensorR", mmSpin(), tpl::tr("Радиус:", "Radius:"));
+    m_sensorFrom = sensorSpin("sensorFrom", degSpin(), tpl::tr("Угол от:", "Angle from:"));
+    m_sensorTo = sensorSpin("sensorTo", degSpin(), tpl::tr("Угол до:", "Angle to:"));
+    m_sensorStep = sensorSpin("sensorStep", degSpin(), tpl::tr("Шаг угла:", "Angle step:"));
+    m_sensorStep->setRange(0.1, 360.0);
+    m_sensorShow = new QWidget;
+    auto *showRow = new QHBoxLayout(m_sensorShow);
+    showRow->setContentsMargins(0, 0, 0, 0);
+    m_sensorE = new QCheckBox(QStringLiteral("E"));
+    m_sensorH = new QCheckBox(QStringLiteral("H"));
+    m_sensorS = new QCheckBox(tpl::tr("S (Пойнтинг)", "S (Poynting)"));
+    m_sensorE->setObjectName(QStringLiteral("sensorE"));
+    m_sensorH->setObjectName(QStringLiteral("sensorH"));
+    m_sensorS->setObjectName(QStringLiteral("sensorS"));
+    for (QCheckBox *c : {m_sensorE, m_sensorH, m_sensorS})
+        showRow->addWidget(c);
+    showRow->addStretch();
+    m_form->addRow(tpl::tr("Показывать:", "Show:"), m_sensorShow);
+    m_sensorHint = new QLabel;
+    m_sensorHint->setObjectName(QStringLiteral("sensorHint"));
+    m_sensorHint->setWordWrap(true);
+    m_form->addRow(m_sensorHint);
+
     auto *filletRow = new QWidget;
     auto *fl = new QHBoxLayout(filletRow);
     fl->setContentsMargins(0, 0, 0, 0);
@@ -374,8 +406,11 @@ void PropertyPanel::build()
                     m_plasmaYValue, m_plasmaYFile})
         connect(l, &QLineEdit::editingFinished, this, push);
     for (auto *s : {m_xMin, m_xMax, m_yMin, m_yMax, m_cx, m_cy, m_rMin, m_rMax,
-                    m_fiMin, m_fiMax, m_portPlane, m_portFrom, m_portTo})
+                    m_fiMin, m_fiMax, m_portPlane, m_portFrom, m_portTo, m_sensorX, m_sensorY, m_sensorX2, m_sensorY2,
+                    m_sensorR, m_sensorFrom, m_sensorTo, m_sensorStep})
         connect(s, &QDoubleSpinBox::valueChanged, this, push);
+    for (auto *c : {m_sensorE, m_sensorH, m_sensorS})
+        connect(c, &QCheckBox::toggled, this, push);
     connect(m_edgePresent, &QCheckBox::toggled, this, push);
     connect(m_edgeCustom, &QCheckBox::toggled, this, push);
     connect(m_edgeMaterial, &QComboBox::currentIndexChanged, this, push);
@@ -402,12 +437,21 @@ void PropertyPanel::setProject(Project *p)
 
 Shape *PropertyPanel::shape()
 {
-    if (!m_project || m_sel.isEmpty() || m_sel.kind == Selection::PortBody)
+    if (!m_project || m_sel.isEmpty() || m_sel.kind == Selection::PortBody || m_sel.kind == Selection::SensorBody)
         return nullptr;
     for (Shape &s : m_project->shapes) {
         if (s.id == m_sel.id)
             return &s;
     }
+    return nullptr;
+}
+
+Sensor *PropertyPanel::sensor()
+{
+    if (m_project && m_sel.kind == Selection::SensorBody)
+        for (Sensor &s : m_project->sensors)
+            if (s.id == m_sel.id)
+                return &s;
     return nullptr;
 }
 
@@ -453,7 +497,21 @@ void PropertyPanel::updateDerived()
     const bool xMode = m_project && m_project->kernel == Kernel::X;
     const bool plasmaRows = isShape && !isEdge && xMode;
 
-    m_form->setRowVisible(m_name, isShape || p);
+    const Sensor *q = sensor();
+    const bool arc = q && q->kind == Sensor::Kind::Arc, line = q && q->kind == Sensor::Kind::Line;
+    m_form->setRowVisible(m_sensorX, q != nullptr);
+    m_form->setRowVisible(m_sensorY, q != nullptr);
+    m_form->setRowVisible(m_sensorX2, line);
+    m_form->setRowVisible(m_sensorY2, line);
+    m_form->setRowVisible(m_sensorR, arc);
+    m_form->setRowVisible(m_sensorFrom, arc);
+    m_form->setRowVisible(m_sensorTo, arc);
+    m_form->setRowVisible(m_sensorStep, arc);
+    m_form->setRowVisible(m_sensorShow, q && !arc && !line);
+    m_form->setRowVisible(m_sensorHint, q != nullptr);
+    m_full->setVisible(!q);
+
+    m_form->setRowVisible(m_name, isShape || p || q);
     m_form->setRowVisible(m_material, isShape && !isEdge);
     m_form->setRowVisible(m_eps->parentWidget(), isShape && !isEdge && !plasma
                                                      && s->material == Material::Dielectric);
@@ -549,6 +607,30 @@ void PropertyPanel::updateDerived()
             "coordinate literally. It derives the direction of the incident wave itself: "
             "from the half of the domain the plane falls into. A passive port only "
             "receives."));
+    } else if (q) {
+        m_title->setText((arc ? tpl::tr("%1 — дуга датчиков", "%1 — sensor arc") : line ? tpl::tr("%1 — датчик-линия", "%1 — line sensor")
+                                                                                         : tpl::tr("%1 — датчик поля", "%1 — field sensor"))
+                             .arg(q->name));
+        m_kindHint->setText(
+            arc ? tpl::tr("Сигналы под разными углами: TMCROS покажет поверхность «угол — время», пик и энергию по углу. X и Y — центр дуги.",
+                          "Signals at different angles: TMCROS shows the angle - time surface, peak and energy by angle. X and Y are the arc center.")
+            : line ? tpl::tr("Мощность и энергия, прошедшие через отрезок. Стрелка на чертеже — положительное направление.",
+                             "Power and energy through the segment. The arrow on the drawing is the positive direction.")
+                   : tpl::tr("Ядро запишет сигнал в этой точке; TMCROS покажет E, H, вектор Пойнтинга, форму и спектр импульса. На поле датчик не влияет.",
+                             "The kernel records the signal at this point; TMCROS shows E, H, the Poynting vector, pulse shape and spectrum. The "
+                             "sensor does not affect the field."));
+        QStringList lines;
+        bool stop = false;
+        for (const SensorIssue &i : sensorIssues(*m_project, *q)) {
+            lines << QStringLiteral("⚠ ") + i.text;
+            stop |= i.error;
+        }
+        if (lines.isEmpty())
+            lines << tpl::tr("Файл: %1_%2.sns, точек: %3", "File: %1_%2.sns, points: %3")
+                         .arg(m_project->output.signalFile, q->name).arg(line ? 1 : int(sensorPoints(*q).size()));
+        m_sensorHint->setText(lines.join(QLatin1Char('\n')));
+        m_sensorHint->setStyleSheet(stop ? QStringLiteral("color:#f47067;")
+                                         : lines.first().startsWith(QStringLiteral("⚠")) ? QStringLiteral("color:#e3b341;") : QString());
     } else {
         m_title->setText(tpl::tr("Ничего не выбрано", "Nothing selected"));
         m_kindHint->setText(tpl::tr("Возьмите инструмент слева и рисуйте мышью. Или щёлкните по готовой фигуре, "
@@ -735,6 +817,19 @@ void PropertyPanel::syncFromProject()
         m_portTo->setValue(p->to);
         m_portActive->setCurrentIndex(p->active ? 0 : 1);
         m_portMode->setCurrentIndex(m_portMode->findData(int(p->mode)));
+    } else if (const Sensor *q = sensor()) {
+        m_name->setText(q->name);
+        m_sensorX->setValue(q->a.x());
+        m_sensorY->setValue(q->a.y());
+        m_sensorX2->setValue(q->b.x());
+        m_sensorY2->setValue(q->b.y());
+        m_sensorR->setValue(q->r);
+        m_sensorFrom->setValue(q->fiMin);
+        m_sensorTo->setValue(q->fiMax);
+        m_sensorStep->setValue(q->fiStep);
+        m_sensorE->setChecked(q->showE);
+        m_sensorH->setChecked(q->showH);
+        m_sensorS->setChecked(q->showS);
     }
 
     updateDerived();
@@ -812,6 +907,17 @@ void PropertyPanel::pushToProject()
         p->side = directionForPlane(alongY, *p->plane, m_project->box);
         p->active = (m_portActive->currentData().toInt() == 1);
         p->mode = PortMode(m_portMode->currentData().toInt());
+    } else if (Sensor *q = sensor()) {
+        q->name = m_name->text().trimmed();
+        q->a = QPointF(takeSpin(m_sensorX, q->a.x()), takeSpin(m_sensorY, q->a.y()));
+        q->b = QPointF(takeSpin(m_sensorX2, q->b.x()), takeSpin(m_sensorY2, q->b.y()));
+        q->r = takeSpin(m_sensorR, q->r);
+        q->fiMin = takeSpin(m_sensorFrom, q->fiMin);
+        q->fiMax = takeSpin(m_sensorTo, q->fiMax);
+        q->fiStep = takeSpin(m_sensorStep, q->fiStep);
+        q->showE = m_sensorE->isChecked();
+        q->showH = m_sensorH->isChecked();
+        q->showS = m_sensorS->isChecked();
     }
 
     emit edited();

@@ -1,0 +1,194 @@
+/// @file tst_tplcanvas.cpp
+/// @brief Датчики на чертеже TPL Designer: ставим, двигаем и правим настоящими щелчками.
+#include <QtTest>
+
+#include <QCheckBox>
+#include <QDoubleSpinBox>
+#include <QLabel>
+#include <QStandardPaths>
+
+#include <cmath>
+
+#include "geometryview.h"
+#include "lang.h"
+#include "placement.h"
+#include "propertypanel.h"
+
+using namespace tpl;
+
+class TstTplCanvas : public QObject
+{
+    Q_OBJECT
+
+    Project m_p;
+    GeometryView *m_view = nullptr;
+    PropertyPanel *m_panel = nullptr;
+
+    QPoint px(double x, double y) const { return m_view->mapFromScene(QPointF(x, y)); }
+    void click(double x, double y) { QTest::mouseClick(m_view->viewport(), Qt::LeftButton, {}, px(x, y)); }
+    void move(const QPoint &to, Qt::MouseButtons b)
+    {
+        QMouseEvent e(QEvent::MouseMove, QPointF(to), m_view->viewport()->mapToGlobal(QPointF(to)), Qt::NoButton, b, {});
+        QCoreApplication::sendEvent(m_view->viewport(), &e);
+    }
+    void drag(double x1, double y1, double x2, double y2)
+    {
+        QTest::mousePress(m_view->viewport(), Qt::LeftButton, {}, px(x1, y1));
+        for (int i = 1; i <= 5; ++i)
+            move(px(x1 + (x2 - x1) * i / 5, y1 + (y2 - y1) * i / 5), Qt::LeftButton);
+        QTest::mouseRelease(m_view->viewport(), Qt::LeftButton, {}, px(x2, y2));
+    }
+
+private slots:
+    void initTestCase()
+    {
+        QStandardPaths::setTestModeEnabled(true);
+        QCoreApplication::setOrganizationName(QStringLiteral("TMC_Test"));
+        QCoreApplication::setApplicationName(QStringLiteral("tst_tplcanvas"));
+        setEnglish(false);
+    }
+
+    void init()
+    {
+        m_p = Project();
+        m_p.delta = 1.0;
+        m_p.timeMax = 10.0;
+        m_p.box.xMin = m_p.box.yMin = 0;
+        m_p.box.xMax = 200;
+        m_p.box.yMax = 150;
+        Shape wall;
+        wall.id = 1;
+        wall.name = QStringLiteral("стенка");
+        wall.xMin = 60;
+        wall.xMax = 140;
+        wall.yMin = 20;
+        wall.yMax = 24;
+        m_p.shapes << wall;
+        m_view = new GeometryView;
+        m_panel = new PropertyPanel;
+        m_view->setProject(&m_p);
+        m_panel->setProject(&m_p);
+        connect(m_view, &GeometryView::selectionChanged, m_panel, [this] { m_panel->showSelection(m_view->selection()); });
+        m_view->resize(900, 700);
+        m_view->show();
+        m_panel->show();
+        QVERIFY(QTest::qWaitForWindowExposed(m_view));
+        m_view->zoomToFit();
+        QCoreApplication::processEvents();
+    }
+
+    void cleanup()
+    {
+        delete m_view;
+        delete m_panel;
+    }
+
+    void pointSensor()
+    {
+        m_view->setTool(Tool::Sensor);
+        click(100, 80);
+        QCOMPARE(m_p.sensors.size(), 1);
+        QCOMPARE(m_p.sensors[0].name, QStringLiteral("s1"));
+        QVERIFY(QLineF(m_p.sensors[0].a, QPointF(100, 80)).length() < 1.5);
+        QCOMPARE(m_view->selection().kind, Selection::SensorBody);
+
+        click(100, 22); // стенка
+        click(100, 26); // в двух шагах от неё
+        click(1, 80);   // край
+        click(-8, 80);  // вне области
+        QCOMPARE(m_p.sensors.size(), 1);
+
+        click(150, 100);
+        QCOMPARE(m_p.sensors.size(), 2);
+        QCOMPARE(m_p.sensors[1].name, QStringLiteral("s2"));
+
+        // Перетаскивание: за край датчик не уходит, на стенке становится красным (ошибка).
+        m_view->setTool(Tool::Select);
+        const QPointF from = m_p.sensors[1].a;
+        drag(from.x(), from.y(), from.x() + 20, from.y() + 10);
+        QVERIFY(QLineF(m_p.sensors[1].a, from + QPointF(20, 10)).length() < 1.5);
+        const QPointF now = m_p.sensors[1].a;
+        drag(now.x(), now.y(), 205, now.y());
+        QCOMPARE(m_p.sensors[1].a.x(), 197.0);
+        QVERIFY(sensorIssues(m_p, m_p.sensors[1]).isEmpty());
+        const QPointF first = m_p.sensors[0].a;
+        drag(first.x(), first.y(), 100, 25);
+        QVERIFY(!sensorIssues(m_p, m_p.sensors[0]).isEmpty() && sensorIssues(m_p, m_p.sensors[0]).first().error);
+
+        m_view->duplicateSelected();
+        QCOMPARE(m_p.sensors.size(), 3);
+        QCOMPARE(m_p.sensors[2].name, QStringLiteral("s3"));
+        m_view->deleteSelected();
+        QCOMPARE(m_p.sensors.size(), 2);
+        QCOMPARE(m_p.shapes.size(), 1);
+    }
+
+    void arcSensor()
+    {
+        m_view->setTool(Tool::SensorArc);
+        drag(100, 80, 140, 80);          // центр и радиус
+        QCOMPARE(m_p.sensors.size(), 0); // раскрыв ещё не задан
+        move(px(100, 120), {});
+        click(100, 120);
+        QCOMPARE(m_p.sensors.size(), 1);
+        const Sensor &s = m_p.sensors[0];
+        QVERIFY(s.kind == Sensor::Kind::Arc);
+        QVERIFY(std::fabs(s.r - 40) < 1.5 && std::fabs(s.fiMin) <= 1 && std::fabs(s.fiMax - 90) <= 1);
+
+        // Ручка середины меняет радиус, ручка конца — угол.
+        m_view->setTool(Tool::Select);
+        const double mid = (s.fiMin + s.fiMax) / 2 * M_PI / 180;
+        drag(s.a.x() + s.r * std::cos(mid), s.a.y() + s.r * std::sin(mid), s.a.x() + 30 * std::cos(mid), s.a.y() + 30 * std::sin(mid));
+        QVERIFY2(std::fabs(m_p.sensors[0].r - 30) < 1.5, qPrintable(QString::number(m_p.sensors[0].r)));
+        const double end = m_p.sensors[0].fiMax * M_PI / 180, r = m_p.sensors[0].r;
+        drag(s.a.x() + r * std::cos(end), s.a.y() + r * std::sin(end), s.a.x() - r, s.a.y());
+        QVERIFY2(std::fabs(m_p.sensors[0].fiMax - 180) < 3, qPrintable(QString::number(m_p.sensors[0].fiMax)));
+
+        // Дуга, выходящая за край, не ставится.
+        m_view->setTool(Tool::SensorArc);
+        drag(170, 80, 198.5, 80);
+        move(px(170, 110), {});
+        click(170, 110);
+        QCOMPARE(m_p.sensors.size(), 1);
+    }
+
+    void lineSensor()
+    {
+        m_view->setTool(Tool::SensorLine);
+        drag(100, 24, 100, 120);
+        QCOMPARE(m_p.sensors.size(), 1);
+        const Sensor &s = m_p.sensors[0];
+        QVERIFY(s.kind == Sensor::Kind::Line);
+        QVERIFY(std::fabs(s.b.y() - s.a.y() - 96) < 2.5);
+        m_view->setTool(Tool::Select);
+        drag(s.b.x(), s.b.y(), 130, 130);
+        QVERIFY(QLineF(m_p.sensors[0].b, QPointF(130, 130)).length() < 1.5);
+    }
+
+    void panel()
+    {
+        m_view->setTool(Tool::Sensor);
+        click(100, 80);
+        auto *x = m_panel->findChild<QDoubleSpinBox *>(QStringLiteral("sensorX"));
+        auto *y = m_panel->findChild<QDoubleSpinBox *>(QStringLiteral("sensorY"));
+        auto *r = m_panel->findChild<QDoubleSpinBox *>(QStringLiteral("sensorR"));
+        auto *h = m_panel->findChild<QCheckBox *>(QStringLiteral("sensorH"));
+        auto *hint = m_panel->findChild<QLabel *>(QStringLiteral("sensorHint"));
+        QVERIFY(x && y && r && h && hint);
+        QVERIFY(x->isVisible() && h->isVisible() && !r->isVisible());
+        QVERIFY(hint->text().contains(QStringLiteral("_s1.sns")));
+        x->setValue(120.5);
+        h->click();
+        QCOMPARE(m_p.sensors[0].a.x(), 120.5);
+        QVERIFY(m_p.sensors[0].showE && !m_p.sensors[0].showH && m_p.sensors[0].showS);
+        y->setValue(25);
+        QVERIFY(hint->text().contains(QStringLiteral("вплотную к стенке")));
+        y->setValue(300);
+        QVERIFY(hint->text().contains(QStringLiteral("вне счётной области")));
+        y->setValue(90);
+        QVERIFY(!hint->text().contains(QChar(0x26A0)));
+    }
+};
+
+QTEST_MAIN(TstTplCanvas)
+#include "tst_tplcanvas.moc"

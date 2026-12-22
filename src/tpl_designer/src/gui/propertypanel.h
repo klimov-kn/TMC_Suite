@@ -108,6 +108,9 @@ private:
     /// @brief Находит выделенный порт в проекте.
     /// @return Указатель на порт в `m_project->ports`; `nullptr` — выделен не порт или проекта нет.
     tpl::Port *port();
+    /// @brief Выделенный датчик.
+    /// @return Датчик проекта; nullptr — выделено другое.
+    tpl::Sensor *sensor();
 
     /// Править проект мастера (не владеет).
     tpl::Project *m_project = nullptr;
@@ -220,6 +223,23 @@ private:
     QLabel *m_portCutoff = nullptr;
 
     /// Радиус скругления, мм.
+    /// @name Датчик поля: точка или начало, конец отрезка, дуга, величины и замечания
+    ///@{
+    QDoubleSpinBox *m_sensorX = nullptr;
+    QDoubleSpinBox *m_sensorY = nullptr;
+    QDoubleSpinBox *m_sensorX2 = nullptr;
+    QDoubleSpinBox *m_sensorY2 = nullptr;
+    QDoubleSpinBox *m_sensorR = nullptr;
+    QDoubleSpinBox *m_sensorFrom = nullptr;
+    QDoubleSpinBox *m_sensorTo = nullptr;
+    QDoubleSpinBox *m_sensorStep = nullptr;
+    QCheckBox *m_sensorE = nullptr;
+    QCheckBox *m_sensorH = nullptr;
+    QCheckBox *m_sensorS = nullptr;
+    QWidget *m_sensorShow = nullptr;
+    QLabel *m_sensorHint = nullptr;
+    ///@}
+
     QDoubleSpinBox *m_filletR = nullptr;
     /// Кнопка «Скруглить».
     QPushButton *m_fillet = nullptr;

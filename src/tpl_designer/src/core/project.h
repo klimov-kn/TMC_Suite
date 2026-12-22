@@ -823,6 +823,34 @@ bool shapeCovers(const struct Shape &s, const QPointF &pt, double tol = 0.0);
 ///         `Right`/`Top`.
 PortSide directionForPlane(bool alongY, double plane, const Box &b);
 
+/// Датчик поля: строка `SENSOR`, `SENSOR_ARC` или `SENSOR_LINE` раздела `#OUTPUT`.
+///
+/// Ядро пишет сигнал в его точках в файл `<FILE>_<name>.sns`; графики строит TMCROS.
+/// Датчик — не блок: в `#TOPOLOGY` и `#LINK_LIST` его нет, на поле он не влияет.
+struct Sensor {
+    /// Вид датчика.
+    enum class Kind {
+        Point,  ///< точка: E, H и вектор Пойнтинга
+        Arc,    ///< точки на дуге через равный угол
+        Line    ///< отрезок: поток энергии через него
+    };
+    int id = 0;                 ///< номер для выделения (\ref kSensorIdBase и больше); в файл не пишется
+    QString name;               ///< часть имени файла: латинские буквы, цифры, «_» и «-»
+    Kind kind = Kind::Point;    ///< вид
+    QPointF a;                  ///< точка, центр дуги или начало отрезка, мм
+    QPointF b;                  ///< конец отрезка, мм
+    double r = 0.0;             ///< радиус дуги, мм
+    double fiMin = 0.0;         ///< начало дуги, градусы от оси X против часовой стрелки
+    double fiMax = 0.0;         ///< конец дуги, градусы
+    double fiStep = 1.0;        ///< угол между точками дуги, градусы
+    bool showE = true;          ///< показывать E
+    bool showH = true;          ///< показывать H
+    bool showS = true;          ///< показывать вектор Пойнтинга
+};
+
+/// Номера датчиков начинаются отсюда и не пересекаются с номерами блоков.
+inline constexpr int kSensorIdBase = 1000000;
+
 /// Что выгружать. Ядру доступно ровно это и ничего больше.
 struct OutputSettings {
     /// Куда писать сигналы (.t и прочее). Имя без точки и расширения.
@@ -1038,6 +1066,8 @@ struct Project {
     QVector<Shape> shapes;
     /// Порты (входы); номер порта для человека — порядок в списке.
     QVector<Port> ports;
+    /// Датчики поля.
+    QVector<Sensor> sensors;
     /// Что выгружать ядру (сигналы, топология, поля, S-матрица, ДН).
     OutputSettings output;
 
@@ -1063,6 +1093,15 @@ struct Project {
     /// Свободный номер блока: у портов и фигур общее пространство номеров.
     /// @return Наибольший номер среди фигур и портов плюс один (не меньше 1).
     int nextFreeId() const;
+
+    /// Свободный номер датчика.
+    /// @return Наибольший номер датчика плюс один, не меньше `kSensorIdBase + 1`.
+    int nextSensorId() const;
+
+    /// Свободное имя датчика: `s1`, `arc1`, `line1`…
+    /// @param[in] kind  вид датчика
+    /// @return Имя, которого ещё нет (без учёта регистра).
+    QString freshSensorName(Sensor::Kind kind) const;
 
     /// @brief Возвращает копии портов, помеченных активными (`Port::active`).
     /// @return Активные порты в порядке списка.

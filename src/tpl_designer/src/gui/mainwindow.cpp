@@ -244,6 +244,29 @@ QIcon toolIcon(Tool t)
         p.drawLine(QPointF(14, 7.5), QPointF(18, 11));
         p.drawLine(QPointF(14, 14.5), QPointF(18, 11));
         break;
+    case Tool::Sensor:
+    case Tool::SensorArc:
+    case Tool::SensorLine: {
+        const QColor color(0xd2, 0x8b, 0xff);
+        pen.setColor(color);
+        p.setPen(pen);
+        if (t == Tool::Sensor) {
+            p.drawEllipse(QPointF(11, 11), 5.0, 5.0);
+            p.drawLine(QPointF(2.5, 11), QPointF(19.5, 11));
+            p.drawLine(QPointF(11, 2.5), QPointF(11, 19.5));
+        } else if (t == Tool::SensorArc) {
+            p.setBrush(color);
+            for (int a = -60; a <= 60; a += 30)
+                p.drawEllipse(QPointF(2.0 + 15.0 * std::cos(a * M_PI / 180.0), 11.0 - 9.0 * std::sin(a * M_PI / 180.0)), 1.4, 1.4);
+            p.drawEllipse(QPointF(3.5, 11), 0.8, 0.8);
+        } else {
+            p.drawLine(QPointF(7, 3), QPointF(7, 19));
+            p.drawLine(QPointF(7, 11), QPointF(18, 11));
+            p.drawLine(QPointF(18, 11), QPointF(14.5, 8));
+            p.drawLine(QPointF(18, 11), QPointF(14.5, 14));
+        }
+        break;
+    }
     }
     p.end();
     return QIcon(pm);
@@ -534,6 +557,15 @@ QWidget *MainWindow::buildToolPalette()
         {Tool::Port,    "Порт",          "Port",
                         "Протянуть вдоль границы области",
                         "Drag along the domain boundary", "P"},
+        {Tool::Sensor,  "Датчик",        "Sensor",
+                        "Датчик поля: E, H и вектор Пойнтинга в точке",
+                        "Field sensor: E, H and the Poynting vector at a point", "S"},
+        {Tool::SensorArc, "Дуга датчиков", "Sensor arc",
+                        "Сигнал под разными углами: центр, радиус, раскрыв",
+                        "Signal at different angles: center, radius, span", "D"},
+        {Tool::SensorLine, "Датчик-линия", "Line sensor",
+                        "Поток энергии через отрезок: нажать и протянуть",
+                        "Energy flow through a segment: press and drag", "F"},
     };
 
     auto *box = new QWidget;
@@ -832,6 +864,8 @@ QWidget *MainWindow::buildGeometryPage()
                                       [only](const Port &p) { return p.id == only; });
         if (port)
             m_view->setSelection({Selection::PortBody, only, -1});
+        else if (only > kSensorIdBase)
+            m_view->setSelection({Selection::SensorBody, only, -1});
         else
             m_view->setSelectedIds(selectedShapeIds());
         m_syncingSelection = false;
@@ -1328,6 +1362,8 @@ bool MainWindow::loadFromFile(const QString &path)
                .arg(m_project.freqs.size());
     msg += m_project.kernel == Kernel::X ? tpl::tr("  ядро: X-мода\n", "  kernel: X-mode\n")
                                          : tpl::tr("  ядро: H-мода\n", "  kernel: H-mode\n");
+    if (!m_project.sensors.isEmpty())
+        msg += tpl::tr("  датчиков поля: %1\n", "  field sensors: %1\n").arg(m_project.sensors.size());
     if (mediumDependsOnFreq(m_project))
         msg += tpl::tr("  среда: eps своя на каждой частоте\n", "  medium: its own eps at each frequency\n");
     if (!m_project.variants.isEmpty())
@@ -1764,6 +1800,13 @@ void MainWindow::refreshLegend()
         it->setData(Qt::UserRole, p.id);
         it->setForeground(p.active ? dtheme::ok() : dtheme::danger());
     }
+    for (const Sensor &s : m_project.sensors) {
+        const QString what = s.kind == Sensor::Kind::Arc ? tpl::tr("дуга датчиков", "sensor arc")
+                             : s.kind == Sensor::Kind::Line ? tpl::tr("датчик-линия", "line sensor") : tpl::tr("датчик", "sensor");
+        auto *it = new QListWidgetItem(QStringLiteral("%1 — %2").arg(s.name, what), m_legend);
+        it->setData(Qt::UserRole, s.id);
+        it->setForeground(QColor(0xd2, 0x8b, 0xff));
+    }
     // Строки созданы заново — подсветку и доступность кнопок восстанавливаем по
     // выделению ХОЛСТА: оно правку проекта пережило, а выделение списка нет.
     syncLegendSelection();
@@ -2126,6 +2169,22 @@ void MainWindow::refreshSummary()
         }
     }
     line(QString());
+
+    if (!m_project.sensors.isEmpty()) {
+        const auto mm = [](double v) { return QString::number(v, 'g', 6); };
+        line(tpl::tr("ДАТЧИКИ (%1):", "SENSORS (%1):").arg(m_project.sensors.size()));
+        for (const Sensor &s : m_project.sensors) {
+            const QString what =
+                s.kind == Sensor::Kind::Point ? tpl::tr("точка (%1; %2) мм", "point (%1; %2) mm").arg(mm(s.a.x()), mm(s.a.y()))
+                : s.kind == Sensor::Kind::Line
+                    ? tpl::tr("отрезок (%1; %2) — (%3; %4) мм, поток энергии", "segment (%1; %2) - (%3; %4) mm, energy flow")
+                          .arg(mm(s.a.x()), mm(s.a.y()), mm(s.b.x()), mm(s.b.y()))
+                    : tpl::tr("дуга R = %1 мм вокруг (%2; %3) мм, %4…%5° через %6°", "arc R = %1 mm around (%2; %3) mm, %4…%5° by %6°")
+                          .arg(mm(s.r), mm(s.a.x()), mm(s.a.y()), mm(s.fiMin), mm(s.fiMax), mm(s.fiStep));
+            line(QStringLiteral("  %1 — %2").arg(s.name, what));
+        }
+        line(QString());
+    }
 
     line(tpl::tr("ПОРТЫ (%1):", "PORTS (%1):").arg(m_project.ports.size()));
     for (const Port &p : m_project.ports) {

@@ -54,6 +54,8 @@ constexpr int kRolePortFrom = 200;
 constexpr int kRolePortTo = 201;
 /// Роль ручки поворота.
 constexpr int kRoleRotate = 300;
+/// Ручки датчика: 0 — радиус дуги или начало отрезка, 1 — конец отрезка, 2 и 3 — начало и конец дуги.
+constexpr int kRoleSensor = 400;
 
 /// @brief Возвращает цвет материала фигуры на холсте.
 /// @param[in] m  материал фигуры.
@@ -597,6 +599,35 @@ const Port *GeometryView::portById(int id) const
     return const_cast<GeometryView *>(this)->portById(id);
 }
 
+tpl::Sensor *GeometryView::sensorById(int id) const
+{
+    if (m_project)
+        for (tpl::Sensor &s : m_project->sensors)
+            if (s.id == id)
+                return &s;
+    return nullptr;
+}
+
+void GeometryView::commitNewSensor(tpl::Sensor s)
+{
+    s.id = m_project->nextSensorId();
+    s.name = m_project->freshSensorName(s.kind);
+    // На недопустимое место датчик не ставится вовсе: причина — у курсора.
+    for (const tpl::SensorIssue &i : tpl::sensorIssues(*m_project, s)) {
+        if (i.error) {
+            m_note = i.text;
+            viewport()->update();
+            return;
+        }
+    }
+    beginEdit();
+    m_project->sensors << s;
+    m_sel = {Selection::SensorBody, s.id, -1};
+    m_multi.clear();
+    finishEdit();
+    emit selectionChanged();
+}
+
 int GeometryView::nextId() const
 {
     return m_project ? m_project->nextFreeId() : 1;
@@ -769,6 +800,20 @@ QVector<GeometryView::Handle> GeometryView::handles() const
     if (m_sel.isEmpty())
         return out;
 
+    if (m_sel.kind == Selection::SensorBody) {
+        const tpl::Sensor *s = sensorById(m_sel.id);
+        if (s && s->kind == tpl::Sensor::Kind::Line) {
+            out << Handle{s->a, kRoleSensor} << Handle{s->b, kRoleSensor + 1};
+        } else if (s && s->kind == tpl::Sensor::Kind::Arc) {
+            const auto at = [s](double fi) {
+                return s->a + QPointF(s->r * std::cos(fi * M_PI / 180.0), s->r * std::sin(fi * M_PI / 180.0));
+            };
+            out << Handle{at((s->fiMin + s->fiMax) / 2.0), kRoleSensor} << Handle{at(s->fiMin), kRoleSensor + 2}
+                << Handle{at(s->fiMax), kRoleSensor + 3};
+        }
+        return out;
+    }
+
     // Прямоугольник в языке задания всегда по осям — поворачивать его можно только
     // превратив в контур, а с разными сторонами это потеряло бы их материалы.
     const tpl::Shape *sel = shapeById(m_sel.id);
@@ -840,6 +885,16 @@ Selection GeometryView::pick(const QPoint &viewPos) const
     for (const Port &p : m_project->ports) {
         if (QLineF(mapFromScene(portCenter(p)), viewPos).length() <= kPortMarkerPx + 2.0)
             return {Selection::PortBody, p.id, -1};
+    }
+    // Датчик меньше любой фигуры и лежит поверх неё — иначе его было бы не взять.
+    for (int i = m_project->sensors.size() - 1; i >= 0; --i) {
+        const tpl::Sensor &s = m_project->sensors.at(i);
+        const QVector<QPointF> pts = s.kind == tpl::Sensor::Kind::Line ? QVector<QPointF>{s.a, s.b} : tpl::sensorPoints(s);
+        double best = pts.isEmpty() ? 1e9 : QLineF(mapFromScene(pts.first()), viewPos).length() - 4.0;
+        for (int k = 0; k + 1 < pts.size(); ++k)
+            best = std::min(best, distToSegment(viewPos, mapFromScene(pts.at(k)), mapFromScene(pts.at(k + 1))));
+        if (best <= kPickPx)
+            return {Selection::SensorBody, s.id, -1};
     }
     const tpl::Box &b = m_project->box;
     for (const Port &p : m_project->ports) {
@@ -1204,6 +1259,64 @@ void GeometryView::drawPort(QPainter *p, const Port &port) const
         p->drawLine(sc + QPointF(-r * 0.36, -r * 0.36), sc + QPointF(r * 0.36, r * 0.36));
         p->drawLine(sc + QPointF(-r * 0.36, r * 0.36), sc + QPointF(r * 0.36, -r * 0.36));
     }
+    p->restore();
+}
+
+void GeometryView::drawSensor(QPainter *p, const tpl::Sensor &s) const
+{
+    const bool selected = m_sel.kind == Selection::SensorBody && m_sel.id == s.id;
+    bool wrong = false;
+    for (const tpl::SensorIssue &i : tpl::sensorIssues(*m_project, s))
+        wrong |= i.error;
+    const QColor color = wrong ? dtheme::danger() : QColor(0xd2, 0x8b, 0xff);
+    p->save();
+    p->resetTransform();
+    p->setRenderHint(QPainter::Antialiasing, true);
+    QPen pen(color);
+    pen.setWidthF(selected ? 3.0 : 1.8);
+    p->setPen(pen);
+    p->setBrush(Qt::NoBrush);
+    QPointF label = mapFromScene(s.a);
+    if (s.kind == tpl::Sensor::Kind::Point) {
+        const QPointF c = label;
+        p->drawEllipse(c, 6.0, 6.0);
+        p->drawLine(c + QPointF(-10, 0), c + QPointF(10, 0));
+        p->drawLine(c + QPointF(0, -10), c + QPointF(0, 10));
+    } else if (s.kind == tpl::Sensor::Kind::Arc) {
+        const QVector<QPointF> pts = tpl::sensorPoints(s);
+        QPolygonF run;
+        for (const QPointF &pt : pts)
+            run << mapFromScene(pt);
+        p->drawPolyline(run);
+        // Точки видны, пока не сливаются.
+        if (run.size() > 1 && QLineF(run[0], run[1]).length() > 7.0) {
+            p->setBrush(color);
+            for (const QPointF &c : run)
+                p->drawEllipse(c, 2.0, 2.0);
+            p->setBrush(Qt::NoBrush);
+        }
+        if (selected) {
+            const QPointF c = mapFromScene(s.a);
+            p->drawLine(c + QPointF(-5, 0), c + QPointF(5, 0));
+            p->drawLine(c + QPointF(0, -5), c + QPointF(0, 5));
+        }
+        if (!run.isEmpty())
+            label = run[run.size() / 2];
+    } else {
+        const QPointF a = mapFromScene(s.a), b = mapFromScene(s.b), m = (a + b) / 2.0, d = b - a;
+        p->drawLine(a, b);
+        // Стрелка — куда поток считается положительным: вправо от направления отрезка.
+        const double len = std::hypot(d.x(), d.y());
+        if (len > 1.0) {
+            const QPointF n(-d.y() / len, d.x() / len), t(d.x() / len, d.y() / len);
+            const QPointF tip = m + n * 20.0;
+            p->drawLine(m, tip);
+            p->drawLine(tip, tip - n * 7.0 + t * 4.0);
+            p->drawLine(tip, tip - n * 7.0 - t * 4.0);
+        }
+        label = m;
+    }
+    p->drawText(label + QPointF(10, -9), s.name);
     p->restore();
 }
 
@@ -1605,7 +1718,12 @@ void GeometryView::drawPreview(QPainter *p) const
         p->drawRect(r);
         tip = QStringLiteral("%1 x %2 %3")
                   .arg(r.width() / k, 0, 'g', 6).arg(r.height() / k, 0, 'g', 6).arg(u);
-    } else if (m_creating && (m_tool == Tool::Circle || m_tool == Tool::Arc) && !m_arcSweep) {
+    } else if (m_creating && m_tool == Tool::SensorLine) {
+        QPointF from, to;
+        dragEnds(&from, &to);
+        p->drawLine(from, to);
+        tip = QStringLiteral("L = %1 %2").arg(QLineF(from, to).length() / k, 0, 'g', 6).arg(u);
+    } else if (m_creating && (m_tool == Tool::Circle || m_tool == Tool::Arc || m_tool == Tool::SensorArc) && !m_arcSweep) {
         const double r = QLineF(m_startMm, m_cursor).length();
         p->drawEllipse(m_startMm, r, r);
         p->drawLine(m_startMm, m_cursor);
@@ -1621,7 +1739,8 @@ void GeometryView::drawPreview(QPainter *p) const
         path.moveTo(m_arcCenter);
         for (const QPointF &pt : pts)
             path.lineTo(pt);
-        path.closeSubpath();
+        if (m_tool != Tool::SensorArc)
+            path.closeSubpath();
         p->drawPath(path);
         tip = tpl::tr("R = %1 %2, раскрыв %3 град", "R = %1 %2, span %3 deg")
                   .arg(m_arcR / k, 0, 'g', 6).arg(u).arg(span * 180.0 / M_PI, 0, 'f', 1);
@@ -1837,6 +1956,8 @@ void GeometryView::drawForeground(QPainter *p, const QRectF &)
     drawSweep(p);
     for (const Port &port : m_project->ports)
         drawPort(p, port);
+    for (const tpl::Sensor &s : m_project->sensors)
+        drawSensor(p, s);
 
     // Картинка: только то, что посчитает ядро. Ни ручек, ни линеек, ни подсказок.
     if (m_preview)
@@ -2027,6 +2148,40 @@ void GeometryView::mousePressEvent(QMouseEvent *e)
         m_creating = true;
         m_startMm = mm;
         m_startRaw = m_rawCursor;
+        e->accept();
+        return;
+    case Tool::Sensor: {
+        tpl::Sensor s;
+        s.a = mm;
+        commitNewSensor(s);
+        e->accept();
+        return;
+    }
+    case Tool::SensorLine:
+        m_creating = true;
+        m_startMm = mm;
+        m_startRaw = m_rawCursor;
+        e->accept();
+        return;
+    case Tool::SensorArc:
+        if (m_arcSweep) {
+            tpl::Sensor s;
+            s.kind = tpl::Sensor::Kind::Arc;
+            s.a = m_arcCenter;
+            s.r = m_arcR;
+            // Углы — до градуса: так читается ось графика, поправить можно справа.
+            s.fiMin = std::round(m_arcFrom * 180.0 / M_PI);
+            s.fiMax = std::round(std::atan2(mm.y() - m_arcCenter.y(), mm.x() - m_arcCenter.x()) * 180.0 / M_PI);
+            while (s.fiMax <= s.fiMin)
+                s.fiMax += 360.0;
+            m_arcSweep = false;
+            commitNewSensor(s);
+            updateHint();
+        } else {
+            m_creating = true;
+            m_startMm = mm;
+            m_startRaw = m_rawCursor;
+        }
         e->accept();
         return;
     case Tool::Arc:
@@ -2225,6 +2380,10 @@ void GeometryView::mouseReleaseEvent(QMouseEvent *e)
     }
     if (m_dragging) {
         m_dragging = false;
+        // За область точка не уходит: поля там нет, ядро такой датчик отвергнет.
+        if (m_sel.kind == Selection::SensorBody)
+            if (tpl::Sensor *s = sensorById(m_sel.id); s && s->kind == tpl::Sensor::Kind::Point)
+                s->a = tpl::insideForSensor(*m_project, s->a);
         m_excludeId = -1;
         finishEdit();
         e->accept();
@@ -2278,6 +2437,21 @@ void GeometryView::mouseReleaseEvent(QMouseEvent *e)
         commitNewShape(s);
         break;
     }
+    case Tool::SensorLine: {
+        QPointF from, to;
+        dragEnds(&from, &to);
+        if (QLineF(from, to).length() < step * (1.0 - 1e-6)) {
+            noteTooSmall();
+            break;
+        }
+        tpl::Sensor s;
+        s.kind = tpl::Sensor::Kind::Line;
+        s.a = from;
+        s.b = to;
+        commitNewSensor(s);
+        break;
+    }
+    case Tool::SensorArc:
     case Tool::Arc: {
         const double r = QLineF(m_startMm, mm).length();
         if (r < step * (1.0 - 1e-6)) {
@@ -2473,6 +2647,28 @@ void GeometryView::contextMenuEvent(QContextMenuEvent *e)
 
 void GeometryView::applyHandleDrag(const QPointF &mm)
 {
+    if (m_handle >= kRoleSensor) {
+        tpl::Sensor *s = sensorById(m_sel.id);
+        if (!s)
+            return;
+        const QPointF d = mm - s->a;
+        const double fi = std::atan2(d.y(), d.x()) * 180.0 / M_PI;
+        // Угол — ближайший к прежнему оборот, чтобы дуга не прыгала через полный круг.
+        const auto near = [fi](double old) { return std::round((fi + 360.0 * std::round((old - fi) / 360.0)) * 10.0) / 10.0; };
+        switch (m_handle - kRoleSensor) {
+        case 0:
+            if (s->kind == tpl::Sensor::Kind::Line)
+                s->a = mm;
+            else
+                s->r = std::max(std::hypot(d.x(), d.y()), gridStep());
+            break;
+        case 1: s->b = mm; break;
+        case 2: s->fiMin = std::clamp(near(s->fiMin), s->fiMax - 360.0, s->fiMax); break;
+        case 3: s->fiMax = std::clamp(near(s->fiMax), s->fiMin, s->fiMin + 360.0); break;
+        default: break;
+        }
+        return;
+    }
     if (m_handle >= kRolePortFrom && m_handle <= kRolePortTo) {
         Port *p = portById(m_sel.id);
         if (!p || !m_project)
@@ -2666,6 +2862,14 @@ void GeometryView::moveSelection(const QPointF &delta)
                 pt += delta;
         }
         m_epsCache.clear();
+        return;
+    }
+
+    if (m_sel.kind == Selection::SensorBody) {
+        if (tpl::Sensor *s = sensorById(m_sel.id)) {
+            s->a += delta;
+            s->b += delta;
+        }
         return;
     }
 
@@ -2996,6 +3200,15 @@ void GeometryView::deleteSelected()
     }
 
     beginEdit();
+    for (int i = 0; i < m_project->sensors.size(); ++i) {
+        if (m_project->sensors.at(i).id == m_sel.id) {
+            m_project->sensors.removeAt(i);
+            m_sel = {};
+            finishEdit();
+            emit selectionChanged();
+            return;
+        }
+    }
     for (int i = 0; i < m_project->shapes.size(); ++i) {
         if (m_project->shapes.at(i).id == m_sel.id) {
             m_project->shapes.removeAt(i);
@@ -3061,6 +3274,21 @@ void GeometryView::duplicateSelected()
         for (QPointF &pt : s.points)
             pt += QPointF(d, d);
         commitNewShape(s);
+        return;
+    }
+    if (const tpl::Sensor *src = sensorById(m_sel.id)) {
+        tpl::Sensor s = *src;
+        s.id = m_project->nextSensorId();
+        s.name = m_project->freshSensorName(s.kind);
+        s.a += QPointF(d, d);
+        s.b += QPointF(d, d);
+        if (s.kind == tpl::Sensor::Kind::Point)
+            s.a = tpl::insideForSensor(*m_project, s.a);
+        beginEdit();
+        m_project->sensors << s;
+        m_sel = {Selection::SensorBody, s.id, -1};
+        finishEdit();
+        emit selectionChanged();
         return;
     }
     if (const Port *src = portById(m_sel.id)) {
@@ -3223,6 +3451,21 @@ void GeometryView::updateHint()
                     "по краю. Направление волны задаёт половина области.",
                     "Drag the aperture anywhere inside the domain, not only along the edge. The "
                     "half of the domain sets the wave direction.");
+        break;
+    case Tool::Sensor:
+        h = tpl::tr("Клик — датчик поля: E, H и вектор Пойнтинга в этой точке. Не ближе %1 шагов сетки к стенкам и краю.",
+                    "Click: a field sensor - E, H and the Poynting vector at that point. At least %1 grid steps from walls and edges.")
+                .arg(int(tpl::kSensorCells));
+        break;
+    case Tool::SensorArc:
+        h = m_arcSweep ? tpl::tr("Ведите мышь — набирается раскрыв дуги. Клик закрывает, Esc — бросить.",
+                                 "Move the mouse to set the arc span. Click closes it, Esc discards.")
+                       : tpl::tr("Нажмите в центре (у антенны) и протяните радиус: это начало дуги датчиков.",
+                                 "Press at the center (at the antenna) and drag the radius: the sensor arc starts there.");
+        break;
+    case Tool::SensorLine:
+        h = tpl::tr("Протяните отрезок: ядро посчитает поток энергии через него. Стрелка — положительное направление.",
+                    "Drag a segment: the kernel computes the energy flow through it. The arrow is the positive direction.");
         break;
     }
     emit hintChanged(h);

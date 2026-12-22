@@ -32,7 +32,10 @@ enum class Tool {
     Circle,   ///< круг из центра
     Arc,      ///< сектор: центр -> радиус -> раскрыв
     ArcLine,  ///< ДУГА как линия: начало -> конец -> выгиб. Не заливка, а кривая стенка
-    Port      ///< вход на границе счётной области
+    Port,     ///< вход на границе счётной области
+    Sensor,     ///< датчик-точка щелчком
+    SensorArc,  ///< дуга датчиков: центр -> радиус и начало -> раскрыв
+    SensorLine  ///< датчик-линия протяжкой
 };
 
 /// Что сейчас выделено. Выделять можно не только фигуру целиком, но и её сторону
@@ -43,7 +46,7 @@ enum class Tool {
 /// фигуры (`tpl::Shape::id`) или порта (`tpl::Port::id`) в задании.
 struct Selection {
     /// Что именно выделено (значения описаны после структуры).
-    enum Kind { Nothing, ShapeBody, ShapeEdge, ShapeVertex, PortBody };
+    enum Kind { Nothing, ShapeBody, ShapeEdge, ShapeVertex, PortBody, SensorBody };
     /// Вид выделения; `Nothing` — ничего не выделено.
     Kind kind = Nothing;
     int id = -1;     ///< номер фигуры или порта
@@ -450,6 +453,17 @@ private:
     /// @brief Рисует ручки выделенного объекта (квадраты и стрелку поворота).
     /// @param[in] p  рисовальщик.
     void drawHandles(QPainter *p) const;
+    /// @brief Рисует датчик: точку, дугу с точками или отрезок со стрелкой потока; с ошибкой — красным.
+    /// @param[in,out] p  кисть, координаты сцены
+    /// @param[in]     s  датчик
+    void drawSensor(QPainter *p, const tpl::Sensor &s) const;
+    /// @brief Ставит новый датчик, если место допустимо; иначе объясняет отказ у курсора.
+    /// @param[in] s  датчик без номера и имени
+    void commitNewSensor(tpl::Sensor s);
+    /// @brief Ищет датчик по номеру.
+    /// @param[in] id  номер (`tpl::Sensor::id`)
+    /// @return Датчик проекта; nullptr — нет.
+    tpl::Sensor *sensorById(int id) const;
     /// @brief Рисует линейки сверху и слева с подписями в единице `m_unit`.
     /// @param[in] p  рисовальщик.
     void drawRulers(QPainter *p) const;

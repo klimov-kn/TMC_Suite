@@ -666,6 +666,8 @@ struct RawOutput {
     QString pFile;
     /// Начало окна ДН, нс.
     double pTMin = 0.0, pTMax = 0.0;
+    /// Датчики поля; координаты в мм, номера ещё не заданы.
+    QVector<Sensor> sensors;
 };
 /// @var RawOutput::sTMax
 /// Конец окна S-матрицы, нс.
@@ -985,6 +987,40 @@ void parseOutput(const Ctx &ctx, const QStringList &lines, int firstLine, const 
 
         if (matchKey(t, QLatin1String("FILE"), &rest)) {
             o->file = splitParams(rest).value(0);
+        } else if (matchKey(t, QLatin1String("SENSOR_ARC"), &rest) || matchKey(t, QLatin1String("SENSOR_LINE"), &rest)
+                   || matchKey(t, QLatin1String("SENSOR"), &rest)) {
+            Sensor s;
+            s.kind = t.startsWith(QLatin1String("SENSOR_ARC")) ? Sensor::Kind::Arc
+                     : t.startsWith(QLatin1String("SENSOR_LINE")) ? Sensor::Kind::Line : Sensor::Kind::Point;
+            const QStringList v = splitParams(rest);
+            const auto num = [&](int k, const QString &what, double unit) {
+                return evalOr(ctx, ln, what, v.value(k), parm.angle, 0.0) * unit;
+            };
+            const QString where = tpl::tr("координата датчика", "sensor coordinate");
+            s.name = v.value(0);
+            s.a = QPointF(num(1, where, parm.longToMm), num(2, where, parm.longToMm));
+            int last = 3;
+            if (s.kind == Sensor::Kind::Arc) {
+                const QString angle = tpl::tr("угол дуги датчиков", "angle of the sensor arc");
+                s.r = num(3, tpl::tr("радиус дуги датчиков", "radius of the sensor arc"), parm.longToMm);
+                s.fiMin = num(4, angle, 1.0);
+                s.fiMax = num(5, angle, 1.0);
+                s.fiStep = num(6, angle, 1.0);
+                last = 7;
+            } else if (s.kind == Sensor::Kind::Line) {
+                s.b = QPointF(num(3, where, parm.longToMm), num(4, where, parm.longToMm));
+                last = 5;
+            }
+            const QStringList show = v.value(last).toUpper().split(QLatin1Char(','), Qt::SkipEmptyParts);
+            if (!show.isEmpty()) {
+                s.showE = s.showH = s.showS = false;
+                for (const QString &word : show) {
+                    s.showE |= word.trimmed() == QLatin1String("E");
+                    s.showH |= word.trimmed() == QLatin1String("H");
+                    s.showS |= word.trimmed() == QLatin1String("S");
+                }
+            }
+            o->sensors << s;
         } else if (matchKey(t, QLatin1String("FIELD_DISTRIBUTION_M"), &rest)
                    || matchKey(t, QLatin1String("FIELD_DISTRIBUTION"), &rest)) {
             o->patternInMemory = t.startsWith(QLatin1String("FIELD_DISTRIBUTION_M"));
@@ -3020,6 +3056,23 @@ ReadResult readTplText(const QString &text, const QString &baseDir, bool unitsFi
     // --- выходные данные ---
     const RawOutput &o0 = steps.first().out;
     prj.output.signalFile = baseSignal;
+
+    // Датчики — общие для всех шагов; разные на разных шагах модель не хранит.
+    for (const StepModel &step : steps) {
+        for (Sensor s : step.out.sensors) {
+            const auto known = std::find_if(prj.sensors.cbegin(), prj.sensors.cend(), [&s](const Sensor &q) {
+                return q.name.compare(s.name, Qt::CaseInsensitive) == 0;
+            });
+            if (known == prj.sensors.cend()) {
+                s.id = prj.nextSensorId();
+                prj.sensors << s;
+            } else if (known->kind != s.kind || known->a != s.a || known->b != s.b || known->r != s.r) {
+                r.warnings << tpl::tr("датчик «%1» на разных шагах стоит по-разному — взято первое положение",
+                                      "sensor '%1' is placed differently at different steps - the first position is used")
+                                  .arg(s.name);
+            }
+        }
+    }
 
     int fieldsCount = 0;
     bool anyTopology = false;
