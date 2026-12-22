@@ -134,6 +134,13 @@
   - **Пример:** `samples/GRAPHS/09_FOCUS` — пять рупоров с неравными промежутками, раскрывы не перекрываются; датчики впереди и
     по сторонам.
 - **Ключ ядер `--step=N`:** открыть задание и посчитать только шаг N с выводом топологии и полей и с синхронизацией.
+- **FieldView идёт за ядром по шагам задания:** когда ядро начинает следующий шаг, FieldView, который показывает поле прошлого
+  шага, сам открывает поле нового с теми же настройками показа. Работает и при расчёте всех шагов подряд, и по кнопкам
+  «Пропустить шаг» и «Шаг расчёта». Пройденные шаги остаются открытыми, полная история тактов — у трёх последних.
+- **TPL Designer, форма сигнала порта на виду:** график сигнала стоит рядом с полями в свойствах порта и меняется при каждой
+  правке; он же есть на странице «Геометрия» у выбранного активного входа, щелчок открывает настройку. На графике деления
+  времени и амплитуды, огибающая и центр импульса; показан участок с импульсом, «весь расчёт» — всё время счёта. Если начало
+  гауссова импульса обрезано, окно пишет, где должен стоять центр.
 - **Карта максимумов поля (FieldView, «Поле» → «Карта максимумов |поля|», Ctrl+M):** наибольшее |поле| каждого узла за все
   такты; видно, где импульсы сложились. Строится и во время счёта, показывает значения у датчиков. Чтобы вошли все такты,
   в ядре включают вывод полей и «Синхронизацию»; если такты пропущены, карта пишет, сколько учтено.
@@ -160,6 +167,11 @@
 - **TPL Designer, комплект «ЭПР и радиолокационный портрет»:** контуры крыльев и самолёта в заданиях замкнуты (ядро не
   замыкает `POLYGON_STAT` само), серии пересчитаны. Наибольшая ЭПР крыльев теперь под углом стреловидности: 31,2 дБ·м при
   47,25° и 29,3 дБ·м при 33°, а не при 133° и 148°; самолёт почти не изменился.
+- **Ядра H и X:** во время счёта с FieldView до первых 100 тактов держалась надпись «Подготовка». Теперь ход счёта виден сразу и
+  обновляется дважды в секунду, на кнопке «Запуск» горит зелёный кружок, а при ожидании FieldView так и написано.
+- **TPL Designer, график сигнала порта:** фаза бралась с обратным знаком (в задание она уходила верно); спектр короткого счёта
+  рисовался гребёнкой.
+- **TPL Designer, свойства порта:** «Применить» округляло рассчитанные задержки до знаков, видимых в полях.
 - **TMCGROUT, TMCROS, TMC_DN:** в маленьком окне числа осей не наезжают друг на друга — лишние пропускаются.
 - **TMC_DN:** масштаб, сдвиг и смена цветов больше не запускают полный расчёт диаграммы: у больших решёток он занимал
   десятки секунд.
@@ -231,6 +243,13 @@ kernels' computational code, the formulas and the existing file formats have not
   with FieldView open. Compare with a run puts the sensor record of the main run over the predicted sum. Sample:
   `samples/GRAPHS/09_FOCUS` (the horn apertures do not overlap).
 - **Kernel option `--step=N`:** opens a task and calculates only step N with topology, fields and synchronization on.
+- **FieldView follows the kernel through the steps of a task:** when the kernel starts the next step, the FieldView window that
+  shows the previous one opens the field of the new step with the same view settings, both for a run of all steps and for step
+  by step runs. Finished steps stay open; the three latest keep all their time steps.
+- **TPL Designer, the port signal in view:** the signal chart stands next to the fields of the port properties and follows every
+  change; the Geometry page shows it for the selected active port, and a click opens the settings. Time and amplitude ticks,
+  envelope and pulse center; “whole run” shows the full run time. A warning tells where to put the center of a Gaussian pulse
+  whose start is cut off.
 - **Map of field maximums (FieldView, Field → Map of |Field| Maximums, Ctrl+M):** the largest |field| of every node over all
   time steps shows where the pulses add up. It grows during the run and gives the values at the sensors. For every time step
   to be counted, turn on field output and Synchronization in the kernel; otherwise the map states how many were counted.
@@ -247,6 +266,10 @@ kernels' computational code, the formulas and the existing file formats have not
 
 - **TPL Designer, RCS and radar signature kit:** the outlines of the wings and the aircraft are closed in the tasks and the
   series are recalculated; the largest wing RCS is now at the sweep angle (47.25° and 33°).
+- **Kernels H and X:** “Preparing” no longer stays on during a run with FieldView: the progress is shown at once and twice a
+  second, the Run button has a green light, and waiting for FieldView is stated.
+- **TPL Designer:** the port signal chart took the phase with the wrong sign (the task itself was right) and drew the spectrum of
+  a short run as a comb; Apply in the port properties rounded the calculated delays to the digits shown.
 - **TMCGROUT, TMCROS, TMC_DN:** axis numbers no longer overlap in a small window.
 - **TMCROS, TMC_DN:** the field sensor, sensor arc and far sensor windows opened in Russian in the English interface; open
   chart windows of the viewers were translated only in part when the language was switched.

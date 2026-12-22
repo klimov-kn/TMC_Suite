@@ -19,6 +19,7 @@ class QFormLayout;
 class QLabel;
 class QLineEdit;
 class QPushButton;
+class SignalPreview;
 QT_END_NAMESPACE
 
 /// Свойства выделенного объекта прямо в окне, без модального диалога.
@@ -221,6 +222,8 @@ private:
     QComboBox *m_portMode = nullptr;
     /// Подсказка: одномодовый диапазон апертуры, ГГц.
     QLabel *m_portCutoff = nullptr;
+    /// Форма сигнала активного порта.
+    SignalPreview *m_portSignal = nullptr;
 
     /// Радиус скругления, мм.
     /// @name Датчик поля: точка или начало, конец отрезка, дуга, величины и замечания

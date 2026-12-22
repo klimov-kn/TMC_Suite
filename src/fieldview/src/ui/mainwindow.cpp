@@ -20,6 +20,9 @@
 #include "icons.h"
 #include "parametersdialog.h"
 #include "theme.h"
+#ifdef TMC_FV_COMMON_ABOUT
+#include "kernellink.h"
+#endif
 #include "uitext.h"
 
 #include <QAction>
@@ -1125,7 +1128,30 @@ void MainWindow::setFieldFullScreen(bool on)
         leave->setEnabled(on);
 }
 
-FieldPane *MainWindow::openFile(const QString &path)
+void MainWindow::followSteps(FieldPane *pane)
+{
+#ifdef TMC_FV_COMMON_ABOUT
+    auto *server = new kernellink::Server(kernellink::fieldServerName(pane->document()->path()), QStringLiteral("NEXT "),
+                                          [this, pane](const QString &next) {
+        QTimer::singleShot(0, pane, [this, pane, next] {
+            FieldPane *shown = openFile(next, &pane->settings());
+            // Такты каждого шага занимают до гигабайта памяти: у старых шагов остаётся последний такт.
+            m_steps.removeAll(pane);
+            m_steps.removeAll(shown);
+            m_steps << pane;
+            while (m_steps.size() > 2)
+                if (FieldPane *old = m_steps.takeFirst())
+                    old->document()->clearHistory();
+        });
+        return QStringLiteral("OK");
+    }, pane);
+    server->name();     // открывает канал
+#else
+    Q_UNUSED(pane);
+#endif
+}
+
+FieldPane *MainWindow::openFile(const QString &path, const ViewSettings *settings)
 {
     const QString abs = QFileInfo(path).absoluteFilePath();
     for (QMdiSubWindow *w : m_mdi->subWindowList()) {
@@ -1141,8 +1167,9 @@ FieldPane *MainWindow::openFile(const QString &path)
         doc = std::make_shared<FieldDocument>();
         doc->open(abs);
     }
-    auto *pane = new FieldPane(doc, ViewSettings::load());
+    auto *pane = new FieldPane(doc, settings ? *settings : ViewSettings::load());
     addPane(pane);
+    followSteps(pane);
     addRecent(abs);
     return pane;
 }

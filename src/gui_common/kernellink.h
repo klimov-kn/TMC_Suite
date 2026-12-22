@@ -56,6 +56,11 @@ public:
     /// @param[in] parent   владелец.
     Server(char kernel, Handler handler, QObject *parent = nullptr);
 
+    /// @brief Канал с готовым именем и своим словом запроса.
+    /// @param[in] name  имя канала
+    /// @param[in] verb  слово запроса с пробелом, например `"NEXT "`
+    Server(const QString &name, const QString &verb, Handler handler, QObject *parent = nullptr);
+
     /// @brief Имя канала; канал открывается при первом вызове.
     /// @return Имя для ключа `--kernel-link`; пусто — канал открыть не удалось.
     QString name();
@@ -63,7 +68,8 @@ public:
 private:
     void onConnection();
 
-    char m_kernel;
+    QString m_name;
+    QString m_verb = QStringLiteral("RUN ");
     Handler m_handler;
     QLocalServer *m_server = nullptr;
 };
@@ -84,5 +90,12 @@ enum class SendResult {
 /// @return Итог передачи.
 SendResult sendTask(const QString &server, const QString &tplPath, QString *detail = nullptr,
                     int timeoutMs = 5000);
+
+/// @brief Имя канала окна FieldView, в котором открыт файл поля `path`.
+QString fieldServerName(const QString &path);
+
+/// @brief Просит FieldView, показывающий поле `shown`, открыть файл следующего шага `next`.
+/// @return false — такого окна нет
+bool showNextField(const QString &shown, const QString &next);
 
 } // namespace kernellink

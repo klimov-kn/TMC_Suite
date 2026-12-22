@@ -1124,6 +1124,7 @@ Calculation %1%	Расчёт %1%	planarrt_common/mainwindow.cpp
 %1 failed: %2 (%3)	%1: ошибка %2 (%3)	gui_common/compute/tmccompute.cpp
 Level %1 Color	Цвет уровня %1	fieldview_rhi/ui/autocolordialog.cpp
 %1\nin folder %2	%1\nв папке %2	fieldview_rhi/app/fieldpane.cpp (рисуется)
+Waiting for FieldView to read the field	Жду, пока FieldView прочитает поле	win_src/kernels/planarrt_h+x/
 Finish step %d	Шаг %d завершён	win_src/kernels/planarrt_h+x/
 video card %1	видеокарта %1	gui_common/compute/tmccompute.cpp
 ·  window %1×%2	·  окно %1×%2	fieldview_rhi/app/fieldpane.cpp (рисуется)

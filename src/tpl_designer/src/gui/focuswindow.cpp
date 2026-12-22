@@ -692,6 +692,10 @@ void FocusWindow::apply(bool step)
                         "The delays for sensor %1 are written into the port signals. Calculate the task; for a field map turn on topology, fields and "
                         "synchronization in the kernel. Button 3 does this by itself.").arg(s->name)
               : tpl::tr("Задержки записаны в сигналы входов.", "The delays are written into the port signals.");
+    if (s && m_p.sensors.size() > 1)
+        m_done += tpl::tr(" В задании теперь один шаг — задержки только этого датчика. Все датчики по шагам даёт кнопка 3: файл %1.",
+                          " The task now has one step: the delays of this sensor only. Button 3 gives all the sensors by steps: the file %1.")
+                      .arg(tpl::stepsTaskName(m_p) + QStringLiteral(".tpl"));
     setNote(m_done);
     emit applied(p, step);
 }

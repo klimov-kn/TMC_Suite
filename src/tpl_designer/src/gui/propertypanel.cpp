@@ -25,6 +25,7 @@
 #include "epstabledialog.h"
 #include "lang.h"
 #include "placement.h"
+#include "signalpreview.h"
 #include "spinkeep.h"
 
 using namespace tpl;
@@ -307,6 +308,13 @@ void PropertyPanel::build()
     m_portCutoff->setProperty("mute", true);
     m_portCutoff->setWordWrap(true);
     m_form->addRow(QString(), m_portCutoff);
+    m_portSignal = new SignalPreview;
+    m_portSignal->setObjectName(QStringLiteral("portSignal"));
+    m_portSignal->setFixedHeight(180);
+    m_portSignal->setCursor(Qt::PointingHandCursor);
+    m_portSignal->setToolTip(tpl::tr("Сигнал входа. Щелчок открывает его настройку.", "The port signal. A click opens its settings."));
+    m_form->insertRow(0, m_portSignal);     // первым: ниже его закрыла бы прокрутка
+    connect(m_portSignal, &SignalPreview::clicked, this, [this] { m_full->click(); });
 
     const auto sensorSpin = [this](const char *name, QDoubleSpinBox *box, const QString &label) {
         box->setObjectName(QLatin1String(name));
@@ -563,6 +571,7 @@ void PropertyPanel::updateDerived()
     // и плоский канал с пассивным входом H10 отражал бы там, где его нет (дефект 196).
     m_form->setRowVisible(m_portMode, p != nullptr);
     m_form->setRowVisible(m_portCutoff, p != nullptr);
+    m_form->setRowVisible(m_portSignal, p && p->active);
 
     const bool canFillet = rect || (chain && m_sel.kind == Selection::ShapeVertex);
     m_form->setRowVisible(m_filletR->parentWidget(), canFillet);
@@ -741,6 +750,8 @@ void PropertyPanel::updateDerived()
                               .arg(s->points.size()));
 
     if (p) {
+        if (p->active)
+            m_portSignal->setPort(*p, *m_project);
         const double a = p->to - p->from;
         if (a > 0.0 && p->mode == PortMode::Plane) {
             m_portCutoff->setText(tpl::tr("Апертура %1 мм. У плоской волны нижней отсечки нет; "

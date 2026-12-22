@@ -8,6 +8,7 @@
 #include "fieldcurves.h"
 #include "fieldpane.h"
 #include "palette.h"
+#include "kernellink.h"
 #include "mainwindow.h"
 #include "startup.h"
 #include "i18n/tmci18n.h"
@@ -26,8 +27,10 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include <atomic>
 #include <cmath>
 #include <functional>
+#include <thread>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -771,6 +774,37 @@ private slots:
         p = open("n.ex");
         QCOMPARE(p->document()->sensors().size(), size_t(2));
         QCOMPARE(p->document()->sensors()[1].x.size(), size_t(2));
+    }
+
+    // Ядро начало следующий шаг: окно прошлого шага открывает его файл рядом, с теми же настройками показа.
+    void followsKernelSteps()
+    {
+        for (int i = 1; i <= 4; ++i)
+            QVERIFY(writeField(m_dir.filePath(QString("step%1.ex").arg(i)), 1, [i](int, int) { return double(i); }));
+        const auto next = [&](int from, int to) {
+            bool ok = false;
+            std::atomic_bool done = false;
+            std::thread kernel([&] {
+                ok = kernellink::showNextField(m_dir.filePath(QString("step%1.ex").arg(from)), m_dir.filePath(QString("step%1.ex").arg(to)));
+                done = true;
+            });
+            while (!done)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+            kernel.join();
+            return ok;
+        };
+        MainWindow w;
+        w.show();
+        QVERIFY(!next(1, 2)); // поле первого шага никто не показывает
+        FieldPane *first = w.openFile(m_dir.filePath("step1.ex"));
+        for (int i = 1; i < 4; ++i) {
+            QVERIFY(next(i, i + 1));
+            QTRY_COMPARE(w.activePane()->document()->path(), m_dir.filePath(QString("step%1.ex").arg(i + 1)));
+        }
+        QVERIFY(first->document()->path().endsWith("step1.ex")); // пройденные шаги остаются
+        QVERIFY(next(1, 2));                                     // повтор не плодит окон
+        QTRY_COMPARE(w.activePane()->document()->path(), m_dir.filePath("step2.ex"));
+        QCOMPARE(w.findChildren<FieldPane *>().size(), 4);
     }
 
     void destroyedWithOpenFields()

@@ -16,6 +16,7 @@
 #include <QPen>
 #include <QPixmap>
 #include <QRectF>
+#include <QToolButton>
 
 #include <algorithm>
 #include <cmath>
@@ -33,6 +34,26 @@ constexpr double kPi = 3.14159265358979323846;
 constexpr int kSamples = 4096;
 /// Число столбиков спектра на картинке.
 constexpr int kBins = 256;
+
+/// Круглое число не меньше `v`: 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8 на степень десяти.
+double roundUp(double v)
+{
+    const double p = std::pow(10.0, std::floor(std::log10(v)));
+    for (double k : {1.0, 1.2, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0})
+        if (k * p >= v * (1 - 1e-9))
+            return k * p;
+    return 10 * p;
+}
+
+/// Шаг делений оси длиной `span`, на которой помещается `count` подписей.
+double tickStep(double span, int count)
+{
+    const double raw = span / std::max(1, count), p = std::pow(10.0, std::floor(std::log10(raw)));
+    for (double k : {1.0, 2.0, 5.0})
+        if (k * p >= raw * (1 - 1e-9))
+            return k * p;
+    return 10 * p;
+}
 
 /// Оценка сверху на |a(t)| по выборкам — по ней масштабируем график.
 /// @brief Возвращает максимум модуля по массиву (масштаб графика).
@@ -106,6 +127,40 @@ SignalPreview::SignalPreview(QWidget *parent)
     : QWidget(parent)
 {
     setMinimumHeight(150);
+    m_whole = new QToolButton(this);
+    m_whole->setObjectName(QStringLiteral("signalWhole"));
+    m_whole->setText(tpl::tr("весь расчёт", "whole run"));
+    m_whole->setToolTip(tpl::tr("Показать всё время счёта, а не только участок с импульсом", "Show the whole run time, not only the part with the pulse"));
+    m_whole->setCheckable(true);
+    m_whole->setStyleSheet(QStringLiteral("QToolButton{border:1px solid %1;border-radius:4px;padding:0 6px;color:%2;background:transparent;}"
+                                          "QToolButton:checked{border-color:%3;color:%3;}")
+                               .arg(dtheme::line().name(), dtheme::textMute().name(), dtheme::accent().name()));
+    m_whole->setFocusPolicy(Qt::NoFocus);
+    m_whole->hide();
+    connect(m_whole, &QToolButton::toggled, this, [this] {
+        chooseSpan();
+        update();
+    });
+}
+
+void SignalPreview::resizeEvent(QResizeEvent *)
+{
+    m_whole->adjustSize();
+    m_whole->move(width() - m_whole->width() - 9, 6);
+}
+
+void SignalPreview::chooseSpan()
+{
+    // Ось начинается с нуля: сдвиг импульса по времени должен быть виден.
+    m_shown = m_project.timeMax;
+    int last = int(m_samples.size()) - 1;
+    while (last > 0 && std::fabs(m_samples.at(last)) < 0.005 * m_peak)
+        --last;
+    const double end = m_samples.size() > 1 ? m_project.timeMax * last / (m_samples.size() - 1) : m_project.timeMax;
+    const bool part = end > 0 && roundUp(1.15 * end) < 0.8 * m_project.timeMax;
+    if (part && !m_whole->isChecked())
+        m_shown = roundUp(1.15 * end);
+    m_whole->setVisible(part);
 }
 
 
@@ -137,6 +192,13 @@ double SignalPreview::sampleAt(double t) const
         return waveValue(m_port.signal.wave, t);
     }
 
+    // Ядро излучает Amp·sin(2πft − Faza): Faza — запаздывание.
+    // t в нс, f в ГГц: 2*pi*f*t даёт радианы без множителей.
+    return envelopeAt(t) * std::sin(2 * kPi * m_project.freqs.first() * t - m_port.signal.phase);
+}
+
+double SignalPreview::envelopeAt(double t) const
+{
     double amp = m_port.signal.amplitude;
     if (m_port.signal.shape == SignalShape::Gaussian && m_port.signal.duration > 0.0) {
         const double x = (t - m_port.signal.center) / m_port.signal.duration;
@@ -145,8 +207,7 @@ double SignalPreview::sampleAt(double t) const
         amp = m_amp.eval({{QStringLiteral("t"), t},
                           {QStringLiteral("f"), m_project.freqs.first()}}).value_or(0.0);
     }
-    // t в нс, f в ГГц: 2*pi*f*t даёт радианы без множителей.
-    return amp * std::sin(2 * kPi * m_project.freqs.first() * t + m_port.signal.phase);
+    return amp;
 }
 
 void SignalPreview::resample()
@@ -156,6 +217,7 @@ void SignalPreview::resample()
     m_peak = 1.0;
     m_specMax = 1.0;
 
+    m_whole->hide();
     if (!m_port.active)
         return;
 
@@ -188,6 +250,7 @@ void SignalPreview::resample()
         m_samples[i] = a;
     }
     m_peak = peakOf(m_samples);
+    chooseSpan();
 
     // До какой частоты смотреть. С запасом за полосу: важно ВИДЕТЬ, что гармоники
     // уехали за одномодовый диапазон, а не догадываться об этом.
@@ -253,6 +316,15 @@ void SignalPreview::resample()
         const int bin = std::min(kBins - 1, int(f / m_fMax * kBins));
         m_spec[bin] = std::max(m_spec.at(bin), std::hypot(re.at(k), im.at(k)));
     }
+    // Короткий счёт: отсчётов БПФ меньше, чем столбиков. Пустые столбики — между соседними отсчётами.
+    if (m_fMax / kBins < df) {
+        for (int bin = 0; bin < kBins; ++bin) {
+            const double at = (bin + 0.5) * m_fMax / kBins / df;
+            const int k = std::min(int(at), nfft / 2 - 2);
+            const double a = std::hypot(re.at(k), im.at(k)), b = std::hypot(re.at(k + 1), im.at(k + 1));
+            m_spec[bin] = std::max(m_spec.at(bin), a + (b - a) * (at - k));
+        }
+    }
     m_specMax = peakOf(m_spec);
 }
 
@@ -265,20 +337,54 @@ void SignalPreview::paintTime(QPainter *p, const QRectF &box) const
     p->setPen(dtheme::textMute());
     p->drawText(QRectF(box.left() + 2, box.top(), box.width() - 4, head),
                 Qt::AlignLeft | Qt::AlignVCenter,
-                tpl::tr("a(t), пик %1", "a(t), peak %1").arg(m_peak, 0, 'g', 3));
-    p->drawText(QRectF(box.left() + 2, box.top(), box.width() - 4, head),
-                Qt::AlignRight | Qt::AlignVCenter,
-                tpl::tr("%1 нс", "%1 ns").arg(m_project.timeMax, 0, 'g', 4));
+                tpl::tr("Сигнал a(t), пик %1", "Signal a(t), peak %1").arg(m_peak, 0, 'g', 3));
 
-    const QRectF plot = box.adjusted(0, head, 0, 0);
+    const QFontMetricsF fm(p->font());
+    const double left = fm.horizontalAdvance(QStringLiteral("-0.000")) + 4;
+    const QRectF plot = box.adjusted(left, head + 6, -2, -fm.height() - 2);
     const double midY = plot.center().y();
-    p->setPen(QPen(dtheme::line(), 1, Qt::DashLine));
-    p->drawLine(QPointF(plot.left(), midY), QPointF(plot.right(), midY));
-
     const TimeWindow win = portWindow(m_port, m_project.timeMax);
-    const auto xOf = [&](double t) {
-        return plot.left() + plot.width() * t / m_project.timeMax;
-    };
+    const auto xOf = [&](double t) { return plot.left() + plot.width() * t / m_shown; };
+    const auto yOf = [&](double a) { return midY - (a / m_peak) * (plot.height() / 2 - 1); };
+
+    // Деления: время в нс и амплитуда.
+    const double step = tickStep(m_shown, std::max(2, int(plot.width() / 60)));
+    for (int k = 0; k * step <= m_shown * (1 + 1e-9); ++k) {
+        const double x = xOf(k * step);
+        const QString text = k == 0 ? QStringLiteral("0") : QString::number(k * step, 'g', 5);
+        p->setPen(QPen(dtheme::line(), 1));
+        p->drawLine(QPointF(x, plot.top()), QPointF(x, plot.bottom()));
+        p->setPen(dtheme::textMute());
+        const double w = fm.horizontalAdvance(text);
+        if (x + w / 2 < plot.right() - fm.horizontalAdvance(tpl::tr("нс", "ns")) - 6)
+            p->drawText(QPointF(std::max(plot.left(), x - w / 2), plot.bottom() + fm.ascent() + 2), text);
+    }
+    p->drawText(QRectF(plot.left(), plot.bottom() + 2, plot.width(), fm.height()), Qt::AlignRight | Qt::AlignTop, tpl::tr("нс", "ns"));
+    for (double a : {m_peak, 0.0, -m_peak}) {
+        p->setPen(QPen(dtheme::line(), 1, a == 0.0 ? Qt::DashLine : Qt::SolidLine));
+        p->drawLine(QPointF(plot.left(), yOf(a)), QPointF(plot.right(), yOf(a)));
+        p->setPen(dtheme::textMute());
+        p->drawText(QRectF(box.left(), yOf(a) - fm.height() / 2, left - 4, fm.height()), Qt::AlignRight | Qt::AlignVCenter, QString::number(a, 'g', 3));
+    }
+    p->save();
+    p->setClipRect(plot.adjusted(-1, -1, 1, 1));
+
+    // Огибающая и центр импульса, заданного формулой.
+    const SignalShape shape = m_port.signal.shape;
+    if (m_port.signal.source == SignalSource::Formula && (shape == SignalShape::Gaussian || shape == SignalShape::Expression)) {
+        QPainterPath up, down;
+        for (int i = 0; i <= 400; ++i) {
+            const double t = m_shown * i / 400, a = envelopeAt(t);
+            i ? up.lineTo(xOf(t), yOf(a)) : up.moveTo(xOf(t), yOf(a));
+            i ? down.lineTo(xOf(t), yOf(-a)) : down.moveTo(xOf(t), yOf(-a));
+        }
+        p->setBrush(Qt::NoBrush);
+        p->setPen(QPen(dtheme::textMute(), 1, Qt::DashLine));
+        p->drawPath(up);
+        p->drawPath(down);
+        if (shape == SignalShape::Gaussian)
+            p->drawLine(QPointF(xOf(m_port.signal.center), plot.top()), QPointF(xOf(m_port.signal.center), plot.bottom()));
+    }
 
     // Границы окна — там сигнал обрывается резко, и это надо видеть.
     if (win.tMin > 0.0 || win.tMax < m_project.timeMax) {
@@ -296,8 +402,7 @@ void SignalPreview::paintTime(QPainter *p, const QRectF &box) const
         }
     }
 
-    const int n = m_samples.size();
-    const auto yOf = [&](double a) { return midY - (a / m_peak) * (plot.height() / 2 - 1); };
+    const int n = std::max(2, int(std::ceil((m_samples.size() - 1) * m_shown / m_project.timeMax)) + 1);
     p->setPen(QPen(dtheme::accent(), 1.2));
     p->setBrush(Qt::NoBrush);
     const int px = std::max(1, int(plot.width()));
@@ -306,7 +411,8 @@ void SignalPreview::paintTime(QPainter *p, const QRectF &box) const
         // максимума. Ломаная через все точки дала бы ложный «узор биений» — муар от
         // того, что десятки периодов ложатся в один пиксель.
         for (int x = 0; x < px; ++x) {
-            const int i0 = int(qint64(n) * x / px), i1 = std::max(i0 + 1, int(qint64(n) * (x + 1) / px));
+            // С последней выборкой прошлого столбика: иначе кривая рвётся на штрихи.
+            const int i0 = std::max(0, int(qint64(n) * x / px) - 1), i1 = std::max(i0 + 1, int(qint64(n) * (x + 1) / px));
             double lo = m_samples.at(i0), hi = lo;
             for (int i = i0; i < std::min(i1, n); ++i) {
                 lo = std::min(lo, m_samples.at(i));
@@ -315,17 +421,19 @@ void SignalPreview::paintTime(QPainter *p, const QRectF &box) const
             const double xx = plot.left() + x + 0.5;
             p->drawLine(QPointF(xx, yOf(hi)), QPointF(xx, yOf(lo)));
         }
+        p->restore();
         return;
     }
     QPainterPath path;
     for (int i = 0; i < n; ++i) {
-        const QPointF pt(plot.left() + plot.width() * i / (n - 1), yOf(m_samples.at(i)));
+        const QPointF pt(xOf(m_project.timeMax * i / (m_samples.size() - 1)), yOf(m_samples.at(i)));
         if (i == 0)
             path.moveTo(pt);
         else
             path.lineTo(pt);
     }
     p->drawPath(path);
+    p->restore();
 }
 
 void SignalPreview::paintSpectrum(QPainter *p, const QRectF &box) const
@@ -336,10 +444,20 @@ void SignalPreview::paintSpectrum(QPainter *p, const QRectF &box) const
                 Qt::AlignLeft | Qt::AlignVCenter, tpl::tr("спектр", "spectrum"));
     p->drawText(QRectF(box.left() + 2, box.top(), box.width() - 4, head),
                 Qt::AlignRight | Qt::AlignVCenter,
-                tpl::tr("%1 ГГц", "%1 GHz").arg(m_fMax, 0, 'g', 3));
+                tpl::tr("ГГц", "GHz"));
 
-    const QRectF plot = box.adjusted(0, head, 0, 0);
+    const QFontMetricsF fm(p->font());
+    const double left = fm.horizontalAdvance(QStringLiteral("-0.000")) + 4;     // под временем, вровень с ним
+    const QRectF plot = box.adjusted(left, head, -2, -fm.height() - 2);
     const auto xOf = [&](double f) { return plot.left() + plot.width() * f / m_fMax; };
+
+    const double step = tickStep(m_fMax, std::max(2, int(plot.width() / 60)));
+    p->setPen(dtheme::textMute());
+    for (int k = 0; k * step <= m_fMax * (1 + 1e-9); ++k) {
+        const QString text = QString::number(k * step, 'g', 5);
+        const double w = fm.horizontalAdvance(text);
+        p->drawText(QPointF(std::clamp(xOf(k * step) - w / 2, plot.left(), plot.right() - w), plot.bottom() + fm.ascent() + 2), text);
+    }
 
     // Одномодовый диапазон апертуры: между отсечками H10 и H20 порт одномодовый, и
     // только там матрица рассеяния означает то, что от неё ждут.

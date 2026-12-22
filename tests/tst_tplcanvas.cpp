@@ -12,7 +12,9 @@
 #include "geometryview.h"
 #include "lang.h"
 #include "placement.h"
+#include "portdialog.h"
 #include "propertypanel.h"
+#include "signalpreview.h"
 
 using namespace tpl;
 
@@ -193,6 +195,78 @@ private slots:
         QVERIFY(hint->text().contains(QStringLiteral("вне счётной области")));
         y->setValue(90);
         QVERIFY(!hint->text().contains(QChar(0x26A0)));
+    }
+
+    // На чертеже: выбран активный вход — виден его сигнал, щелчок открывает свойства.
+    void signalInPanel()
+    {
+        Port port;
+        port.id = 7;
+        port.active = true;
+        port.from = 60;
+        port.to = 90;
+        m_p.ports << port;
+        m_view->setProject(&m_p);
+        m_panel->setProject(&m_p);
+        m_view->setTool(Tool::Select);
+        auto *view = m_panel->findChild<SignalPreview *>(QStringLiteral("portSignal"));
+        QVERIFY(view && !view->isVisible());
+        QSignalSpy asked(m_panel, &PropertyPanel::fullPropertiesRequested);
+        m_view->setSelection({Selection::PortBody, 7, -1});
+        QVERIFY(view->isVisible());
+        QTest::mouseClick(view, Qt::LeftButton);
+        QCOMPARE(asked.size(), 1);
+        m_p.ports[0].active = false;
+        m_panel->setProject(&m_p);
+        m_panel->showSelection(m_view->selection());
+        QVERIFY(!view->isVisible());
+    }
+
+    // Предпросмотр сигнала порта: формула ядра, видимый участок и сдвиг центра.
+    void signalPreview()
+    {
+        m_p.freqs = {10.0};
+        Port port;
+        port.active = true;
+        port.from = 0;
+        port.to = 20;
+        port.signal.source = SignalSource::Formula;
+        port.signal.shape = SignalShape::Gaussian;
+        port.signal.amplitude = 2.0;
+        port.signal.phase = 0.7;
+        port.signal.center = 0.5;
+        port.signal.duration = 0.2;
+        PortDialog dialog(port, m_p);
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        auto *view = dialog.findChild<SignalPreview *>(QStringLiteral("signalPreview"));
+        auto *center = dialog.findChild<QDoubleSpinBox *>(QStringLiteral("signalCenter"));
+        auto *hint = dialog.findChild<QLabel *>(QStringLiteral("signalHint"));
+        QVERIFY(view && center && hint);
+        QVERIFY(!view->visibleRegion().isEmpty());
+        QCOMPARE(view->visibleRegion().boundingRect(), view->rect()); // весь на виду, без прокрутки
+        QVERIFY(!center->visibleRegion().isEmpty());                  // и поле рядом с ним
+
+        const auto check = [&](double c) {
+            const QVector<double> &a = view->samples();
+            double worst = 0;
+            for (int i = 0; i < a.size(); ++i) {
+                const double t = m_p.timeMax * i / (a.size() - 1), x = (t - c) / 0.2;
+                worst = std::max(worst, std::fabs(a[i] - 2.0 * std::exp(-x * x) * std::sin(2 * M_PI * 10.0 * t - 0.7)));
+            }
+            return worst;
+        };
+        QVERIFY2(check(0.5) < 1e-6, qPrintable(QString::number(check(0.5))));
+        const double before = view->shownTime();
+        QVERIFY(before > 0.9 && before < 2.0);
+        const QImage was = view->grab().toImage();
+        center->setValue(1.6);
+        QVERIFY(check(1.6) < 1e-6);
+        QVERIFY(view->shownTime() > before);
+        QVERIFY(view->grab().toImage() != was);
+        QVERIFY(!hint->text().contains(QChar(0x26A0)));
+        center->setValue(0.1); // фронт обрублен
+        QVERIFY(hint->text().contains(QChar(0x26A0)));
     }
 };
 

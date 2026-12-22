@@ -553,7 +553,7 @@ void MainWindow::createStatusBar()
     // чтобы и смена текста («Подготовка: препроцессор» -> «Шаг 2 из 3 ·
     // Расчёт 45%») не сдвигала остальное.
     m_progressStage->setFixedWidth(m_progressStage->fontMetrics().horizontalAdvance(
-        QStringLiteral("Шаг 10 из 10 · Подготовка: препроцессор")) + 16);
+        QStringLiteral("Шаг 10 из 10 · Расчёт 100% · ждёт FieldView")) + 16);
     m_progressStage->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     m_progressStage->setVisible(false);
     m_progress->setVisible(false);
@@ -796,6 +796,25 @@ void MainWindow::updateViewerIndicators()
         { ID_CONFIG_SMATRIX,          "ID_CONFIG_SMATRIX",          "tmcgrout.exe" },
         { ID_VIEW_DIRECTIONALPATTERN, "ID_VIEW_DIRECTIONALPATTERN", "tmc_dn.exe" },
     };
+    // Кнопка «Запуск» во время счёта: кружок горит, хотя сама кнопка недоступна.
+    if (QAction *run = m_actions.value(ID_RUN_RUN, nullptr)) {
+        TmcPlanRtWindow *d = activeDocument();
+        const bool on = d && d->doc->IsRun();
+        if (run->property("tmcIndicator").toBool() != on) {
+            QIcon icon = theme::commandIconState(QStringLiteral("ID_RUN_RUN"), on);
+            if (!icon.isNull()) {
+                if (on) {       // значок из SVG в недоступной кнопке всегда серый, из готовых картинок — нет
+                    QIcon lit;
+                    for (int px : {24, 32, 48, 64})
+                        for (QIcon::Mode m : {QIcon::Normal, QIcon::Disabled})
+                            lit.addPixmap(icon.pixmap(px), m);
+                    icon = lit;
+                }
+                run->setIcon(icon);
+                run->setProperty("tmcIndicator", on);
+            }
+        }
+    }
     for (const auto &v : kViewers) {
         QAction *a = m_actions.value(v.id, nullptr);
         if (!a || a->isCheckable())
@@ -829,12 +848,14 @@ void MainWindow::updateProgressFromStatus(int pane, const QString &text)
             m_progressT = 0;
             m_progressStep = docStep;
             m_progressPhase = PhaseGrid;
+            followField();
         } else if (text.startsWith(QLatin1String("nT:"))) {
             const int t = text.mid(3).section(QLatin1Char(';'), 0, 0).section(QLatin1Char('('), 0, 0).toInt();
             if (m_progressStep == 0 || t < m_progressT)
                 m_progressStep = docStep;   // такты пошли сначала — «nTmax» пропущен
             m_progressT = t;
             m_progressPhase = PhaseCalculation;
+            m_waitsViewer = false;
         } else if (text.startsWith(QLatin1String("nX:")) || text.startsWith(QLatin1String("nNumNode"))) {
             m_progressPhase = PhaseBlocks;
         }
@@ -843,8 +864,22 @@ void MainWindow::updateProgressFromStatus(int pane, const QString &text)
             m_progressPhase = PhasePreprocessor;
         else if (text.startsWith(QLatin1String("Read"), Qt::CaseInsensitive))
             m_progressPhase = PhaseReading;
+        else if (text.startsWith(QLatin1String("Waiting for FieldView")))
+            m_waitsViewer = true;
     }
     refreshProgress();
+}
+
+void MainWindow::followField()
+{
+    TmcPlanRtWindow *d = activeDocument();
+    CTmcRTH_IndanOutput *out = d ? d->doc->GetOutput() : nullptr;
+    if (!out || !out->bOutField)
+        return;
+    const QString field = QFileInfo(QString::fromLocal8Bit((LPCSTR)out->csFileNameField)).absoluteFilePath();
+    if (!m_shownField.isEmpty() && m_shownField != field)
+        kernellink::showNextField(m_shownField, field);
+    m_shownField = field;
 }
 
 void MainWindow::prepareProgress(UINT commandId)
@@ -867,6 +902,7 @@ void MainWindow::prepareProgress(UINT commandId)
     m_progressFirstStep = first;
     m_progressLastStep = last;
     m_progressPhase = PhaseNone;
+    m_waitsViewer = false;
     m_progressT = 0;
     m_progressTMax = 0;
     m_progressStep = 0;
@@ -930,7 +966,8 @@ void MainWindow::refreshProgress()
         m_progress->setVisible(true);
         m_progress->setRange(0, 100);
         m_progress->setValue(m_progressDone);
-        m_progressStage->setText(step + tmci18n::tr("Расчёт %1%", "Calculation %1%").arg(m_progressDone));
+        m_progressStage->setText(step + tmci18n::tr("Расчёт %1%", "Calculation %1%").arg(m_progressDone)
+                                 + (m_waitsViewer ? tmci18n::tr(" · ждёт FieldView", " · waits for FieldView") : QString()));
         return;
     }
 

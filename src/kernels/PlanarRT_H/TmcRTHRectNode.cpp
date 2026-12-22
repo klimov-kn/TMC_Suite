@@ -723,6 +723,7 @@ void CTmcRTHRectNode::RunKernel( void )
 	/// З-6 (автор 29.10): при нечётном числе подтактов считается на один подтакт больше заданного TIME — допустимо.
 	/// З-3 (автор 29.10): вход внутри области — общий проход переписывает узлы входа, и в кадр поля и накопление
 	/// ДН попадает значение после рассеяния; допустимо. Сказаться может, если вход лежит на контуре ДН — проверить.
+	DWORD dwStatus = ::GetTickCount() - 500;	// ход счёта: сразу и дальше не реже двух раз в секунду (с FieldView 100 проходов длятся десятки секунд)
 	for( ; nTCurrent < nTMax;  ii+=2)
 	{
 		if( IsError() ) { if( bGpu ) g_cGpuH.End( prUNode1, pcNodeDiel ); m_cTiming.Add( TMCT_LOOPWALL, qTmLoop ); m_cTiming.cur.nTDone = nTCurrent; return; }	// TIMING, GPU
@@ -740,9 +741,10 @@ void CTmcRTHRectNode::RunKernel( void )
 			PutStatistics(csBuf);
 			return;
 		};
-		// Каждые 100 подтактов — ход счёта и прошедшее время в строку состояния.
-		if( ii == 100 )
+		// Каждые 100 подтактов и не реже двух раз в секунду — ход счёта и прошедшее время в строку состояния.
+		if( ( ii >= 100 )||( ::GetTickCount() - dwStatus >= 500 ) )
 		{
+			dwStatus = ::GetTickCount();
 			__int64 qTmSt = TmcTimingNow();			// TIMING
 			time( &ltime_current );
 			nBuf = (int)( (dTCurrent/cParam.rTimeUnit)*100 + 0.5 );
@@ -1938,6 +1940,7 @@ void CTmcRTHRectNode::PutField( TmcIdx ii )	// INT64
 		if( bFieldReaderLost && !IsFieldFileRead() ) bFieldReaderLost = FALSE;	// FieldView snova chitaet
 		for( i = 0; (!bFieldReaderLost)&&(IsFieldFileRead())&&(cOut->bOutFieldSinchronization)&&(cOut->bOutField)&&(bIsReadData)&&( i < 500 ) ; i++)
 		{
+			if( i == 20 ) PutTrace( "Waiting for FieldView to read the field" );
 			Sleep(50);
 			cOut = cIndan.GetOutput();
 		};

@@ -52,7 +52,7 @@ target_link_libraries(fieldview_app PUBLIC
     Qt6::Core Qt6::Gui Qt6::GuiPrivate Qt6::Widgets Qt6::PrintSupport Qt6::Svg)
 # Единое окно «О программе» и язык интерфейса — общие для всех программ пакета.
 if(TARGET tmc_gui_common)
-    target_link_libraries(fieldview_app PUBLIC tmc_gui_common)
+    target_link_libraries(fieldview_app PUBLIC tmc_gui_common tmc_kernel_link)
     target_compile_definitions(fieldview_app PUBLIC TMC_FV_COMMON_ABOUT)
 endif()
 # Окна с графиками («Профиль вдоль линии», «Сигнал в точке») построены на общем окне вьюверов;

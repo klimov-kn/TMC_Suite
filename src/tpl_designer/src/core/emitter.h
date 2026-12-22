@@ -104,7 +104,7 @@ QVector<TaskChunk> emitChunks(const Project &p);
 
 /// Выражение для параметра Amp блока INPUT_*.
 ///
-/// Ядро считает a = Amp(t,f)*sin(2*pi*FREQ*t + Faza(t,f)) и режет резким окном.
+/// Ядро считает a = Amp(t,f)*sin(2*pi*FREQ*t - Faza(t,f)) и режет резким окном.
 /// Amp — не число, а выражение от t (нс) и f (ГГц): огибающая живёт здесь.
 /// Интерпретатор понимает abs/exp/log/sin/cos/tan/sqrt/sinh/cosh/tanh/asin/acos/atan/log10
 /// (строчными, со скобкой) и степень '^'.

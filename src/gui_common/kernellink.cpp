@@ -4,6 +4,9 @@
 #include "kernellink.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFileInfo>
 #include <QLocalServer>
 #include <QLocalSocket>
 
@@ -20,7 +23,12 @@ QString serverName(char kernel, qint64 pid)
 }
 
 Server::Server(char kernel, Handler handler, QObject *parent)
-    : QObject(parent), m_kernel(kernel), m_handler(std::move(handler))
+    : QObject(parent), m_name(serverName(kernel, QCoreApplication::applicationPid())), m_handler(std::move(handler))
+{
+}
+
+Server::Server(const QString &name, const QString &verb, Handler handler, QObject *parent)
+    : QObject(parent), m_name(name), m_verb(verb), m_handler(std::move(handler))
 {
 }
 
@@ -31,7 +39,7 @@ QString Server::name()
     auto *server = new QLocalServer(this);
     // Только этот пользователь: задание чужому процессу передать нельзя.
     server->setSocketOptions(QLocalServer::UserAccessOption);
-    const QString n = serverName(m_kernel, QCoreApplication::applicationPid());
+    const QString n = m_name;
     if (!server->listen(n)) {
         // Канал с тем же именем мог остаться от упавшего ядра с тем же номером процесса.
         QLocalServer::removeServer(n);
@@ -58,8 +66,8 @@ void Server::onConnection()
             }
             const QString line = QString::fromUtf8(s->readLine()).trimmed();
             QString reply;
-            if (line.startsWith(QLatin1String("RUN ")))
-                reply = m_handler ? m_handler(line.mid(4).trimmed()) : QStringLiteral("ERROR no handler");
+            if (line.startsWith(m_verb))
+                reply = m_handler ? m_handler(line.mid(m_verb.size()).trimmed()) : QStringLiteral("ERROR no handler");
             else
                 reply = QStringLiteral("ERROR unknown request");
             s->write(reply.toUtf8() + '\n');
@@ -69,7 +77,7 @@ void Server::onConnection()
     }
 }
 
-SendResult sendTask(const QString &server, const QString &tplPath, QString *detail, int timeoutMs)
+static SendResult send(const QString &server, const QString &request, QString *detail, int timeoutMs)
 {
     if (server.isEmpty())
         return SendResult::NoKernel;
@@ -77,7 +85,7 @@ SendResult sendTask(const QString &server, const QString &tplPath, QString *deta
     s.connectToServer(server);
     if (!s.waitForConnected(timeoutMs))
         return SendResult::NoKernel;
-    s.write(QByteArrayLiteral("RUN ") + tplPath.toUtf8() + '\n');
+    s.write(request.toUtf8() + '\n');
     if (!s.waitForBytesWritten(timeoutMs))
         return SendResult::Failed;
     while (!s.canReadLine()) {
@@ -92,6 +100,22 @@ SendResult sendTask(const QString &server, const QString &tplPath, QString *deta
     if (detail)
         *detail = reply.startsWith(QLatin1String("ERROR ")) ? reply.mid(6) : reply;
     return SendResult::Failed;
+}
+
+SendResult sendTask(const QString &server, const QString &tplPath, QString *detail, int timeoutMs)
+{
+    return send(server, QStringLiteral("RUN ") + tplPath, detail, timeoutMs);
+}
+
+QString fieldServerName(const QString &path)
+{
+    const QString full = QDir::cleanPath(QFileInfo(path).absoluteFilePath()).toLower();
+    return QStringLiteral("tmc-field-") + QString::fromLatin1(QCryptographicHash::hash(full.toUtf8(), QCryptographicHash::Md5).toHex());
+}
+
+bool showNextField(const QString &shown, const QString &next)
+{
+    return send(fieldServerName(shown), QStringLiteral("NEXT ") + QFileInfo(next).absoluteFilePath(), nullptr, 1000) == SendResult::Ok;
 }
 
 } // namespace kernellink

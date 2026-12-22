@@ -244,6 +244,10 @@ private:
     enum ProgressPhase { PhaseNone, PhaseReading, PhasePreprocessor, PhaseBlocks, PhaseGrid, PhaseCalculation };
     /// Текущий этап по последнему сообщению ядра.
     ProgressPhase             m_progressPhase = PhaseNone;
+    bool                      m_waitsViewer = false;     // ядро ждёт, пока FieldView прочитает такт
+    QString                   m_shownField;               // файл поля прошлого шага
+    /// Начался шаг: если FieldView показывает поле прошлого шага, открыть в нём поле этого.
+    void followField();
     /// Первый шаг текущего запуска.
     int                       m_progressFirstStep = 1;   // с какого шага начат расчёт
     /// Последний шаг текущего запуска.

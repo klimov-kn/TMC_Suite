@@ -29,6 +29,7 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollArea>
+#include <QSplitter>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QStackedWidget>
@@ -69,26 +70,35 @@ PortDialog::PortDialog(const Port &p, const Project &project, QWidget *parent)
     : QDialog(parent), m_port(p), m_project(project)
 {
     setWindowTitle(tpl::tr("Свойства порта", "Port properties"));
-    setMinimumWidth(620);
     setSizeGripEnabled(true);
     m_points = p.signal.wave.points;
     m_tableTones = p.signal.wave.tableTones;
 
-    // Содержимое — в прокрутке: иначе на невысоком экране кнопки «Применить»
-    // окажутся ниже нижнего края.
+    // Слева поля в прокрутке, справа форма импульса: она видна при любой правке.
     auto *content = new QWidget;
     auto *root = new QVBoxLayout(content);
     root->setContentsMargins(0, 0, 0, 0);
 
     buildPlacement(content);
     buildExcitation(content);
-    buildPreview(content);
+    root->insertWidget(0, root->itemAt(1)->widget());    // сигнал первым: рядом с его графиком
     root->addStretch();
+    auto *side = new QWidget;
+    auto *sideLayout = new QVBoxLayout(side);
+    sideLayout->setContentsMargins(0, 0, 0, 0);
+    buildPreview(side);
 
     auto *scroll = new QScrollArea;
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setWidget(content);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setMinimumWidth(content->minimumSizeHint().width() + 48);
+    auto *split = new QSplitter(Qt::Horizontal);
+    split->addWidget(scroll);
+    split->addWidget(side);
+    split->setChildrenCollapsible(false);
+    split->setStretchFactor(1, 1);
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     buttons->button(QDialogButtonBox::Ok)->setText(tpl::tr("Применить", "Apply"));
@@ -98,7 +108,7 @@ PortDialog::PortDialog(const Port &p, const Project &project, QWidget *parent)
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
     auto *outer = new QVBoxLayout(this);
-    outer->addWidget(scroll, 1);
+    outer->addWidget(split, 1);
     outer->addWidget(buttons);
 
     refresh();
@@ -206,11 +216,12 @@ void PortDialog::buildExcitation(QWidget *parent)
     auto *sl = new QHBoxLayout(srcRow);
     sl->setContentsMargins(0, 0, 0, 0);
     m_byFormula = new QRadioButton(tpl::tr("Формулой ядра", "By kernel formula"));
-    m_byFormula->setToolTip(tpl::tr("Ядро само считает a = Amp(t)*sin(2*pi*FREQ*t + Faza). Дёшево и точно, но "
+    m_byFormula->setToolTip(tpl::tr("Ядро само считает a = Amp(t)*sin(2*pi*FREQ*t - Faza). Дёшево и точно, но "
         "выразить так можно только несущую под огибающей.",
-        "The kernel itself computes a = Amp(t)*sin(2*pi*FREQ*t + Faza). Cheap and "
+        "The kernel itself computes a = Amp(t)*sin(2*pi*FREQ*t - Faza). Cheap and "
         "exact, but only a carrier under an envelope can be expressed this way."));
     m_byFile = new QRadioButton(tpl::tr("Файлом сигнала (любая форма)", "By signal file (any shape)"));
+    m_byFile->setMinimumWidth(m_byFile->sizeHint().width() + 16);     // выбранная подпись шире
     m_byFile->setToolTip(tpl::tr("Падающую волну задаёт файл .sig, который программа напишет сама. Так задаются "
         "формы, которых в языке нет: гребёнка тонов на всю полосу за один проход, ЛЧМ, "
         "пила, видеоимпульс, своя формула, свои точки.",
@@ -253,10 +264,13 @@ void PortDialog::buildExcitation(QWidget *parent)
     m_amp = spin(p.signal.amplitude, -1e6, 1e6, QString(), 4);
     ff->addRow(tpl::tr("Амплитуда (отн. ед.):", "Amplitude (rel. units):"), m_amp);
     m_phase = spin(p.signal.phase * 180.0 / M_PI, -360, 360, QStringLiteral(" °"), 1, 1.0);
+    m_phase->setObjectName(QStringLiteral("signalPhase"));
     ff->addRow(tpl::tr("Фаза:", "Phase:"), m_phase);
     m_center = spin(p.signal.center, 0, 1e6, tpl::tr(" нс", " ns"));
+    m_center->setObjectName(QStringLiteral("signalCenter"));
     ff->addRow(tpl::tr("Центр импульса:", "Pulse center:"), m_center);
     m_duration = spin(p.signal.duration, 0.001, 1e6, tpl::tr(" нс", " ns"));
+    m_duration->setObjectName(QStringLiteral("signalDuration"));
     ff->addRow(tpl::tr("Длительность:", "Duration:"), m_duration);
     m_sourceStack->addWidget(fpage);
 
@@ -361,13 +375,16 @@ void PortDialog::buildPreview(QWidget *parent)
     parent->layout()->addWidget(prev);
     auto *pl = new QVBoxLayout(prev);
     m_preview = new SignalPreview;
-    pl->addWidget(m_preview);
+    m_preview->setObjectName(QStringLiteral("signalPreview"));
+    m_preview->setMinimumSize(360, 230);
+    pl->addWidget(m_preview, 1);
     m_formula = new QLabel;
     m_formula->setProperty("mute", true);
     m_formula->setWordWrap(true);
     m_formula->setTextInteractionFlags(Qt::TextSelectableByMouse);
     pl->addWidget(m_formula);
     m_hint = new QLabel;
+    m_hint->setObjectName(QStringLiteral("signalHint"));
     m_hint->setWordWrap(true);
     pl->addWidget(m_hint);
 }
@@ -411,6 +428,9 @@ void PortDialog::refresh()
 {
     const bool active = m_active->isChecked();
     const bool byFile = m_byFile->isChecked();
+    // Высоту задаёт показанная страница: под короткой не остаётся пустого места.
+    for (int i = 0; i < m_sourceStack->count(); ++i)
+        m_sourceStack->widget(i)->setSizePolicy(QSizePolicy::Preferred, i == (byFile ? 1 : 0) ? QSizePolicy::Preferred : QSizePolicy::Ignored);
     m_sourceStack->setCurrentIndex(byFile ? 1 : 0);
     m_sourceStack->setEnabled(active);
     // Тип волны — у любого входа: пассивный согласован со своей волной так же, как активный.
@@ -621,10 +641,19 @@ void PortDialog::refresh()
                        "The kernel multiplies the carrier by this formula. t is in ns, f is the step "
                        "frequency, GHz; the window is the whole run.");
     } else if (shape == SignalShape::Gaussian) {
-        hint = tpl::tr("Длительность задаёт огибающая, окно остаётся широким: "
-                       "сужать окно нельзя — оно режет резко.",
-                       "The duration is set by the envelope, the window stays wide: the window must "
-                       "not be narrowed — it cuts sharply.");
+        // Гаусс, начатый позже нуля: при t = 0 он уже не равен нулю, и фронт обрублен.
+        const double x = p.signal.center / std::max(p.signal.duration, 1e-9), cut = std::exp(-x * x);
+        if (cut > 0.01) {
+            hint = tpl::tr("⚠ Начало импульса обрезано: при t = 0 огибающая уже %1 % от пика. Поставьте центр не раньше %2 нс.",
+                           "⚠ The start of the pulse is cut off: at t = 0 the envelope is already %1 % of the peak. Put the center at %2 ns or later.")
+                       .arg(100 * cut, 0, 'f', cut < 0.1 ? 1 : 0).arg(2.15 * p.signal.duration, 0, 'g', 3);
+            warnColor = true;
+        } else {
+            hint = tpl::tr("Гауссов импульс симметричен: «Центр» только сдвигает его по времени, «Длительность» меняет ширину. Разные фронт и "
+                           "спад дают «Своя огибающая» и «Файлом сигнала».",
+                           "A Gaussian pulse is symmetric: Center only shifts it in time, Duration changes its width. For a different rise and "
+                           "fall use Own envelope or By signal file.");
+        }
     } else {
         hint = tpl::tr("Несущая идёт весь счёт. Амплитуда безразмерна: "
                        "единиц напряжения в языке задания нет.",
@@ -661,10 +690,13 @@ Port PortDialog::port() const
     p.signal.source = m_byFile->isChecked() ? SignalSource::File : SignalSource::Formula;
     p.signal.shape = SignalShape(m_shape->currentData().toInt());
     p.signal.ampExpr = m_ampExpr->text().trimmed();
-    p.signal.amplitude = m_amp->value();
-    p.signal.phase = m_phase->value() * M_PI / 180.0;
-    p.signal.center = m_center->value();
-    p.signal.duration = m_duration->value();
+    // Непоправленные поля оставляют прежние знаки: рассчитанные задержки точнее, чем видно в поле.
+    p.signal.amplitude = takeSpin(m_amp, p.signal.amplitude);
+    const double degrees = p.signal.phase * 180.0 / M_PI, shown = takeSpin(m_phase, degrees);
+    if (shown != degrees)
+        p.signal.phase = shown * M_PI / 180.0;
+    p.signal.center = takeSpin(m_center, p.signal.center);
+    p.signal.duration = takeSpin(m_duration, p.signal.duration);
 
     Waveshape w;
     w.kind = m_gallery->current();

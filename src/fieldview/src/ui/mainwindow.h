@@ -62,7 +62,7 @@ public:
     /// активное окно развёрнуто. Файл добавляется в список последних.
     /// @param[in] path  путь к файлу поля, серии или топологии
     /// @return Окно документа (принадлежит области MDI).
-    FieldPane *openFile(const QString &path);
+    FieldPane *openFile(const QString &path, const ViewSettings *settings = nullptr);
     /// @brief Открывает окно разности: поле окна документа минус поле другого файла.
     /// @param[in] pane  окно уменьшаемого
     /// @param[in] path  файл вычитаемого
@@ -191,6 +191,10 @@ private:
     std::shared_ptr<FieldDocument> findDocument(const QString &path) const;
     /// @brief Показывает окно документа в области MDI и делает его активным.
     /// @param[in] pane  новое окно документа
+    /// Поле следующего шага: ядро называет файл окну `pane`, которое показывает прошлый шаг.
+    void followSteps(FieldPane *pane);
+    /// Окна пройденных шагов; полная история — у трёх последних.
+    QList<QPointer<FieldPane>> m_steps;
     void addPane(FieldPane *pane);
     /// @brief Включает или выключает показ поля во весь экран.
     /// @param[in] on  `true` — только поле; `false` — прежние размеры, панели и меню
