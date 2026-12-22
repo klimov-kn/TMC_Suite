@@ -156,7 +156,7 @@ void PolarWidget::paintGrid(QPainter &p, const Canvas &c) const
     for (const auto &[at, text] : labels) {
         const double w = fm.horizontalAdvance(text) + 4;
         const QRectF box(at.x() - w / 2, at.y() - line / 2, w, line);
-        p.fillRect(box, c.paper ? QColor(Qt::white) : theme::surface());
+        p.fillRect(box, c.paper ? QColor(Qt::white) : chartLook().back);
         p.drawText(box, Qt::AlignCenter, text);
     }
     for (int a = 0; a < 360; a += step) {

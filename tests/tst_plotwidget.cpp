@@ -1,9 +1,20 @@
 /// @file tst_plotwidget.cpp
 /// @brief Проверки графика дополнительных окон по его картинке: подпись кривых, пределы, частые точки.
 /// @see https://www.tamic.ru/docs/code/viewers-common.html#plot
+#include "chartsettings.h"
+#include "mapwidget.h"
 #include "plotwidget.h"
 
+#include <QCheckBox>
+#include <QComboBox>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QPushButton>
+#include <QTableWidget>
+#include <QTemporaryDir>
 #include <QtTest>
+
+#include <cmath>
 
 /// @brief Проверки виджета графика.
 class TestPlotWidget : public QObject
@@ -11,6 +22,21 @@ class TestPlotWidget : public QObject
     Q_OBJECT
 
 private slots:
+    void initTestCase();
+    /// @brief Маркер ставится Ctrl + щелчком, идёт по своей кривой, остаётся на месте после обновления данных.
+    void markersFollowCurve();
+    /// @brief Наибольшее и наименьшее — на видимом участке; разности и 1/dt — в строках отсчётов.
+    void markerExtremesAndLines();
+    /// @brief Пределы закрепляются, у каждой величины свои; Y — по видимому участку X.
+    void limitsPerQuantity();
+    /// @brief Единицы пересчитывают деления, таблицу и маркеры, но не данные; выбор запоминается.
+    void unitsAreRemembered();
+    void logarithmicAxis();
+    /// @brief Цвет и видимость кривой; имя с меняющимся числом — та же кривая.
+    void curveColours();
+    /// @brief Окно настройки: каждое поле действует на график.
+    void settingsWindow();
+    void mapMarkersAndZoom();
     /// @brief Подпись кривых помещается в окно целиком.
     void legendFits();
     /// @brief Шум округления не растягивается на весь график, настоящая малая величина видна.
@@ -76,6 +102,284 @@ void TestPlotWidget::denseDotsStayDots()
     for (int y = 0; y < img.height(); ++y)
         painted += img.pixelColor(img.width() / 2, y).red() > 200;
     QVERIFY2(painted > 0 && painted < 20, qPrintable(QString("закрашено точек в столбце: %1").arg(painted)));
+}
+
+namespace {
+
+/// Окно с графиком: цвета кривых помнятся по имени окна.
+struct Shown
+{
+    QWidget window;
+    PlotWidget *plot;
+    Shown() : plot(new PlotWidget(&window))
+    {
+        window.setObjectName("testWindow");
+        window.resize(700, 460);
+        plot->resize(700, 460);
+        plot->setAxisNames("Time, ns", "E, V/m");
+        PlotSeries a{"a", Qt::red, {}, {}, 0, false}, b{"b", Qt::blue, {}, {}, 0, false};
+        for (int i = 0; i <= 100; ++i) {
+            a.x.push_back(i * 0.1);
+            a.y.push_back(std::sin(i * 0.1));
+            b.x.push_back(i * 0.1);
+            b.y.push_back(5);
+        }
+        plot->setSeries({a, b});
+        window.show();
+    }
+    /// Точка экрана по значениям: по двум маркерам, поставленным в крайние точки.
+    QPoint at(double x, double y) const
+    {
+        const QRectF r = plot->range();
+        const int line = plot->fontMetrics().height();
+        const double left = 12 + plot->fontMetrics().horizontalAdvance(QStringLiteral("-0.000000"));
+        const double bottom = plot->height() - 3 * line - 8 - (plot->markerLines().size()) * line;
+        return QPoint(int(std::lround(left + (x - r.left()) / r.width() * (plot->width() - left - 16))),
+                      int(std::lround(bottom - (y - r.top()) / r.height() * (bottom - 2 * line))));
+    }
+};
+
+} // namespace
+
+void TestPlotWidget::initTestCase()
+{
+    static QTemporaryDir dir;
+    qputenv("APPDATA", dir.path().toLocal8Bit());
+}
+
+void TestPlotWidget::markersFollowCurve()
+{
+    Shown s;
+    QTest::mouseClick(s.plot, Qt::LeftButton, Qt::NoModifier, s.at(3, 0.2));
+    QCOMPARE(s.plot->markerCount(), 0);     // без Ctrl маркер не ставится
+    QTest::mouseClick(s.plot, Qt::LeftButton, Qt::ControlModifier, s.at(1.6, 1.0));
+    QCOMPARE(s.plot->markerCount(), 1);
+    ChartReading r = s.plot->readings()[0];
+    QVERIFY(r.valid && r.curve == "a");
+    QVERIFY2(std::fabs(r.x - 1.6) < 0.11 && std::fabs(r.y - std::sin(r.x)) < 1e-12, qPrintable(QString::number(r.x)));
+    // Перетаскивание ведёт по той же кривой, хотя указатель ближе к другой.
+    QTest::mousePress(s.plot, Qt::LeftButton, Qt::NoModifier, s.at(r.x, r.y));
+    QTest::mouseMove(s.plot, s.at(4, 4.9));
+    QMouseEvent move(QEvent::MouseMove, QPointF(s.at(4, 4.9)), s.plot->mapToGlobal(QPointF(s.at(4, 4.9))), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(s.plot, &move);
+    QTest::mouseRelease(s.plot, Qt::LeftButton, Qt::NoModifier, s.at(4, 4.9));
+    r = s.plot->readings()[0];
+    QCOMPARE(r.curve, QString("a"));
+    QVERIFY(r.x > 1.7);
+    const double before = r.x;
+    QTest::keyClick(s.plot, Qt::Key_Right);
+    QVERIFY(std::fabs(s.plot->readings()[0].x - before - 0.1) < 1e-9);
+    // Новые данные с другим шагом: маркер у того же X. Кривой нет — отсчёта нет, маркер ждёт.
+    PlotSeries fine{"a", Qt::red, {}, {}, 0, false};
+    for (int i = 0; i <= 1000; ++i) {
+        fine.x.push_back(i * 0.01);
+        fine.y.push_back(2 * std::sin(i * 0.01));
+    }
+    s.plot->setSeries({fine});
+    QVERIFY(std::fabs(s.plot->readings()[0].x - before - 0.1) < 0.006);
+    s.plot->setSeries({});
+    QVERIFY(!s.plot->readings()[0].valid && s.plot->markerCount() == 1);
+    s.plot->setSeries({fine});
+    s.plot->setAxisNames("Frequency, GHz", "E, V/m");
+    QVERIFY(!s.plot->readings()[0].valid);      // другая величина по X
+    s.plot->setAxisNames("Time, ns", "H, A/m");
+    QVERIFY(s.plot->readings()[0].valid);
+    // Правый щелчок по маркеру убирает его.
+    r = s.plot->readings()[0];
+    QTest::mouseClick(s.plot, Qt::RightButton, Qt::NoModifier, s.at(r.x, r.y));
+    QCOMPARE(s.plot->markerCount(), 0);
+}
+
+void TestPlotWidget::markerExtremesAndLines()
+{
+    Shown s;
+    s.plot->setLimits(ChartWidget::X, 3, 7);
+    QVERIFY(s.plot->addExtreme(0, true) && s.plot->addExtreme(0, false));
+    const QList<ChartReading> r = s.plot->readings();
+    QVERIFY(std::fabs(r[0].x - 7) < 1e-9);      // на участке 3…7 синус наибольший в конце
+    QVERIFY(std::fabs(r[1].x - 4.7) < 1e-9);
+    const QStringList lines = s.plot->markerLines();
+    QCOMPARE(lines.size(), 2);
+    QVERIFY2(lines[1].contains("ΔX = -2.3 ns") && lines[1].contains("1/Δt = 0.43478"), qPrintable(lines[1]));
+    QVERIFY(!s.plot->grab().isNull());
+    s.plot->clearMarkers();
+    QVERIFY(s.plot->markerLines().isEmpty());
+}
+
+void TestPlotWidget::limitsPerQuantity()
+{
+    Shown s;
+    s.plot->setLimits(ChartWidget::Y, 0, 1);
+    QCOMPARE(s.plot->range().top(), 0.0);
+    QCOMPARE(s.plot->range().bottom(), 1.0);
+    s.plot->setSeries(s.plot->series());        // обновление данных пределы не сбрасывает
+    QCOMPARE(s.plot->range().bottom(), 1.0);
+    s.plot->setAxisNames("Time, ns", "H, A/m");
+    s.plot->resetRange();
+    QVERIFY(s.plot->range().bottom() > 5);
+    s.plot->setAxisNames("Time, ns", "E, V/m");
+    s.plot->resetRange();
+    QCOMPARE(s.plot->range().bottom(), 1.0);
+    s.plot->clearLimits(ChartWidget::Y);
+    s.plot->setCurveHidden(1, true);
+    s.plot->setLimits(ChartWidget::X, 0, 0.5);
+    QVERIFY(s.plot->range().bottom() < 0.6);    // синус до 0,5
+    s.plot->setLimits(ChartWidget::X, 5, 5);    // пустой участок не принимается
+    QCOMPARE(s.plot->range().right(), 0.5);
+}
+
+void TestPlotWidget::unitsAreRemembered()
+{
+    QCOMPARE(axisUnits("Частота, ГГц").size(), 5);
+    QCOMPARE(axisUnits("Направление, град от оси X").size(), 2);
+    QCOMPARE(axisWithUnit("Направление, град от оси X", "рад"), QString("Направление, рад от оси X"));
+    QCOMPARE(axisUnits("Amplitude, dB from the peak").size(), 1);
+    QCOMPARE(axisUnits("Amplitude relative to its peak")[1].name, QString("%"));
+    Shown s;
+    s.plot->addExtreme(0, true);
+    const double x = s.plot->readings()[0].x;
+    int ps = -1;
+    for (int i = 0; i < s.plot->units(ChartWidget::X).size(); ++i)
+        if (s.plot->units(ChartWidget::X)[i].name == "ps")
+            ps = i;
+    s.plot->setUnit(ChartWidget::X, ps);
+    QCOMPARE(s.plot->axisName(ChartWidget::X), QString("Time, ps"));
+    QVERIFY(std::fabs(s.plot->readings()[0].x - 1000 * x) < 1e-6);
+    QVERIFY(s.plot->dataAsText().startsWith("Time, ps"));
+    QCOMPARE(s.plot->series()[0].x[10], 1.0);
+    QVERIFY(s.plot->cursorText(1, 2).startsWith("X = 1000 ps"));
+    Shown other;
+    QCOMPARE(other.plot->axisName(ChartWidget::X), QString("Time, ps"));
+    other.plot->setUnit(ChartWidget::X, 0);
+}
+
+void TestPlotWidget::logarithmicAxis()
+{
+    Shown s;
+    PlotSeries p{"p", Qt::red, {}, {}, 0, false};
+    for (int i = 0; i <= 40; ++i) {
+        p.x.push_back(std::pow(10, i * 0.1));
+        p.y.push_back(i == 5 ? 0 : 1 / p.x.back());
+    }
+    s.plot->setAxisNames("Frequency, GHz", "Level");
+    s.plot->setSeries({p});
+    s.plot->setLog(ChartWidget::X, true);
+    s.plot->setLog(ChartWidget::Y, true);
+    QVERIFY(std::fabs(s.plot->range().left() - 1) < 1e-9 && std::fabs(s.plot->range().right() - 1e4) < 1e-6);
+    QVERIFY(s.plot->range().top() > 0 && s.plot->range().top() < 1e-4);
+    QVERIFY(!s.plot->grab().isNull());
+    s.plot->setLimits(ChartWidget::Y, 0, 1);    // от нуля логарифм не построить: пределы остаются автоматическими
+    QVERIFY(s.plot->range().top() > 0);
+    s.plot->clearLimits(ChartWidget::Y);
+    s.plot->setLog(ChartWidget::X, false);
+    s.plot->setLog(ChartWidget::Y, false);
+    QVERIFY(s.plot->range().top() <= 0);
+}
+
+void TestPlotWidget::curveColours()
+{
+    Shown s;
+    s.plot->setCurveColor(0, QColor(1, 200, 3));
+    QCOMPARE(s.plot->shownColor(0), QColor(1, 200, 3));
+    QCOMPARE(s.plot->shownColor(1), QColor(Qt::blue));
+    Shown other;
+    QCOMPARE(other.plot->shownColor(0), QColor(1, 200, 3));     // запомнен для окон этого вида
+    other.window.setObjectName("another");
+    QCOMPARE(other.plot->shownColor(0), QColor(Qt::red));
+    s.plot->setCurveColor(0, QColor());
+    QCOMPARE(s.plot->shownColor(0), QColor(Qt::red));
+    s.plot->setSeries({PlotSeries{"z1 (0.98)", Qt::red, {0, 1}, {0, 1}, 0, false}, PlotSeries{"S(1,1)", Qt::red, {0, 1}, {0, 1}, 0, false},
+                       PlotSeries{"S(2,1)", Qt::red, {0, 1}, {0, 1}, 0, false}});
+    s.plot->setCurveColor(0, Qt::green);
+    s.plot->setCurveColor(1, Qt::yellow);
+    s.plot->setSeries({PlotSeries{"z1 (0.95)", Qt::red, {0, 1}, {0, 1}, 0, false}, PlotSeries{"S(2,1)", Qt::red, {0, 1}, {0, 1}, 0, false}});
+    QCOMPARE(s.plot->shownColor(0), QColor(Qt::green));
+    QCOMPARE(s.plot->shownColor(1), QColor(Qt::red));
+}
+
+void TestPlotWidget::settingsWindow()
+{
+    Shown s;
+    s.plot->openSettings();
+    ChartSettings *w = s.window.findChild<ChartSettings *>();
+    QVERIFY(w);
+    s.plot->openSettings();
+    QCOMPARE(s.window.findChildren<ChartSettings *>().size(), 1);   // второе не открывается
+    const auto type = [&](const char *name, const char *text) {
+        QLineEdit *e = w->findChild<QLineEdit *>(name);
+        e->selectAll();
+        QTest::keyClicks(e, text);
+        QTest::keyClick(e, Qt::Key_Return);
+    };
+    type("yTo", "1");
+    type("yFrom", "0");
+    QCOMPARE(s.plot->range().top(), 0.0);
+    QCOMPARE(s.plot->range().bottom(), 1.0);
+    QVERIFY(!w->findChild<QCheckBox *>("yAuto")->isChecked());
+    w->findChild<QCheckBox *>("yAuto")->click();
+    QVERIFY(s.plot->range().bottom() > 5);
+    // Пределы вводятся в показанных единицах.
+    QComboBox *unit = w->findChild<QComboBox *>("xUnit");
+    unit->setCurrentIndex(unit->findText("ps"));
+    emit unit->activated(unit->currentIndex());
+    type("xTo", "2000");
+    QVERIFY(std::fabs(s.plot->range().right() - 2) < 1e-9);
+    s.plot->setUnit(ChartWidget::X, 0);
+    s.plot->clearLimits(ChartWidget::X);
+    QListWidget *curves = w->findChild<QListWidget *>("curves");
+    QCOMPARE(curves->count(), 2);
+    curves->item(1)->setCheckState(Qt::Unchecked);
+    QVERIFY(s.plot->curveHidden(1) && s.plot->range().bottom() < 2);
+    w->findChild<QPushButton *>("atMaximum")->click();
+    w->findChild<QPushButton *>("atMinimum")->click();
+    QTableWidget *table = w->findChild<QTableWidget *>("markers");
+    QCOMPARE(table->rowCount(), 2);
+    QVERIFY(std::fabs(table->item(0, 3)->text().toDouble() - 1) < 0.01);
+    w->findChild<QPushButton *>("removeAll")->click();
+    QCOMPARE(s.plot->markerCount(), 0);
+    // Цвет фона — у всех графиков.
+    ChartLook look = chartLook();
+    look.back = QColor(250, 250, 250);
+    setChartLook(look);
+    QCOMPARE(s.plot->grab().toImage().pixelColor(2, s.plot->height() - 2), QColor(250, 250, 250));
+    w->findChild<QPushButton *>("colorDefault")->click();
+    QCOMPARE(chartLook().back, ChartLook().back);
+}
+
+void TestPlotWidget::mapMarkersAndZoom()
+{
+    QWidget window;
+    MapWidget map(&window);
+    map.resize(600, 420);
+    tmcsens::Grid g;
+    g.nx = 21;
+    g.ny = 11;
+    g.x0 = -90;
+    g.dx = 9;
+    g.y0 = 0;
+    g.dy = 0.5;
+    for (int j = 0; j < g.ny; ++j)
+        for (int i = 0; i < g.nx; ++i)
+            g.v.push_back(float(i == 12 && j == 7 ? 5 : i == 3 && j == 2 ? -4 : 0.01 * i));
+    map.setAxisNames("Angle, deg", "Time, ns", "E, V/m");
+    map.setData(g, MapWidget::Scale::Signed, 40);
+    QVERIFY(map.addExtreme(0, true) && map.addExtreme(0, false));
+    QList<ChartReading> r = map.readings();
+    QCOMPARE(r[0].value, 5.0);
+    QCOMPARE(r[0].x, 18.0);
+    QCOMPARE(r[1].y, 1.0);
+    QVERIFY(!map.grab().isNull());
+    map.setLimits(ChartWidget::X, -20, 20);
+    QCOMPARE(map.visible(ChartWidget::X), std::pair(-20.0, 20.0));
+    map.clearMarkers();
+    QTest::mouseClick(&map, Qt::LeftButton, Qt::ControlModifier, QPoint(300, 200));
+    r = map.readings();
+    QVERIFY(r.size() == 1 && r[0].valid && std::fabs(r[0].x) <= 20);
+    QSignalSpy picked(&map, &MapWidget::picked);
+    QTest::mouseClick(&map, Qt::LeftButton, Qt::NoModifier, QPoint(350, 120));
+    QCOMPARE(picked.count(), 1);        // выбор направления щелчком остался
+    map.setSurface(true);
+    QVERIFY(!map.grab().isNull());
 }
 
 QTEST_MAIN(TestPlotWidget)

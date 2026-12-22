@@ -88,6 +88,10 @@ public:
     /// @brief Возвращает строку для элементов выбора над графиком.
     /// @return Горизонтальная раскладка; принадлежит окну.
     QHBoxLayout *controls() const { return m_controls; }
+    /// @brief Добавляет ещё один график: он появится в меню кнопки «Настройки графика».
+    /// @param[in] name   название в меню
+    /// @param[in] chart  график
+    void addChart(std::function<QString()> name, ChartWidget *chart) { m_charts << std::pair(name, chart); }
     /// @brief Добавляет под график таблицу и кнопку её копирования.
     /// @param[in] rows  видимых строк
     /// @return Таблица (см. `createTable`); принадлежит окну.
@@ -109,6 +113,8 @@ public:
 private:
     /// График.
     PlotWidget *m_plot;
+    /// Графики с названиями для кнопки настройки.
+    QList<std::pair<std::function<QString()>, ChartWidget *>> m_charts;
     /// Строка элементов выбора.
     QHBoxLayout *m_controls;
     /// Замечание.

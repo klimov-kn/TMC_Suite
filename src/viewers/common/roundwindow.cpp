@@ -6,6 +6,8 @@
 /// @see https://www.tamic.ru/docs/code/viewers-common.html#round
 #include "roundwindow.h"
 
+#include "chartsettings.h"
+
 #include <QClipboard>
 #include <QGuiApplication>
 #include <QHBoxLayout>
@@ -72,6 +74,7 @@ RoundWindow::RoundWindow(const QString &title, RoundWidget *chart, const QString
         bottom->addWidget(b);
     }
     m_all->addLayout(bottom);
+    bottom->insertWidget(1, chartSettingsButton(this, [this]() { return QList<std::pair<QString, ChartWidget *>>{{QString(), static_cast<ChartWidget *>(shown())}}; }));
     m_roundOnly = {clear, print, m_table};
 
     connect(m_chart, &RoundWidget::markersChanged, this, [this]() { fillMarkers(); });

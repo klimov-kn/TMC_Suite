@@ -12,27 +12,17 @@
 
 #include "i18n/tmci18n.h"
 #include "spectrogramwindow.h"
-#include "theme.h"
 
 namespace {
 
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kHeight = 0.55;    ///< полувысота ящика поверхности при полуширине 1
 
-/// Круглый шаг делений: 1, 2 или 5 на степень десяти.
-double tickStep(double span, int count)
-{
-    if (!(span > 0) || !std::isfinite(span))
-        return 0;
-    const double raw = span / std::max(1, count), power = std::pow(10.0, std::floor(std::log10(raw))), m = raw / power;
-    return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * power;
-}
-
 /// Деления оси внутри [lo, hi].
 std::vector<double> ticks(double lo, double hi, int count)
 {
     std::vector<double> t;
-    const double step = tickStep(hi - lo, count);
+    const double step = chartTickStep(hi - lo, count);
     if (step > 0)
         for (double k = std::ceil(lo / step - 1e-9); k * step <= hi + 1e-9 * step; ++k)
             t.push_back(k * step);
@@ -60,15 +50,15 @@ QRgb signedColor(double x)
 } // namespace
 
 MapWidget::MapWidget(QWidget *parent)
-    : QWidget(parent)
+    : ChartWidget(parent)
 {
     setObjectName(QStringLiteral("map"));
-    setMouseTracking(true);
     setMinimumSize(360, 260);
 }
 
-void MapWidget::setData(const tmcsens::Grid &g, Scale scale, double depth)
+void MapWidget::setData(const tmcsens::Grid &g, Scale scale, double depth, double top)
 {
+    const bool same = g.nx == m_grid.nx && g.ny == m_grid.ny && g.x0 == m_grid.x0 && g.y0 == m_grid.y0;
     m_grid = g;
     m_scale = scale;
     m_depth = std::max(1.0, depth);
@@ -78,7 +68,7 @@ void MapWidget::setData(const tmcsens::Grid &g, Scale scale, double depth)
         if (std::isfinite(v))
             m_top = std::max(m_top, double(std::fabs(v)));
     if (scale == Scale::Levels)
-        m_top = 0;
+        m_top = top;
     // Поверхность не чаще точек экрана: иначе ячейки мельче пикселя и рисование впустую.
     m_coarse = tmcsens::shrink(g, 120, 240, scale == Scale::Levels);
     if (g.nx > 1 && g.ny > 1) {
@@ -86,10 +76,12 @@ void MapWidget::setData(const tmcsens::Grid &g, Scale scale, double depth)
         for (int j = 0; j < g.ny; ++j) {
             QRgb *row = reinterpret_cast<QRgb *>(m_image.scanLine(g.ny - 1 - j));
             for (int i = 0; i < g.nx; ++i)
-                row[i] = color(g.at(i, j));
+                row[i] = std::isnan(g.at(i, j)) ? chartLook().back.rgb() : color(g.at(i, j));
         }
     }
-    update();
+    if (!same || !m_zoomed)
+        resetRange();
+    dataChanged();
 }
 
 void MapWidget::setAxisNames(const QString &x, const QString &y, const QString &v)
@@ -97,7 +89,7 @@ void MapWidget::setAxisNames(const QString &x, const QString &y, const QString &
     m_x = x;
     m_y = y;
     m_v = v;
-    update();
+    ChartWidget::setAxisNames(x, y);
 }
 
 void MapWidget::setSurface(bool on)
@@ -116,7 +108,7 @@ void MapWidget::setView(double azimuth, double elevation)
 double MapWidget::place(double v) const
 {
     if (m_scale == Scale::Levels)
-        return std::isfinite(v) ? std::clamp(1 + v / m_depth, 0.0, 1.0) : 0;
+        return std::isfinite(v) ? std::clamp(1 + (v - m_top) / m_depth, 0.0, 1.0) : 0;
     if (!(m_top > 0) || !std::isfinite(v))
         return m_scale == Scale::Signed ? 0.5 : 0;
     return std::clamp(m_scale == Scale::Signed ? 0.5 + 0.5 * v / m_top : v / m_top, 0.0, 1.0);
@@ -129,12 +121,12 @@ QRgb MapWidget::color(double v) const
 
 QString MapWidget::dataAsText() const
 {
-    QString out = m_y + QStringLiteral(" \\ ") + m_x;
+    QString out = axisName(Y) + QStringLiteral(" \\ ") + axisName(X);
     for (int i = 0; i < m_grid.nx; ++i)
-        out += QLatin1Char('\t') + QString::number(m_grid.x0 + i * m_grid.dx, 'g', 8);
+        out += QLatin1Char('\t') + QString::number((m_grid.x0 + i * m_grid.dx) * factor(X), 'g', 8);
     out += QLatin1Char('\n');
     for (int j = 0; j < m_grid.ny; ++j) {
-        out += QString::number(m_grid.y0 + j * m_grid.dy, 'g', 8);
+        out += QString::number((m_grid.y0 + j * m_grid.dy) * factor(Y), 'g', 8);
         for (int i = 0; i < m_grid.nx; ++i)
             out += QLatin1Char('\t') + (std::isfinite(m_grid.at(i, j)) ? QString::number(double(m_grid.at(i, j)), 'g', 6) : QString());
         out += QLatin1Char('\n');
@@ -145,54 +137,154 @@ QString MapWidget::dataAsText() const
 QRectF MapWidget::plotRect() const
 {
     const int line = fontMetrics().height(), side = fontMetrics().horizontalAdvance(QStringLiteral("-0.0000e-00"));
-    return QRectF(side, 2 * line, width() - 2 * side - 40, height() - 5 * line);
+    return QRectF(side, 2 * line, width() - 2 * side - 40, height() - (5 + markerRows()) * line);
 }
 
 void MapWidget::drawScale(QPainter &p, const QRectF &r) const
 {
     const int line = fontMetrics().height();
-    const double lo = m_scale == Scale::Levels ? -m_depth : m_scale == Scale::Signed ? -m_top : 0;
-    const double hi = m_top;
+    const double lo = bottom(), hi = m_top;
     if (!(hi > lo))
         return;
     const QRectF bar(width() - fontMetrics().horizontalAdvance(QStringLiteral("-0.0000e-00")) - 22, r.top(), 14, r.height());
     for (int y = 0; y < int(bar.height()); ++y)
         p.fillRect(QRectF(bar.left(), bar.bottom() - y - 1, bar.width(), 1.5), QColor(color(lo + (hi - lo) * y / bar.height())));
     p.setBrush(Qt::NoBrush);
-    p.setPen(theme::textDim());
+    p.setPen(chartLook().axes);
     p.drawRect(bar);
     for (const double t : ticks(lo, hi, int(bar.height() / 45))) {
         const double y = bar.bottom() - (t - lo) / (hi - lo) * bar.height();
         p.drawLine(QPointF(bar.right(), y), QPointF(bar.right() + 4, y));
         p.drawText(QRectF(bar.right() + 6, y - line / 2.0, width() - bar.right() - 6, line), Qt::AlignLeft | Qt::AlignVCenter, tickText(t));
     }
-    p.setPen(theme::text());
+    p.setPen(chartLook().text);
     p.drawText(QRectF(0, 4, width() - 8, line), Qt::AlignRight | Qt::AlignVCenter, m_v);
+}
+
+void MapWidget::resetRange()
+{
+    // Крайние ячейки показаны целиком: их середины — на полячейки внутри рамки.
+    double x0 = m_grid.x0 - 0.5 * m_grid.dx, x1 = m_grid.x0 + (m_grid.nx - 0.5) * m_grid.dx;
+    double y0 = m_grid.y0 - 0.5 * m_grid.dy, y1 = m_grid.y0 + (m_grid.ny - 0.5) * m_grid.dy;
+    if (hasLimits(X)) {
+        x0 = limits(X).first;
+        x1 = limits(X).second;
+    }
+    if (hasLimits(Y)) {
+        y0 = limits(Y).first;
+        y1 = limits(Y).second;
+    }
+    m_range = QRectF(x0, y0, x1 - x0, y1 - y0);
+    m_zoomed = false;
+    update();
+}
+
+std::pair<double, double> MapWidget::visible(Axis a) const
+{
+    return a == X ? std::pair(m_range.left(), m_range.right()) : std::pair(m_range.top(), m_range.bottom());
+}
+
+QPointF MapWidget::screen(double x, double y) const
+{
+    const QRectF r = plotRect();
+    return QPointF(r.left() + (x - m_range.left()) / m_range.width() * r.width(), r.bottom() - (y - m_range.top()) / m_range.height() * r.height());
 }
 
 void MapWidget::drawMap(QPainter &p)
 {
     const QRectF r = plotRect();
     const int line = fontMetrics().height();
-    p.drawImage(r, m_image);
-    const double x1 = m_grid.x0 + (m_grid.nx - 1) * m_grid.dx, y1 = m_grid.y0 + (m_grid.ny - 1) * m_grid.dy;
-    p.setPen(theme::textDim());
+    p.save();
+    p.setClipRect(r);
+    p.setRenderHint(QPainter::SmoothPixmapTransform, m_smooth);
+    p.drawImage(QRectF(screen(m_grid.x0 - 0.5 * m_grid.dx, m_grid.y0 + (m_grid.ny - 0.5) * m_grid.dy),
+                       screen(m_grid.x0 + (m_grid.nx - 0.5) * m_grid.dx, m_grid.y0 - 0.5 * m_grid.dy)), m_image);
+    drawMarkers(p);
+    p.restore();
+    p.setPen(chartLook().axes);
+    p.setBrush(Qt::NoBrush);
     p.drawRect(r);
-    // Середина крайней ячейки — на полячейки внутри рамки.
-    const double cx = r.width() / m_grid.nx, cy = r.height() / m_grid.ny;
-    for (const double t : ticks(std::min(m_grid.x0, x1), std::max(m_grid.x0, x1), int(r.width() / 80))) {
-        const double x = r.left() + (0.5 + (t - m_grid.x0) / m_grid.dx) * cx;
+    const double kx = factor(X), ky = factor(Y);
+    for (const double t : ticks(m_range.left() * kx, m_range.right() * kx, int(r.width() / 80))) {
+        const double x = screen(t / kx, 0).x();
         p.drawLine(QPointF(x, r.bottom()), QPointF(x, r.bottom() + 4));
         p.drawText(QRectF(x - 50, r.bottom() + 5, 100, line), Qt::AlignCenter, tickText(t));
     }
-    for (const double t : ticks(m_grid.y0, y1, int(r.height() / 45))) {
-        const double y = r.bottom() - (0.5 + (t - m_grid.y0) / m_grid.dy) * cy;
+    for (const double t : ticks(m_range.top() * ky, m_range.bottom() * ky, int(r.height() / 45))) {
+        const double y = screen(0, t / ky).y();
         p.drawLine(QPointF(r.left() - 4, y), QPointF(r.left(), y));
         p.drawText(QRectF(0, y - line / 2.0, r.left() - 7, line), Qt::AlignRight | Qt::AlignVCenter, tickText(t));
     }
-    p.setPen(theme::text());
-    p.drawText(QRectF(8, 4, width() / 2.0, line), Qt::AlignLeft | Qt::AlignVCenter, m_y);
-    p.drawText(QRectF(r.left(), r.bottom() + line + 6, r.width(), line), Qt::AlignRight | Qt::AlignVCenter, m_x);
+    p.setPen(chartLook().text);
+    p.drawText(QRectF(8, 4, width() / 2.0, line), Qt::AlignLeft | Qt::AlignVCenter, axisName(Y));
+    p.drawText(QRectF(r.left(), r.bottom() + line + 6, r.width(), line), Qt::AlignRight | Qt::AlignVCenter, axisName(X));
+    drawReadings(p, r.left(), r.bottom() + 2 * line + 6, r.width());
+}
+
+// --- маркеры ---
+
+bool MapWidget::findPoint(const QPointF &at, ChartMarker *m) const
+{
+    int i = 0, j = 0;
+    if (!cell(at, &i, &j) || !std::isfinite(m_grid.at(i, j)))
+        return false;
+    m->curve.clear();
+    m->x = m_grid.x0 + i * m_grid.dx;
+    m->y = m_grid.y0 + j * m_grid.dy;
+    return true;
+}
+
+bool MapWidget::findExtreme(int, bool maximum, ChartMarker *m) const
+{
+    float best = 0;
+    bool found = false;
+    for (int j = 0; j < m_grid.ny; ++j)
+        for (int i = 0; i < m_grid.nx; ++i) {
+            const double x = m_grid.x0 + i * m_grid.dx, y = m_grid.y0 + j * m_grid.dy;
+            const float v = m_grid.at(i, j);
+            if (!std::isfinite(v) || x < m_range.left() || x > m_range.right() || y < m_range.top() || y > m_range.bottom()
+                || (found && !(maximum ? v > best : v < best)))
+                continue;
+            found = true;
+            best = v;
+            m->x = x;
+            m->y = y;
+        }
+    return found;
+}
+
+bool MapWidget::stepPoint(ChartMarker *m, int dx, int dy) const
+{
+    const int i = int(std::lround((m->x - m_grid.x0) / m_grid.dx)) + dx, j = int(std::lround((m->y - m_grid.y0) / m_grid.dy)) + dy;
+    if (i < 0 || j < 0 || i >= m_grid.nx || j >= m_grid.ny)
+        return false;
+    m->x = m_grid.x0 + i * m_grid.dx;
+    m->y = m_grid.y0 + j * m_grid.dy;
+    return true;
+}
+
+ChartReading MapWidget::read(const ChartMarker &m) const
+{
+    ChartReading r;
+    if (m_grid.nx < 1 || m_grid.ny < 1)
+        return r;
+    const long i = std::lround((m.x - m_grid.x0) / m_grid.dx), j = std::lround((m.y - m_grid.y0) / m_grid.dy);
+    if (i < 0 || j < 0 || i >= m_grid.nx || j >= m_grid.ny)
+        return r;
+    r.valid = true;
+    r.x = m_grid.x0 + i * m_grid.dx;
+    r.y = m_grid.y0 + j * m_grid.dy;
+    r.value = m_grid.at(int(i), int(j));
+    return r;
+}
+
+bool MapWidget::markerPoint(const ChartMarker &m, QPointF *at) const
+{
+    const ChartReading r = read(m);
+    if (!r.valid || m_surface || !m_range.contains(QPointF(r.x, r.y)))
+        return false;
+    *at = screen(r.x, r.y);
+    return true;
 }
 
 void MapWidget::drawSurface(QPainter &p)
@@ -216,13 +308,19 @@ void MapWidget::drawSurface(QPainter &p)
 
     // Дно и две дальние стенки с делениями.
     const double gx1 = g.x0 + (g.nx - 1) * g.dx, gy1 = g.y0 + (g.ny - 1) * g.dy;
-    const double lo = m_scale == Scale::Levels ? -m_depth : m_scale == Scale::Signed ? -m_top : 0, hi = m_top;
-    const std::vector<double> tx = ticks(g.x0, gx1, 8), ty = ticks(g.y0, gy1, 8), tv = ticks(lo, hi, 6);
+    const double lo = bottom(), hi = m_top;
+    const auto inUnits = [](double from, double to, double k) {
+        std::vector<double> t = ticks(from * k, to * k, 8);
+        for (double &v : t)
+            v /= k;
+        return t;
+    };
+    const std::vector<double> tx = inUnits(g.x0, gx1, factor(X)), ty = inUnits(g.y0, gy1, factor(Y)), tv = ticks(lo, hi, 6);
     const auto ax = [&](double v) { return -1 + 2 * (v - g.x0) / (gx1 - g.x0); };
     const auto ay = [&](double v) { return -1 + 2 * (v - g.y0) / (gy1 - g.y0); };
     const auto az3 = [&](double v) { return hi > lo ? kHeight * (-1 + 2 * (v - lo) / (hi - lo)) : 0; };
     p.setRenderHint(QPainter::Antialiasing);
-    p.setPen(theme::line());
+    p.setPen(chartLook().grid);
     for (const double t : tx) {
         p.drawLine(screen(ax(t), -1, -kHeight), screen(ax(t), 1, -kHeight));
         p.drawLine(screen(ax(t), rearY, -kHeight), screen(ax(t), rearY, kHeight));
@@ -235,7 +333,7 @@ void MapWidget::drawSurface(QPainter &p)
         p.drawLine(screen(-1, rearY, az3(t)), screen(1, rearY, az3(t)));
         p.drawLine(screen(rearX, -1, az3(t)), screen(rearX, 1, az3(t)));
     }
-    p.setPen(theme::textMute());
+    p.setPen(chartLook().axes.darker(150));
     for (const double z : {-kHeight, kHeight}) {
         p.drawLine(screen(-1, rearY, z), screen(1, rearY, z));
         p.drawLine(screen(rearX, -1, z), screen(rearX, 1, z));
@@ -275,11 +373,11 @@ void MapWidget::drawSurface(QPainter &p)
         const QPointF c = from + d * gap;
         p.drawText(QRectF(c.x() - 90, c.y() - line / 2.0, 180, line), Qt::AlignCenter, text);
     };
-    p.setPen(theme::textDim());
+    p.setPen(chartLook().axes);
     for (const double t : tx)
-        label(screen(ax(t), -rearY, -kHeight), screen(ax(t), 0, -kHeight), tickText(t), 1.1 * line);
+        label(screen(ax(t), -rearY, -kHeight), screen(ax(t), 0, -kHeight), tickText(t * factor(X)), 1.1 * line);
     for (const double t : ty)
-        label(screen(-rearX, ay(t), -kHeight), screen(0, ay(t), -kHeight), tickText(t), 1.6 * line);
+        label(screen(-rearX, ay(t), -kHeight), screen(0, ay(t), -kHeight), tickText(t * factor(Y)), 1.6 * line);
     // Ребро величины — левое на экране.
     const bool first = screen(-rearX, rearY, 0).x() < screen(rearX, -rearY, 0).x();
     const double ex = first ? -rearX : rearX, ey = first ? rearY : -rearY;
@@ -287,15 +385,16 @@ void MapWidget::drawSurface(QPainter &p)
         const QPointF c = screen(ex, ey, az3(t));
         p.drawText(QRectF(c.x() - 126, c.y() - line / 2.0, 120, line), Qt::AlignRight | Qt::AlignVCenter, tickText(t));
     }
-    p.setPen(theme::text());
-    label(screen(0, -rearY, -kHeight), screen(0, 0, -kHeight), m_x, 2.6 * line);
-    label(screen(-rearX, 0, -kHeight), screen(0, 0, -kHeight), m_y, 4.6 * line);
+    p.setPen(chartLook().text);
+    label(screen(0, -rearY, -kHeight), screen(0, 0, -kHeight), axisName(X), 2.6 * line);
+    label(screen(-rearX, 0, -kHeight), screen(0, 0, -kHeight), axisName(Y), 4.6 * line);
+    drawReadings(p, r.left(), r.bottom() + 2 * line + 6, r.width());
 }
 
 void MapWidget::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
-    p.fillRect(rect(), theme::surface());
+    p.fillRect(rect(), chartLook().back);
     if (m_grid.nx < 2 || m_grid.ny < 2 || plotRect().width() < 20 || plotRect().height() < 20)
         return;
     if (m_surface)
@@ -310,22 +409,28 @@ bool MapWidget::cell(const QPointF &at, int *i, int *j) const
     const QRectF r = plotRect();
     if (m_surface || m_grid.nx < 2 || m_grid.ny < 2 || !r.contains(at))
         return false;
-    *i = std::clamp(int((at.x() - r.left()) / r.width() * m_grid.nx), 0, m_grid.nx - 1);
-    *j = std::clamp(int((r.bottom() - at.y()) / r.height() * m_grid.ny), 0, m_grid.ny - 1);
-    return true;
+    const double x = m_range.left() + (at.x() - r.left()) / r.width() * m_range.width();
+    const double y = m_range.top() + (r.bottom() - at.y()) / r.height() * m_range.height();
+    *i = int(std::lround((x - m_grid.x0) / m_grid.dx));
+    *j = int(std::lround((y - m_grid.y0) / m_grid.dy));
+    // Правый и верхний края картины принадлежат последней ячейке.
+    *i -= *i == m_grid.nx;
+    *j -= *j == m_grid.ny;
+    return *i >= 0 && *j >= 0 && *i < m_grid.nx && *j < m_grid.ny;
 }
 
 void MapWidget::mousePressEvent(QMouseEvent *e)
 {
     m_pressed = e->position();
     int i = 0, j = 0;
-    if (e->button() == Qt::LeftButton && cell(e->position(), &i, &j))
+    if (!pressed(e) && e->button() == Qt::LeftButton && cell(e->position(), &i, &j))
         emit picked(m_grid.x0 + i * m_grid.dx, m_grid.y0 + j * m_grid.dy);
 }
 
 void MapWidget::mouseMoveEvent(QMouseEvent *e)
 {
     int i = 0, j = 0;
+    moved(e);
     if (m_surface && (e->buttons() & Qt::LeftButton)) {
         const QPointF d = e->position() - m_pressed;
         m_pressed = e->position();
@@ -335,19 +440,40 @@ void MapWidget::mouseMoveEvent(QMouseEvent *e)
     }
 }
 
-void MapWidget::mouseDoubleClickEvent(QMouseEvent *)
+void MapWidget::mouseDoubleClickEvent(QMouseEvent *e)
 {
-    if (!m_surface)
+    if (!m_surface) {
+        ChartWidget::mouseDoubleClickEvent(e);
         return;
+    }
     m_zoom = 1;
     setView(-35, 30);
 }
 
 void MapWidget::wheelEvent(QWheelEvent *e)
 {
-    if (!m_surface)
-        return;
-    m_zoom = std::clamp(m_zoom * std::pow(1.15, e->angleDelta().y() / 120.0), 0.3, 8.0);
+    const double turn = (e->angleDelta().y() ? e->angleDelta().y() : e->angleDelta().x()) / 120.0;
+    if (m_surface) {
+        m_zoom = std::clamp(m_zoom * std::pow(1.15, turn), 0.3, 8.0);
+    } else {
+        const QRectF r = plotRect();
+        if (!r.contains(e->position()) || m_grid.nx < 2 || turn == 0)
+            return;
+        // Как у графика: Ctrl — только X, Shift — только Y.
+        const double k = std::pow(0.8, turn);
+        const double x = m_range.left() + (e->position().x() - r.left()) / r.width() * m_range.width();
+        const double y = m_range.top() + (r.bottom() - e->position().y()) / r.height() * m_range.height();
+        QRectF n = m_range;
+        if (!(e->modifiers() & Qt::ShiftModifier))
+            n = QRectF(x - (x - m_range.left()) * k, n.top(), m_range.width() * k, n.height());
+        if (!(e->modifiers() & Qt::ControlModifier))
+            n = QRectF(n.left(), y - (y - m_range.top()) * k, n.width(), m_range.height() * k);
+        if (n.width() > 2 * m_grid.dx && n.height() > 2 * m_grid.dy && n.width() < 1e3 * m_grid.nx * m_grid.dx && n.height() < 1e3 * m_grid.ny * m_grid.dy) {
+            m_range = n;
+            m_zoomed = true;
+        }
+    }
     e->accept();
     update();
+    emit optionsChanged();
 }

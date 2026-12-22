@@ -7,6 +7,7 @@
 /// @see https://www.tamic.ru/docs/code/viewers-common.html#spectrum
 #pragma once
 
+#include "mapwidget.h"
 #include "spectrumwindow.h"
 #include "timefreqtools.h"
 
@@ -37,10 +38,8 @@ struct SpectrogramSettings
 ///
 /// Цвет — от наибольшего значения вниз на `depth` дБ, справа — шкала. Значения — в дБ относительно единичной
 /// амплитуды, как в окне «Спектр сигнала».
-class SpectrogramWidget : public QWidget
+class SpectrogramWidget : public MapWidget
 {
-    Q_OBJECT
-
 public:
     /// @brief Пустая картина.
     /// @param[in] parent  окно
@@ -55,39 +54,9 @@ public:
     /// @return Данные последнего `setData`.
     const tmcspec::Spectrogram &data() const { return m_data; }
 
-    /// @brief Верх шкалы цвета.
-    /// @return Наибольшее значение, дБ; NaN — картина пуста.
-    double top() const { return m_top; }
-
-    /// @brief Таблица для буфера обмена: первая строка — частоты, ГГц; дальше — время кадра, нс, и уровни, дБ.
-    /// @return Текст с табуляциями.
-    QString dataAsText() const;
-
-signals:
-    /// @brief Указатель над картиной.
-    /// @param[in] tNs   время, нс
-    /// @param[in] fGHz  частота, ГГц
-    /// @param[in] db    уровень, дБ; NaN — вне картины
-    void cursorMoved(double tNs, double fGHz, double db);
-
-protected:
-    /// @brief Рисует оси, картину и шкалу.
-    void paintEvent(QPaintEvent *) override;
-    /// @brief Сообщает значение под указателем.
-    void mouseMoveEvent(QMouseEvent *e) override;
-
 private:
-    /// @brief Прямоугольник картины.
-    /// @return Область без подписей и шкалы.
-    QRectF plotRect() const;
-    /// Данные.
+    /// Показанные данные.
     tmcspec::Spectrogram m_data;
-    /// Картина: столбец — кадр, строка — частота (верхняя строка — наибольшая частота).
-    QImage m_image;
-    /// Верх шкалы, дБ.
-    double m_top = 0;
-    /// Диапазон шкалы, дБ.
-    double m_depth = 60;
 };
 
 /// @brief Окно «Спектрограмма».

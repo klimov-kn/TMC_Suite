@@ -96,6 +96,7 @@ PulseWindow::PulseWindow(std::function<QStringList()> files, const PulseSettings
     m_time = new PlotWidget(this);
     m_time->setObjectName(QStringLiteral("timePlot"));
     m_time->setSmallestSpanY(0);
+    addChart([this]() { return m_time->axisName(ChartWidget::X); }, m_time);
 
     m_sensor = new QComboBox(this);
     m_sensor->setObjectName(QStringLiteral("sensor"));

@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "chartsettings.h"
 #include "curvewindow.h"
 #include "i18n/tmci18n.h"
 #include "lobetools.h"
@@ -161,6 +162,7 @@ ArcWindow::ArcWindow(std::function<QStringList()> files, const ArcSettings &sett
         bottom->addWidget(b);
         connect(b, &QPushButton::clicked, this, run);
     };
+    bottom->addWidget(chartSettingsButton(this, [this]() { return QList<std::pair<QString, ChartWidget *>>{{QString(), static_cast<ChartWidget *>(m_stack->currentWidget())}}; }));
     button("copyImage", text2("Копировать рисунок", "Copy image"),
            [this]() { QGuiApplication::clipboard()->setPixmap(m_stack->currentWidget()->grab()); });
     button("saveImage", text2("Сохранить рисунок…", "Save image..."), [this]() {
@@ -218,7 +220,7 @@ ArcWindow::ArcWindow(std::function<QStringList()> files, const ArcSettings &sett
         m_view->setCurrentIndex(ARC_VIEW_SIGNAL);
     });
     connect(m_plot, &PlotWidget::cursorMoved, this, [this](double x, double y) {
-        m_cursor->setText(QStringLiteral("X = %1;  Y = %2").arg(x, 0, 'g', 7).arg(y, 0, 'g', 6));
+        m_cursor->setText(m_plot->cursorText(x, y));
     });
     reload();
     followData(this, [this]() { return m_store.refresh(); }, [this]() { reload(); });

@@ -15,7 +15,6 @@
 #include <cmath>
 
 #include "smithtools.h"
-#include "theme.h"
 
 using Complex = RoundWidget::Complex;
 
@@ -50,16 +49,22 @@ int nearestParam(const RoundCurve &c, double param)
 } // namespace
 
 RoundWidget::RoundWidget(QWidget *parent)
-    : QWidget(parent)
+    : ChartWidget(parent)
 {
-    setMouseTracking(true);
-    setFocusPolicy(Qt::StrongFocus);
+}
+
+QStringList RoundWidget::curveNames() const
+{
+    QStringList names;
+    for (const RoundCurve &c : m_curves)
+        names << c.name;
+    return names;
 }
 
 void RoundWidget::setCurves(const QList<RoundCurve> &curves)
 {
     m_curves = curves;
-    update();
+    dataChanged();
 }
 
 void RoundWidget::addMarker(int curve, double param)
@@ -162,7 +167,7 @@ void RoundWidget::paintOnPaper(QPainter &p, const QRectF &area) const
 void RoundWidget::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
-    p.fillRect(rect(), theme::surface());
+    p.fillRect(rect(), chartLook().back);
     p.setFont(chartFont());
     paintAll(p, rect(), false);
 }
@@ -172,9 +177,9 @@ void RoundWidget::paintAll(QPainter &p, const QRectF &area, bool paper) const
     const QFontMetricsF fm(p.font(), p.device());
     const Layout l = layout(area, fm);
     const double line = fm.height();
-    const QColor ink = paper ? QColor(Qt::black) : theme::text();
+    const QColor ink = paper ? QColor(Qt::black) : chartLook().text;
     const Canvas canvas{l.center, paper ? l.radius : l.radius * m_zoom, paper ? Complex(0) : m_middle, paper, ink,
-                        paper ? QColor(70, 70, 70) : theme::textDim()};
+                        paper ? QColor(70, 70, 70) : chartLook().axes};
     p.save();
     p.setClipRect(l.chart);
     p.setRenderHint(QPainter::Antialiasing);
@@ -193,7 +198,7 @@ void RoundWidget::paintAll(QPainter &p, const QRectF &area, bool paper) const
             break;
         }
         p.drawText(row, Qt::AlignLeft | Qt::AlignVCenter, fm.elidedText(m_curves[k].name, Qt::ElideMiddle, row.width()));
-        p.setPen(QPen(paper ? m_curves[k].color.darker(150) : m_curves[k].color, 3));
+        p.setPen(QPen(paper ? shownColor(k).darker(150) : shownColor(k), 3));
         p.drawLine(QPointF(l.legend.left() + 8, y + line / 2), QPointF(l.legend.left() + 24, y + line / 2));
         y += line;
     }
@@ -202,9 +207,12 @@ void RoundWidget::paintAll(QPainter &p, const QRectF &area, bool paper) const
 void RoundWidget::paintCurves(QPainter &p, const Canvas &canvas) const
 {
     // Кривые. Первая по порядку точка — пустой кружок, последняя — сплошной: видно, куда растёт частота.
-    for (const RoundCurve &c : m_curves) {
-        const QColor color = canvas.paper ? c.color.darker(150) : c.color;
-        p.setPen(QPen(color, 1.8));
+    for (int k = 0; k < m_curves.size(); ++k) {
+        const RoundCurve &c = m_curves[k];
+        if (curveHidden(k))
+            continue;
+        const QColor color = canvas.paper ? shownColor(k).darker(150) : shownColor(k);
+        p.setPen(QPen(color, chartLook().width + 0.2));
         QPolygonF run, all;
         double length = 0;
         const auto flush = [&]() {
@@ -233,7 +241,7 @@ void RoundWidget::paintCurves(QPainter &p, const Canvas &canvas) const
             for (const QPointF &q : all)
                 p.drawEllipse(q, 2, 2);
         if (showsEnds()) {
-            p.setBrush(canvas.paper ? QColor(Qt::white) : theme::surface());
+            p.setBrush(canvas.paper ? QColor(Qt::white) : chartLook().back);
             if (all.size() > 1)
                 p.drawEllipse(all.first(), 4, 4);
             p.setBrush(color);

@@ -23,6 +23,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "chartsettings.h"
 #include "i18n/tmci18n.h"
 #include "theme.h"
 
@@ -43,20 +44,6 @@ constexpr int kFrames = 1500;
 double decibels(double v)
 {
     return 20 * std::log10(v);
-}
-
-/// @brief Круглый шаг делений: 1, 2 или 5 на степень десяти.
-/// @param[in] span   длина оси
-/// @param[in] count  желаемое число делений
-/// @return Шаг; 0 — ось вырождена.
-double tickStep(double span, int count)
-{
-    if (!(span > 0) || !std::isfinite(span))
-        return 0;
-    const double raw = span / std::max(1, count);
-    const double power = std::pow(10.0, std::floor(std::log10(raw)));
-    const double m = raw / power;
-    return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * power;
 }
 
 /// @brief Поле числа с особым текстом у нуля.
@@ -185,136 +172,34 @@ QRgb levelColor(double x)
 // --- картина ---
 
 SpectrogramWidget::SpectrogramWidget(QWidget *parent)
-    : QWidget(parent)
+    : MapWidget(parent)
 {
     setObjectName(QStringLiteral("spectrogram"));
-    setMouseTracking(true);
     setMinimumSize(360, 220);
+    setSmooth(true);    // между кадрами — плавный переход, а не ступени
 }
 
 void SpectrogramWidget::setData(const tmcspec::Spectrogram &s, double depth)
 {
     m_data = s;
-    m_depth = depth > 0 ? depth : 60;
-    m_top = qQNaN();
-    m_image = QImage();
+    tmcsens::Grid g;
+    double most = 0;
     if (s.frames > 0 && s.bins > 0) {
-        double most = 0;
-        for (double v : s.amp) {
-            if (v > most)
-                most = v;
-        }
-        if (most > 0) {
-            m_top = decibels(most);
-            m_image = QImage(s.frames, s.bins, QImage::Format_RGB32);
-            const QRgb none = theme::surface().rgb();
-            for (int k = 0; k < s.bins; ++k) {
-                QRgb *row = reinterpret_cast<QRgb *>(m_image.scanLine(s.bins - 1 - k));
-                for (int i = 0; i < s.frames; ++i) {
-                    const double v = s.at(i, k);
-                    row[i] = std::isnan(v) ? none : levelColor(1.0 + (decibels(v) - m_top) / m_depth);
-                }
+        g.nx = s.frames;
+        g.ny = s.bins;
+        g.x0 = s.t0 * 1e9;
+        g.dx = s.hop * 1e9;
+        g.dy = s.df * 1e-9;
+        g.v.reserve(size_t(g.nx) * size_t(g.ny));
+        for (int k = 0; k < s.bins; ++k)
+            for (int i = 0; i < s.frames; ++i) {
+                const double v = s.at(i, k);
+                most = v > most ? v : most;
+                g.v.push_back(float(decibels(v)));
             }
-        }
     }
-    update();
-}
-
-QRectF SpectrogramWidget::plotRect() const
-{
-    const int line = fontMetrics().height();
-    const double left = fontMetrics().horizontalAdvance(QStringLiteral("-000.00")) + 12;
-    const double right = fontMetrics().horizontalAdvance(QStringLiteral("-000")) + 40;
-    return QRectF(left, line + 10, std::max(0.0, width() - left - right), std::max(0.0, height() - 3.0 * line - 16));
-}
-
-void SpectrogramWidget::paintEvent(QPaintEvent *)
-{
-    QPainter p(this);
-    p.fillRect(rect(), theme::surface());
-    const QRectF r = plotRect();
-    const int line = fontMetrics().height();
-    p.setPen(theme::text());
-    p.drawText(QRectF(8, 4, width() - 16, line), Qt::AlignLeft | Qt::AlignVCenter, tmci18n::tr("Частота, ГГц", "Frequency, GHz"));
-    p.drawText(QRectF(r.left(), r.bottom() + line + 2, r.width(), line), Qt::AlignRight | Qt::AlignVCenter,
-               tmci18n::tr("Время, нс", "Time, ns"));
-    if (r.width() < 10 || r.height() < 10)
-        return;
-    if (m_image.isNull()) {
-        p.setPen(theme::textDim());
-        p.drawRect(r);
-        return;
-    }
-    p.setRenderHint(QPainter::SmoothPixmapTransform);   // между кадрами — плавный переход, а не ступени
-    p.drawImage(r, m_image);
-    p.setRenderHint(QPainter::SmoothPixmapTransform, false);
-
-    // Оси: время по серединам кадров, частота от 0 до верхней.
-    const double t0 = (m_data.t0 - 0.5 * m_data.hop) * 1e9;
-    const double t1 = (m_data.t0 + (m_data.frames - 0.5) * m_data.hop) * 1e9;
-    const double f1 = m_data.df * (m_data.bins - 1) * 1e-9;
-    const double sx = tickStep(t1 - t0, int(r.width() / 90));
-    const double sy = tickStep(f1, int(r.height() / 45));
-    p.setPen(theme::textDim());
-    if (sx > 0) {
-        for (double k = std::ceil(t0 / sx); k * sx <= t1; ++k) {
-            const double x = r.left() + (k * sx - t0) / (t1 - t0) * r.width();
-            p.drawLine(QPointF(x, r.bottom()), QPointF(x, r.bottom() + 4));
-            p.drawText(QRectF(x - 60, r.bottom() + 2, 120, line), Qt::AlignCenter, QString::number(k * sx, 'g', 7));
-        }
-    }
-    if (sy > 0) {
-        for (double k = 0; k * sy <= f1 * (1 + 1e-9); ++k) {
-            const double y = r.bottom() - k * sy / f1 * r.height();
-            p.drawLine(QPointF(r.left() - 4, y), QPointF(r.left(), y));
-            p.drawText(QRectF(0, y - line / 2.0, r.left() - 6, line), Qt::AlignRight | Qt::AlignVCenter, QString::number(k * sy, 'g', 7));
-        }
-    }
-    p.drawRect(r);
-
-    // Шкала цвета.
-    const QRectF bar(r.right() + 10, r.top(), 12, r.height());
-    for (int y = 0; y < int(bar.height()); ++y)
-        p.fillRect(QRectF(bar.left(), bar.bottom() - y - 1, bar.width(), 1), QColor(levelColor(y / bar.height())));
-    p.drawRect(bar);
-    const double sd = tickStep(m_depth, int(r.height() / 45));
-    for (double k = std::ceil((m_top - m_depth) / sd); sd > 0 && k * sd <= m_top; ++k) {
-        const double y = bar.bottom() - (k * sd - (m_top - m_depth)) / m_depth * bar.height();
-        p.drawText(QRectF(bar.right() + 3, y - line / 2.0, width() - bar.right() - 3, line), Qt::AlignLeft | Qt::AlignVCenter,
-                   QString::number(k * sd, 'g', 4));
-    }
-    p.drawText(QRectF(bar.left() - 10, 4, width() - bar.left() + 10, line), Qt::AlignLeft | Qt::AlignVCenter, tmci18n::tr("дБ", "dB"));
-}
-
-void SpectrogramWidget::mouseMoveEvent(QMouseEvent *e)
-{
-    const QRectF r = plotRect();
-    if (m_image.isNull() || !r.contains(e->position())) {
-        emit cursorMoved(qQNaN(), qQNaN(), qQNaN());
-        return;
-    }
-    const double u = (e->position().x() - r.left()) / r.width();
-    const double v = (r.bottom() - e->position().y()) / r.height();
-    const int i = std::clamp(int(u * m_data.frames), 0, m_data.frames - 1);
-    const int k = std::clamp(int(std::lround(v * (m_data.bins - 1))), 0, m_data.bins - 1);
-    emit cursorMoved((m_data.t0 + i * m_data.hop) * 1e9, k * m_data.df * 1e-9, decibels(m_data.at(i, k)));
-}
-
-QString SpectrogramWidget::dataAsText() const
-{
-    QString out = tmci18n::tr("t, нс \\ f, ГГц", "t, ns \\ f, GHz");
-    for (int k = 0; k < m_data.bins; ++k)
-        out += QLatin1Char('\t') + QString::number(k * m_data.df * 1e-9, 'g', 7);
-    out += QLatin1Char('\n');
-    for (int i = 0; i < m_data.frames; ++i) {
-        out += QString::number((m_data.t0 + i * m_data.hop) * 1e9, 'g', 7);
-        for (int k = 0; k < m_data.bins; ++k) {
-            const double v = m_data.at(i, k);
-            out += QLatin1Char('\t') + (std::isnan(v) ? QString() : QString::number(decibels(v), 'f', 2));
-        }
-        out += QLatin1Char('\n');
-    }
-    return out;
+    setAxisNames(tmci18n::tr("Время, нс", "Time, ns"), tmci18n::tr("Частота, ГГц", "Frequency, GHz"), tmci18n::tr("дБ", "dB"));
+    MapWidget::setData(most > 0 ? g : tmcsens::Grid(), Scale::Levels, depth > 0 ? depth : 60, most > 0 ? decibels(most) : qQNaN());
 }
 
 // --- окно спектрограммы ---
@@ -373,6 +258,7 @@ SpectrogramWindow::SpectrogramWindow(const SpectrumWindow::Source &source, const
     QLabel *cursor = new QLabel(this);
     cursor->setObjectName(QStringLiteral("cursor"));
     bottom->addWidget(cursor, 1);
+    bottom->addWidget(chartSettingsButton(this, [this]() { return QList<std::pair<QString, ChartWidget *>>{{QString(), m_picture}}; }));
     QPushButton *image = new QPushButton(QStringLiteral("Copy image"), this);
     QPushButton *data = new QPushButton(QStringLiteral("Copy data"), this);
     QPushButton *close = new QPushButton(QStringLiteral("Close"), this);

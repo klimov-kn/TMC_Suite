@@ -6,6 +6,8 @@
 /// @see https://www.tamic.ru/docs/code/viewers-common.html#windows
 #include "curvewindow.h"
 
+#include "chartsettings.h"
+
 #include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
@@ -155,6 +157,13 @@ CurveWindow::CurveWindow(const QString &title, QWidget *parent)
     QLabel *cursor = new QLabel(this);
     cursor->setObjectName(QStringLiteral("cursor"));
     bottom->addWidget(cursor, 1);
+    m_charts << std::pair([this]() { return m_plot->axisName(ChartWidget::X); }, static_cast<ChartWidget *>(m_plot));
+    bottom->addWidget(chartSettingsButton(this, [this]() {
+        QList<std::pair<QString, ChartWidget *>> list;
+        for (const auto &[name, chart] : m_charts)
+            list << std::pair(name(), chart);
+        return list;
+    }));
     QPushButton *image = new QPushButton(QStringLiteral("Copy image"), this);
     QPushButton *data = new QPushButton(QStringLiteral("Copy data"), this);
     QPushButton *close = new QPushButton(QStringLiteral("Close"), this);
@@ -166,8 +175,8 @@ CurveWindow::CurveWindow(const QString &title, QWidget *parent)
     }
     all->addLayout(bottom);
 
-    connect(m_plot, &PlotWidget::cursorMoved, cursor, [cursor](double x, double y) {
-        cursor->setText(QStringLiteral("X = %1;  Y = %2").arg(x, 0, 'g', 7).arg(y, 0, 'g', 6));
+    connect(m_plot, &PlotWidget::cursorMoved, cursor, [this, cursor](double x, double y) {
+        cursor->setText(m_plot->cursorText(x, y));
     });
     connect(image, &QPushButton::clicked, this, [this]() { QGuiApplication::clipboard()->setPixmap(m_plot->grab()); });
     connect(data, &QPushButton::clicked, this, [this]() { QGuiApplication::clipboard()->setText(m_plot->dataAsText()); });

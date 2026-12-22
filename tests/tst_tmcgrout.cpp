@@ -268,6 +268,8 @@ void TestTmcgrout::language()
         w.openDocument(m_doc);
         for (const char *name : {"actionSmithChart", "actionMatching", "actionPhaseDifference", "actionMarkerTable"})
             probe::action(w, name)->trigger();
+        for (ChartWidget *c : w.findChildren<ChartWidget *>())
+            c->openSettings();
         QTest::qWait(150);
         if (switched)
             tmci18n::setSetting(tmci18n::Lang::En);

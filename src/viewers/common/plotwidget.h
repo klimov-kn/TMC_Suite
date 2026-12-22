@@ -14,7 +14,8 @@
 #include <QList>
 #include <QRectF>
 #include <QString>
-#include <QWidget>
+
+#include "chartwidget.h"
 
 #include <vector>
 
@@ -39,9 +40,9 @@ struct PlotSeries
 /// @brief Виджет графика.
 ///
 /// Колесо — масштаб около указателя, с Ctrl — только по X, с Shift — только по Y; двойной щелчок —
-/// весь график.
+/// весь график, по подписи кривой — её цвет. Маркеры, пределы, единицы и цвета — в `ChartWidget`.
 /// @note Потоки: только поток интерфейса.
-class PlotWidget : public QWidget
+class PlotWidget : public ChartWidget
 {
     Q_OBJECT
 
@@ -62,10 +63,6 @@ public:
         m_keptHigh = hi;
     }
 
-    /// @brief Задаёт подписи осей.
-    /// @param[in] x  подпись оси X с единицами
-    /// @param[in] y  подпись оси Y с единицами
-    void setAxisNames(const QString &x, const QString &y);
     /// @brief Заменяет кривые.
     /// @param[in] series    кривые
     /// @param[in] keepZoom  true — масштаб, выбранный колесом, сохраняется (обновление данных);
@@ -76,12 +73,16 @@ public:
     const QList<PlotSeries> &series() const { return m_series; }
     /// @brief Возвращает видимую область в единицах осей.
     /// @return Прямоугольник; `top` — нижняя граница Y.
-    QRectF range() const { return m_range; }
+    QRectF range() const;
     /// @brief Показывает все кривые целиком (по точкам с конечными значениями).
-    void resetRange();
+    void resetRange() override;
+    bool hasLog() const override { return true; }
+    std::pair<double, double> visible(Axis a) const override;
+    QStringList curveNames() const override;
+    QColor ownColor(int curve) const override { return m_series.value(curve).color; }
     /// @brief Возвращает таблицу кривых для вставки в редактор таблиц.
     /// @return Текст с табуляциями: у каждой кривой свои столбцы X и Y; разрыв — пустая ячейка.
-    QString dataAsText() const;
+    QString dataAsText() const override;
 
     /// @brief Желаемый размер.
     /// @return 760 x 460 точек.
@@ -99,11 +100,16 @@ signals:
 protected:
     /// @brief Рисует сетку, подписи, кривые и легенду.
     void paintEvent(QPaintEvent *) override;
+    void mousePressEvent(QMouseEvent *e) override;
     /// @brief Сообщает координаты под указателем.
     /// @param[in] e  событие мыши
     void mouseMoveEvent(QMouseEvent *e) override;
-    /// @brief Показывает весь график.
-    void mouseDoubleClickEvent(QMouseEvent *) override;
+    bool findPoint(const QPointF &at, ChartMarker *m) const override;
+    bool findExtreme(int curve, bool maximum, ChartMarker *m) const override;
+    bool stepPoint(ChartMarker *m, int dx, int dy) const override;
+    ChartReading read(const ChartMarker &m) const override;
+    bool markerPoint(const ChartMarker &m, QPointF *at) const override;
+    int legendAt(const QPointF &at) const override;
     /// @brief Меняет масштаб около указателя.
     /// @param[in] e  событие колеса
     void wheelEvent(QWheelEvent *e) override;
@@ -121,11 +127,16 @@ private:
 
     /// Кривые.
     QList<PlotSeries> m_series;
-    /// Подпись оси X.
-    QString m_xName;
-    /// Подпись оси Y.
-    QString m_yName;
-    /// Видимая область в единицах осей.
+    /// Место значения на оси: само значение или его десятичный логарифм; NaN — на такой оси не показать.
+    double place(Axis a, double v) const;
+    double value(Axis a, double place) const;
+    /// Точка экрана по местам на осях.
+    QPointF screen(double x, double y) const;
+    /// Кривая маркера и номер его точки; -1 — нет.
+    int seriesOf(const ChartMarker &m) const;
+    int indexOf(const PlotSeries &s, double x) const;
+    ChartMarker markerFor(int curve, size_t index) const;
+    /// Видимая область в местах на осях (`place`).
     QRectF m_range;
     /// Наименьший размах оси Y, единицы оси.
     double m_smallestSpanY = 0;

@@ -163,6 +163,8 @@ void TestTmcDn::language()
         for (const char *name : {"actionPolarPattern", "actionPhasePattern", "actionEmitters", "actionMarkerTable"})
             probe::action(w, name)->trigger();
         w.openFar(m_dir.filePath(QStringLiteral("array.DAT")));
+        for (ChartWidget *c : w.findChildren<ChartWidget *>())
+            c->openSettings();
         QTest::qWait(150);
         if (switched)
             tmci18n::setSetting(tmci18n::Lang::En);

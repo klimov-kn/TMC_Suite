@@ -10,7 +10,8 @@
 
 #include <QColor>
 #include <QList>
-#include <QWidget>
+
+#include "chartwidget.h"
 
 #include <complex>
 #include <vector>
@@ -44,7 +45,7 @@ struct RoundMarker
 /// Щелчок по кривой ставит маркер, перетаскивание ведёт его по кривой, стрелки влево и вправо
 /// сдвигают выбранный маркер на точку, правый щелчок убирает. Колесо — масштаб около указателя,
 /// перетаскивание пустого места — сдвиг, двойной щелчок — вся диаграмма.
-class RoundWidget : public QWidget
+class RoundWidget : public ChartWidget
 {
     Q_OBJECT
 
@@ -55,6 +56,17 @@ public:
     /// @brief Создаёт пустую диаграмму.
     /// @param[in] parent  родитель
     explicit RoundWidget(QWidget *parent = nullptr);
+
+    /// @name Общая часть графиков: здесь она даёт только цвета, маркеры у круглых диаграмм свои
+    ///@{
+    bool hasAxes() const override { return false; }
+    bool hasMarkers() const override { return false; }
+    std::pair<double, double> visible(Axis) const override { return {-1, 1}; }
+    void resetRange() override { resetView(); }
+    QStringList curveNames() const override;
+    QColor ownColor(int curve) const override { return m_curves.value(curve).color; }
+    QString dataAsText() const override { return QString(); }
+    ///@}
 
     /// @brief Заменяет кривые; маркеры и масштаб сохраняются.
     /// @param[in] curves  кривые

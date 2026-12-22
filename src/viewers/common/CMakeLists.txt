@@ -19,6 +19,8 @@ target_compile_options(tmc_viewer_math PRIVATE -Wall -Wextra)
 # Окна с графиком: разность фаз и другие дополнительные окна; слежение за расчётом.
 if(TMC_BUILD_GUI)
   add_library(tmc_viewer_ui STATIC
+      chartwidget.cpp
+      chartsettings.cpp
       plotwidget.cpp
       curvewindow.cpp
       roundwidget.cpp

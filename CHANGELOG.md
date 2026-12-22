@@ -113,6 +113,12 @@
     файлам ДН многочастотного расчёта и сигналу `.t`. Для рупора на 1 м пик отличается от настоящего датчика на 1–4 % при
     углах до 50°. Модель двумерная: поле убывает как 1/√R.
   - **Примеры:** `samples/GRAPHS/08_SENSOR` — рупор излучает импульс: датчики в 0,5 и 1 м, дуга, линия и дальний датчик.
+- **TMCROS, TMCGROUT, TMC_DN, настройки графиков в дополнительных окнах:** кнопка «Настройки графика…» и правый щелчок по
+  графику — в окнах спектра, спектрограммы, резонансов, датчиков, импульса, дуги, согласования, фаз. Маркеры: Ctrl + щелчок
+  ставит, перетаскивание и стрелки ведут, отсчёты и разности (для времени и 1/Δt) — под графиком. Пределы осей X и Y,
+  например от 0 до 1; единицы осей (нс — пс, ГГц — МГц, градусы — радианы, доли — проценты и т. д.); логарифмическая ось; цвет
+  и видимость каждой кривой; цвета фона, сетки, осей и подписей, толщина линий. Цвета и единицы запоминаются. Картины «угол —
+  время», «угол — частота» и спектрограмма увеличиваются колесом мыши.
 - **Ядра H и X:** ключ `--run` — открыть задание и сразу считать, окно не закрывать (в отличие от `/Ar`).
 - **Примеры:** `samples/GRAPHS` в поставке — шесть заданий с готовыми результатами и инструкцией по шагам (RU и EN) для
   графиков вьюверов и средств FieldView.
@@ -184,6 +190,11 @@ kernels' computational code, the formulas and the existing file formats have not
   energy and the -3 and -10 dB bands. TMC_DN, File →
   Far sensor, gives the pulse at any distance outside the area from multi-frequency patterns. The model is
   two-dimensional: the field decays as 1/√R. Sample: `samples/GRAPHS/08_SENSOR`.
+- **TMCROS, TMCGROUT, TMC_DN, chart settings in the extra windows:** the Chart settings button and a right click on the chart,
+  in the spectrum, spectrogram, resonance, sensor, pulse, arc, matching and phase windows. Markers (Ctrl + click, drag, arrow
+  keys) with readings and differences under the chart; X and Y limits, for example 0 to 1; axis units; a logarithmic axis;
+  colour and visibility of every curve; colours of the background, grid, axes and captions; line width. Colours and units
+  are remembered. Colour maps and the spectrogram zoom with the mouse wheel.
 - **Kernels H and X:** the `--run` key opens a task and calculates it at once without closing the window afterwards.
 - **Samples:** `samples/GRAPHS` in the package contains six tasks with finished results and step-by-step instructions
   (RU and EN) for the viewer graphs and the FieldView tools.
