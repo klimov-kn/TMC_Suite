@@ -266,6 +266,7 @@ Up to f, GHz:	До f, ГГц:	common/spectrumwindow.cpp
 Polar pattern...	Полярная диаграмма…	tmc_dn/mainwindow.cpp
 Open all frequencies...	Открыть все частоты…	tmc_dn/mainwindow.cpp
 Open RCS...	Открыть ЭПР…	tmc_dn/mainwindow.cpp
+Far sensor...	Дальний датчик…	tmc_dn/mainwindow.cpp
 Polar pattern	Полярная диаграмма	common/polarwindow.cpp
 Level at the centre of the chart, dB below the maximum	Уровень в центре диаграммы, дБ ниже максимума	common/polarwindow.cpp
 The beam width is measured at this level; the dashed circle shows it	По этому уровню измеряется ширина луча; он показан штриховой окружностью	common/polarwindow.cpp

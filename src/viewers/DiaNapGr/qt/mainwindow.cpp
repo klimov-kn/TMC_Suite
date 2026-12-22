@@ -35,7 +35,10 @@
 #include "phasewindows.h"
 #include "polarwindow.h"
 #include "freqset.h"
+#include "arcwindow.h"
 #include "echowindow.h"
+#include "farwindow.h"
+#include "sensorwindow.h"
 
 // Классы, перенесённые из Windows-версии: документ, вид и рамка окна.
 // c2darray.h идёт первым: документ держит указатель на решётку излучателей,
@@ -380,6 +383,9 @@ void MainWindow::createMenus()
             QAction *echo = file->addAction(QStringLiteral("Open RCS..."));
             echo->setObjectName(QStringLiteral("actionOpenEcho"));
             connect(echo, &QAction::triggered, this, &MainWindow::onOpenEcho);
+            QAction *distant = file->addAction(QStringLiteral("Far sensor..."));
+            distant->setObjectName(QStringLiteral("actionOpenFar"));
+            connect(distant, &QAction::triggered, this, &MainWindow::onOpenFar);
         }
     }
 
@@ -459,6 +465,7 @@ void MainWindow::createViewportPanel()
     m_viewport->addChart(QStringLiteral("Phase pattern..."), "actionPhasePattern", [this]() { showPhasePattern(); });
     m_viewport->addChart(QStringLiteral("Emitter phases..."), "actionEmitters", [this]() { showEmitters(); });
     m_viewport->addChart(QStringLiteral("Open RCS..."), "actionViewportEcho", [this]() { onOpenEcho(); });
+    m_viewport->addChart(QStringLiteral("Far sensor..."), "actionViewportFar", [this]() { onOpenFar(); });
     m_viewport->addGraphTools({
         [this]() {
             TmcDocumentWindow *d = activeDocument();
@@ -750,6 +757,90 @@ void MainWindow::openEcho(const QString &path)
         app->WriteProfileString("Settings", "EchoRange", QByteArray::number(s.range).constData());
     };
     (new EchoWindow(series, settings, save, this))->show();
+}
+
+void MainWindow::onOpenFar()
+{
+    QString path;
+    if (TmcDocumentWindow *d = activeDocument())
+        for (int i = 0; i < d->doc->grdoc.nGraph && path.isEmpty(); ++i) {
+            const char *name = d->doc->grdoc.psGraph[i].szFileName;
+            const QString file = name && *name ? QFileInfo(QString::fromLocal8Bit(name)).absoluteFilePath() : QString();
+            if (!file.isEmpty() && frequencyFiles(file).size() > 1)
+                path = file;
+        }
+    if (path.isEmpty())
+        path = QFileDialog::getOpenFileName(this, tmci18n::tr("Выберите файл ДН любой частоты", "Choose the pattern file of any frequency"), QString(),
+                                            QStringLiteral("TMCRTOS (*MHz.dat)"));
+    if (!path.isEmpty())
+        openFar(path);
+}
+
+void MainWindow::openFar(const QString &path)
+{
+    CWinApp *app = AfxGetApp();
+    FarSettings s;
+    s.r = atof(app->GetProfileString("Settings", "FarDistance", "10"));
+    s.angles = QString::fromLocal8Bit(static_cast<const char *>(app->GetProfileString("Settings", "FarAngles", "0")));
+    s.arc = app->GetProfileInt("Settings", "FarArc", 1) != 0;
+    s.from = atof(app->GetProfileString("Settings", "FarArcFrom", "-90"));
+    s.to = atof(app->GetProfileString("Settings", "FarArcTo", "90"));
+    s.step = atof(app->GetProfileString("Settings", "FarArcStep", "1"));
+    s.pulse = app->GetProfileInt("Settings", "FarPulse", 0);
+    const auto save = [app](const FarSettings &v) {
+        app->WriteProfileString("Settings", "FarDistance", QByteArray::number(v.r).constData());
+        app->WriteProfileString("Settings", "FarAngles", v.angles.toLocal8Bit().constData());
+        app->WriteProfileInt("Settings", "FarArc", v.arc);
+        app->WriteProfileString("Settings", "FarArcFrom", QByteArray::number(v.from).constData());
+        app->WriteProfileString("Settings", "FarArcTo", QByteArray::number(v.to).constData());
+        app->WriteProfileString("Settings", "FarArcStep", QByteArray::number(v.step).constData());
+        app->WriteProfileInt("Settings", "FarPulse", v.pulse);
+    };
+    (new FarWindow(farSource(path), s, save, [this](const QString &file, bool arc) { showFar(file, arc); }, this))->show();
+}
+
+void MainWindow::showFar(const QString &file, bool arc)
+{
+    CWinApp *app = AfxGetApp();
+    // Открытые окна этого же расчёта перечитают файлы сами.
+    const auto open = [this, &file](const char *name) {
+        for (QDialog *w : findChildren<QDialog *>(QLatin1String(name)))
+            if (w->property("farFile").toString() == file) {
+                w->raise();
+                return true;
+            }
+        return false;
+    };
+    const auto files = [file]() { return QStringList{file}; };
+    const auto show = [&file](QDialog *w) {
+        w->setProperty("farFile", file);
+        w->setWindowTitle(w->windowTitle() + QStringLiteral(" — ") + QFileInfo(file).completeBaseName());
+        w->show();
+    };
+    if (!open("sensorWindow")) {
+        SensorSettings s;
+        s.plot = app->GetProfileInt("Settings", "SensorPlot", 0);
+        s.amplitude = atof(app->GetProfileString("Settings", "SensorAmplitude", "1"));
+        s.floor = atof(app->GetProfileString("Settings", "SensorFloor", "-40"));
+        show(new SensorWindow(files, s, [app](const SensorSettings &v) {
+            app->WriteProfileInt("Settings", "SensorPlot", v.plot);
+            app->WriteProfileString("Settings", "SensorAmplitude", QByteArray::number(v.amplitude).constData());
+            app->WriteProfileString("Settings", "SensorFloor", QByteArray::number(v.floor).constData());
+        }, this));
+    }
+    if (arc && !open("arcWindow")) {
+        ArcSettings s;
+        s.view = app->GetProfileInt("Settings", "SensorArcView", s.view);
+        s.show = app->GetProfileInt("Settings", "SensorArcShow", s.show);
+        s.depth = atof(app->GetProfileString("Settings", "SensorArcDepth", "40"));
+        s.amplitude = atof(app->GetProfileString("Settings", "SensorAmplitude", "1"));
+        show(new ArcWindow(files, s, [app](const ArcSettings &v) {
+            app->WriteProfileInt("Settings", "SensorArcView", v.view);
+            app->WriteProfileInt("Settings", "SensorArcShow", v.show);
+            app->WriteProfileString("Settings", "SensorArcDepth", QByteArray::number(v.depth).constData());
+            app->WriteProfileString("Settings", "SensorAmplitude", QByteArray::number(v.amplitude).constData());
+        }, this));
+    }
 }
 
 void MainWindow::openDocument(const QString &path, const QString &newTitle)

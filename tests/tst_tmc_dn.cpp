@@ -13,12 +13,18 @@
 #include <QMessageBox>
 #include <QTableWidget>
 #include <QTimer>
+#include <QPushButton>
+#include <QLineEdit>
+#include <QLabel>
 
+#include "arcwindow.h"
 #include "echowindow.h"
+#include "farwindow.h"
 #include "knowndevices.h"
 #include "phasetools.h"
 #include "phasewindows.h"
 #include "polarwindow.h"
+#include "sensorwindow.h"
 
 /// @brief Проверки окна TMC_DN.
 class TestTmcDn : public QObject
@@ -55,6 +61,7 @@ private slots:
     /// @brief Одна команда открывает все частоты по порядку; лишние файлы не попадают, документы не портятся.
     void openAllFrequencies();
     /// @brief ЭПР поворота по шагам: файлы находятся сами, значения и лепесток известны, виды и единицы переключаются.
+    void farSensor();
     void echoAngles();
     /// @brief ЭПР обновляется по мере расчёта; недописанные файлы не показываются; пустая сцена меняется — пересчёт.
     void echoFollowsCalculation();
@@ -520,6 +527,90 @@ void TestTmcDn::writeEcho(const QString &name, double ghz, double gain, double t
 static double echoLevel(double ghz, double gain)
 {
     return 10 * std::log10(2 * 3.14159265358979323846 * ghz * 1e9 / 299792458 * 0.09 * gain * gain);
+}
+
+/// Дальний датчик: окно находит задание и сигналы, пишет файлы и открывает окна датчиков.
+void TestTmcDn::farSensor()
+{
+    const QDir dir(m_dir.path());
+    for (int k = 0; k <= 20; ++k)
+        writeRow(QStringLiteral("fs_%1MHz.DAT").arg(8000 + 200 * k), 6, 8 + 0.2 * k, 15);
+    QByteArray t = "#TMC_GraphicsOutputSignalFile FormVer2.0 2000\n!nT\tnBlock\tUp\tUo\n";
+    for (int i = 0; i < 3000; ++i) {
+        const double ns = i * 0.002, u = std::exp(-std::pow((ns - 1) / 0.25, 2)) * std::cos(2 * 3.14159265358979 * 10 * ns);
+        t += QByteArray::number(i) + ' ' + QByteArray::number(ns * 1e-9, 'g', 7) + " 7 " + QByteArray::number(u) + " 0\n";
+    }
+    probe::writeText(dir.filePath(QStringLiteral("sig.t")), t);
+    probe::writeText(dir.filePath(QStringLiteral("other.tpl")), "#TMC_RT_H\n#STEP\n#PARM\n LONG_UNIT mm;\n TIME_UNIT ns;\n FREQ_UNIT GHz;\n DELTA 1;\n TIME 0; 6;\n X_MIN 0;\n"
+        " X_MAX 100;\n Y_MIN 0;\n Y_MAX 100;\n FREQ 10;\n#END_PARM\n#TOPOLOGY\n BLOCK 1;\n  RECT_STAT METAL; 10; 20; 10; 20;\n END_B\n#END_TOPOLOGY\n"
+        "#LINK_LIST\n T 1; 0; 0;\n#END_LINK\n#OUTPUT\n FILE sig;\n FIELD_DISTRIBUTION_M fs; 10; 0; 5.95;\n#END_OUTPUT\n#END_STEP\n#EOF\n");
+    probe::writeText(dir.filePath(QStringLiteral("fs-far_mine.sns")), "чужой файл");
+
+    const FarSource s = farSource(dir.filePath(QStringLiteral("fs_9000MHz.DAT")));
+    QCOMPARE(s.files.size(), 21);
+    QVERIFY(s.task && !s.xKernel);
+    QCOMPARE(QFileInfo(s.signalFile).fileName(), QStringLiteral("sig.t"));
+    QVERIFY(std::fabs(s.to - 5.95e-9) < 1e-14 && s.freq == 10e9);
+
+    MainWindow w;
+    w.show();
+    w.openFar(dir.filePath(QStringLiteral("fs_9000MHz.DAT")));
+    FarWindow *f = w.findChild<FarWindow *>();
+    QVERIFY(f);
+    auto *run = f->findChild<QPushButton *>(QStringLiteral("run"));
+    auto *note = f->findChild<QLabel *>(QStringLiteral("note"));
+    auto *angles = f->findChild<QLineEdit *>(QStringLiteral("angles"));
+    auto *r = f->findChild<QDoubleSpinBox *>(QStringLiteral("distance"));
+    QVERIFY(run->isEnabled());
+    r->setValue(0.03);  // внутри контура
+    QTest::mouseClick(run, Qt::LeftButton);
+    QVERIFY(note->text().contains(QChar(0x26A0)));
+    angles->setText(QStringLiteral("0; abc"));
+    QTest::mouseClick(run, Qt::LeftButton);
+    QVERIFY(note->text().contains(QStringLiteral("abc")));
+    QVERIFY(dir.entryList({QStringLiteral("fs-far*.t")}).isEmpty());
+
+    r->setValue(30);
+    angles->setText(QStringLiteral("0; -12.5"));
+    f->findChild<QDoubleSpinBox *>(QStringLiteral("arcStep"))->setValue(5);
+    QTest::mouseClick(run, Qt::LeftButton);
+    QVERIFY2(!note->text().contains(QChar(0x26A0)), qPrintable(note->text()));
+    // Чужой файл цел: результат получил имя с номером.
+    QCOMPARE(dir.entryList({QStringLiteral("fs-far*")}, QDir::Files, QDir::Name),
+             (QStringList{QStringLiteral("fs-far2.t"), QStringLiteral("fs-far2_arc.sns"), QStringLiteral("fs-far2_deg0.sns"),
+                          QStringLiteral("fs-far2_degm12p5.sns"), QStringLiteral("fs-far_mine.sns")}));
+    SensorWindow *points = w.findChild<SensorWindow *>();
+    ArcWindow *arc = w.findChild<ArcWindow *>();
+    QVERIFY(points && arc);
+    QTest::qWait(100);
+
+    // Синфазный ряд с одинаковыми амплитудами на всех частотах: на оси — короткий импульс через R/c.
+    QFile file(dir.filePath(QStringLiteral("fs-far2_deg0.sns")));
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QByteArray text = file.readAll();
+    tmcsens::Sensor sensor;
+    sensor.feed(text.constData(), size_t(text.size()));
+    const tmcsens::Field field = tmcsens::field(sensor);
+    const tmcsens::Pulse p = tmcsens::pulse(field.t, field.ez, sensor.dt);
+    QVERIFY2(std::fabs(p.topTime - 30 / 299792458.0) < 3e-11, qPrintable(QString::number(p.topTime * 1e9)));
+    QVERIFY(p.peak > 0);
+    file.close();
+
+    // Повторный расчёт заменяет свои файлы, открытые окна остаются.
+    angles->setText(QStringLiteral("20"));
+    f->findChild<QCheckBox *>(QStringLiteral("arc"))->setChecked(false);
+    QTest::mouseClick(run, Qt::LeftButton);
+    QCOMPARE(dir.entryList({QStringLiteral("fs-far2*")}, QDir::Files, QDir::Name),
+             (QStringList{QStringLiteral("fs-far2.t"), QStringLiteral("fs-far2_deg20.sns")}));
+    QCOMPARE(w.findChildren<SensorWindow *>().size(), 1);
+    f->close();
+
+    // Мало частот: причина названа, кнопка недоступна.
+    w.openFar(dir.filePath(QStringLiteral("ant_9000MHz.DAT")));
+    QTest::qWait(50);
+    f = w.findChildren<FarWindow *>().constLast();
+    QVERIFY(!f->findChild<QPushButton *>(QStringLiteral("run"))->isEnabled());
+    QVERIFY(f->findChild<QLabel *>(QStringLiteral("note"))->text().contains(QChar(0x26A0)));
 }
 
 void TestTmcDn::echoAngles()

@@ -11,7 +11,8 @@ add_library(tmc_viewer_math STATIC
     spectrumtools.cpp
     echotools.cpp
     timefreqtools.cpp
-    sensortools.cpp)
+    sensortools.cpp
+    fartools.cpp)
 target_include_directories(tmc_viewer_math PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(tmc_viewer_math PRIVATE -Wall -Wextra)
 

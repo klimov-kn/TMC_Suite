@@ -88,6 +88,9 @@ public:
     /// @note Файл не подходит — сообщение, окно не создаётся.
     /// @see https://www.tamic.ru/docs/code/tmc-dn.html#echo
     void openEcho(const QString &path);
+    /// @brief Открывает окно «Дальний датчик»: импульс за пределами счётной области по файлам ДН на многих частотах.
+    /// @param[in] path  файл `.DAT` любой частоты
+    void openFar(const QString &path);
 
     /// Текст в строку состояния от кода Windows-версии (PutTrace, PutStatistics).
     /// @param[in] pane номер ячейки: 0 — левая, 1 — правая
@@ -127,6 +130,12 @@ private slots:
     /// @brief Команда File > Open RCS: выбор файла `.t` и показ ЭПР объекта.
     /// @see https://www.tamic.ru/docs/code/tmc-dn.html#echo
     void onOpenEcho();
+    /// @brief Команда «Дальний датчик»: файлы ДН открытого документа, а если их нет — выбор файла.
+    void onOpenFar();
+    /// @brief Показывает рассчитанные дальние датчики.
+    /// @param[in] file  файл `.t`
+    /// @param[in] arc   среди датчиков есть дуга
+    void showFar(const QString &file, bool arc);
 
 private:
     /// @brief Строит меню File, Edit, View (с подменю Zoom и Translate, флажками строки состояния и панели), Config (язык, редактор, цвета, шрифт), Window, Help по таблицам команд.

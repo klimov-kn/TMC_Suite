@@ -67,6 +67,7 @@ if(TMC_BUILD_GUI)
       echoseries.cpp            # файлы .t расчёта ЭПР
       echoshape.cpp             # геометрия цели из заданий .tpl
       echowindow.cpp            # окно «ЭПР объекта»
+      farwindow.cpp             # окно «Дальний датчик»
       dialogs/dialog_registry.cpp
       ${TMC_DN_DIALOG_UI}
       resources/tmc_dn.qrc)
