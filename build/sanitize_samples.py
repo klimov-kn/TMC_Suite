@@ -12,7 +12,7 @@
 """
 import os, re, sys
 
-SERVICE = re.compile(r'(\.\$os|\.\$oc|\.\$op|_temp0|_temp1|\.bak)$', re.I)
+SERVICE = re.compile(r'(\.\$os|\.\$oc|\.\$op|_temp0|_temp1|\.bak|~\$Prepr\$~\d*)$', re.I)
 TEXT_EXT = ('.t', '.tos', '.toc', '.soc', '.dop')
 COMMENT = re.compile(rb'^(!\s*file name\s*:?\s*)([A-Za-z]:\\[^\r\n]*?)(?=\r?$)', re.I | re.M)
 

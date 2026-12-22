@@ -21,7 +21,10 @@
 #define AppPublisher "К. Н. Климов"
 #define AppURL       "http://www.tamic.ru"
 #define AppYear      "2026"
-#define DistDir      "..\dist\TMC_Suite_Qt6_win64"
+; Поставка из другой папки: ISCC /DDistDir=<папка>
+#ifndef DistDir
+  #define DistDir    "..\dist\TMC_Suite_Qt6_win64"
+#endif
 #define LicenseRu    "LICENSE_ru.txt"
 ; английский мастер показывает английский текст: краткое изложение + полный текст Apache 2.0
 #define LicenseEn    "LICENSE_en.txt"

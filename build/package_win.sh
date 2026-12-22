@@ -17,10 +17,11 @@ for exe in planarrt_h planarrt_x tmcgrout tmcros tmc_dn; do
 done
 FV="$BIN/fieldview.exe"
 [ -f "$FV" ] && cp "$FV" "$OUT/"
-# TPL Designer: программа, утилита gen_lr2, библиотеки OpenCASCADE (libTK*.dll — импорт STEP;
+# TPL Designer: программа, библиотеки OpenCASCADE (libTK*.dll — импорт STEP;
 # сборка кладёт рядом ровно нужные), примеры 3D-моделей и руководство.
 TPLD="$HERE/src/tpl_designer"
-cp "$BIN/TplDesigner.exe" "$BIN/gen_lr2.exe" "$OUT/"
+# gen_lr2.exe — утилита разработчика (пишет проверочные задания из консоли), пользователю она не нужна.
+cp "$BIN/TplDesigner.exe" "$OUT/"
 cp "$BIN"/libTK*.dll "$OUT/"
 cp -r "$TPLD/data/models" "$OUT/models"
 cp "$TPLD/docs/user-guide/TPL-Designer-rukovodstvo.pdf" "$OUT/"
@@ -44,8 +45,12 @@ SAMPLES="$TMC_ROOT/samples"
 mkdir -p "$OUT/samples/MULTIFREQ"
 cp -r "$SAMPLES/DEMO" "$OUT/samples/"
 cp "$SAMPLES/MULTIFREQ/README.md" "$SAMPLES"/MULTIFREQ/wg_*.tpl "$SAMPLES/MULTIFREQ/wg_multi.sig"    "$SAMPLES/MULTIFREQ/f_diel_sweep.s" "$OUT/samples/MULTIFREQ/"
-# Графики вьюверов по шагам: задания, готовые результаты, инструкции (собирает tools/graph_samples/build_set.py).
+# Графики вьюверов по шагам: задания, готовые результаты, инструкции (страницы собирает tools/graph_samples/build_guide.py).
 cp -r "$SAMPLES/GRAPHS" "$OUT/samples/"
+# Документы вьюверов, пересохранённые при просмотре (масштаб, цвета), — в исходном виде из git.
+( cd "$TMC_ROOT" && git ls-files -m -- samples/GRAPHS | grep -E '\.(tos|soc|dop)$' || true ) | while read -r f; do
+  ( cd "$TMC_ROOT" && git show "HEAD:$f" ) > "$OUT/$f" && echo "из git: $f"
+done
 # Без личных путей машины сборки и без служебных файлов вьюверов (Т-35, п. 4).
 python -X utf8 "$HERE/build/sanitize_samples.py" "$OUT/samples" || exit 1
 cd "$OUT"

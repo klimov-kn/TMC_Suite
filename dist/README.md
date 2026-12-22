@@ -15,7 +15,7 @@
 dist/
 ├── win64/
 │   ├── bin/                  planarrt_h.exe, planarrt_x.exe, tmcgrout.exe, tmcros.exe,
-│   │                         tmc_dn.exe, fieldview.exe, TplDesigner.exe, gen_lr2.exe
+│   │                         tmc_dn.exe, fieldview.exe, TplDesigner.exe
 │   └── lib/                  библиотеки пакета
 └── TMC_Suite_Qt6_win64/      готовая папка для запуска (собирает build/package_win.sh)
 ```
