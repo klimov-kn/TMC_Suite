@@ -181,18 +181,24 @@ private slots:
     void kernelConfirmsSum_data()
     {
         QTest::addColumn<bool>("x");
-        QTest::newRow("H") << false;
-        QTest::newRow("X") << true;
+        QTest::addColumn<QVector<double>>("y");
+        const QVector<double> five{60, 150, 270, 340, 500};     // промежутки 90, 120, 70, 160 мм
+        QTest::newRow("H, 5 ports") << false << five;
+        QTest::newRow("X, 5 ports") << true << five;
+        QTest::newRow("H, 2 ports") << false << QVector<double>{100, 430};
+        QTest::newRow("H, 10 ports") << false << QVector<double>{40, 90, 150, 200, 250, 310, 360, 415, 470, 540};
     }
     void kernelConfirmsSum()
     {
         QFETCH(bool, x);
+        QFETCH(QVector<double>, y);
         const QString kernel = QStandardPaths::findExecutable(x ? "planarrt_x" : "planarrt_h", {QStringLiteral(TMC_KERNEL_DIR)});
         if (kernel.isEmpty())
             QSKIP("the kernel is not built");
         const Material wall = x ? Material::Magnetic : Material::Metal;
         QTemporaryDir dir;
-        Project p = array({60, 150, 270, 340, 500});     // промежутки 90, 120, 70, 160 мм
+        Project p = array(y);
+        const int count = int(y.size());
         p.box = {0, 700, 0, 600};
         p.kernel = x ? Kernel::X : Kernel::H;
         p.timeMax = 5;
@@ -209,7 +215,7 @@ private slots:
             p.shapes << s;
         };
         double edge = 0;
-        for (const Port &q : array({60, 150, 270, 340, 500}).ports) {
+        for (const Port &q : array(y).ports) {
             rect(wall, 0, 60, q.from - 2, q.from);
             rect(wall, 0, 60, q.to, q.to + 2);
             rect(Material::Absorber, 0, 8, edge, q.from - 2);
@@ -244,18 +250,18 @@ private slots:
         }
         const FocusTimes t = measuredDelays(waves);
         const QVector<double> geometry = pointDelays(p, ports, p.sensors[0].a, 60);
-        for (int i = 0; i < 5; ++i)
+        for (int i = 0; i < count; ++i)
             qInfo("port %d: arrival %.4f, delay by run %.4f, by geometry %.4f ns", i + 1, t.arrival[i], t.delay[i], geometry[i]);
         double peak[2];
         for (int k = 0; k < 2; ++k) {
             Project q = p;
             q.name = q.output.signalFile = k ? "focused" : "together";
             q.output.sMatrix = q.output.topology = false;
-            QCOMPARE(applyDelays(&q, ports, k ? t.delay : QVector<double>(5, 0.0)), QString());
+            QCOMPARE(applyDelays(&q, ports, k ? t.delay : QVector<double>(count, 0.0)), QString());
             QCOMPARE(run(q), QString());
             FocusWave actual;
             QVERIFY(readFocusWave(dir.filePath(q.name + "_corner.sns"), &actual));
-            const FocusWave sum = superpose(waves, k ? t.delay : QVector<double>(5, 0.0));
+            const FocusWave sum = superpose(waves, k ? t.delay : QVector<double>(count, 0.0));
             peak[k] = focusPeak(actual);
             double worst = 0;
             for (size_t i = 0; i < actual.a.size(); ++i) {
