@@ -171,6 +171,7 @@ FocusWindow::FocusWindow(const tpl::Project &p, const QString &dir, QWidget *par
         if (m_filling)
             return;
         showPlace();
+        m_done.clear();
         m_actual = {};
         m_applied = false;
         if (const tpl::Sensor *s = target())
@@ -179,6 +180,7 @@ FocusWindow::FocusWindow(const tpl::Project &p, const QString &dir, QWidget *par
         refresh();
     });
     connect(m_method, &QComboBox::currentIndexChanged, this, [this](int method) {
+        m_done.clear();
         if (method == Manual && !m_filling)
             m_manual = known(m_used, m_ports.size()) ? m_used : QVector<double>(m_ports.size(), 0.0);
         refresh();
@@ -212,6 +214,7 @@ FocusWindow::FocusWindow(const tpl::Project &p, const QString &dir, QWidget *par
                 m_manual = known(m_used, m_ports.size()) ? m_used : QVector<double>(m_ports.size(), 0.0);
             m_manual[row] = v;
         }
+        m_done.clear();
         const bool manual = ok && column == kDelay;
         // Таблица строится заново, а сигнал пришёл из её же ячейки.
         QTimer::singleShot(0, this, [this, manual]() {
@@ -333,8 +336,10 @@ void FocusWindow::settle()
     const bool moved = s && s->a != m_place;
     if (s)
         m_place = s->a;
-    if (moved)
+    if (moved) {
         m_actual = {};
+        m_done.clear();
+    }
     const bool wasRunning = m_process;
     if (m_process && m_processText != preliminaryText(true))
         stopRun();
@@ -569,6 +574,8 @@ void FocusWindow::refresh()
     else if (beam())
         note = tpl::tr("Вдали волны плоские: задержки зависят только от угла. Предварительный расчёт здесь не нужен — выберите «По геометрии».",
                        "Far away the waves are plane: the delays depend only on the angle. No preliminary run is needed: choose «By geometry».");
+    else if (note.isEmpty() && !m_done.isEmpty())
+        note = m_done;
     else if (note.isEmpty())
         note = tpl::tr("Сумма получена сложением импульсов, записанных по одному: среда линейна, и расчёт всех входов вместе даст то же. "
                        "Вес и задержку можно ввести в таблице.",
@@ -605,6 +612,7 @@ void FocusWindow::startRun()
         refresh();
         return;
     }
+    m_done.clear();
     m_processText = preliminaryText(true);
     m_runScene = preliminaryText(false);
     m_process = new QProcess(this);
@@ -678,13 +686,14 @@ void FocusWindow::apply(bool step)
     }
     m_p = p;
     m_applied = true;
-    emit applied(p, step);
     const tpl::Sensor *s = target();
-    setNote(s ? tpl::tr("Задержки для датчика %1 записаны в сигналы входов. Рассчитайте задание; для карты поля включите в ядре топологию, поля и "
+    m_done = s ? tpl::tr("Задержки для датчика %1 записаны в сигналы входов. Рассчитайте задание; для карты поля включите в ядре топологию, поля и "
                         "синхронизацию. Кнопка 3 делает это сама.",
                         "The delays for sensor %1 are written into the port signals. Calculate the task; for a field map turn on topology, fields and "
                         "synchronization in the kernel. Button 3 does this by itself.").arg(s->name)
-              : tpl::tr("Задержки записаны в сигналы входов.", "The delays are written into the port signals."));
+              : tpl::tr("Задержки записаны в сигналы входов.", "The delays are written into the port signals.");
+    setNote(m_done);
+    emit applied(p, step);
 }
 
 void FocusWindow::showField()
@@ -722,11 +731,12 @@ void FocusWindow::showField()
     const QString base = tpl::stepName(m_p, target()->name);
     if (error.isEmpty())
         kernelrun::startStepWithField(m_p.kernel, QDir(m_dir).filePath(name), chosen, QDir(m_dir).filePath(base + QStringLiteral(".ex")), &error);
-    setNote(!error.isEmpty() ? error
+    m_done = !error.isEmpty() ? error
                              : tpl::tr("Записано задание %1, шаги: %2. Считается шаг %3 — датчик %4; поле в FieldView, файл %5.ex. Карта максимумов там — Ctrl+M.",
                                        "The task %1 is written, steps: %2. Step %3 is calculated: sensor %4; the field is in FieldView, file %5.ex. Ctrl+M there gives "
                                        "the map of maximums.")
-                                   .arg(name, names.join(QStringLiteral(", "))).arg(chosen).arg(target()->name, base));
+                                   .arg(name, names.join(QStringLiteral(", "))).arg(chosen).arg(target()->name, base);
+    setNote(m_done);
 }
 
 void FocusWindow::compare()

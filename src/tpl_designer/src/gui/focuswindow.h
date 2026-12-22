@@ -72,6 +72,7 @@ private:
     QString m_dir;
     QVector<int> m_ports;
     QVector<tpl::FocusWave> m_waves;    ///< импульсы входов по одному; пусто — расчёта нет
+    QString m_done;                     ///< что сделала последняя кнопка; до следующего действия
     QString m_state;                    ///< что с предварительным расчётом
     QVector<double> m_weights, m_used, m_manual;
     tpl::FocusWave m_actual;            ///< датчик основного расчёта

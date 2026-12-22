@@ -368,6 +368,11 @@ private slots:
         w.findChild<QPushButton *>("focusApply")->click();
         QCOMPARE(applied.count(), 1);
         const Project out = applied[0][0].value<Project>();
+        // Главное окно возвращает задание; сообщение остаётся до следующего действия.
+        w.setProject(out, dir.path());
+        QTest::qWait(600);
+        QVERIFY2(w.note().contains("The delays for sensor corner are written"), qPrintable(w.note()));
+        QVERIFY(std::fabs(w.delays()[0] - 0.42) < 1e-3);
         QCOMPARE(out.ports[1].signal.amplitude, 0.5);
         QVERIFY(std::fabs(out.ports[0].signal.center - 1.02) < 1e-3);
         // Задержка, введённая в таблице, — способ «Вручную».
