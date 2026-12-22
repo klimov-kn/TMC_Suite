@@ -110,6 +110,36 @@ private slots:
         }
     }
 
+    /// Положительный импульс X-ядра рисуется положительным, под каким бы углом он ни пришёл.
+    void positivePulseStaysPositive()
+    {
+        QTemporaryDir dir;
+        for (int angle = -180; angle < 180; angle += 15) {
+            QByteArray t = "TMC sensor data file, format 1\n!NAME a\n!KIND POINT\n!KERNEL X\n!SHOW \n!FREQ 2.4e9\n!DELTA 0.002\n!DT 4.7e-12\n!SCALE 1\n!LONGUNIT mm 0.001\n!TIMEUNIT ns 1e-9\n"
+                           "!P 1.1 0.6 0 1 0 0\n!DATA nT t[s] U SX SY\n";
+            const double fi = qDegreesToRadians(double(angle));
+            for (int i = 0; i < 300; ++i) {
+                const double u = std::exp(-std::pow((i - 150) / 21.0, 2));
+                t += QStringLiteral("%1 %2 %3 %4 %5\n").arg(i).arg(i * 4.7e-12).arg(u).arg(-2.83 * u * std::cos(fi)).arg(-2.83 * u * std::sin(fi)).toLatin1();
+            }
+            QFile f(dir.filePath("a.sns"));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(t);
+            f.close();
+            FocusWave w;
+            QVERIFY(readFocusWave(f.fileName(), &w));
+            const auto ends = [](const FocusWave &v) {
+                const std::vector<double> y = focusValues(v);
+                const auto [lo, hi] = std::minmax_element(y.begin(), y.end());
+                return std::pair(*lo, *hi);
+            };
+            const auto [lo, hi] = ends(w);
+            QVERIFY2(hi > 0.9 && std::fabs(lo) < 0.05 * hi, qPrintable(QStringLiteral("%1: %2 %3").arg(angle).arg(lo).arg(hi)));
+            const auto [lo2, hi2] = ends(superpose({w, w}, {0, 0}, {-1, -1}));
+            QVERIFY(std::fabs(lo2 + 2 * hi) < 1e-9 && hi2 < 0.05 * -lo2);
+        }
+    }
+
     /// Сдвигается весь сигнал, а не только центр огибающей.
     void delayMovesCarrierToo()
     {

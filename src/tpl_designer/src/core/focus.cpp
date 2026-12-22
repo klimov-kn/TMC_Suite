@@ -353,6 +353,9 @@ bool readFocusWave(const QString &path, FocusWave *w, double *end)
     w->dt = (e.t.back() - e.t.front()) / double(e.t.size() - 1) * 1e9;
     w->a = s.xKernel ? e.ex : e.ez;
     w->b = s.xKernel ? e.ey : std::vector<double>();
+    w->plus = {};
+    for (size_t i = 0; s.xKernel && i < e.t.size(); ++i)
+        w->plus += QPointF(e.ex[i], e.ey[i]) * e.hz[i];
     if (end)
         *end = e.t.back() * 1e9;
     return true;
@@ -430,6 +433,7 @@ FocusWave superpose(const QVector<FocusWave> &waves, const QVector<double> &dela
     for (int i = 0; i < waves.size(); ++i) {
         const FocusWave &w = waves[i];
         const double k = weights.value(i, 1.0);
+        out.plus += std::fabs(k) * w.plus;
         for (size_t j = 0; j < n; ++j) {
             const double at = (out.t0 + double(j) * out.dt - delays.value(i) - w.t0) / w.dt;
             out.a[j] += k * between(w.a, at);
@@ -465,7 +469,15 @@ double focusPeak(const FocusWave &w, double *time)
 
 std::vector<double> focusValues(const FocusWave &w)
 {
-    return w.b.empty() ? w.a : tmcsens::principal(w.a, w.b);
+    if (w.b.empty())
+        return w.a;
+    double axis = 0;
+    std::vector<double> u = tmcsens::principal(w.a, w.b, &axis);
+    axis = qDegreesToRadians(axis);
+    if (std::cos(axis) * w.plus.x() + std::sin(axis) * w.plus.y() < 0)
+        for (double &v : u)
+            v = -v;
+    return u;
 }
 
 } // namespace tpl

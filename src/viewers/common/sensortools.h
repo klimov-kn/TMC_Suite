@@ -83,7 +83,8 @@ Values magnitude(const Values &a, const Values &b);
 /// @brief Проекция вектора на его главную ось (направление наибольшей энергии) — сигнал со знаком.
 /// @param[in]  a, b   компоненты
 /// @param[out] angle  направление оси, градусы; nullptr — не нужно
-Values principal(const Values &a, const Values &b, double *angle = nullptr);
+/// @param[in]  like   другое поле той же волны: у оси два направления, берётся то, где знаки совпадают
+Values principal(const Values &a, const Values &b, double *angle = nullptr, const Values *like = nullptr);
 
 /// @brief Аналитический сигнал (преобразование Гильберта через спектр).
 std::vector<std::complex<double>> analytic(const Values &u);

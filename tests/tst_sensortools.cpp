@@ -259,6 +259,11 @@ void TestSensorTools::principalAxis()
     const Values p = principal(a, b, &angle);
     QVERIFY(std::fabs(angle - 0.5 * 180 / kPi) < 1e-9);
     QVERIFY(std::fabs(p[500] - u[500]) < 1e-12);
+    // Из двух направлений оси берётся то, где знак тот же, что у второго поля.
+    Values h(u);
+    for (double &v : h)
+        v *= -0.01;
+    QVERIFY(std::fabs(principal(a, b, &angle, &h)[500] + u[500]) < 1e-12);
 }
 
 void TestSensorTools::arcProfileOrder()

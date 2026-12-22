@@ -238,7 +238,7 @@ Values magnitude(const Values &a, const Values &b)
     return m;
 }
 
-Values principal(const Values &a, const Values &b, double *angle)
+Values principal(const Values &a, const Values &b, double *angle, const Values *like)
 {
     double aa = 0, bb = 0, ab = 0;
     const std::size_t n = std::min(a.size(), b.size());
@@ -251,6 +251,12 @@ Values principal(const Values &a, const Values &b, double *angle)
     Values u(n);
     for (std::size_t i = 0; i < n; ++i)
         u[i] = a[i] * c + b[i] * s;
+    double same = 0;
+    for (std::size_t i = 0; like && i < std::min(n, like->size()); ++i)
+        same += u[i] * (*like)[i];
+    if (same < 0)
+        for (double &v : u)
+            v = -v;
     if (angle)
         *angle = fi * 180 / kPi;
     return u;

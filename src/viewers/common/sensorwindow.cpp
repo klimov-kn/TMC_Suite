@@ -295,8 +295,8 @@ const SensorWindow::Ready &SensorWindow::ready(int index)
         return r;
     r.field = tmcsens::field(s, k);
     const tmcsens::Field &f = r.field;
-    r.main = s.xKernel ? tmcsens::principal(f.ex, f.ey, &r.axis) : f.ez;
-    const Values h = s.xKernel ? f.hz : tmcsens::principal(f.hx, f.hy);
+    r.main = s.xKernel ? tmcsens::principal(f.ex, f.ey, &r.axis, &f.hz) : f.ez;
+    const Values h = s.xKernel ? f.hz : tmcsens::principal(f.hx, f.hy, nullptr, &f.ez);
     r.e = tmcsens::pulse(f.t, r.main, s.dt);
     r.h = tmcsens::pulse(f.t, h, s.dt);
     const Values flow = tmcsens::magnitude(f.sx, f.sy);

@@ -237,7 +237,7 @@ void PulseWindow::rebuild(bool keepZoom)
         w.t0 = f.t[0];
         w.dt = s.dt;
         w.impedance = f.impedance;
-        w.u = s.xKernel ? tmcsens::principal(f.ex, f.ey) : f.ez;
+        w.u = s.xKernel ? tmcsens::principal(f.ex, f.ey, nullptr, &f.hz) : f.ez;
         measure(w);
         if (largest(input.u) > 0)
             w.shape = tmcsens::match(w.t0, w.u, 0, input.u, w.dt);
