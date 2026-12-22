@@ -178,14 +178,23 @@ private slots:
     }
 
     /// Настоящее ядро: предсказанная сумма совпадает с расчётом всех входов вместе, импульсы складываются в точке.
+    void kernelConfirmsSum_data()
+    {
+        QTest::addColumn<bool>("x");
+        QTest::newRow("H") << false;
+        QTest::newRow("X") << true;
+    }
     void kernelConfirmsSum()
     {
-        const QString kernel = QStandardPaths::findExecutable("planarrt_h", {QStringLiteral(TMC_KERNEL_DIR)});
+        QFETCH(bool, x);
+        const QString kernel = QStandardPaths::findExecutable(x ? "planarrt_x" : "planarrt_h", {QStringLiteral(TMC_KERNEL_DIR)});
         if (kernel.isEmpty())
-            QSKIP("planarrt_h is not built");
+            QSKIP("the kernel is not built");
+        const Material wall = x ? Material::Magnetic : Material::Metal;
         QTemporaryDir dir;
         Project p = array({60, 150, 270, 340, 500});     // промежутки 90, 120, 70, 160 мм
         p.box = {0, 700, 0, 600};
+        p.kernel = x ? Kernel::X : Kernel::H;
         p.timeMax = 5;
         p.sensors[0].a = {600, 480};
         // Стенки-волноводы у входов и поглотитель вокруг: рупора здесь не нужны.
@@ -201,8 +210,8 @@ private slots:
         };
         double edge = 0;
         for (const Port &q : array({60, 150, 270, 340, 500}).ports) {
-            rect(Material::Metal, 0, 60, q.from - 2, q.from);
-            rect(Material::Metal, 0, 60, q.to, q.to + 2);
+            rect(wall, 0, 60, q.from - 2, q.from);
+            rect(wall, 0, 60, q.to, q.to + 2);
             rect(Material::Absorber, 0, 8, edge, q.from - 2);
             edge = q.to + 2;
         }
@@ -257,7 +266,8 @@ private slots:
             qInfo("%s: peak %.5f V/m, predicted %.5f, limit %.5f, largest difference %.2g", qPrintable(q.name), peak[k], focusPeak(sum), limit, worst);
             QVERIFY(worst < 0.01 * peak[k]);
         }
-        QVERIFY(peak[1] > 0.97 * limit && peak[1] > 1.3 * peak[0]);
+        // X-ядро: E лежит в плоскости, и направления E у волн с разных сторон различаются — предел немного недостижим.
+        QVERIFY(peak[1] > (x ? 0.95 : 0.97) * limit && peak[1] > 1.3 * peak[0]);
     }
 
     void windowAppliesDelays()
