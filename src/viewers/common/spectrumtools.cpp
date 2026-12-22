@@ -23,9 +23,26 @@ constexpr double kPi = 3.14159265358979323846;
 /// Нечисло: значение не определено.
 constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
 
-/// @brief Быстрое преобразование Фурье на месте.
-/// @param[in,out] a     отсчёты; их число — степень двойки
-/// @param[in]     sign  -1 — прямое, 1 — обратное (без деления на число отсчётов)
+/// @brief Вес отсчёта.
+/// @param[in] taper  окно
+/// @param[in] i      номер отсчёта
+/// @param[in] n      число отсчётов
+/// @return Вес от 0 до 1; окно симметрично, крайние отсчёты не обнуляются.
+double weight(Taper taper, std::size_t i, std::size_t n)
+{
+    const double a = 2 * kPi * (double(i) + 0.5) / double(n);
+    switch (taper) {
+    case TAPER_HANN:
+        return 0.5 - 0.5 * std::cos(a);
+    case TAPER_BLACKMAN:
+        return 0.42 - 0.5 * std::cos(a) + 0.08 * std::cos(2 * a);
+    default:
+        return 1;
+    }
+}
+
+} // namespace
+
 void fft(std::vector<Complex> &a, int sign)
 {
     const std::size_t n = a.size();
@@ -52,26 +69,6 @@ void fft(std::vector<Complex> &a, int sign)
         }
     }
 }
-
-/// @brief Вес отсчёта.
-/// @param[in] taper  окно
-/// @param[in] i      номер отсчёта
-/// @param[in] n      число отсчётов
-/// @return Вес от 0 до 1; окно симметрично, крайние отсчёты не обнуляются.
-double weight(Taper taper, std::size_t i, std::size_t n)
-{
-    const double a = 2 * kPi * (double(i) + 0.5) / double(n);
-    switch (taper) {
-    case TAPER_HANN:
-        return 0.5 - 0.5 * std::cos(a);
-    case TAPER_BLACKMAN:
-        return 0.42 - 0.5 * std::cos(a) + 0.08 * std::cos(2 * a);
-    default:
-        return 1;
-    }
-}
-
-} // namespace
 
 Part cut(const Values &t, const Values &u, double from, double to)
 {

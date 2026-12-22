@@ -45,22 +45,6 @@ double decibels(double v)
     return 20 * std::log10(v);
 }
 
-/// @brief Цвет шкалы: от тёмно-фиолетового к светло-жёлтому (палитра типа «inferno»).
-/// @param[in] x  место на шкале, 0…1
-/// @return Цвет.
-QRgb colorAt(double x)
-{
-    static const QColor stops[] = {QColor(0x00, 0x00, 0x04), QColor(0x42, 0x0a, 0x68), QColor(0x93, 0x26, 0x67),
-                                   QColor(0xdd, 0x51, 0x3a), QColor(0xfc, 0xa5, 0x0a), QColor(0xfc, 0xff, 0xa4)};
-    constexpr int last = int(sizeof(stops) / sizeof(stops[0])) - 1;
-    x = std::clamp(x, 0.0, 1.0) * last;
-    const int i = std::min(int(x), last - 1);
-    const double w = x - i;
-    const QColor &a = stops[i], &b = stops[i + 1];
-    return qRgb(int(a.red() + w * (b.red() - a.red())), int(a.green() + w * (b.green() - a.green())),
-                int(a.blue() + w * (b.blue() - a.blue())));
-}
-
 /// @brief Круглый шаг делений: 1, 2 или 5 на степень десяти.
 /// @param[in] span   длина оси
 /// @param[in] count  желаемое число делений
@@ -185,6 +169,19 @@ double upperFrequency(const tmcspec::Part &p, const QDoubleSpinBox *limit)
 
 } // namespace
 
+QRgb levelColor(double x)
+{
+    static const QColor stops[] = {QColor(0x00, 0x00, 0x04), QColor(0x42, 0x0a, 0x68), QColor(0x93, 0x26, 0x67),
+                                   QColor(0xdd, 0x51, 0x3a), QColor(0xfc, 0xa5, 0x0a), QColor(0xfc, 0xff, 0xa4)};
+    constexpr int last = int(sizeof(stops) / sizeof(stops[0])) - 1;
+    x = std::clamp(x, 0.0, 1.0) * last;
+    const int i = std::min(int(x), last - 1);
+    const double w = x - i;
+    const QColor &a = stops[i], &b = stops[i + 1];
+    return qRgb(int(a.red() + w * (b.red() - a.red())), int(a.green() + w * (b.green() - a.green())),
+                int(a.blue() + w * (b.blue() - a.blue())));
+}
+
 // --- картина ---
 
 SpectrogramWidget::SpectrogramWidget(QWidget *parent)
@@ -215,7 +212,7 @@ void SpectrogramWidget::setData(const tmcspec::Spectrogram &s, double depth)
                 QRgb *row = reinterpret_cast<QRgb *>(m_image.scanLine(s.bins - 1 - k));
                 for (int i = 0; i < s.frames; ++i) {
                     const double v = s.at(i, k);
-                    row[i] = std::isnan(v) ? none : colorAt(1.0 + (decibels(v) - m_top) / m_depth);
+                    row[i] = std::isnan(v) ? none : levelColor(1.0 + (decibels(v) - m_top) / m_depth);
                 }
             }
         }
@@ -278,7 +275,7 @@ void SpectrogramWidget::paintEvent(QPaintEvent *)
     // Шкала цвета.
     const QRectF bar(r.right() + 10, r.top(), 12, r.height());
     for (int y = 0; y < int(bar.height()); ++y)
-        p.fillRect(QRectF(bar.left(), bar.bottom() - y - 1, bar.width(), 1), QColor(colorAt(y / bar.height())));
+        p.fillRect(QRectF(bar.left(), bar.bottom() - y - 1, bar.width(), 1), QColor(levelColor(y / bar.height())));
     p.drawRect(bar);
     const double sd = tickStep(m_depth, int(r.height() / 45));
     for (double k = std::ceil((m_top - m_depth) / sd); sd > 0 && k * sd <= m_top; ++k) {

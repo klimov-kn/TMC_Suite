@@ -98,6 +98,10 @@ private slots:
     /// @brief Кнопка Spectrogram в окне Viewport: картина «время — частота» сигнала активного документа (ROADMAP 6.2).
     /// @see https://www.tamic.ru/docs/code/viewers-common.html#spectrum
     void showSpectrogram();
+    /// @brief Кнопка Field sensors в окне Viewport: датчики-точки и датчики-линии рядом с файлами документа.
+    void showSensors();
+    /// @brief Кнопка Sensor arc в окне Viewport: датчики на дуге.
+    void showSensorArc();
     /// @brief Кнопка Resonances from ringing в окне Viewport: резонансные частоты и добротности по затуханию сигнала.
     /// @see https://www.tamic.ru/docs/code/viewers-common.html#spectrum
     void showResonances();

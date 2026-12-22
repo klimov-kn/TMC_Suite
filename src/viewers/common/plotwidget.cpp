@@ -136,7 +136,23 @@ QRectF PlotWidget::plotRect() const
 {
     const int line = fontMetrics().height();
     const double left = 12 + fontMetrics().horizontalAdvance(QStringLiteral("-0.000000"));
-    return QRectF(left, 2 * line, width() - left - 16, height() - 5 * line - 8);
+    return QRectF(left, 2 * line, width() - left - 16, height() - (4 + legendRows()) * line - 8);
+}
+
+int PlotWidget::legendRows() const
+{
+    int rows = 1;
+    double x = 0;
+    const double room = width() - 28 - fontMetrics().horizontalAdvance(QStringLiteral("-0.000000"));
+    for (const PlotSeries &s : m_series) {
+        const double w = fontMetrics().horizontalAdvance(s.name) + 48;
+        if (x > 0 && x + w - 20 > room) {
+            ++rows;
+            x = 0;
+        }
+        x += w;
+    }
+    return rows;
 }
 
 QPointF PlotWidget::toValue(const QPointF &p) const
@@ -246,14 +262,18 @@ void PlotWidget::paintEvent(QPaintEvent *)
     }
     p.restore();
 
-    // Легенда — строкой под осью X.
+    // Легенда — под осью X, при нехватке места в несколько строк.
     double x = r.left();
-    const double y = r.bottom() + 2 * line + 4;
+    double y = r.bottom() + 2 * line + 4;
     for (const PlotSeries &s : m_series) {
+        const int w = fontMetrics().horizontalAdvance(s.name);
+        if (x > r.left() && x + w + 28 > r.right()) {
+            x = r.left();
+            y += line;
+        }
         p.setPen(QPen(s.color, 3));
         p.drawLine(QPointF(x, y + line / 2.0), QPointF(x + 18, y + line / 2.0));
         p.setPen(theme::text());
-        const int w = fontMetrics().horizontalAdvance(s.name);
         p.drawText(QRectF(x + 24, y, w + 4, line), Qt::AlignLeft | Qt::AlignVCenter, s.name);
         x += w + 48;
     }

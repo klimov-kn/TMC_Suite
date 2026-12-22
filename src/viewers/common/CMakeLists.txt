@@ -10,7 +10,8 @@ add_library(tmc_viewer_math STATIC
     markertools.cpp
     spectrumtools.cpp
     echotools.cpp
-    timefreqtools.cpp)
+    timefreqtools.cpp
+    sensortools.cpp)
 target_include_directories(tmc_viewer_math PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(tmc_viewer_math PRIVATE -Wall -Wextra)
 
@@ -28,6 +29,10 @@ if(TMC_BUILD_GUI)
       matchwindow.cpp
       spectrumwindow.cpp
       spectrogramwindow.cpp
+      sensorfiles.cpp
+      sensorwindow.cpp
+      mapwidget.cpp
+      arcwindow.cpp
       graphmarkers.cpp
       viewportpanel.cpp
       liverefresh.cpp

@@ -33,6 +33,8 @@
 #include "liverefresh.h"
 #include "viewportpanel.h"
 #include "spectrogramwindow.h"
+#include "arcwindow.h"
+#include "sensorwindow.h"
 #include "spectrumwindow.h"
 
 // Классы, перенесённые из Windows-версии: документ, вид и рамка окна.
@@ -376,6 +378,8 @@ void MainWindow::createViewportPanel()
     m_viewport->addChart(QStringLiteral("Spectrogram (time - frequency)..."), "actionSpectrogram", [this]() { showSpectrogram(); });
     m_viewport->addChart(QStringLiteral("Resonances from ringing..."), "actionResonances", [this]() { showResonances(); });
     m_viewport->addChart(QStringLiteral("Phase difference of two curves..."), "actionPhaseDifference", [this]() { showPhaseDifference(); });
+    m_viewport->addChart(QStringLiteral("Field sensors (E, H, S)..."), "actionSensors", [this]() { showSensors(); });
+    m_viewport->addChart(QStringLiteral("Sensor arc (angle - time)..."), "actionSensorArc", [this]() { showSensorArc(); });
     m_viewport->addGraphTools({
         [this]() {
             TmcDocumentWindow *d = activeDocument();
@@ -540,6 +544,59 @@ void MainWindow::showSpectrogram()
     };
     (new SpectrogramWindow([d]() { return signalCurves(d->doc->grdoc); }, [d]() { return tmcDocStamp(d->doc->grdoc); },
                            [d]() { return markerInterval(d); }, settings, save, this))->show();
+}
+
+/// @brief Файлы сигналов документа: рядом с ними ядро кладёт файлы датчиков.
+/// @param[in] doc  графики документа
+/// @return Полные пути без повторов.
+static QStringList signalFiles(const TMC_GR_DOC &doc)
+{
+    QStringList files;
+    for (int i = 0; i < doc.nGraph; ++i) {
+        const char *name = doc.psGraph[i].szFileName;
+        const QString path = name && *name ? QFileInfo(QString::fromLocal8Bit(name)).absoluteFilePath() : QString();
+        if (!path.isEmpty() && !files.contains(path, Qt::CaseInsensitive))
+            files << path;
+    }
+    return files;
+}
+
+void MainWindow::showSensors()
+{
+    TmcDocumentWindow *d = activeDocument();
+    if (!d)
+        return;
+    CWinApp *app = AfxGetApp();
+    SensorSettings settings;
+    settings.plot = app->GetProfileInt("Settings", "SensorPlot", settings.plot);
+    settings.amplitude = atof(app->GetProfileString("Settings", "SensorAmplitude", "1"));
+    settings.floor = atof(app->GetProfileString("Settings", "SensorFloor", "-40"));
+    const auto save = [app](const SensorSettings &s) {
+        app->WriteProfileInt("Settings", "SensorPlot", s.plot);
+        app->WriteProfileString("Settings", "SensorAmplitude", QByteArray::number(s.amplitude).constData());
+        app->WriteProfileString("Settings", "SensorFloor", QByteArray::number(s.floor).constData());
+    };
+    (new SensorWindow([d]() { return signalFiles(d->doc->grdoc); }, settings, save, this))->show();
+}
+
+void MainWindow::showSensorArc()
+{
+    TmcDocumentWindow *d = activeDocument();
+    if (!d)
+        return;
+    CWinApp *app = AfxGetApp();
+    ArcSettings settings;
+    settings.view = app->GetProfileInt("Settings", "SensorArcView", settings.view);
+    settings.show = app->GetProfileInt("Settings", "SensorArcShow", settings.show);
+    settings.depth = atof(app->GetProfileString("Settings", "SensorArcDepth", "40"));
+    settings.amplitude = atof(app->GetProfileString("Settings", "SensorAmplitude", "1"));
+    const auto save = [app](const ArcSettings &s) {
+        app->WriteProfileInt("Settings", "SensorArcView", s.view);
+        app->WriteProfileInt("Settings", "SensorArcShow", s.show);
+        app->WriteProfileString("Settings", "SensorArcDepth", QByteArray::number(s.depth).constData());
+        app->WriteProfileString("Settings", "SensorAmplitude", QByteArray::number(s.amplitude).constData());
+    };
+    (new ArcWindow([d]() { return signalFiles(d->doc->grdoc); }, settings, save, this))->show();
 }
 
 void MainWindow::showResonances()

@@ -36,6 +36,7 @@ tmc_add_test(tst_markertools FILES tst_markertools.cpp LIBS tmc_viewer_math Qt6:
 tmc_add_test(tst_spectrumtools FILES tst_spectrumtools.cpp LIBS tmc_viewer_math Qt6::Core)
 tmc_add_test(tst_timefreqtools FILES tst_timefreqtools.cpp LIBS tmc_viewer_math Qt6::Core)
 tmc_add_test(tst_echotools FILES tst_echotools.cpp LIBS tmc_viewer_math Qt6::Core)
+tmc_add_test(tst_sensortools FILES tst_sensortools.cpp LIBS tmc_viewer_math Qt6::Core)
 tmc_add_test(tst_translations FILES tst_translations.cpp LIBS Qt6::Core)
 # TPL Designer: проверка задания до запуска (ROADMAP 5.3) — точность сетки, стенка у входа, память карты.
 tmc_add_test(tst_tpldesigner FILES tst_tpldesigner.cpp LIBS tpl_core Qt6::Core)

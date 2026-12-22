@@ -5,6 +5,9 @@
 /// Часть проверок (`tests`).
 #include "viewerprobe.h"
 
+#include <QListWidget>
+#include <QMouseEvent>
+#include <QTableWidget>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -15,6 +18,8 @@
 #include "knowndevices.h"
 #include "phasetools.h"
 #include "spectrogramwindow.h"
+#include "arcwindow.h"
+#include "sensorwindow.h"
 #include "spectrumwindow.h"
 #include "i18n/tmci18n.h"
 
@@ -32,6 +37,10 @@ private slots:
     void fitsWindow();
     /// @brief Окно «Параметры окна»: графики, картинка и данные активного документа.
     void viewportPanel();
+    /// Окно датчиков: величины, показатели, дочитывание во время счёта, настройки.
+    void sensorWindow();
+    /// Окно дуги: поверхность, показатели, щелчок по картине.
+    void arcWindow();
     /// @brief Фаза TMCROS равна минус фазе сигнала: у прошедшей волны +beta*L (обратный знак к TMCGROUT).
     void phaseSignIsOppositeToSmatrix();
     /// @brief Флажок разворота: у сигнала со сдвигом частоты фаза уходит по прямой, скачков нет, конец прежний.
@@ -88,9 +97,170 @@ void TestTmcros::viewportPanel()
     w.openDocument(m_doc);
     probe::setYType(probe::activeView(w), TMC_GROTS_TYPE_FULL);
     const QString wrong = probe::checkViewport(w, {{"actionSpectrum", "spectrumWindow"}, {"actionSpectrogram", "spectrogramWindow"},
-                                                  {"actionResonances", "resonanceWindow"}, {"actionPhaseDifference", "phaseDifference"}},
+                                                  {"actionResonances", "resonanceWindow"}, {"actionPhaseDifference", "phaseDifference"},
+                                                  {"actionSensors", "sensorWindow"}, {"actionSensorArc", "arcWindow"}},
                                                "IDC_GREDIT_SFILENAME2", m_dir.filePath(QStringLiteral("line.png")));
     QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
+}
+
+namespace {
+
+/// Радиоимпульс 6 ГГц с максимумом в t0, нс.
+double burst(double t, double t0)
+{
+    return std::exp(-std::pow((t - t0) / 0.25, 2)) * std::sin(2 * known::kPi * 6 * (t - t0));
+}
+
+/// Файл датчика: заголовок и строки [from, to); у точки — волна вдоль +X, у дуги — три угла.
+QByteArray sensorText(const char *name, bool arc, int from, int to)
+{
+    const double delta = 1e-3, dt = delta / 299792458 / std::sqrt(2.0);
+    QByteArray t;
+    if (from == 0) {
+        t = "TMC sensor data file, format 1\n!NAME " + QByteArray(name) + "\n!KIND " + (arc ? "ARC" : "POINT")
+            + "\n!KERNEL H\n!SHOW S,E\n!FREQ 6e9\n!DELTA 0.001\n!DT " + QByteArray::number(dt, 'g', 17)
+            + "\n!SCALE 1\n!LONGUNIT mm 0.001\n!TIMEUNIT ns 1e-9\n";
+        if (arc)
+            t += "!ARC 0 0 0.3\n!P 0.21 -0.21 -45 1 0 0\n!P 0.3 0 0 1 0 0\n!P 0.21 0.21 45 1 0 0\n!DATA nT t[s] U of every point\n";
+        else
+            t += "!P 0.3 0.05 0 1 0 0\n!DATA nT t[s] U SX SY\n";
+    }
+    for (int n = from; n < to; ++n) {
+        const double time = n * dt * 1e9, u = burst(time, 2);
+        t += QByteArray::number(n) + " " + QByteArray::number(n * dt, 'g', 12) + " ";
+        if (arc)
+            t += QByteArray::number(0.5 * u) + " " + QByteArray::number(u) + " " + QByteArray::number(0.25 * u) + "\n";
+        else   // сумма разностей соседей для бегущей волны: -2*sqrt(2)*U с точностью до дисперсии
+            t += QByteArray::number(u, 'g', 9) + " " + QByteArray::number(-2 * std::sqrt(2.0) * u, 'g', 9) + " 0\n";
+    }
+    return t;
+}
+
+} // namespace
+
+void TestTmcros::sensorWindow()
+{
+    MainWindow w;
+    w.show();
+    w.openDocument(m_doc);
+    // Датчиков нет — окно говорит об этом.
+    probe::action(w, "actionSensors")->trigger();
+    SensorWindow *s = w.findChild<SensorWindow *>();
+    QVERIFY(s);
+    QCOMPARE(s->count(), 0);
+    QVERIFY(!s->note().isEmpty());
+    delete s;
+
+    const QString file = m_dir.filePath(QStringLiteral("line_z1.sns"));
+    probe::writeText(file, sensorText("z1", false, 0, 600));
+    probe::writeText(m_dir.filePath(QStringLiteral("line_far.sns")), sensorText("far", false, 0, 0));   // волна не пришла
+    probe::writeText(m_dir.filePath(QStringLiteral("line_z9.sns")), sensorText("other", false, 0, 600));    // имя внутри чужое
+    probe::action(w, "actionSensors")->trigger();
+    s = w.findChild<SensorWindow *>();
+    QCOMPARE(s->count(), 2);
+    QComboBox *plot = s->findChild<QComboBox *>(QStringLiteral("plot"));
+    QCOMPARE(plot->currentIndex(), int(SENSOR_PLOT_S));   // первая величина из задания
+    QVERIFY(!s->note().isEmpty());                       // «волна ещё не дошла»
+    const auto points = [&]() { return s->plot()->dataAsText().count(QLatin1Char('\n')); };
+    QCOMPARE(points(), qsizetype(601));
+
+    // Ядро дописало файл: окно догоняет само.
+    QFile f(file);
+    QVERIFY(f.open(QIODevice::Append));
+    f.write(sensorText("z1", false, 600, 1500));
+    f.close();
+    QTRY_COMPARE_WITH_TIMEOUT(points(), qsizetype(1501), 4000);
+
+    // Показатели: один датчик, амплитуда входа удваивает поле.
+    QListWidget *list = s->findChild<QListWidget *>(QStringLiteral("sensors"));
+    list->item(0)->setCheckState(Qt::Unchecked);   // far
+    QTableWidget *table = s->findChild<QTableWidget *>(QStringLiteral("table"));
+    const auto value = [&](const QString &begins) {
+        for (int r = 0; r < table->rowCount(); ++r)
+            if (table->item(r, 0)->text().contains(begins))
+                return table->item(r, 1)->text();
+        return QString();
+    };
+    const double e = value(QStringLiteral("|E|, ")).toDouble();
+    QVERIFY2(e > 0, qPrintable(tableAsText(table)));
+    QVERIFY(std::fabs(value(QStringLiteral("|E|/|H|")).toDouble() / 376.73 - 1) < 0.03);
+    s->findChild<QDoubleSpinBox *>(QStringLiteral("amplitude"))->setValue(2);
+    QVERIFY(std::fabs(value(QStringLiteral("|E|, ")).toDouble() / e - 2) < 1e-3);
+
+    // Каждый график строится; у точки пусты только графики линии.
+    for (int i = 0; i < plot->count(); ++i) {
+        plot->setCurrentIndex(i);
+        const bool line = i == SENSOR_PLOT_POWER || i == SENSOR_PLOT_LINE_ENERGY;
+        QVERIFY2(line == (points() < 10), qPrintable(plot->currentText()));
+        QVERIFY(!s->grab().isNull());
+    }
+    // Спектр — на 6 ГГц.
+    plot->setCurrentIndex(SENSOR_PLOT_SPECTRUM);
+    double best = -1e300, at = 0;
+    for (const QString &line : s->plot()->dataAsText().split(QLatin1Char('\n')).mid(1)) {
+        const QStringList c = line.split(QLatin1Char('\t'));
+        if (c.size() > 1 && !c[1].isEmpty() && c[1].toDouble() > best) {
+            best = c[1].toDouble();
+            at = c[0].toDouble();
+        }
+    }
+    QVERIFY2(std::fabs(at - 6) < 0.05, qPrintable(QString::number(at)));
+    for (const char *name : {"openSpectrum", "openSpectrogram", "openResonances"})
+        s->findChild<QPushButton *>(QLatin1String(name))->click();
+    QVERIFY(s->findChild<SpectrogramWindow *>() && s->findChild<ResonanceWindow *>() && s->findChild<SpectrumWindow *>());
+    for (int i = 0; i < 3; ++i) {
+        s->findChild<QComboBox *>(QStringLiteral("tableKind"))->setCurrentIndex(i);
+        QVERIFY(table->rowCount() > 0);
+    }
+
+    // Пересчёт записал файл заново: прежние строки не остаются.
+    probe::writeText(file, sensorText("z1", false, 0, 700));
+    plot->setCurrentIndex(SENSOR_PLOT_E);
+    QTRY_COMPARE_WITH_TIMEOUT(points(), qsizetype(701), 4000);
+    delete s;
+    probe::action(w, "actionSensors")->trigger();
+    s = w.findChild<SensorWindow *>();
+    QCOMPARE(s->findChild<QComboBox *>(QStringLiteral("plot"))->currentIndex(), int(SENSOR_PLOT_E));
+    QCOMPARE(s->findChild<QDoubleSpinBox *>(QStringLiteral("amplitude"))->value(), 2.0);
+    s->findChild<QDoubleSpinBox *>(QStringLiteral("amplitude"))->setValue(1);
+}
+
+void TestTmcros::arcWindow()
+{
+    probe::writeText(m_dir.filePath(QStringLiteral("line_arc.sns")), sensorText("arc", true, 0, 1500));
+    MainWindow w;
+    w.show();
+    w.openDocument(m_doc);
+    probe::action(w, "actionSensorArc")->trigger();
+    ArcWindow *a = w.findChild<ArcWindow *>();
+    QVERIFY(a);
+    QCOMPARE(a->profile().angle, (std::vector<double>{-45, 0, 45}));
+    QCOMPARE(a->profile().best, 1);
+    QVERIFY(std::fabs(a->profile().peak[0] / a->profile().peak[1] - 0.5) < 1e-3);
+    QComboBox *view = a->findChild<QComboBox *>(QStringLiteral("view"));
+    MapWidget *map = a->map();
+    a->resize(900, 700);
+    for (int i = 0; i < view->count(); ++i) {
+        view->setCurrentIndex(i);
+        QVERIFY(!a->grab().isNull());
+    }
+    // Поверхность вращается мышью.
+    view->setCurrentIndex(ARC_VIEW_SURFACE);
+    QVERIFY(map->surface() && map->data().nx == 3 && map->top() > 0);
+    QTest::qWait(50);
+    const double azimuth = map->azimuth();
+    QTest::mousePress(map, Qt::LeftButton, {}, QPoint(200, 200));
+    QMouseEvent move(QEvent::MouseMove, QPointF(260, 200), map->mapToGlobal(QPointF(260, 200)), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(map, &move);
+    QTest::mouseRelease(map, Qt::LeftButton, {}, QPoint(260, 200));
+    QVERIFY(std::fabs(map->azimuth() - azimuth - 24) < 1e-6);
+    // Щелчок по картине открывает сигнал под этим углом.
+    view->setCurrentIndex(ARC_VIEW_MAP);
+    QTest::qWait(50);
+    QTest::mouseClick(map, Qt::LeftButton, {}, QPoint(int(map->width() * 0.75), map->height() / 2));
+    QCOMPARE(view->currentIndex(), int(ARC_VIEW_SIGNAL));
+    QCOMPARE(a->findChild<QDoubleSpinBox *>(QStringLiteral("angle"))->value(), 45.0);
+    QVERIFY(a->findChild<QTableWidget *>(QStringLiteral("table"))->rowCount() >= 2);
 }
 
 void TestTmcros::fitsWindow()

@@ -17,6 +17,11 @@ namespace tmcspec {
 /// Набор значений.
 using Values = std::vector<double>;
 
+/// @brief Быстрое преобразование Фурье на месте.
+/// @param[in,out] a     значения; их число — степень двойки
+/// @param[in]     sign  знак показателя: -1 — прямое, +1 — обратное (без деления на число точек)
+void fft(std::vector<std::complex<double>> &a, int sign);
+
 /// @brief Весовое окно. Числа хранятся в настройках — менять нельзя.
 enum Taper
 {
