@@ -98,6 +98,12 @@ private slots:
         click(-8, 80);  // вне области
         QCOMPARE(m_p.sensors.size(), 1);
 
+        click(100, 28); // в четырёх шагах — можно, к стенке привязка не тянет
+        QCOMPARE(m_p.sensors.size(), 2);
+        QCOMPARE(m_p.sensors[1].a, QPointF(100, 28));
+        m_view->deleteSelected();
+        m_view->setTool(Tool::Sensor);
+
         click(150, 100);
         QCOMPARE(m_p.sensors.size(), 2);
         QCOMPARE(m_p.sensors[1].name, QStringLiteral("s2"));

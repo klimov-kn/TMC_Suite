@@ -2227,6 +2227,9 @@ void MainWindow::refreshSummary()
 
     line(tpl::tr("НА ВЫХОДЕ:", "OUTPUT:"));
     line(tpl::tr("  %1.t — сигналы на портах (TMCROS)", "  %1.t — port signals (TMCROS)").arg(m_project.output.signalFile));
+    if (!m_project.sensors.isEmpty())
+        line(tpl::tr("  %1_<имя датчика>.sns — датчики поля (TMCROS, «Параметры окна»)", "  %1_<sensor name>.sns — field sensors (TMCROS, Viewport window)")
+                 .arg(m_project.output.signalFile));
     if (m_project.output.topology)
         line(tpl::tr("  %1.tt — топология (FieldView)", "  %1.tt — topology (FieldView)").arg(m_project.output.signalFile));
     if (m_project.output.fields != OutputSettings::Fields::Off)

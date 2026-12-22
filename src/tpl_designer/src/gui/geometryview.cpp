@@ -562,7 +562,8 @@ QPointF GeometryView::toScene(const QPoint &viewPos) const
 {
     // При перетаскивании фигуры целиком берём только сетку: иначе фигура
     // рывками прыгала бы на чужие вершины вместо плавного хода.
-    const Snap s = findSnap(mapToScene(viewPos), !m_dragging);
+    // Точечный датчик — тоже только по сетке: вплотную к стенке ему стоять нельзя.
+    const Snap s = findSnap(mapToScene(viewPos), !m_dragging && m_tool != Tool::Sensor);
     const_cast<GeometryView *>(this)->m_lastSnap = s;
     return s.pos;
 }
@@ -616,6 +617,7 @@ void GeometryView::commitNewSensor(tpl::Sensor s)
     for (const tpl::SensorIssue &i : tpl::sensorIssues(*m_project, s)) {
         if (i.error) {
             m_note = i.text;
+            m_note.replace(QStringLiteral(": "), QStringLiteral(":\n"));
             viewport()->update();
             return;
         }
@@ -1301,7 +1303,7 @@ void GeometryView::drawSensor(QPainter *p, const tpl::Sensor &s) const
             p->drawLine(c + QPointF(0, -5), c + QPointF(0, 5));
         }
         if (!run.isEmpty())
-            label = run[run.size() / 2];
+            label = run[run.size() / 4]; // не в середине: там чаще всего стоит точечный датчик
     } else {
         const QPointF a = mapFromScene(s.a), b = mapFromScene(s.b), m = (a + b) / 2.0, d = b - a;
         p->drawLine(a, b);
@@ -1589,6 +1591,8 @@ void GeometryView::drawTip(QPainter *p, const QPoint &at, const QString &text) c
     // Не даём подсказке уехать за край: её читают именно тогда, когда курсор у границы.
     if (box.right() > viewport()->width() - 4)
         box.moveRight(at.x() - 12);
+    if (box.left() < 26) // длинная строка не помещается ни справа, ни слева: прижимаем к линейке
+        box.moveLeft(26);
     if (box.top() < 4)
         box.moveTop(at.y() + 18);
 
