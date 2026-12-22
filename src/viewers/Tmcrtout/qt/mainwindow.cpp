@@ -22,6 +22,7 @@
 #include "printsupport.h"
 #include "recentfiles.h"
 #include "pathcheck.h"
+#include <QDateTime>
 #include <QDir>
 #include "commandupdate.h"
 #include "theme.h"
@@ -38,6 +39,7 @@
 #include "pulsewindow.h"
 #include "sensorwindow.h"
 #include "spectrumwindow.h"
+#include "tdrwindow.h"
 
 // Классы, перенесённые из Windows-версии: документ, вид и рамка окна.
 #include "TMCGROUTDoc.h"
@@ -379,6 +381,7 @@ void MainWindow::createViewportPanel()
     m_viewport->addChart(QStringLiteral("Signal spectrum (FFT)..."), "actionSpectrum", [this]() { showSpectrum(); });
     m_viewport->addChart(QStringLiteral("Spectrogram (time - frequency)..."), "actionSpectrogram", [this]() { showSpectrogram(); });
     m_viewport->addChart(QStringLiteral("Resonances from ringing..."), "actionResonances", [this]() { showResonances(); });
+    m_viewport->addChart(QStringLiteral("Reflections along the length, time gate..."), "actionReflections", [this]() { showReflections(); });
     m_viewport->addChart(QStringLiteral("Phase difference of two curves..."), "actionPhaseDifference", [this]() { showPhaseDifference(); });
     m_viewport->addChart(QStringLiteral("Field sensors (E, H, S)..."), "actionSensors", [this]() { showSensors(); });
     m_viewport->addChart(QStringLiteral("Pulse at the sensor (time and spectrum)..."), "actionSensorPulse", [this]() { showSensorPulse(); });
@@ -625,6 +628,45 @@ void MainWindow::showSensorArc()
         app->WriteProfileString("Settings", "SensorAmplitude", QByteArray::number(s.amplitude).constData());
     };
     (new ArcWindow([d]() { return signalFiles(d->doc->grdoc); }, settings, save, this))->show();
+}
+
+void MainWindow::showReflections()
+{
+    TmcDocumentWindow *d = activeDocument();
+    if (!d)
+        return;
+    CWinApp *app = AfxGetApp();
+    TdrSettings settings;
+    settings.view = app->GetProfileInt("Settings", "TdrView", settings.view);
+    settings.decibels = app->GetProfileInt("Settings", "TdrDb", settings.decibels) != 0;
+    settings.smooth = app->GetProfileInt("Settings", "TdrSmooth", settings.smooth) != 0;
+    settings.level = atof(app->GetProfileString("Settings", "TdrLevel", "-20"));
+    const auto save = [app](const TdrSettings &s) {
+        app->WriteProfileInt("Settings", "TdrView", s.view);
+        app->WriteProfileInt("Settings", "TdrDb", s.decibels);
+        app->WriteProfileInt("Settings", "TdrSmooth", s.smooth);
+        app->WriteProfileString("Settings", "TdrLevel", QByteArray::number(s.level).constData());
+    };
+    const auto source = [d]() {
+        std::vector<TdrFile> out;
+        for (const QString &path : signalFiles(d->doc->grdoc)) {
+            QFile f(path);
+            if (!f.open(QIODevice::ReadOnly))
+                continue;
+            const QByteArray text = f.readAll();
+            out.push_back({QFileInfo(path).fileName(), tmcsens::readPorts(text.constData(), size_t(text.size()))});
+        }
+        return out;
+    };
+    const auto stamp = [d]() {
+        size_t h = 1;
+        for (const QString &path : signalFiles(d->doc->grdoc)) {
+            const QFileInfo f(path);
+            h = qHashMulti(h, path, f.size(), f.lastModified().toMSecsSinceEpoch());
+        }
+        return h ? h : 1;
+    };
+    (new TdrWindow(source, stamp, [d]() { return markerInterval(d); }, settings, save, this))->show();
 }
 
 void MainWindow::showResonances()

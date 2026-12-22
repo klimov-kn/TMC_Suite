@@ -22,6 +22,7 @@ class QHBoxLayout;
 class QLabel;
 class QTableWidget;
 QT_END_NAMESPACE
+class MapWidget;
 
 /// @brief Обновляет окно вслед за данными документа: отпечаток сравнивается раз в секунду.
 /// @param[in] owner    окно; вместе с ним прекращается и слежение
@@ -89,6 +90,13 @@ public:
     /// @param[in] rows  видимых строк
     /// @return Таблица (см. `createTable`); принадлежит окну.
     QTableWidget *addTable(int rows);
+    /// @brief Добавляет цветную карту на место графика; сначала показан график.
+    /// @return Карта; принадлежит окну.
+    MapWidget *addMap();
+    /// @brief Показывает карту или график. Кнопки под ним относятся к показанному.
+    void showMap(bool on);
+    /// Строка под графиком: значения под указателем.
+    void setCursorText(const QString &text);
     /// @brief Добавляет строку элементов под строкой выбора.
     /// @return Виджет с горизонтальной раскладкой; его можно скрыть целиком. Принадлежит окну.
     QWidget *addControlsRow();
@@ -104,8 +112,15 @@ public:
     void follow(std::function<size_t()> stamp, std::function<void()> refresh) { followData(this, stamp, refresh); }
 
 private:
+    /// Показанный график: `m_plot` или `m_map`.
+    ChartWidget *shown() const;
+
     /// График.
     PlotWidget *m_plot;
+    /// Карта; nullptr — её нет.
+    MapWidget *m_map = nullptr;
+    /// Значения под указателем.
+    QLabel *m_cursor;
     /// Графики с названиями для кнопки настройки.
     QList<std::pair<std::function<QString()>, ChartWidget *>> m_charts;
     /// Строка элементов выбора.

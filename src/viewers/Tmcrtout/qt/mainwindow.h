@@ -106,6 +106,8 @@ private slots:
     void showSensorArc();
     /// @brief Кнопка Resonances from ringing в окне Viewport: резонансные частоты и добротности по затуханию сигнала.
     /// @see https://www.tamic.ru/docs/code/viewers-common.html#spectrum
+    void showReflections();
+    /// @brief Открывает резонансы по звону.
     void showResonances();
 
 private:

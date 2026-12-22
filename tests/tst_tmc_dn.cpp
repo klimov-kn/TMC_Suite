@@ -24,6 +24,7 @@
 #include "farwindow.h"
 #include "knowndevices.h"
 #include "phasetools.h"
+#include "freqmapwindow.h"
 #include "phasewindows.h"
 #include "polarwindow.h"
 #include "sensorwindow.h"
@@ -63,6 +64,8 @@ private slots:
     void polarFollowsFile();
     /// @brief Одна команда открывает все частоты по порядку; лишние файлы не попадают, документы не портятся.
     void openAllFrequencies();
+    /// @brief Карта «частота – угол»: строки равны диаграммам, пропуск частот пуст, луч сужается, щелчок выбирает угол.
+    void frequencyMap();
     /// @brief ЭПР поворота по шагам: файлы находятся сами, значения и лепесток известны, виды и единицы переключаются.
     void farSensor();
     void echoAngles();
@@ -160,7 +163,7 @@ void TestTmcDn::language()
         MainWindow w;
         w.show();
         QVERIFY(openAndWait(w, m_array));
-        for (const char *name : {"actionPolarPattern", "actionPhasePattern", "actionEmitters", "actionMarkerTable"})
+        for (const char *name : {"actionPolarPattern", "actionFrequencyMap", "actionPhasePattern", "actionEmitters", "actionMarkerTable"})
             probe::action(w, name)->trigger();
         w.openFar(m_dir.filePath(QStringLiteral("array.DAT")));
         for (ChartWidget *c : w.findChildren<ChartWidget *>())
@@ -186,7 +189,7 @@ void TestTmcDn::viewportPanel()
     CTMCGROUTView *v = openAndWait(w, m_array);
     QVERIFY(v);
     probe::setYType(v, 0);
-    const QString wrong = probe::checkViewport(w, {{"actionPolarPattern", "polarWindow"}, {"actionPhasePattern", "phasePattern"},
+    const QString wrong = probe::checkViewport(w, {{"actionPolarPattern", "polarWindow"}, {"actionFrequencyMap", "frequencyMapWindow"}, {"actionPhasePattern", "phasePattern"},
                                                    {"actionEmitters", "emitterPhases"}},
                                                "IDC_GREDIT_SFILENAME6", m_dir.filePath(QStringLiteral("array.png")));
     QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
@@ -454,6 +457,65 @@ void TestTmcDn::polarFollowsFile()
     p = w.findChild<PolarWindow *>();
     QCOMPARE(p->findChild<QComboBox *>(QStringLiteral("scale"))->currentIndex(), 0);
     QCOMPARE(p->findChild<QDoubleSpinBox *>(QStringLiteral("level"))->value(), -10.0);
+}
+
+void TestTmcDn::frequencyMap()
+{
+    for (const int mhz : {8000, 8500, 9000, 9500, 10000, 12000})    // 10,5–11,5 ГГц пропущены
+        writeRow(QStringLiteral("map_%1MHz.DAT").arg(mhz), 8, mhz / 1000.0, 15);
+    MainWindow w;
+    w.show();
+    w.openAllFrequencies(m_dir.filePath(QStringLiteral("map_8000MHz.DAT")));
+    CTMCGROUTView *v = probe::activeView(w);
+    QVERIFY(v);
+    CTMCGROUTDoc *d = v->GetDocument();
+    QVERIFY(QTest::qWaitFor([d]() { return d->pcDirectionalPattern && d->pcDirectionalPattern[5].GetdMax() > 0; }, 20000));
+    QTest::qWait(300);
+    probe::action(w, "actionFrequencyMap")->trigger();
+    FrequencyMapWindow *m = w.findChild<FrequencyMapWindow *>();
+    QVERIFY(m->map()->isVisibleTo(m) && !m->plot()->isVisibleTo(m));
+    const tmcsens::Grid &g = m->map()->data();
+    QCOMPARE(g.ny, 9);
+    QVERIFY(std::fabs(g.y0 - 8) < 1e-9 && std::fabs(g.dy - 0.5) < 1e-9);
+    for (int j = 0; j < 9; ++j) {
+        float top = -1e9f;
+        for (int i = 0; i < g.nx; ++i)
+            top = std::isnan(g.at(i, j)) ? top : std::max(top, g.at(i, j));
+        QVERIFY2(j >= 5 && j < 8 ? top < -1e8f : std::fabs(top) < 0.01f, qPrintable(QStringLiteral("%1 %2").arg(j).arg(top)));
+    }
+    // Таблица: ширина луча обратно пропорциональна частоте.
+    const QTableWidget *t = m->findChild<QTableWidget *>();
+    QCOMPARE(t->rowCount(), 6);
+    const double ratio = t->item(0, 2)->text().toDouble() / t->item(5, 2)->text().toDouble();
+    QVERIFY2(std::fabs(ratio - 1.5) < 0.06, qPrintable(QString::number(ratio)));
+    // Общий максимум: самая сильная частота на нуле, остальные — ниже.
+    m->findChild<QComboBox *>(QStringLiteral("reference"))->setCurrentIndex(1);
+    float most = -1e9f;
+    for (const float x : m->map()->data().v)
+        most = std::isnan(x) ? most : std::max(most, x);
+    QVERIFY(std::fabs(most) < 0.01f);
+    m->findChild<QComboBox *>(QStringLiteral("reference"))->setCurrentIndex(0);
+    QVERIFY(!m->grab().isNull());
+    QComboBox *view = m->findChild<QComboBox *>(QStringLiteral("view"));
+    view->setCurrentIndex(FREQ_VIEW_SURFACE);
+    QVERIFY(m->map()->surface() && !m->grab().isNull());
+    view->setCurrentIndex(FREQ_VIEW_BEAM);
+    QVERIFY(m->plot()->isVisibleTo(m) && !m->map()->isVisibleTo(m));
+    QCOMPARE(m->plot()->series().size(), 4);
+    QVERIFY(m->plot()->series()[3].right && m->plot()->series()[3].y[0] > m->plot()->series()[3].y[5]);
+    // Щелчок по карте.
+    view->setCurrentIndex(FREQ_VIEW_MAP);
+    emit m->map()->picked(t->item(0, 1)->text().toDouble(), 8);
+    QCOMPARE(view->currentIndex(), int(FREQ_VIEW_ANGLE));
+    QCOMPARE(m->plot()->series()[0].y.size(), size_t(6));
+    QVERIFY(std::fabs(m->plot()->series()[0].y[0]) < 0.05);
+    view->setCurrentIndex(FREQ_VIEW_MAP);
+    // Одна частота: подсказка вместо карты.
+    MainWindow one;
+    QVERIFY(openAndWait(one, m_array));
+    probe::action(one, "actionFrequencyMap")->trigger();
+    FrequencyMapWindow *n = one.findChild<FrequencyMapWindow *>();
+    QVERIFY(n->map()->data().v.empty() && !n->note().isEmpty() && !n->grab().isNull());
 }
 
 void TestTmcDn::openAllFrequencies()

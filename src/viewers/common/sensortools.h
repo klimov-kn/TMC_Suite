@@ -193,6 +193,7 @@ Transfer transfer(const Spectrum &a, const Spectrum &b, double relative = 0.01);
 struct Port
 {
     int block = 0;      ///< номер блока
+    double width = 0;   ///< ширина порта, м; 0 — в файле её нет
     Values up, uo;      ///< падающая и отражённая волны
 };
 /// Сигналы портов файла `.t`.

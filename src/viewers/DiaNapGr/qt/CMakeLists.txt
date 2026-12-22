@@ -62,6 +62,7 @@ if(TMC_BUILD_GUI)
   add_library(tmc_dn_gui STATIC
       mainwindow.cpp
       dnviewwidget.cpp          # виджет-хозяин, безопасный для потока расчёта
+      freqmapwindow.cpp         # карта «частота – угол»
       phasewindows.cpp          # фазовая диаграмма, фазы излучателей
       freqset.cpp               # файлы .DAT многочастотного расчёта
       echoseries.cpp            # файлы .t расчёта ЭПР

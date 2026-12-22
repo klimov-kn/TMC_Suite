@@ -1194,3 +1194,32 @@ Table at f, GHz:	Таблица на f, ГГц:	common/elementwindows.cpp, netwo
 S12 and S22 need a calculation with port 2 excited: in the same file or in another one	Для S12 и S22 нужен расчёт с возбуждённым входом 2: в этом же файле или в другом	common/elementwindows.cpp, networkwindow.cpp
 Wave impedance of both ports, the same for all frequencies. 0 - not set: the values are relative to it	Волновое сопротивление обоих входов, одно для всех частот. 0 — не задано: величины в долях него	common/elementwindows.cpp, networkwindow.cpp
 PNG, JPG, BMP or vector SVG and PDF for papers	PNG, JPG, BMP или векторные SVG и PDF для статей	common/elementwindows.cpp, networkwindow.cpp
+
+# Рефлектограмма и временное окно (TMCROS), карта «частота – угол» (TMC_DN)
+Reflections along the length, time gate...	Рефлектограмма и временное окно…	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+Reflections along the length, time gate	Рефлектограмма и временное окно	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+Reflections along the length	Отражения по длине	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+Signal and time gate	Сигнал и окно	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+S versus frequency: all and in the gate	S по частоте: всё и в окне	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+Suppress side lobes	Подавить боковые выбросы	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+On: false peaks next to a strong reflection are 31 dB below it. Off: peaks are narrower, false ones are only 13 dB below	Включено: ложные пики рядом с сильным отражением слабее его на 31 дБ. Выключено: пики уже, но ложные слабее лишь на 13 дБ	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+Frequencies where the incident pulse is weaker than this are not used. A lower level gives a wider band and a sharper picture, but more noise	Частоты, где падающий импульс слабее этого уровня, не учитываются. Чем уровень ниже, тем шире полоса и резче картина, но больше шума	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+Signal:	Сигнал:	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+Band level, dB:	Полоса по уровню, дБ:	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+First reflection	Первое отражение	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+No gate	Без окна	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+Time gate, ns: from	Окно, нс: от	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+0 - TEM wave (no dispersion), 1 - Hm0 with m = 1, and so on	0 — волна ТЕМ (без дисперсии), 1 — волна Hm0 с m = 1 и т. д.	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+Feeding line: mode	Подводящая линия: волна	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+width, mm:	ширина, мм:	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+eps:	ε:	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+Pattern versus frequency (map)...	Карта «частота – угол»…	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+Pattern versus frequency	Диаграмма по частоте	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+Map: angle - frequency	Карта «угол – частота»	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+Surface: angle - frequency	Поверхность «угол – частота»	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+Beam direction and width	Направление и ширина луча	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+Level in one direction	Уровень в одном направлении	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+0 dB - maximum of each frequency	0 дБ — максимум каждой частоты	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+0 dB - maximum of all frequencies	0 дБ — общий максимум	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+Angle, deg:	Угол, град:	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+Beam width at, dB:	Ширина луча по уровню, дБ:	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp

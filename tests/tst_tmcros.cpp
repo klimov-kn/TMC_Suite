@@ -15,6 +15,7 @@
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QLabel>
+#include <QSpinBox>
 #include <QPushButton>
 
 #include "curvewindow.h"
@@ -24,6 +25,7 @@
 #include "arcwindow.h"
 #include "sensorwindow.h"
 #include "spectrumwindow.h"
+#include "tdrwindow.h"
 #include "i18n/tmci18n.h"
 
 /// @brief Проверки окна TMCROS.
@@ -44,6 +46,8 @@ private slots:
     /// Окно датчиков: величины, показатели, дочитывание во время счёта, настройки.
     void sensorWindow();
     void pulseWindow();
+    /// @brief Рефлектограмма: места и уровни двух отражений, окно на первом, прошедшая волна, дочитывание файла.
+    void reflections();
     /// Окно дуги: поверхность, показатели, щелчок по картине.
     void arcWindow();
     /// @brief Фаза TMCROS равна минус фазе сигнала: у прошедшей волны +beta*L (обратный знак к TMCGROUT).
@@ -110,7 +114,7 @@ void TestTmcros::language()
         w.show();
         w.openDocument(m_doc);
         probe::writeText(m_dir.filePath(QStringLiteral("line_z1.sns")), sensorText("z1", false, 0, 600));
-        for (const char *name : {"actionSpectrum", "actionSpectrogram", "actionResonances", "actionPhaseDifference", "actionSensors", "actionSensorPulse", "actionSensorArc",
+        for (const char *name : {"actionSpectrum", "actionSpectrogram", "actionResonances", "actionReflections", "actionPhaseDifference", "actionSensors", "actionSensorPulse", "actionSensorArc",
                                  "actionMarkerTable"})
             probe::action(w, name)->trigger();
         for (ChartWidget *c : w.findChildren<ChartWidget *>())
@@ -138,7 +142,7 @@ void TestTmcros::viewportPanel()
     w.openDocument(m_doc);
     probe::setYType(probe::activeView(w), TMC_GROTS_TYPE_FULL);
     const QString wrong = probe::checkViewport(w, {{"actionSpectrum", "spectrumWindow"}, {"actionSpectrogram", "spectrogramWindow"},
-                                                  {"actionResonances", "resonanceWindow"}, {"actionPhaseDifference", "phaseDifference"},
+                                                  {"actionResonances", "resonanceWindow"}, {"actionReflections", "tdrWindow"}, {"actionPhaseDifference", "phaseDifference"},
                                                   {"actionSensors", "sensorWindow"}, {"actionSensorPulse", "pulseWindow"}, {"actionSensorArc", "arcWindow"}},
                                                "IDC_GREDIT_SFILENAME2", m_dir.filePath(QStringLiteral("line.png")));
     QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
@@ -324,6 +328,71 @@ void TestTmcros::sensorWindow()
     QCOMPARE(s->findChild<QComboBox *>(QStringLiteral("plot"))->currentIndex(), int(SENSOR_PLOT_E));
     QCOMPARE(s->findChild<QDoubleSpinBox *>(QStringLiteral("amplitude"))->value(), 2.0);
     s->findChild<QDoubleSpinBox *>(QStringLiteral("amplitude"))->setValue(1);
+}
+
+void TestTmcros::reflections()
+{
+    // Линия ТЕМ: отражения 0,4 на 100 мм и -0,2 на 300 мм, прошедший импульс 0,85 через 450 мм.
+    const auto write = [this](int count) {
+        QByteArray t = "#TMC_GraphicsOutputSignalFile FormVer2.0 2000\n#TMC_GROTS_Freq 3e+09\n#TMC_GROTS_InpNum -2\n!nT\tnBlock\tUp\tUo\n"
+                       "#TMC_GROTS_Port 7 0.001 0.02 3000000000 0\n#TMC_GROTS_Port 12 0.001 0.02 3000000000 0\n";
+        const auto pulse = [](double x) { return std::exp(-std::pow((x - 0.3e-9) / 0.08e-9, 2)); };
+        for (int i = 0; i < count; ++i) {
+            const double x = i * 2e-12, c = known::kC;
+            t += QByteArray::number(i) + ' ' + QByteArray::number(x, 'g', 12) + " 7 " + QByteArray::number(pulse(x), 'g', 9) + ' '
+                 + QByteArray::number(0.4 * pulse(x - 0.2 / c) - 0.2 * pulse(x - 0.6 / c), 'g', 9) + " 12 0 "
+                 + QByteArray::number(0.85 * pulse(x - 0.45 / c), 'g', 9) + '\n';
+        }
+        probe::writeText(m_dir.filePath(QStringLiteral("echo.t")), t);
+    };
+    write(600);     // 1,2 нс: пришло только первое отражение
+    const QString doc = m_dir.filePath(QStringLiteral("echo.tos"));
+    probe::writeText(doc, "#TMCGROTS\r\necho.t In 1 1 0 1 0\r\necho.t Back 1 1 1 1 0\r\n");
+    MainWindow w;
+    w.show();
+    w.openDocument(doc);
+    probe::action(w, "actionReflections")->trigger();
+    TdrWindow *r = w.findChildren<TdrWindow *>().last();
+    const QTableWidget *t = r->findChild<QTableWidget *>();
+    const auto cell = [t](int row, int column) { return t->item(row, column)->text().toDouble(); };
+    QCOMPARE(r->findChild<QSpinBox *>(QStringLiteral("mode"))->value(), 0);
+    QCOMPARE(r->findChild<QDoubleSpinBox *>(QStringLiteral("width"))->value(), 20.0);
+    QCOMPARE(t->rowCount(), 1);
+    write(4000);    // ядро досчитало — окно дочитывает само
+    QVERIFY(QTest::qWaitFor([t]() { return t->rowCount() == 2; }, 15000));
+    QVERIFY2(std::fabs(cell(0, 0) - 100) < 1.5 && std::fabs(cell(0, 2) - 0.4) < 0.01, qPrintable(t->item(0, 0)->text() + QLatin1Char(' ') + t->item(0, 2)->text()));
+    QVERIFY2(std::fabs(cell(1, 0) - 300) < 1.5 && std::fabs(cell(1, 2) - 0.2) < 0.01, qPrintable(t->item(1, 0)->text() + QLatin1Char(' ') + t->item(1, 2)->text()));
+    QVERIFY(std::fabs(cell(1, 1) - 0.6 / known::kC * 1e9) < 0.02);
+
+    // Окно на первом отражении: второе из таблицы уходит, |S11| — ровная линия 0,4.
+    r->findChild<QPushButton *>(QStringLiteral("firstEcho"))->click();
+    QVERIFY(r->findChild<QDoubleSpinBox *>(QStringLiteral("to"))->value() > r->findChild<QDoubleSpinBox *>(QStringLiteral("from"))->value());
+    QCOMPARE(r->plot()->series().size(), 2);
+    QCOMPARE(t->rowCount(), 1);
+    QComboBox *view = r->findChild<QComboBox *>(QStringLiteral("view"));
+    view->setCurrentIndex(TDR_VIEW_FREQUENCY);
+    QCOMPARE(r->plot()->series().size(), 2);
+    const auto spread = [r](int k) {
+        const std::vector<double> &y = r->plot()->series()[k].y;
+        return *std::max_element(y.begin(), y.end()) - *std::min_element(y.begin(), y.end());
+    };
+    QVERIFY2(spread(0) > 0.35 && spread(1) < 0.02, qPrintable(QStringLiteral("%1 %2").arg(spread(0)).arg(spread(1))));
+    view->setCurrentIndex(TDR_VIEW_TIME);
+    QCOMPARE(r->plot()->series().size(), 3);
+    QVERIFY(!r->grab().isNull());
+    r->findChild<QPushButton *>(QStringLiteral("noGate"))->click();
+    QCOMPARE(r->plot()->series().size(), 2);
+    view->setCurrentIndex(TDR_VIEW_LENGTH);
+    // Без маркеров на графике кнопка объясняет, как их поставить.
+    r->findChild<QPushButton *>(QStringLiteral("markers"))->click();
+    QVERIFY(r->note().contains(QStringLiteral("Ctrl")));
+    // Прошедшая волна: длина пути один раз.
+    r->findChild<QComboBox *>(QStringLiteral("port"))->setCurrentIndex(1);
+    QCOMPARE(t->rowCount(), 1);
+    QVERIFY2(std::fabs(cell(0, 0) - 450) < 2 && std::fabs(cell(0, 2) - 0.85) < 0.01, qPrintable(t->item(0, 0)->text()));
+    // Волна, которой в линии нет: объяснение вместо графика.
+    r->findChild<QSpinBox *>(QStringLiteral("mode"))->setValue(9);
+    QVERIFY(r->plot()->series().isEmpty() && !r->note().isEmpty());
 }
 
 void TestTmcros::arcWindow()

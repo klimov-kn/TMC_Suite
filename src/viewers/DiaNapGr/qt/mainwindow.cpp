@@ -33,6 +33,7 @@
 #include "liverefresh.h"
 #include "viewpicture.h"
 #include "viewportpanel.h"
+#include "freqmapwindow.h"
 #include "phasewindows.h"
 #include "polarwindow.h"
 #include "freqset.h"
@@ -463,6 +464,7 @@ void MainWindow::createViewportPanel()
     m_viewport = new ViewportPanel(this);
     connect(m_viewport, &ViewportPanel::reported, this, [this](const QString &text) { onStatusText(0, text); });
     m_viewport->addChart(QStringLiteral("Polar pattern..."), "actionPolarPattern", [this]() { showPolarPattern(); });
+    m_viewport->addChart(QStringLiteral("Pattern versus frequency (map)..."), "actionFrequencyMap", [this]() { showFrequencyMap(); });
     m_viewport->addChart(QStringLiteral("Phase pattern..."), "actionPhasePattern", [this]() { showPhasePattern(); });
     m_viewport->addChart(QStringLiteral("Emitter phases..."), "actionEmitters", [this]() { showEmitters(); });
     m_viewport->addChart(QStringLiteral("Open RCS..."), "actionViewportEcho", [this]() { onOpenEcho(); });
@@ -526,6 +528,8 @@ static std::vector<ArrayData> documentArrays(CTMCGROUTDoc *doc)
             continue;
         ArrayData d;
         d.id = i;
+        d.freq = a.GetdFreqGHz();
+        d.top = a.GetdMax();
         d.color = TmcPenColor(COLORREF(g.LineColor));
         d.name = QString::fromLocal8Bit(g.szGrapPodp ? g.szGrapPodp : "");
         if (d.name.trimmed().isEmpty())
@@ -561,6 +565,26 @@ static size_t documentStamp(CTMCGROUTDoc *doc)
     for (const ArrayData &a : documentArrays(doc))
         h = qHashBits(a.phase.data(), a.phase.size() * sizeof(double), qHashBits(a.excitation.data(), a.excitation.size() * sizeof(double), h));
     return h ? h : 1;
+}
+
+void MainWindow::showFrequencyMap()
+{
+    TmcDocumentWindow *d = activeDocument();
+    if (!d)
+        return;
+    CWinApp *app = AfxGetApp();
+    FrequencyMapSettings settings;
+    settings.view = app->GetProfileInt("Settings", "FreqMapView", settings.view);
+    settings.reference = app->GetProfileInt("Settings", "FreqMapReference", settings.reference);
+    settings.depth = atof(app->GetProfileString("Settings", "FreqMapDepth", "40"));
+    settings.level = atof(app->GetProfileString("Settings", "FreqMapLevel", "-3"));
+    const auto save = [app](const FrequencyMapSettings &s) {
+        app->WriteProfileInt("Settings", "FreqMapView", s.view);
+        app->WriteProfileInt("Settings", "FreqMapReference", s.reference);
+        app->WriteProfileString("Settings", "FreqMapDepth", QByteArray::number(s.depth).constData());
+        app->WriteProfileString("Settings", "FreqMapLevel", QByteArray::number(s.level).constData());
+    };
+    (new FrequencyMapWindow([d]() { return documentArrays(d->doc); }, [d]() { return documentStamp(d->doc); }, settings, save, this))->show();
 }
 
 void MainWindow::showPhasePattern()

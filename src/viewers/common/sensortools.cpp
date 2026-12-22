@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <sstream>
@@ -141,6 +142,7 @@ void Sensor::feed(const char *data, size_t size)
 Ports readPorts(const char *data, size_t size)
 {
     Ports p;
+    std::vector<std::pair<int, double>> widths;
     const std::string text(data, size);
     const char *s = text.c_str(), *const last = s + text.size();
     while (s < last) {
@@ -151,6 +153,10 @@ Ports readPorts(const char *data, size_t size)
         const char *c = s;
         while (c < eol && (*c == ' ' || *c == '\t'))
             ++c;
+        int block = 0;
+        double step = 0, width = 0;
+        if (*c == '#' && std::sscanf(c, "#TMC_GROTS_Port %d %lg %lg", &block, &step, &width) == 3)
+            widths.emplace_back(block, width);
         if (c < eol && *c >= '0' && *c <= '9') {
             const std::string line(c, eol);
             char *e = nullptr;
@@ -172,6 +178,9 @@ Ports readPorts(const char *data, size_t size)
                 for (const auto &b : v) {
                     Port q;
                     q.block = b.first;
+                    for (const auto &w : widths)
+                        if (w.first == b.first)
+                            q.width = w.second;
                     p.port.push_back(q);
                 }
             if (!v.empty() && v.size() == p.port.size() && (p.t.empty() || time > p.t.back())) {

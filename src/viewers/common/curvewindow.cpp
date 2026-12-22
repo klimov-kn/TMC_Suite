@@ -24,6 +24,7 @@
 #include <cmath>
 
 #include "i18n/tmci18n.h"
+#include "mapwidget.h"
 #include "phasetools.h"
 #include "theme.h"
 
@@ -38,6 +39,7 @@ QString numberText(double v, int digits)
 
 void fillTable(QTableWidget *table, const QStringList &headers, const QList<QStringList> &rows)
 {
+    table->setVisible(!headers.isEmpty());   // без столбцов — пустая рамка на пол-окна
     const QSignalBlocker quiet(table);
     if (table->columnCount() != headers.size())
         table->setCurrentItem(nullptr);   // другая таблица — прежний выбор не имеет смысла
@@ -126,14 +128,15 @@ CurveWindow::CurveWindow(const QString &title, QWidget *parent)
     all->addWidget(m_note);
 
     QHBoxLayout *bottom = m_buttons = new QHBoxLayout;
-    QLabel *cursor = new QLabel(this);
+    QLabel *cursor = m_cursor = new QLabel(this);
     cursor->setObjectName(QStringLiteral("cursor"));
     bottom->addWidget(cursor, 1);
     m_charts << std::pair([this]() { return m_plot->axisName(ChartWidget::X); }, static_cast<ChartWidget *>(m_plot));
     bottom->addWidget(chartSettingsButton(this, [this]() {
         QList<std::pair<QString, ChartWidget *>> list;
         for (const auto &[name, chart] : m_charts)
-            list << std::pair(name(), chart);
+            if (chart->isVisibleTo(this))
+                list << std::pair(name(), chart);
         return list;
     }));
     QPushButton *save = new QPushButton(QStringLiteral("Save image..."), this);
@@ -153,10 +156,39 @@ CurveWindow::CurveWindow(const QString &title, QWidget *parent)
     connect(m_plot, &PlotWidget::cursorMoved, cursor, [this, cursor](double x, double y) {
         cursor->setText(m_plot->cursorText(x, y));
     });
-    connect(save, &QPushButton::clicked, this, [this]() { saveChart(m_plot); });
-    connect(image, &QPushButton::clicked, this, [this]() { QGuiApplication::clipboard()->setPixmap(m_plot->grab()); });
-    connect(data, &QPushButton::clicked, this, [this]() { QGuiApplication::clipboard()->setText(m_plot->dataAsText()); });
+    connect(save, &QPushButton::clicked, this, [this]() { saveChart(shown()); });
+    connect(image, &QPushButton::clicked, this, [this]() { QGuiApplication::clipboard()->setPixmap(shown()->grab()); });
+    connect(data, &QPushButton::clicked, this, [this]() { QGuiApplication::clipboard()->setText(m_map && shown() == m_map ? m_map->dataAsText() : m_plot->dataAsText()); });
     connect(close, &QPushButton::clicked, this, &QWidget::close);
+}
+
+MapWidget *CurveWindow::addMap()
+{
+    m_map = new MapWidget(this);
+    QVBoxLayout *all = static_cast<QVBoxLayout *>(layout());
+    all->insertWidget(all->indexOf(m_plot) + 1, m_map, 1);
+    m_map->hide();
+    m_charts << std::pair([this]() { return m_map->axisName(ChartWidget::Y); }, static_cast<ChartWidget *>(m_map));
+    return m_map;
+}
+
+void CurveWindow::showMap(bool on)
+{
+    if (on == (shown() == m_map))
+        return;
+    m_plot->setVisible(!on);
+    m_map->setVisible(on);
+    m_cursor->clear();
+}
+
+ChartWidget *CurveWindow::shown() const
+{
+    return m_map && m_map->isVisibleTo(this) ? static_cast<ChartWidget *>(m_map) : m_plot;
+}
+
+void CurveWindow::setCursorText(const QString &text)
+{
+    m_cursor->setText(text);
 }
 
 QTableWidget *CurveWindow::addTable(int rows)

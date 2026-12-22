@@ -392,7 +392,7 @@ void NetworkWindow::showMatrix(const NetworkFile &f, const std::vector<Matrix> &
     if (view == NETWORK_VIEW_ABCD) {
         const Complex det = m[at].v[0] * m[at].v[3] - m[at].v[1] * m[at].v[2];
         note << text2("AD − BC = %1 (у взаимного устройства 1).", "AD - BC = %1 (1 for a reciprocal device).")
-                    .arg(numberText(det.real(), 5) + (det.imag() < 0 ? QStringLiteral(" - j") : QStringLiteral(" + j")) + numberText(std::fabs(det.imag()), 3));
+                    .arg(numberText(det.real(), 5) + (std::fabs(det.imag()) < 5e-5 ? QString() : (det.imag() < 0 ? QStringLiteral(" - j") : QStringLiteral(" + j")) + numberText(std::fabs(det.imag()), 3)));
     }
     if (missing)
         note << text2("Пропущено частот: %1 — S не рассчитана или такой матрицы не существует.",

@@ -161,6 +161,11 @@
   файла документа, где возбуждался вход 2; если такого расчёта нет, окно предлагает явное допущение и пишет о нём.
 - **TMCROS, TMCGROUT, TMC_DN:** рисунки в векторных SVG и PDF на белом фоне — «Сохранить рисунок…» в «Параметрах окна» и в
   каждом окне графика (поверхность и цветная карта внутри такого файла остаются растром).
+- **TMCROS:** «Рефлектограмма и временное окно…» — на каком расстоянии от порта возникают отражения и какие они по
+  величине (дисперсия волновода учитывается); окно по времени оставляет только первое отражение или участок между
+  маркерами, |S11| и |S21| строятся по всему сигналу и по окну. Пример — `samples/GRAPHS/10_REFLECT`.
+- **TMC_DN:** «Карта «частота – угол»…» — диаграммы всех частот одной цветной картой или поверхностью, направление и ширина
+  луча по частоте, уровень в выбранном направлении, таблица лепестков по частотам.
 
 ### Изменено
 
@@ -298,6 +303,11 @@ kernels' computational code, the formulas and the existing file formats have not
   or from a second file of the document with port 2 excited; without one the window offers a clearly marked assumption.
 - **TMCROS, TMCGROUT, TMC_DN:** vector SVG and PDF pictures on a white background: "Save image..." in the Viewport
   window and in every chart window (surfaces and colour maps inside such a file stay raster).
+- **TMCROS:** "Reflections along the length, time gate..." shows how far from the port the reflections arise and how strong
+  they are (waveguide dispersion is taken into account); a time gate keeps only the first reflection or the part between
+  the markers, and |S11| and |S21| are plotted for the whole signal and for the gate. Sample: `samples/GRAPHS/10_REFLECT`.
+- **TMC_DN:** "Pattern versus frequency (map)..." shows the patterns of all frequencies as one colour map or surface, the beam
+  direction and width versus frequency, the level in a chosen direction and a table of lobes for every frequency.
 
 **Fixed**
 
