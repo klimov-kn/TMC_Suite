@@ -11,14 +11,10 @@
 #include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
-#include <QDir>
-#include <QFileDialog>
-#include <QFileInfo>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QTableWidget>
@@ -110,30 +106,6 @@ QString tableAsText(const QTableWidget *table)
     return out;
 }
 
-QString saveImageAs(QWidget *window, const QImage &image, const QString &path)
-{
-    const QFileInfo document(path);
-    QFileDialog dialog(window, tmci18n::tr("Сохранить рисунок", "Save image"), document.absolutePath(),
-                       QStringLiteral("PNG (*.png);;JPEG (*.jpg);;BMP (*.bmp)"));
-    dialog.setObjectName(QStringLiteral("saveImage"));
-    dialog.setAcceptMode(QFileDialog::AcceptSave);
-    dialog.setDefaultSuffix(QStringLiteral("png"));
-    QObject::connect(&dialog, &QFileDialog::filterSelected, &dialog, [&dialog](const QString &filter) {
-        dialog.setDefaultSuffix(filter.startsWith(QLatin1String("PNG")) ? QStringLiteral("png")
-                                : filter.startsWith(QLatin1String("JPEG")) ? QStringLiteral("jpg") : QStringLiteral("bmp"));
-    });
-    dialog.selectFile((document.completeBaseName().isEmpty() ? QStringLiteral("graph") : document.completeBaseName())
-                      + QStringLiteral(".png"));
-    if (dialog.exec() != QDialog::Accepted || dialog.selectedFiles().isEmpty())
-        return QString();
-    const QString file = dialog.selectedFiles().constFirst();
-    if (image.save(file))
-        return file;
-    QMessageBox::warning(window, window->windowTitle(),
-                         tmci18n::tr("Не удалось записать %1", "Cannot write %1").arg(QDir::toNativeSeparators(file)));
-    return QString();
-}
-
 CurveWindow::CurveWindow(const QString &title, QWidget *parent)
     : QDialog(parent)
 {
@@ -164,12 +136,15 @@ CurveWindow::CurveWindow(const QString &title, QWidget *parent)
             list << std::pair(name(), chart);
         return list;
     }));
+    QPushButton *save = new QPushButton(QStringLiteral("Save image..."), this);
     QPushButton *image = new QPushButton(QStringLiteral("Copy image"), this);
+    save->setObjectName(QStringLiteral("saveImageButton"));
+    save->setToolTip(QStringLiteral("PNG, JPG, BMP or vector SVG and PDF for papers"));
     QPushButton *data = new QPushButton(QStringLiteral("Copy data"), this);
     QPushButton *close = new QPushButton(QStringLiteral("Close"), this);
     image->setObjectName(QStringLiteral("copyImage"));
     data->setObjectName(QStringLiteral("copyData"));
-    for (QPushButton *b : {image, data, close}) {
+    for (QPushButton *b : {save, image, data, close}) {
         b->setAutoDefault(false);
         bottom->addWidget(b);
     }
@@ -178,6 +153,7 @@ CurveWindow::CurveWindow(const QString &title, QWidget *parent)
     connect(m_plot, &PlotWidget::cursorMoved, cursor, [this, cursor](double x, double y) {
         cursor->setText(m_plot->cursorText(x, y));
     });
+    connect(save, &QPushButton::clicked, this, [this]() { saveChart(m_plot); });
     connect(image, &QPushButton::clicked, this, [this]() { QGuiApplication::clipboard()->setPixmap(m_plot->grab()); });
     connect(data, &QPushButton::clicked, this, [this]() { QGuiApplication::clipboard()->setText(m_plot->dataAsText()); });
     connect(close, &QPushButton::clicked, this, &QWidget::close);

@@ -72,11 +72,11 @@ void MapWidget::setData(const tmcsens::Grid &g, Scale scale, double depth, doubl
     // Поверхность не чаще точек экрана: иначе ячейки мельче пикселя и рисование впустую.
     m_coarse = tmcsens::shrink(g, 120, 240, scale == Scale::Levels);
     if (g.nx > 1 && g.ny > 1) {
-        m_image = QImage(g.nx, g.ny, QImage::Format_RGB32);
+        m_image = QImage(g.nx, g.ny, QImage::Format_ARGB32);
         for (int j = 0; j < g.ny; ++j) {
             QRgb *row = reinterpret_cast<QRgb *>(m_image.scanLine(g.ny - 1 - j));
             for (int i = 0; i < g.nx; ++i)
-                row[i] = std::isnan(g.at(i, j)) ? chartLook().back.rgb() : color(g.at(i, j));
+                row[i] = std::isnan(g.at(i, j)) ? 0 : color(g.at(i, j));    // без значения — прозрачно: виден фон
         }
     }
     if (!same || !m_zoomed)
@@ -197,8 +197,23 @@ void MapWidget::drawMap(QPainter &p)
     p.save();
     p.setClipRect(r);
     p.setRenderHint(QPainter::SmoothPixmapTransform, m_smooth);
-    p.drawImage(QRectF(screen(m_grid.x0 - 0.5 * m_grid.dx, m_grid.y0 + (m_grid.ny - 0.5) * m_grid.dy),
-                       screen(m_grid.x0 + (m_grid.nx - 0.5) * m_grid.dx, m_grid.y0 - 0.5 * m_grid.dy)), m_image);
+    const QRectF all(screen(m_grid.x0 - 0.5 * m_grid.dx, m_grid.y0 + (m_grid.ny - 0.5) * m_grid.dy),
+                     screen(m_grid.x0 + (m_grid.nx - 0.5) * m_grid.dx, m_grid.y0 - 0.5 * m_grid.dy));
+    const QRectF seen = all.intersected(r);
+    if (onPaper() && !seen.isEmpty()) {
+        // В файл — готовая картина с точками мельче ячеек: программы просмотра сглаживают крупные по-своему.
+        QImage part((seen.size() * 3).toSize().expandedTo(QSize(1, 1)), QImage::Format_ARGB32_Premultiplied);
+        part.fill(Qt::transparent);
+        QPainter q(&part);
+        q.setRenderHint(QPainter::SmoothPixmapTransform, m_smooth);
+        q.scale(part.width() / seen.width(), part.height() / seen.height());
+        q.translate(-seen.topLeft());
+        q.drawImage(all, m_image);
+        q.end();
+        p.drawImage(seen, part);
+    } else if (!onPaper()) {
+        p.drawImage(all, m_image);
+    }
     drawMarkers(p);
     p.restore();
     p.setPen(chartLook().axes);
@@ -391,9 +406,8 @@ void MapWidget::drawSurface(QPainter &p)
     drawReadings(p, r.left(), r.bottom() + 2 * line + 6, r.width());
 }
 
-void MapWidget::paintEvent(QPaintEvent *)
+void MapWidget::paintChart(QPainter &p)
 {
-    QPainter p(this);
     p.fillRect(rect(), chartLook().back);
     if (m_grid.nx < 2 || m_grid.ny < 2 || plotRect().width() < 20 || plotRect().height() < 20)
         return;

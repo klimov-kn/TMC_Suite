@@ -34,8 +34,13 @@ void TmcGraphFit::Axis(int nRight)
     m_nAxis = std::max(m_nAxis, nRight);
 }
 
-bool TmcGraphFit::End()
+bool TmcGraphFit::End(bool paper)
 {
+    if (paper) {
+        m_nPaperLegend = m_nLegend;
+        m_nPaperAxis = m_nAxis;
+        return false;
+    }
     // Порог: ширина текста при разном разрешении округляется по-разному.
     const bool changed = std::abs(m_nLegend - nLegend) > 50 || std::abs(m_nBottom - nBottom) > 50 || std::abs(m_nAxis - nAxis) > 50;
     if (changed) {
@@ -46,11 +51,13 @@ bool TmcGraphFit::End()
     return changed;
 }
 
-bool TmcGraphFit::Apply(int nWidth, int nHeight, int *pnXmax, int *pnYmax) const
+bool TmcGraphFit::Apply(int nWidth, int nHeight, int *pnXmax, int *pnYmax, bool paper) const
 {
     if (nWidth <= 0 || nHeight <= 0)
         return false;
-    int nX = std::min({int(0.85 * nWidth), int((nWidth - kEdge - nLegend) / 1.15), nWidth - kEdge - std::max(nAxis, kReadout)});
+    const bool own = paper && m_nPaperLegend >= 0;
+    const int legend = own ? m_nPaperLegend : nLegend, axis = own ? m_nPaperAxis : nAxis;
+    int nX = std::min({int(0.85 * nWidth), int((nWidth - kEdge - legend) / 1.15), nWidth - kEdge - std::max(axis, kReadout)});
     // Подписи шире окна: график остаётся читаемым, до конца подписей — полоса прокрутки.
     nX = std::max({nX, int(0.35 * nWidth), 1000});
     const int nY = std::max(std::min(int(0.9 * nHeight), nHeight - kBelow), 1000);

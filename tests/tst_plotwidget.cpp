@@ -1,16 +1,21 @@
 /// @file tst_plotwidget.cpp
 /// @brief Проверки графика дополнительных окон по его картинке: подпись кривых, пределы, частые точки.
 /// @see https://www.tamic.ru/docs/code/viewers-common.html#plot
+#include "chartexport.h"
 #include "chartsettings.h"
 #include "mapwidget.h"
 #include "plotwidget.h"
+#include "smithwidget.h"
+#include "theme.h"
 
 #include <QCheckBox>
 #include <QComboBox>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QPainter>
 #include <QPushButton>
 #include <QTableWidget>
+#include <QSvgRenderer>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -47,7 +52,131 @@ private slots:
     void keptRangeStaysVisible();
     /// @brief Каждая кривая на своей дорожке: маркер берёт кривую той дорожки, где щёлкнули.
     void separateLanes();
+    /// @brief Правая ось: свой масштаб, деления, отсчёты маркеров и данные; левая не меняется.
+    void rightAxis();
+    /// @brief SVG и PDF: линии и текст вместо точек, белый фон, кривая не выходит за рамку.
+    void vectorFiles();
 };
+
+void TestPlotWidget::rightAxis()
+{
+    PlotWidget w;
+    w.resize(700, 420);
+    PlotSeries db, phase;
+    db.name = "|S21|";
+    phase.name = "arg S21";
+    phase.right = phase.dash = true;
+    phase.jump = 180;
+    for (int i = 0; i <= 100; ++i) {
+        db.x.push_back(1 + 0.1 * i);
+        db.y.push_back(-0.2 * i);
+        phase.x.push_back(1 + 0.1 * i);
+        phase.y.push_back(std::remainder(-17.0 * i, 360));
+    }
+    w.setAxisNames("f, GHz", "|S|, dB");
+    w.setSeries({db});
+    const QRectF alone = w.range();
+    w.setRightAxis("Phase, deg", -180, 180);
+    w.setSeries({db, phase});
+    QCOMPARE(w.range(), alone);     // градусы не растянули шкалу децибел
+    QVERIFY(w.visibleRight().first < -180 && w.visibleRight().first > -200 && w.visibleRight().second > 180 && w.visibleRight().second < 200);
+    QVERIFY(w.addExtreme(0, true) && w.addExtreme(1, true));
+    const QList<ChartReading> r = w.readings();
+    QVERIFY(!r[0].right && r[1].right);
+    QCOMPARE(r[1].y, *std::max_element(phase.y.begin(), phase.y.end()));
+    const QStringList lines = w.markerLines();
+    QVERIFY(!lines[0].contains("deg") && lines[1].contains(" deg") && !lines[1].contains(QStringLiteral("ΔY")));
+    QVERIFY(w.cursorText(2, w.range().top()).contains("Phase, deg: -"));
+    // Щелчок по штриховой кривой: её точка, а не точка децибел.
+    w.clearMarkers();
+    w.setCurveHidden(0, true);
+    QTest::mouseClick(&w, Qt::LeftButton, Qt::ControlModifier, QPoint(350, 200));
+    QCOMPARE(w.readings().size(), 1);
+    QVERIFY(w.readings()[0].right);
+    w.setCurveHidden(0, false);
+    // Без закреплённых границ — по данным; без имени — кривая возвращается к левой оси.
+    w.setRightAxis("Phase, deg");
+    QVERIFY(w.visibleRight().second < 200);
+    w.setRightAxis(QString());
+    QVERIFY(w.range().height() > 300);
+    QVERIFY(w.dataAsText().contains("arg S21"));
+}
+
+void TestPlotWidget::vectorFiles()
+{
+    QTemporaryDir dir;
+    const QString keep = qEnvironmentVariable("TMC_SHOTS");     // посмотреть глазами
+    const QDir out(keep.isEmpty() ? dir.path() : keep);
+    PlotWidget plot;
+    plot.resize(700, 420);
+    PlotSeries s, t;
+    s.name = QStringLiteral("|S21|, дБ");
+    s.color = QColor(0x34, 0xe3, 0xc4);
+    t.name = QStringLiteral("фаза");
+    t.color = QColor(0xe3, 0xb3, 0x41);
+    t.right = t.dash = true;
+    for (int i = 0; i <= 200; ++i) {
+        s.x.push_back(1 + 0.05 * i);
+        s.y.push_back(-30 * std::pow(std::sin(0.07 * i), 2));
+        t.x.push_back(1 + 0.05 * i);
+        t.y.push_back(170 * std::sin(0.05 * i));
+    }
+    plot.setAxisNames(QStringLiteral("Частота, ГГц"), QStringLiteral("|S|, дБ"));
+    plot.setRightAxis(QStringLiteral("Фаза, град"), -180, 180);
+    plot.setSeries({s, t});
+    plot.addExtreme(0, false);
+    plot.setLimits(ChartWidget::Y, -20, -5);    // кривая больше участка: проверяется обрезка
+    MapWidget map(nullptr);
+    map.resize(600, 400);
+    tmcsens::Grid g;
+    g.nx = 40;
+    g.ny = 20;
+    g.x0 = -90;
+    g.dx = 4.5;
+    g.dy = 0.1;
+    for (int j = 0; j < g.ny; ++j)
+        for (int i = 0; i < g.nx; ++i)
+            g.v.push_back(j == 10 ? NAN : float(-std::fabs(i - 20.0) - j));
+    map.setAxisNames("Angle, deg", "f, GHz", "dB");
+    map.setData(g, MapWidget::Scale::Levels, 40);
+    SmithWidget smith;
+    smith.resize(500, 420);
+    RoundCurve c;
+    c.name = "S11";
+    c.color = QColor(0x34, 0xe3, 0xc4);
+    for (int i = 0; i < 60; ++i) {
+        c.param.push_back(i);
+        c.point.push_back(std::polar(0.01 * i, 0.1 * i));
+    }
+    smith.setCurves({c});
+    const QColor back = plot.grab().toImage().pixelColor(2, 2);
+    const std::pair<const char *, ChartWidget *> charts[] = {{"plot", &plot}, {"map", &map}, {"smith", &smith}};
+    for (const auto &[name, chart] : charts) {
+        for (const char *type : {".svg", ".pdf"}) {
+            const QString file = out.filePath(QLatin1String(name) + QLatin1String(type));
+            QVERIFY(writeVector(file, chart->vectorPicture(), "test"));
+            QFile f(file);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const QByteArray text = f.readAll();
+            QVERIFY2(text.size() > 2000 && text.size() < 3000000, qPrintable(QString::number(text.size())));
+            QVERIFY(type[1] == 'p' ? text.startsWith("%PDF") : text.contains("<text"));
+            if (type[1] == 'p')
+                continue;
+            QSvgRenderer svg(file);
+            QVERIFY(svg.isValid());
+            QImage img(chart->size(), QImage::Format_RGB32);
+            img.fill(Qt::red);
+            QPainter p(&img);
+            svg.render(&p);
+            p.end();
+            QCOMPARE(img.pixelColor(2, 2), QColor(Qt::white));
+            if (!keep.isEmpty())
+                img.save(out.filePath(QLatin1String(name) + QStringLiteral("_svg.png")));
+        }
+    }
+    QCOMPARE(plot.grab().toImage().pixelColor(2, 2), back);     // экран остался тёмным
+    QVERIFY(!writeVector(out.filePath("none.svg"), VectorPicture(), "test"));
+}
 
 void TestPlotWidget::legendFits()
 {
@@ -216,6 +345,7 @@ void TestPlotWidget::initTestCase()
 {
     static QTemporaryDir dir;
     qputenv("APPDATA", dir.path().toLocal8Bit());
+    theme::apply();     // шрифты программы: без них у подписей нет размера
 }
 
 void TestPlotWidget::markersFollowCurve()

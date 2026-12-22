@@ -39,6 +39,10 @@ struct PlotSeries
     double ghost = 0;
     /// Пояснение после имени на своей дорожке (см. `PlotWidget::setLanes`).
     QString note;
+    /// true — ординаты отложены по правой оси (см. `PlotWidget::setRightAxis`).
+    bool right = false;
+    /// true — штриховая линия.
+    bool dash = false;
 };
 
 /// @brief Виджет графика.
@@ -67,6 +71,16 @@ public:
         m_keptHigh = hi;
     }
 
+    /// @brief Добавляет правую ось Y для кривых с `PlotSeries::right`; масштаб колесом общий с левой.
+    /// @param[in] name  название с единицей; пустое — оси нет, кривые относятся к левой
+    /// @param[in] lo    нижняя граница; не меньше верхней — по данным
+    /// @param[in] hi    верхняя граница
+    void setRightAxis(const QString &name, double lo = 0, double hi = 0);
+    /// Название правой оси.
+    const QString &rightAxis() const { return m_rightName; }
+    /// @brief Видимый участок правой оси.
+    std::pair<double, double> visibleRight() const { return {toRight(m_range.top()), toRight(m_range.bottom())}; }
+
     /// @brief Заменяет кривые.
     /// @param[in] series    кривые
     /// @param[in] keepZoom  true — масштаб, выбранный колесом, сохраняется (обновление данных);
@@ -92,6 +106,7 @@ public:
     /// @brief Возвращает таблицу кривых для вставки в редактор таблиц.
     /// @return Текст с табуляциями: у каждой кривой свои столбцы X и Y; разрыв — пустая ячейка.
     QString dataAsText() const override;
+    QString cursorText(double x, double y) const override;
 
     /// @brief Желаемый размер.
     /// @return 760 x 460 точек.
@@ -108,7 +123,8 @@ signals:
 
 protected:
     /// @brief Рисует сетку, подписи, кривые и легенду.
-    void paintEvent(QPaintEvent *) override;
+    void paintChart(QPainter &p) override;
+    QString rightUnit() const override;
     void mousePressEvent(QMouseEvent *e) override;
     /// @brief Сообщает координаты под указателем.
     /// @param[in] e  событие мыши
@@ -127,6 +143,8 @@ private:
     /// @brief Область кривых внутри виджета.
     /// @return Прямоугольник, точки экрана.
     QRectF plotRect() const;
+    /// @param[in] legend  строк легенды
+    QRectF plotRect(int legend) const;
     /// @brief Число строк легенды при нынешней ширине.
     int legendRows() const;
     /// @brief Переводит точку экрана в значения осей.
@@ -139,6 +157,10 @@ private:
     /// Место значения на оси: само значение или его десятичный логарифм; NaN — на такой оси не показать.
     double place(Axis a, double v) const;
     double value(Axis a, double place) const;
+    /// Место ординаты кривой: у правой оси — через её соответствие левой.
+    double placeY(const PlotSeries &s, double v) const { return isRight(s) ? m_rightScale * v + m_rightShift : place(Y, v); }
+    double toRight(double place) const { return (place - m_rightShift) / m_rightScale; }
+    bool isRight(const PlotSeries &s) const { return s.right && !m_rightName.isEmpty(); }
     /// Точка экрана по местам на осях.
     QPointF screen(double x, double y, int curve) const;
     /// Дорожек: видимых кривых или одна.
@@ -161,6 +183,15 @@ private:
     ///@{
     /// Границы, единицы оси; нижняя больше верхней — не задан.
     double m_keptLow = 0, m_keptHigh = -1;
+    ///@}
+    /// @name Правая ось
+    ///@{
+    /// Название; пустое — оси нет.
+    QString m_rightName;
+    /// Заданные границы; нижняя не меньше верхней — по данным.
+    double m_rightLow = 0, m_rightHigh = 0;
+    /// Место = значение × масштаб + сдвиг.
+    double m_rightScale = 1, m_rightShift = 0;
     ///@}
     /// Масштаб изменён колесом: обновление данных его не сбрасывает.
     bool m_zoomed = false;

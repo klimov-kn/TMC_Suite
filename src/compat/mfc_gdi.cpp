@@ -55,11 +55,22 @@ enum TmcColorRole { kRoleFill, kRoleStroke, kRoleText };
 /// возвращается без изменений. Вне Windows-сборки перекраски нет.
 /// @param[in] c     исходный цвет
 /// @param[in] role  роль: заливка, линия или текст
+/// @param[in] paper TRUE — печать и рисунок на белом фоне: линии темнее, подписи чёрные
 /// @return Цвет для `QPainter`.
 /// @see https://www.tamic.ru/docs/code/compat.html#gdi-theme
-QColor themed(COLORREF c, TmcColorRole role)
+QColor themed(COLORREF c, TmcColorRole role, BOOL paper = FALSE)
 {
 #ifdef TMC_QT_WIN
+    if (paper) {
+        // Лист белый: тёмный фон темы под подписями и светлые линии на нём недопустимы.
+        const int low = std::min({GetRValue(c), GetGValue(c), GetBValue(c)}), high = std::max({GetRValue(c), GetGValue(c), GetBValue(c)});
+        if (low == high)
+            return role == kRoleFill ? (low == 0 ? QColor(Qt::white) : toQColor(c)) : low == 0 || low == 255 ? QColor(Qt::black) : toQColor(c);
+        QColor own = themed(c, role);
+        while (role != kRoleFill && 0.299 * own.red() + 0.587 * own.green() + 0.114 * own.blue() > 140)
+            own = own.darker(120);
+        return own;
+    }
     const int r = GetRValue(c), g = GetGValue(c), b = GetBValue(c);
     const auto is = [&](int R, int G, int B) { return r == R && g == G && b == B; };
     if (role == kRoleFill) {
@@ -87,6 +98,7 @@ QColor themed(COLORREF c, TmcColorRole role)
     if (is(0, 128, 128))   return QColor(0x1a, 0x9a, 0x83);
 #else
     (void)role;
+    (void)paper;
 #endif
     return toQColor(c);
 }
@@ -369,7 +381,7 @@ CBrush* CDC::SelectObject(CBrush* brush)
         if (!brush || brush->m_null)
             m_painter->setBrush(Qt::NoBrush);
         else
-            m_painter->setBrush(QBrush(themed(brush->m_color, kRoleFill)));
+            m_painter->setBrush(QBrush(themed(brush->m_color, kRoleFill, m_printing)));
     }
     return old;
 }
@@ -420,10 +432,10 @@ void CDC::applyPen()
     if (!m_painter)
         return;
     if (!m_pen) {
-        m_painter->setPen(QPen(themed(RGB(0, 0, 0), kRoleStroke)));
+        m_painter->setPen(QPen(themed(RGB(0, 0, 0), kRoleStroke, m_printing)));
         return;
     }
-    QPen pen(themed(m_pen->m_color, kRoleStroke));
+    QPen pen(themed(m_pen->m_color, kRoleStroke, m_printing));
     pen.setStyle(toPenStyle(m_pen->m_style));
     // Толщина пера в GDI задана в логических единицах; 0 означает «тонкая линия
     // в один пиксель». Переводим в пиксели тем же масштабом, что и координаты.
@@ -512,7 +524,7 @@ void CDC::FillSolidRect(int x, int y, int cx, int cy, COLORREF color)
         return;
     QRect rc(QPoint(int(deviceX(x)), int(deviceY(y))),
              QPoint(int(deviceX(x + cx)), int(deviceY(y + cy))));
-    m_painter->fillRect(rc.normalized(), themed(color, kRoleFill));
+    m_painter->fillRect(rc.normalized(), themed(color, kRoleFill, m_printing));
 }
 
 
@@ -560,9 +572,9 @@ BOOL CDC::TextOut(int x, int y, const char* text, int len)
     const int baseline = dy + fm.ascent();
     if (m_bkMode == OPAQUE) {
         QRect back(dx, dy, fm.horizontalAdvance(s), fm.height());
-        m_painter->fillRect(back, themed(m_bkColor, kRoleFill));
+        m_painter->fillRect(back, themed(m_bkColor, kRoleFill, m_printing));
     }
-    m_painter->setPen(QPen(themed(m_textColor, kRoleText)));
+    m_painter->setPen(QPen(themed(m_textColor, kRoleText, m_printing)));
     m_painter->drawText(dx, baseline, s);
     applyPen();
     return TRUE;

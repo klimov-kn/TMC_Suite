@@ -164,9 +164,14 @@ void RoundWidget::paintOnPaper(QPainter &p, const QRectF &area) const
     paintAll(p, area, true);
 }
 
-void RoundWidget::paintEvent(QPaintEvent *)
+void RoundWidget::paintPaper(QPainter &p)
 {
-    QPainter p(this);
+    p.fillRect(rect(), Qt::white);
+    paintOnPaper(p, rect());
+}
+
+void RoundWidget::paintChart(QPainter &p)
+{
     p.fillRect(rect(), chartLook().back);
     p.setFont(chartFont());
     paintAll(p, rect(), false);

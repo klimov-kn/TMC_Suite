@@ -53,6 +53,8 @@ public:
     /// @brief Задаёт штриховую окружность уровня.
     /// @param[in] db  уровень, дБ относительно внешней окружности; 0 — окружности нет
     void setLevel(double db);
+    /// @brief Отмечает кружками первую и последнюю точки: у кривой по частоте видно направление.
+    void setEnds(bool on) { m_ends = on; }
     /// @brief Задаёт, где на диаграмме угол 0 и куда растут углы. По умолчанию — справа, против часовой стрелки.
     /// @param[in] zero       направление угла 0, градусы против часовой стрелки от оси X
     /// @param[in] clockwise  true — углы растут по часовой стрелке
@@ -85,7 +87,7 @@ protected:
     QString rimLabel() const override { return QStringLiteral("-150°"); }
     /// @brief Концы у диаграммы не отмечаются: кривая обычно замкнута.
     /// @return false.
-    bool showsEnds() const override { return false; }
+    bool showsEnds() const override { return m_ends; }
 
 private:
     /// @brief Переводит диаграммы в точки плоскости при нынешнем масштабе.
@@ -107,6 +109,8 @@ private:
     double m_level = 0;
     /// Подписи углов -180 ... 180 вместо 0 ... 360.
     bool m_signed = false;
+    /// Отмечать концы кривых.
+    bool m_ends = false;
     /// Направление угла 0, градусы против часовой стрелки от оси X.
     double m_zero = 0;
     /// Углы растут по часовой стрелке.

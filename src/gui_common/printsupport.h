@@ -19,6 +19,8 @@
 #include <QString>
 
 QT_BEGIN_NAMESPACE
+class QPaintDevice;
+class QPainter;
 class QWidget;
 QT_END_NAMESPACE
 
@@ -42,6 +44,12 @@ bool printView(QWidget *parent, CScrollView *view, const QString &documentName);
 /// @param[in] documentName  имя задания печати
 /// @return true — окно показано (результат печати из окна не возвращается); false — `view == NULL`.
 bool previewView(QWidget *parent, CScrollView *view, const QString &documentName);
+
+/// @brief Рисует вид так же, как на листе принтера: на белом фоне, во весь размер устройства.
+/// @param[in,out] painter  кисть, начатая на устройстве
+/// @param[in]     device   устройство: принтер, PDF или SVG; масштаб — из его разрешения
+/// @param[in]     view     вид; NULL — ничего
+void drawView(QPainter *painter, QPaintDevice *device, CScrollView *view);
 
 /// Печать вида в файл PDF — тем же кодом, что и на принтер. Нужна, чтобы
 /// проверять печать без участия человека (в том числе печать окна FieldView,

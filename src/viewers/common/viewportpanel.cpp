@@ -133,6 +133,7 @@ void ViewportPanel::addTools(const QList<QAction *> &actions)
 
 void ViewportPanel::addGraphTools(const ViewportGraph &graph)
 {
+    setChartDocument(graph.path);   // рисунки дополнительных окон — рядом с документом
     addTool(QStringLiteral("Save image..."), "actionSaveImage", [this, graph]() { saveImage(graph); });
     addTool(QStringLiteral("Copy image"), "actionCopyImage", [this, graph]() {
         QGuiApplication::clipboard()->setImage(graph.image());
@@ -168,7 +169,7 @@ void ViewportPanel::setDocumentOpen(bool open)
 void ViewportPanel::saveImage(const ViewportGraph &graph)
 {
     // Рисунок берётся до окна выбора файла: расчёт может идти дальше.
-    const QString file = saveImageAs(m_window, graph.image(), graph.path());
+    const QString file = saveImageAs(m_window, graph.image(), graph.path(), graph.vector());
     if (!file.isEmpty())
         emit reported(tmci18n::tr("Сохранено: %1", "Saved: %1").arg(QDir::toNativeSeparators(file)));
 }

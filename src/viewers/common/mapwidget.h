@@ -63,7 +63,7 @@ signals:
     void picked(double x, double y);
 
 protected:
-    void paintEvent(QPaintEvent *) override;
+    void paintChart(QPainter &p) override;
     void mousePressEvent(QMouseEvent *e) override;
     void mouseMoveEvent(QMouseEvent *e) override;
     void mouseDoubleClickEvent(QMouseEvent *e) override;

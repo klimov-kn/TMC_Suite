@@ -378,7 +378,7 @@ void TestSmithWindow::buttonsAreReadable()
     QCoreApplication::processEvents();
     QVERIFY(w->findChild<QLabel *>(QStringLiteral("cursor"))->text().contains(QStringLiteral("Z = ")));
     for (const QPushButton *b : w->findChildren<QPushButton *>())
-        QVERIFY2(b->width() >= b->sizeHint().width(), qPrintable(b->text()));
+        QVERIFY2(b->width() >= b->sizeHint().width(), qPrintable(QStringLiteral("%1: %2 < %3, min %4, window %5").arg(b->text()).arg(b->width()).arg(b->sizeHint().width()).arg(b->minimumSizeHint().width()).arg(w->width())));
     QVERIFY(w->chart()->height() >= w->chart()->minimumSizeHint().height());
 }
 

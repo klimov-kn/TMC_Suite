@@ -31,6 +31,7 @@
 #include "windowplacement.h"
 #include "autofit.h"
 #include "liverefresh.h"
+#include "viewpicture.h"
 #include "viewportpanel.h"
 #include "phasewindows.h"
 #include "polarwindow.h"
@@ -473,6 +474,13 @@ void MainWindow::createViewportPanel()
                 return QImage();
             const CSize size = d->view->FitSize();
             return d->widget->picture(QSize(size.cx, size.cy));
+        },
+        [this]() {
+            TmcDocumentWindow *d = activeDocument();
+            if (!d)
+                return VectorPicture();
+            const CSize size = d->view->FitSize();
+            return viewPicture(d->view, d->widget->viewport(), QSize(size.cx, size.cy));
         },
         [this]() {
             TmcDocumentWindow *d = activeDocument();

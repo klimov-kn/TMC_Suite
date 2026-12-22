@@ -11,13 +11,19 @@
 #include <QClipboard>
 #include <QComboBox>
 #include <QDoubleSpinBox>
+#include <QPainter>
 #include <QPushButton>
+#include <QSvgRenderer>
 #include <QTableWidget>
 #include <QWheelEvent>
 
 #include "TmcPhaseView.h"
 #include "curvewindow.h"
+#include "elementwindows.h"
 #include "matchwindow.h"
+#include "networkwindow.h"
+#include "viewpicture.h"
+#include "mfcviewwidget.h"
 #include "knowndevices.h"
 #include "phasetools.h"
 #include "smithwindow.h"
@@ -93,6 +99,16 @@ private slots:
     void matchingSettings();
     /// @brief Нет данных, невозбуждённый вход, одна точка, нули: окно не падает и называет причину.
     void matchingDegenerate();
+    /// @brief Полярная S: точки по модулю и фазе, край по наибольшему значению, S21 берётся из файла, где кривой нет.
+    void polarElements();
+    /// @brief Две оси: децибелы слева, фаза справа, логарифм частоты, задержка.
+    void twoAxes();
+    /// @brief Z, Y, ABCD из файла; второй вход из другого файла и допущения.
+    void networkMatrices();
+    /// @brief Невзаимность: отношение S21 и S12 известного устройства.
+    void nonReciprocity();
+    /// @brief Главный график в SVG и PDF.
+    void mainGraphVector();
 
 private:
     /// @brief Открывает документ и включает вид фазы пунктом меню.
@@ -266,7 +282,7 @@ void TestTmcgrout::language()
         MainWindow w;
         w.show();
         w.openDocument(m_doc);
-        for (const char *name : {"actionSmithChart", "actionMatching", "actionPhaseDifference", "actionMarkerTable"})
+        for (const char *name : {"actionSmithChart", "actionPolarElements", "actionTwoAxes", "actionNetwork", "actionMatching", "actionPhaseDifference", "actionMarkerTable"})
             probe::action(w, name)->trigger();
         for (ChartWidget *c : w.findChildren<ChartWidget *>())
             c->openSettings();
@@ -292,7 +308,8 @@ void TestTmcgrout::viewportPanel()
     w.openDocument(m_doc);
     CTMCGROUTView *v = probe::activeView(w);
     probe::setYType(v, TMC_GR_TYPE_WSVR);
-    const QString wrong = probe::checkViewport(w, {{"actionSmithChart", "smithWindow"}, {"actionMatching", "matchWindow"},
+    const QString wrong = probe::checkViewport(w, {{"actionSmithChart", "smithWindow"}, {"actionPolarElements", "polarElementWindow"},
+                                                   {"actionTwoAxes", "twoAxesWindow"}, {"actionNetwork", "networkWindow"}, {"actionMatching", "matchWindow"},
                                                    {"actionPhaseDifference", "phaseDifference"}},
                                                "IDC_GREDIT_SFILENAME2", m_dir.filePath(QStringLiteral("known.png")));
     QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
@@ -975,6 +992,206 @@ void TestTmcgrout::matchingDegenerate()
     }
     MainWindow none;
     QVERIFY(!probe::action(none, "actionMatching")->isEnabled());
+}
+
+void TestTmcgrout::polarElements()
+{
+    // Документ с одним S11: передача всё равно предлагается, и окно открывается на ней.
+    const QString only = m_dir.filePath(QStringLiteral("only.soc"));
+    probe::writeText(only, "#TMCGROUT\r\nknown.s S11 1 1 1 1 1\r\n");
+    MainWindow w;
+    w.show();
+    w.openDocument(only);
+    probe::action(w, "actionPolarElements")->trigger();
+    PolarElementWindow *p = w.findChildren<PolarElementWindow *>().last();
+    ElementBox *what = p->findChild<ElementBox *>();
+    QCOMPARE(what->currentText(), QStringLiteral("S21 known"));
+    QCOMPARE(what->count(), 3 + 4);     // график, передача, отражение и четыре элемента
+    QCOMPARE(p->chart()->curves().size(), 1);
+    RoundCurve c = p->chart()->curves()[0];
+    QCOMPARE(c.point.size(), size_t(41));
+    for (size_t j = 0; j < 41; ++j)     // край диаграммы — 1: 0,9 округлено вверх
+        QVERIFY(std::abs(c.point[j] - known::line2x2::s(2, 1, 1e9 + 5e7 * double(j))) < 1e-6);
+    p->chart()->addMarker(c.id, 2.0);
+    const QTableWidget *t = p->findChild<QTableWidget *>(QStringLiteral("markers"));
+    QVERIFY(std::fabs(t->item(0, 2)->text().toDouble() - 0.9) < 1e-4 && std::fabs(t->item(0, 3)->text().toDouble() - 20 * std::log10(0.9)) < 1e-3);
+    QVERIFY(std::fabs(t->item(0, 4)->text().toDouble() - std::arg(known::line2x2::s(2, 1, 2e9)) * 180 / known::kPi) < 0.01);
+    QCOMPARE(p->dataAsText().count(QLatin1Char('\n')), 42);
+
+    // Децибелы: 0,9 = -0,9 дБ, край — 0 дБ, центр — -40 дБ.
+    p->findChild<QComboBox *>(QStringLiteral("scale"))->setCurrentIndex(1);
+    c = p->chart()->curves()[0];
+    QVERIFY(std::fabs(std::abs(c.point[3]) - (1 + 20 * std::log10(0.9) / 40)) < 1e-6);
+    p->findChild<QComboBox *>(QStringLiteral("scale"))->setCurrentIndex(0);
+    // Отражение; знак X-ядра — поворот на 180°.
+    what->setCurrentIndex(what->findData(int(ELEMENTS_REFLECTION)));
+    QCOMPARE(p->chart()->curves().size(), 2);
+    const std::complex<double> before = p->chart()->curves()[0].point[5];
+    QVERIFY(std::fabs(std::abs(before) - 1) < 1e-5);    // край — 0,3
+    p->findChild<QCheckBox *>(QStringLiteral("xKernel"))->setChecked(true);
+    QVERIFY(std::abs(before + p->chart()->curves()[0].point[5]) < 1e-9);
+    QVERIFY(!p->grab().isNull());
+    MainWindow empty;
+    QVERIFY(!probe::action(empty, "actionPolarElements")->isEnabled());
+}
+
+void TestTmcgrout::twoAxes()
+{
+    MainWindow w;
+    w.show();
+    w.openDocument(m_doc);
+    probe::action(w, "actionTwoAxes")->trigger();
+    TwoAxesWindow *a = w.findChildren<TwoAxesWindow *>().last();
+    QCOMPARE(a->plot()->series().size(), 2);
+    const QList<PlotSeries> s = a->plot()->series();
+    QVERIFY(!s[0].right && s[1].right && s[1].dash && s[0].color != s[1].color);
+    for (size_t j = 0; j < 41; ++j) {
+        const std::complex<double> v = known::line2x2::s(2, 1, 1e9 + 5e7 * double(j));
+        QVERIFY(std::fabs(s[0].y[j] - 20 * std::log10(0.9)) < 1e-5);
+        QVERIFY(std::fabs(std::remainder(s[1].y[j] - std::arg(v) * 180 / known::kPi, 360)) < 1e-3);
+    }
+    QVERIFY(a->plot()->visibleRight().second < 200);
+    // Задержка линии 0,5 м.
+    a->findChild<QComboBox *>(QStringLiteral("phase"))->setCurrentIndex(2);
+    for (const double v : a->plot()->series()[1].y)
+        QVERIFY2(std::fabs(v - 1e9 * known::line2x2::kLength / known::kC) < 1e-3, qPrintable(QString::number(v)));
+    // Логарифмическая ось: место 2 ГГц между 1 и 3 ГГц — не посередине. Другие окна её не наследуют.
+    QCheckBox *log = a->findChild<QCheckBox *>(QStringLiteral("logX"));
+    log->setChecked(true);
+    QVERIFY(a->plot()->log(ChartWidget::X));
+    QVERIFY(!a->grab().isNull());
+    MatchWindow *m = openMatching(w, m_doc, MATCH_VIEW_BAND);
+    QVERIFY(!m->plot()->log(ChartWidget::X));
+    a->plot()->setLog(ChartWidget::X, false, false);
+    QVERIFY(!log->isChecked());
+    // Все кривые графика: выражение не показывается.
+    ElementBox *what = a->findChild<ElementBox *>();
+    what->setCurrentIndex(what->findData(int(ELEMENTS_GRAPH)));
+    QCOMPARE(a->plot()->series().size(), 8);
+    a->findChild<QComboBox *>(QStringLiteral("phase"))->setCurrentIndex(0);
+}
+
+/// @brief S последовательного сопротивления z = 0,4 + j f / 2 ГГц в линии.
+static std::complex<double> seriesElement(int row, int col, double f)
+{
+    const std::complex<double> z(0.4, f / 2e9);
+    return row == col ? z / (z + 2.0) : 2.0 / (z + 2.0);
+}
+
+void TestTmcgrout::networkMatrices()
+{
+    // Каждый вход возбуждался в своём файле, как это делают в расчётах.
+    for (const int port : {1, 2}) {
+        QByteArray name = m_dir.filePath(QStringLiteral("series%1.s").arg(port)).toLocal8Bit();
+        for (int k = 0; k < 21; ++k) {
+            const double f = 1e9 + 1e8 * k;
+            _complex column[2];
+            for (const int row : {1, 2}) {
+                column[row - 1].x = seriesElement(row, port, f).real();
+                column[row - 1].y = seriesElement(row, port, f).imag();
+            }
+            QCOMPARE(save_S_matrix_element(port, name.data(), column, f, 2), 0);
+        }
+    }
+    const QString one = m_dir.filePath(QStringLiteral("series_one.soc")), both = m_dir.filePath(QStringLiteral("series_both.soc"));
+    probe::writeText(one, "#TMCGROUT\r\nseries1.s S11 1 1 1 1 1\r\n");
+    probe::writeText(both, "#TMCGROUT\r\nseries1.s S11 1 1 1 1 1\r\nseries2.s S22 1 2 1 2 1\r\n");
+    for (const QString &doc : {one, both}) {
+        MainWindow w;
+        w.show();
+        w.openDocument(doc);
+        probe::action(w, "actionNetwork")->trigger();
+        NetworkWindow *n = w.findChildren<NetworkWindow *>().last();
+        QCOMPARE(n->note().contains(QRegularExpression(QStringLiteral("ДОПУЩЕНИЕ|ASSUMPTION"))), doc == one);
+        QComboBox *view = n->findChild<QComboBox *>(QStringLiteral("view"));
+        view->setCurrentIndex(NETWORK_VIEW_ABCD);
+        QCOMPARE(n->plot()->series().size(), 8);
+        for (size_t j = 0; j < 21; ++j) {
+            const double x = 0.5 * n->plot()->series()[0].x[j];
+            const double expected[8] = {1, 0, 0.4, x, 0, 0, 1, 0};
+            for (int c = 0; c < 8; ++c)
+                QVERIFY2(std::fabs(n->plot()->series()[c].y[j] - expected[c]) < 1e-5, qPrintable(QStringLiteral("%1 %2").arg(c).arg(n->plot()->series()[c].y[j])));
+        }
+        n->findChild<QDoubleSpinBox *>(QStringLiteral("z0"))->setValue(50);
+        n->findChild<QDoubleSpinBox *>(QStringLiteral("freq"))->setValue(2.02);     // ближайшая точка — 2 ГГц
+        const QTableWidget *t = n->findChild<QTableWidget *>();
+        QCOMPARE(t->rowCount(), 4);
+        QVERIFY(std::fabs(t->item(1, 1)->text().toDouble() - 20) < 1e-3 && std::fabs(t->item(1, 2)->text().toDouble() - 50) < 1e-3);
+        n->findChild<QDoubleSpinBox *>(QStringLiteral("z0"))->setValue(0);
+        // Один элемент модулем и фазой; матрицы Z у последовательного сопротивления нет, Y есть.
+        n->findChild<QComboBox *>(QStringLiteral("element"))->setCurrentIndex(2);
+        n->findChild<QComboBox *>(QStringLiteral("part"))->setCurrentIndex(1);
+        QCOMPARE(n->plot()->series().size(), 2);
+        QVERIFY(std::fabs(n->plot()->series()[0].y[10] - std::hypot(0.4, 1)) < 1e-5 && n->plot()->series()[1].right);
+        view->setCurrentIndex(NETWORK_VIEW_Z);
+        QVERIFY(std::isnan(n->plot()->series()[0].y[10]));
+        QVERIFY(n->note().contains(QStringLiteral("21")));
+        view->setCurrentIndex(NETWORK_VIEW_Y);
+        QVERIFY(std::fabs(n->plot()->series()[0].y[10] - 1 / std::hypot(0.4, 1)) < 1e-5);
+        n->findChild<QComboBox *>(QStringLiteral("part"))->setCurrentIndex(0);
+        QVERIFY(!n->grab().isNull());
+        // Невзаимность по одному расчёту не определяется — окно говорит об этом.
+        view->setCurrentIndex(NETWORK_VIEW_DIFFERENCE);
+        QCOMPARE(n->plot()->series().isEmpty(), doc == one);
+        QVERIFY(!n->note().isEmpty());
+        view->setCurrentIndex(NETWORK_VIEW_Z);
+        // Тот же вход дважды — объяснение вместо графика.
+        n->findChild<QComboBox *>(QStringLiteral("second"))->setCurrentIndex(0);
+        QVERIFY(n->plot()->series().isEmpty() && !n->note().isEmpty());
+    }
+}
+
+void TestTmcgrout::nonReciprocity()
+{
+    MainWindow w;
+    w.show();
+    w.openDocument(m_doc);
+    probe::action(w, "actionNetwork")->trigger();
+    NetworkWindow *n = w.findChildren<NetworkWindow *>().last();
+    n->findChild<QComboBox *>(QStringLiteral("view"))->setCurrentIndex(NETWORK_VIEW_DIFFERENCE);
+    const QList<PlotSeries> s = n->plot()->series();
+    QCOMPARE(s.size(), 4);
+    for (size_t j = 0; j < 41; ++j) {
+        const double f = 1e9 + 5e7 * double(j);
+        QVERIFY(std::fabs(s[0].y[j] - s[1].y[j] - 20 * std::log10(1.5)) < 1e-4);
+        QVERIFY(std::fabs(s[2].y[j] - 20 * std::log10(std::abs(known::line2x2::s(2, 1, f) - known::line2x2::s(1, 2, f)))) < 1e-4);
+        QVERIFY(std::fabs(s[3].y[j] + 0.5 * 180 / known::kPi) < 1e-3);
+    }
+    QVERIFY(n->note().contains(QStringLiteral("3.522")) && n->note().contains(QStringLiteral("28.65")));
+    n->findChild<QComboBox *>(QStringLiteral("view"))->setCurrentIndex(NETWORK_VIEW_Z);
+}
+
+void TestTmcgrout::mainGraphVector()
+{
+    MainWindow w;
+    w.show();
+    w.openDocument(m_doc);
+    CScrollView *view = probe::activeView(w);
+    MfcViewWidget *widget = w.findChild<MfcViewWidget *>();
+    const VectorPicture picture = viewPicture(view, widget->viewport(), QSize(900, 640));
+    const QString keep = qEnvironmentVariable("TMC_SHOTS");
+    const QDir out(keep.isEmpty() ? m_dir.path() : keep);
+    for (const char *name : {"main.svg", "main.pdf"})
+        QVERIFY(writeVector(out.filePath(QLatin1String(name)), picture, "known"));
+    QSvgRenderer svg(out.filePath("main.svg"));
+    QVERIFY(svg.isValid());
+    QImage img(picture.size.toSize(), QImage::Format_RGB32);
+    img.fill(Qt::white);
+    QPainter p(&img);
+    svg.render(&p);
+    p.end();
+    // Подписи — чёрным по белому: тёмных точек мало, у правого края, где кончается подпись, — ни одной.
+    int dark = 0, edge = 0;
+    for (int y = 0; y < img.height(); ++y)
+        for (int x = 0; x < img.width(); ++x) {
+            const bool on = img.pixelColor(x, y).lightness() < 128;
+            dark += on;
+            edge += on && x >= img.width() - 2;
+        }
+    QCOMPARE(edge, 0);
+    QVERIFY2(dark > 1000 && dark < img.width() * img.height() / 20, qPrintable(QString::number(dark)));
+    if (!keep.isEmpty())
+        img.save(out.filePath("main_svg.png"));
 }
 
 /// @brief Точка входа: настройки — во временной папке, окна — вне экрана.

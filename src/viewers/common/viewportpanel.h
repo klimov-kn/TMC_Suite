@@ -20,6 +20,8 @@
 
 #include <functional>
 
+#include "chartexport.h"
+
 QT_BEGIN_NAMESPACE
 class QAction;
 class QActionGroup;
@@ -35,6 +37,8 @@ struct ViewportGraph
 {
     /// Весь рисунок вместе с подписями; пустой — документа нет.
     std::function<QImage()> image;
+    /// Он же для SVG и PDF: как при печати, на белом фоне.
+    std::function<VectorPicture()> vector;
     /// Построенные кривые и подписи осей.
     std::function<MarkerGraph()> graph;
     /// Путь документа: из него берутся папка и имя файла картинки.

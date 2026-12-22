@@ -6,6 +6,7 @@ add_library(tmc_viewer_math STATIC
     graphfit.cpp
     smithtools.cpp
     matchtools.cpp
+    twoport.cpp
     lobetools.cpp
     markertools.cpp
     spectrumtools.cpp
@@ -18,9 +19,11 @@ target_compile_options(tmc_viewer_math PRIVATE -Wall -Wextra)
 
 # Окна с графиком: разность фаз и другие дополнительные окна; слежение за расчётом.
 if(TMC_BUILD_GUI)
+  find_package(Qt6 REQUIRED COMPONENTS Svg)   # запись рисунков в SVG
   add_library(tmc_viewer_ui STATIC
       chartwidget.cpp
       chartsettings.cpp
+      chartexport.cpp
       plotwidget.cpp
       curvewindow.cpp
       roundwidget.cpp
@@ -30,6 +33,8 @@ if(TMC_BUILD_GUI)
       smithwindow.cpp
       polarwindow.cpp
       matchwindow.cpp
+      elementwindows.cpp
+      networkwindow.cpp
       spectrumwindow.cpp
       spectrogramwindow.cpp
       sensorfiles.cpp
@@ -41,6 +46,6 @@ if(TMC_BUILD_GUI)
       viewportpanel.cpp
       liverefresh.cpp
       autofit.cpp)
-  target_link_libraries(tmc_viewer_ui PUBLIC tmc_viewer_math tmc_ui_base tmc_i18n Qt6::Widgets Qt6::PrintSupport)
+  target_link_libraries(tmc_viewer_ui PUBLIC tmc_viewer_math tmc_ui_base tmc_i18n Qt6::Widgets Qt6::PrintSupport Qt6::Svg)
   target_compile_options(tmc_viewer_ui PRIVATE -Wall -Wextra)
 endif()

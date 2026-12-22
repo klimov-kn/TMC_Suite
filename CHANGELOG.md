@@ -153,6 +153,14 @@
 - **Ядра H и X:** ключ `--run` — открыть задание и сразу считать, окно не закрывать (в отличие от `/Ar`).
 - **Примеры:** `samples/GRAPHS` в поставке — шесть заданий с готовыми результатами и инструкцией по шагам (RU и EN) для
   графиков вьюверов и средств FieldView.
+- **TMCGROUT:** «S21 на полярной диаграмме…» — модуль от центра, фаза по кругу, точки — частоты; линейно или в
+  децибелах, маркеры с таблицей. «|S| в дБ и фаза вместе…» — модуль по левой оси Y, фаза (или групповая задержка) по
+  правой, по флажку — логарифмическая ось частоты. Элементы, которых нет среди кривых документа, окна берут из файла `.s`.
+- **TMCGROUT:** «Z, Y, ABCD, невзаимность…» — матрицы сопротивлений, проводимостей и передачи двух входов (в омах —
+  после ввода волнового сопротивления), S21 и S12 с их разностью. S12 и S22 берутся из того же файла или из второго
+  файла документа, где возбуждался вход 2; если такого расчёта нет, окно предлагает явное допущение и пишет о нём.
+- **TMCROS, TMCGROUT, TMC_DN:** рисунки в векторных SVG и PDF на белом фоне — «Сохранить рисунок…» в «Параметрах окна» и в
+  каждом окне графика (поверхность и цветная карта внутри такого файла остаются растром).
 
 ### Изменено
 
@@ -203,6 +211,8 @@
 - **FieldView:** если «Значение в точке» было включено при прошлом запуске, точка стояла в углу поля; теперь — в середине.
 
 Данные, формулы и шкалы прежних графиков не изменились.
+- **TMCROS, TMCGROUT, TMC_DN:** при печати подписи главного графика стояли на чёрных плашках, а длинные подписи кривых
+  могли обрезаться краем листа.
 
 ### English
 
@@ -279,6 +289,15 @@ kernels' computational code, the formulas and the existing file formats have not
 - **Kernels H and X:** the `--run` key opens a task and calculates it at once without closing the window afterwards.
 - **Samples:** `samples/GRAPHS` in the package contains six tasks with finished results and step-by-step instructions
   (RU and EN) for the viewer graphs and the FieldView tools.
+- **TMCGROUT:** "S21 on a polar chart..." shows the magnitude from the centre and the phase around, one point per
+  frequency, linear or in dB, with a marker table. "|S| in dB and phase together..." puts the magnitude on the left Y
+  axis and the phase (or group delay) on the right one, with an optional logarithmic frequency axis. Elements that are
+  not among the curves of the document are taken from the `.s` file.
+- **TMCGROUT:** "Z, Y, ABCD, non-reciprocity..." shows the impedance, admittance and transfer matrices of two ports (in
+  ohms once the port impedance is entered), and S21 and S12 with their difference. S12 and S22 come from the same file
+  or from a second file of the document with port 2 excited; without one the window offers a clearly marked assumption.
+- **TMCROS, TMCGROUT, TMC_DN:** vector SVG and PDF pictures on a white background: "Save image..." in the Viewport
+  window and in every chart window (surfaces and colour maps inside such a file stay raster).
 
 **Fixed**
 
@@ -312,6 +331,8 @@ kernels' computational code, the formulas and the existing file formats have not
 - **FieldView:** an occasional crash on closing with open fields; Russian messages in the English interface; a field opened in
   an empty frame without height; “Value at Point” placed in the corner of the field. TMC_DN no longer recalculates the
   whole pattern after zooming, shifting or changing colours.
+- **TMCROS, TMCGROUT, TMC_DN:** printed labels of the main graph had black boxes behind them, and long curve labels
+  could be cut by the edge of the sheet.
 
 ---
 

@@ -35,16 +35,18 @@ struct TmcGraphFit
     /// @param[in] nRight  правый край от правого края графика
     void Axis(int nRight);
     /// @brief Заканчивает измерение.
+    /// @param[in] paper  рисунок — на листе или в файле: шрифты там шире или уже, размеры хранятся отдельно от экранных
     /// @return true — подписи изменились, график нужно подогнать заново.
-    bool End();
+    bool End(bool paper = false);
 
     /// @brief Подбирает размер области графика.
     /// @param[in]     nWidth   ширина окна или листа
     /// @param[in]     nHeight  высота окна или листа
     /// @param[in,out] pnXmax   ширина графика
     /// @param[in,out] pnYmax   высота графика
+    /// @param[in]     paper    рисунок — на листе или в файле
     /// @return true — размер изменился.
-    bool Apply(int nWidth, int nHeight, int *pnXmax, int *pnYmax) const;
+    bool Apply(int nWidth, int nHeight, int *pnXmax, int *pnYmax, bool paper = false) const;
     /// @brief Возвращает ширину рисунка вместе с подписями.
     /// @param[in] nXmax  ширина графика
     /// @return Ширина; больше окна, только если окно уже подписей.
@@ -53,4 +55,6 @@ struct TmcGraphFit
 private:
     /// Измерения текущего рисования: ширина и низ подписей кривых, ширина имени оси.
     int m_nLegend = 0, m_nBottom = 0, m_nAxis = 0;
+    /// Ширина подписей кривых и имени оси при последнем рисовании на листе; -1 — его не было.
+    int m_nPaperLegend = -1, m_nPaperAxis = -1;
 };

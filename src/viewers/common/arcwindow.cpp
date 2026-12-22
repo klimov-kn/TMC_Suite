@@ -168,7 +168,8 @@ ArcWindow::ArcWindow(std::function<QStringList()> files, const ArcSettings &sett
     button("saveImage", text2("Сохранить рисунок…", "Save image..."), [this]() {
         const int i = m_arc->currentIndex();
         if (i >= 0)
-            saveImageAs(this, m_stack->currentWidget()->grab().toImage(), m_items[size_t(i)].path);
+            saveImageAs(this, m_stack->currentWidget()->grab().toImage(), m_items[size_t(i)].path,
+                        static_cast<ChartWidget *>(m_stack->currentWidget())->vectorPicture());
     });
     button("copyData", text2("Копировать данные", "Copy data"), [this]() {
         QString text;

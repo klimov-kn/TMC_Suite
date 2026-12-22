@@ -183,7 +183,7 @@ EchoWindow::EchoWindow(const EchoSeries &series, const EchoSettings &settings, c
     m_summary = createTable(3, this);
     m_summary->setObjectName(QStringLiteral("summary"));
     addTable(m_summary);
-    addSaveImage([this]() {
+    setDocument([this]() {
         const EchoTarget &t = targets().constFirst();
         return QDir(t.folder).filePath(t.name + QStringLiteral("_rcs"));
     });

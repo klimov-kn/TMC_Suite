@@ -259,12 +259,15 @@ SpectrogramWindow::SpectrogramWindow(const SpectrumWindow::Source &source, const
     cursor->setObjectName(QStringLiteral("cursor"));
     bottom->addWidget(cursor, 1);
     bottom->addWidget(chartSettingsButton(this, [this]() { return QList<std::pair<QString, ChartWidget *>>{{QString(), m_picture}}; }));
+    QPushButton *file = new QPushButton(QStringLiteral("Save image..."), this);
     QPushButton *image = new QPushButton(QStringLiteral("Copy image"), this);
+    file->setObjectName(QStringLiteral("saveImageButton"));
+    file->setToolTip(QStringLiteral("PNG, JPG, BMP or vector SVG and PDF for papers"));
     QPushButton *data = new QPushButton(QStringLiteral("Copy data"), this);
     QPushButton *close = new QPushButton(QStringLiteral("Close"), this);
     image->setObjectName(QStringLiteral("copyImage"));
     data->setObjectName(QStringLiteral("copyData"));
-    for (QPushButton *b : {image, data, close}) {
+    for (QPushButton *b : {file, image, data, close}) {
         b->setAutoDefault(false);
         bottom->addWidget(b);
     }
@@ -275,6 +278,7 @@ SpectrogramWindow::SpectrogramWindow(const SpectrumWindow::Source &source, const
                                       : tmci18n::tr("t = %1 нс;  f = %2 ГГц;  %3 дБ", "t = %1 ns;  f = %2 GHz;  %3 dB")
                                             .arg(t, 0, 'g', 6).arg(f, 0, 'g', 6).arg(db, 0, 'f', 1));
     });
+    connect(file, &QPushButton::clicked, this, [this]() { saveChart(m_picture); });
     connect(image, &QPushButton::clicked, this, [this]() { QApplication::clipboard()->setPixmap(m_picture->grab()); });
     connect(data, &QPushButton::clicked, this, [this]() { QApplication::clipboard()->setText(m_picture->dataAsText()); });
     connect(close, &QPushButton::clicked, this, &QWidget::close);

@@ -83,6 +83,21 @@ Store &store()
     return s;
 }
 
+/// Рисование на бумаге: вид графика другой, пока рисуется файл.
+bool g_paper = false;
+
+/// Цвета бумаги; толщина линий — как на экране.
+const ChartLook &paperLook()
+{
+    static ChartLook look;
+    look.back = Qt::white;
+    look.grid = QColor(210, 210, 210);
+    look.axes = QColor(70, 70, 70);
+    look.text = Qt::black;
+    look.width = store().look.width;
+    return look;
+}
+
 struct Family
 {
     const char *ru, *en;
@@ -137,7 +152,7 @@ ChartLook::ChartLook() : back(theme::surface()), grid(theme::line()), axes(theme
 
 const ChartLook &chartLook()
 {
-    return store().look;
+    return g_paper ? paperLook() : store().look;
 }
 
 void setChartLook(const ChartLook &look)
@@ -205,6 +220,39 @@ ChartWidget::ChartWidget(QWidget *parent)
         a.units = {{QString(), 1}};
 }
 
+// --- рисование ---
+
+void ChartWidget::paintEvent(QPaintEvent *)
+{
+    QPainter p(this);
+    paintChart(p);
+}
+
+bool ChartWidget::onPaper()
+{
+    return g_paper;
+}
+
+void ChartWidget::paintPaper(QPainter &p)
+{
+    g_paper = true;
+    paintChart(p);
+    g_paper = false;
+}
+
+VectorPicture ChartWidget::vectorPicture()
+{
+    return {QSizeF(size()), [this](QPainter &p, QPaintDevice *, double scale) {
+        p.scale(scale, scale);
+        // Размер в точках экрана: у файла другое разрешение, а место подписей рассчитано по экрану.
+        QFont f = font();
+        const int pixels = fontInfo().pixelSize();
+        f.setPixelSize(pixels > 0 ? pixels : qRound(f.pointSizeF() * logicalDpiY() / 72));
+        p.setFont(f);
+        paintPaper(p);
+    }};
+}
+
 // --- оси ---
 
 void ChartWidget::setAxisNames(const QString &x, const QString &y)
@@ -242,12 +290,13 @@ void ChartWidget::setUnit(Axis a, int index)
     emit markersChanged();
 }
 
-void ChartWidget::setLog(Axis a, bool on)
+void ChartWidget::setLog(Axis a, bool on, bool remember)
 {
     if (m_axis[a].log == on)
         return;
     m_axis[a].log = on;
-    store().put(QStringLiteral("Log/") + safe(m_axis[a].name), on ? QStringLiteral("1") : QString());
+    if (remember)
+        store().put(QStringLiteral("Log/") + safe(m_axis[a].name), on ? QStringLiteral("1") : QString());
     resetRange();
     emit optionsChanged();
 }
@@ -284,7 +333,11 @@ QString ChartWidget::colorKey(int curve) const
 QColor ChartWidget::shownColor(int curve) const
 {
     const QColor own(store().value.value(colorKey(curve)));
-    return own.isValid() ? own : ownColor(curve);
+    QColor c = own.isValid() ? own : ownColor(curve);
+    // Цвета подобраны для тёмного фона: на белом светлая линия не видна.
+    while (g_paper && 0.299 * c.red() + 0.587 * c.green() + 0.114 * c.blue() > 140)
+        c = c.darker(120);
+    return c;
 }
 
 void ChartWidget::setCurveColor(int curve, const QColor &color)
@@ -383,7 +436,7 @@ QList<ChartReading> ChartWidget::readings() const
         if (m.quantity == quantity())
             r = read(m);
         r.x *= factor(X);
-        r.y *= factor(Y);
+        r.y *= r.right ? 1 : factor(Y);
         out << r;
     }
     return out;
@@ -394,8 +447,8 @@ QStringList ChartWidget::markerLines() const
     QStringList out;
     const QList<ChartReading> all = readings();
     const bool map = curveNames().isEmpty();
-    const auto unit = [this](Axis a) {
-        const QString n = unitName(a);
+    const auto unit = [this](Axis a, bool right = false) {
+        const QString n = right ? rightUnit() : unitName(a);
         return n.isEmpty() || n == QStringLiteral("1") ? QString() : QLatin1Char(' ') + n;
     };
     for (int i = 0; i < all.size(); ++i) {
@@ -405,12 +458,14 @@ QStringList ChartWidget::markerLines() const
         QString line = QStringLiteral("%1:  ").arg(i + 1);
         if (!map)
             line += r.curve + QStringLiteral(";  ");
-        line += QStringLiteral("X = ") + shown(r.x) + unit(X) + QStringLiteral(";  Y = ") + shown(r.y) + unit(Y);
+        line += QStringLiteral("X = ") + shown(r.x) + unit(X) + QStringLiteral(";  Y = ") + shown(r.y) + unit(Y, r.right);
         if (map)
             line += QStringLiteral(";  ") + shown(r.value);
         if (i > 0 && all[0].valid) {
             const double dx = r.x - all[0].x;
-            line += QStringLiteral("   |   ΔX = ") + shown(dx) + unit(X) + QStringLiteral(";  ΔY = ") + shown(r.y - all[0].y) + unit(Y);
+            line += QStringLiteral("   |   ΔX = ") + shown(dx) + unit(X);
+            if (r.right == all[0].right)    // децибелы из градусов не вычитаются
+                line += QStringLiteral(";  ΔY = ") + shown(r.y - all[0].y) + unit(Y, r.right);
             if (map)
                 line += QStringLiteral(";  Δ = ") + shown(r.value - all[0].value);
             if (isTime(m_axis[X].units) && dx != 0)
@@ -606,6 +661,7 @@ QMenu *ChartWidget::createMenu(const QPointF &at)
     if (hasAxes())
         item(menu, "wholeChart", tmci18n::tr("Показать целиком (двойной щелчок)", "Show the whole chart (double click)"), [this]() { resetRange(); });
     menu->addSeparator();
+    item(menu, "saveImage", tmci18n::tr("Сохранить рисунок (PNG, SVG, PDF)…", "Save image (PNG, SVG, PDF)..."), [this]() { saveChart(this); });
     item(menu, "copyImage", tmci18n::tr("Копировать рисунок", "Copy image"), [this]() { QApplication::clipboard()->setPixmap(grab()); });
     item(menu, "copyData", tmci18n::tr("Копировать данные", "Copy data"), [this]() { QApplication::clipboard()->setText(dataAsText()); });
     return menu;

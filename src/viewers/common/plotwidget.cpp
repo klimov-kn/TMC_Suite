@@ -79,6 +79,63 @@ std::vector<Tick> ticksOf(double lo, double hi, bool log, double factor, int cou
     return out;
 }
 
+/// @brief Рисует часть ломаной внутри рамки.
+/// @param[in,out] p     кисть
+/// @param[in]     line  ломаная
+/// @param[in]     box   рамка
+void drawInside(QPainter &p, const QPolygonF &line, const QRectF &box)
+{
+    QPolygonF part;
+    const auto flush = [&]() {
+        if (part.size() > 1)
+            p.drawPolyline(part);
+        part.clear();
+    };
+    for (qsizetype i = 1; i < line.size(); ++i) {
+        // Отрезок a + t·d, 0 <= t <= 1: каждая сторона рамки сужает участок t.
+        const QPointF a = line[i - 1], d = line[i] - a;
+        double from = 0, to = 1;
+        const double step[] = {-d.x(), d.x(), -d.y(), d.y()};
+        const double room[] = {a.x() - box.left(), box.right() - a.x(), a.y() - box.top(), box.bottom() - a.y()};
+        for (int k = 0; k < 4; ++k) {
+            if (step[k] == 0)
+                to = room[k] < 0 ? -1 : to;
+            else if (step[k] < 0)
+                from = std::max(from, room[k] / step[k]);
+            else
+                to = std::min(to, room[k] / step[k]);
+        }
+        if (from > to) {
+            flush();
+            continue;
+        }
+        if (from > 0 || part.isEmpty()) {
+            flush();
+            part << a + from * d;
+        }
+        part << a + to * d;
+        if (to < 1)
+            flush();
+    }
+    flush();
+}
+
+/// Деления правой оси: у полного оборота фазы — круглые доли круга.
+std::vector<Tick> rightTicks(double lo, double hi, bool degrees, int count)
+{
+    double step = 0;
+    if (degrees && hi - lo > 40)
+        for (const double s : {10.0, 30.0, 45.0, 90.0, 180.0, 360.0})
+            if (step == 0 && (hi - lo) / s <= std::max(2, count) + 1)
+                step = s;
+    if (step == 0)
+        return ticksOf(lo, hi, false, 1, count);
+    std::vector<Tick> out;
+    for (double k = std::ceil(lo / step - 1e-9); k * step <= hi + 1e-9 * step; ++k)
+        out.push_back({k * step, tickText(k * step, step)});
+    return out;
+}
+
 /// Значения X идут по порядку: маркер хранит X, а не номер точки.
 bool ordered(const std::vector<double> &x)
 {
@@ -135,6 +192,28 @@ QRectF PlotWidget::laneAt(const QPointF &p) const
     const QRectF r = plotRect();
     const int n = laneCount();
     return laneRect(std::clamp(int((p.y() - r.top()) / std::max(1.0, r.height()) * n), 0, n - 1));
+}
+
+void PlotWidget::setRightAxis(const QString &name, double lo, double hi)
+{
+    if (m_rightName == name && m_rightLow == lo && m_rightHigh == hi)
+        return;
+    m_rightName = name;
+    m_rightLow = lo;
+    m_rightHigh = hi;
+    resetRange();
+}
+
+QString PlotWidget::rightUnit() const
+{
+    return m_rightName.section(QStringLiteral(", "), 1);
+}
+
+QString PlotWidget::cursorText(double x, double y) const
+{
+    const double at = place(Y, y);
+    return ChartWidget::cursorText(x, y)
+           + (m_rightName.isEmpty() ? QString() : QStringLiteral(";  ") + m_rightName + QStringLiteral(": ") + QString::number(toRight(at), 'g', 5));
 }
 
 void PlotWidget::setLanes(bool on)
@@ -194,7 +273,7 @@ void PlotWidget::setSeries(const QList<PlotSeries> &series, bool keepZoom)
 
 void PlotWidget::resetRange()
 {
-    double x0 = INFINITY, x1 = -INFINITY, y0 = INFINITY, y1 = -INFINITY;
+    double x0 = INFINITY, x1 = -INFINITY, y0 = INFINITY, y1 = -INFINITY, right0 = INFINITY, right1 = -INFINITY;
     // Закреплённый участок X: пределы Y — по тому, что на нём видно.
     double from = -INFINITY, to = INFINITY;
     if (hasLimits(X)) {
@@ -209,13 +288,15 @@ void PlotWidget::resetRange()
         if (curveHidden(k))
             continue;
         for (size_t i = 0; i < std::min(s.x.size(), s.y.size()); ++i) {
-            const double x = place(X, s.x[i]), y = place(Y, s.y[i]);
+            const bool right = isRight(s);
+            const double x = place(X, s.x[i]), y = right ? s.y[i] : place(Y, s.y[i]);
             if (!std::isfinite(x) || !std::isfinite(y) || x < from || x > to)
                 continue;
             x0 = std::min(x0, x);
             x1 = std::max(x1, x);
-            y0 = std::min(y0, y);
-            y1 = std::max(y1, y);
+            double &low = right ? right0 : y0, &high = right ? right1 : y1;
+            low = std::min(low, y);
+            high = std::max(high, y);
         }
     }
     if (std::isfinite(from)) {
@@ -247,6 +328,15 @@ void PlotWidget::resetRange()
         }
     }
     m_range = QRectF(x0, y0 - pad, x1 - x0, y1 - y0 + 2 * pad);
+    if (m_rightLow < m_rightHigh) {
+        right0 = m_rightLow;
+        right1 = m_rightHigh;
+    }
+    fixRange(right0, right1);
+    // Поле сверху и снизу у правой оси такое же: кривая не сливается с рамкой.
+    const double rightPad = 0.04 * (right1 - right0);
+    m_rightScale = m_range.height() / (right1 - right0 + 2 * rightPad);
+    m_rightShift = m_range.top() - m_rightScale * (right0 - rightPad);
     m_zoomed = false;
     update();
 }
@@ -265,7 +355,7 @@ QString PlotWidget::dataAsText() const
     };
     for (size_t i = 0; i < rows; ++i) {
         for (int k = 0; k < m_series.size(); ++k)
-            out += (k ? QStringLiteral("\t") : QString()) + cell(m_series[k].x, i, factor(X)) + QLatin1Char('\t') + cell(m_series[k].y, i, factor(Y));
+            out += (k ? QStringLiteral("\t") : QString()) + cell(m_series[k].x, i, factor(X)) + QLatin1Char('\t') + cell(m_series[k].y, i, isRight(m_series[k]) ? 1 : factor(Y));
         out += QLatin1Char('\n');
     }
     return out;
@@ -273,9 +363,15 @@ QString PlotWidget::dataAsText() const
 
 QRectF PlotWidget::plotRect() const
 {
+    return plotRect(legendRows());
+}
+
+QRectF PlotWidget::plotRect(int legend) const
+{
     const int line = fontMetrics().height();
     const double left = 12 + fontMetrics().horizontalAdvance(QStringLiteral("-0.000000"));
-    return QRectF(left, 2 * line, width() - left - 16, height() - (4 + legendRows() + markerRows()) * line - 8);
+    const double right = m_rightName.isEmpty() ? 16 : 14 + fontMetrics().horizontalAdvance(QStringLiteral("-0.0000"));
+    return QRectF(left, 2 * line, width() - left - right, height() - (4 + legend + markerRows()) * line - 8);
 }
 
 int PlotWidget::legendRows() const
@@ -284,7 +380,7 @@ int PlotWidget::legendRows() const
         return 0;       // имена стоят на дорожках
     int rows = 1;
     double x = 0;
-    const double room = width() - 28 - fontMetrics().horizontalAdvance(QStringLiteral("-0.000000"));
+    const double room = plotRect(1).width();
     for (const PlotSeries &s : m_series) {
         const double w = fontMetrics().horizontalAdvance(s.name) + 48;
         if (x > 0 && x + w - 20 > room) {
@@ -303,9 +399,8 @@ QPointF PlotWidget::toValue(const QPointF &p) const
                    m_range.top() + (r.bottom() - p.y()) / r.height() * m_range.height());
 }
 
-void PlotWidget::paintEvent(QPaintEvent *)
+void PlotWidget::paintChart(QPainter &p)
 {
-    QPainter p(this);
     const ChartLook &look = chartLook();
     p.fillRect(rect(), look.back);
     const QRectF r = plotRect();
@@ -342,9 +437,19 @@ void PlotWidget::paintEvent(QPaintEvent *)
         }
         p.setPen(look.axes);
         p.drawRect(band);
+        if (m_rightName.isEmpty())
+            continue;
+        const auto seen = visibleRight();
+        const bool degrees = rightUnit() == QStringLiteral("deg") || rightUnit() == QStringLiteral("град");
+        for (const Tick &t : rightTicks(seen.first, seen.second, degrees, count)) {
+            const double y = py(m_rightScale * t.place + m_rightShift);
+            p.drawLine(QPointF(r.right() - 4, y), QPointF(r.right() + 4, y));
+            p.drawText(QRectF(r.right() + 7, y - line / 2.0, width() - r.right() - 7, line), Qt::AlignLeft | Qt::AlignVCenter, t.text);
+        }
     }
     p.setPen(look.text);
     p.drawText(QRectF(8, 4, width() - 16, line), Qt::AlignLeft | Qt::AlignVCenter, axisName(Y));
+    p.drawText(QRectF(8, 4, width() - 16, line), Qt::AlignRight | Qt::AlignVCenter, m_rightName);
     p.drawText(QRectF(r.left(), r.bottom() + line + 2, r.width(), line), Qt::AlignRight | Qt::AlignVCenter, axisName(X));
 
     // Кривые. Точки, попавшие в один столбец экрана, заменяются отрезком от меньшей к большей:
@@ -364,7 +469,7 @@ void PlotWidget::paintEvent(QPaintEvent *)
             color.setAlphaF(0.55f);
         band = laneRect(laneOf(k));
         p.setClipRect(band);
-        p.setPen(QPen(color, look.width));
+        p.setPen(QPen(color, look.width, s.dash ? Qt::DashLine : Qt::SolidLine));
         const size_t count = std::min(s.x.size(), s.y.size());
         const bool crowded = s.dots && double(count) > r.width() / 7;   // кружки касаются друг друга
         QPolygonF run;
@@ -381,17 +486,19 @@ void PlotWidget::paintEvent(QPaintEvent *)
             closeColumn();
             if (run.size() == 1)
                 p.drawEllipse(run.first(), 2, 2);
+            else if (onPaper())
+                drawInside(p, run, band);
             else
                 p.drawPolyline(run);
             run.clear();
         };
         for (size_t i = 0; !crowded && i < count; ++i) {
-            const double x = place(X, s.x[i] + shift), y = place(Y, s.y[i]);
+            const double x = place(X, s.x[i] + shift), y = placeY(s, s.y[i]);
             if (!std::isfinite(x) || !std::isfinite(y)) {
                 flush();
                 continue;
             }
-            if (!run.isEmpty() && s.jump > 0 && std::fabs(y - lastY) > s.jump)
+            if (!run.isEmpty() && s.jump > 0 && std::fabs(y - lastY) > s.jump * (isRight(s) ? std::fabs(m_rightScale) : 1))
                 flush();
             // Далёкие точки при сильном увеличении прижимаются: целый столбец не должен переполниться.
             const double sxp = std::clamp(px(x), -1e6, 1e6);
@@ -413,7 +520,7 @@ void PlotWidget::paintEvent(QPaintEvent *)
             p.setBrush(color);
             const double radius = crowded ? 0.8 : 3;
             for (size_t i = 0; i < count; ++i) {
-                const double x = place(X, s.x[i]), y = place(Y, s.y[i]);
+                const double x = place(X, s.x[i]), y = placeY(s, s.y[i]);
                 if (std::isfinite(x) && std::isfinite(y) && m_range.left() <= x && x <= m_range.right())
                     p.drawEllipse(QPointF(px(x), py(y)), radius, radius);
             }
@@ -452,7 +559,7 @@ void PlotWidget::paintEvent(QPaintEvent *)
             y += line;
         }
         const bool hidden = curveHidden(k);
-        p.setPen(QPen(hidden ? look.grid : shownColor(k), 3));
+        p.setPen(QPen(hidden ? look.grid : shownColor(k), m_series[k].dash ? 2 : 3, m_series[k].dash ? Qt::DashLine : Qt::SolidLine));
         p.drawLine(QPointF(x, y + line / 2.0), QPointF(x + 18, y + line / 2.0));
         p.setPen(hidden ? look.axes : look.text);
         p.drawText(QRectF(x + 24, y, w + 4, line), Qt::AlignLeft | Qt::AlignVCenter, m_series[k].name);
@@ -536,7 +643,7 @@ bool PlotWidget::findPoint(const QPointF &at, ChartMarker *m) const
         std::vector<double> xy(2 * n);
         for (size_t i = 0; i < n; ++i) {
             xy[2 * i] = place(X, s.x[i]);
-            xy[2 * i + 1] = place(Y, s.y[i]);
+            xy[2 * i + 1] = placeY(s, s.y[i]);
         }
         flat.push_back(std::move(xy));
         tmcmark::Curve c;
@@ -609,13 +716,14 @@ ChartReading PlotWidget::read(const ChartMarker &m) const
     r.curve = m_series[k].name;
     r.x = m_series[k].x[size_t(i)];
     r.y = m_series[k].y[size_t(i)];
+    r.right = isRight(m_series[k]);
     return r;
 }
 
 bool PlotWidget::markerPoint(const ChartMarker &m, QPointF *at) const
 {
     const ChartReading r = read(m);
-    const double x = place(X, r.x), y = place(Y, r.y);
+    const double x = place(X, r.x), y = r.right ? m_rightScale * r.y + m_rightShift : place(Y, r.y);
     if (!r.valid || !std::isfinite(x) || !std::isfinite(y) || x < m_range.left() || x > m_range.right())
         return false;
     // Точка за пределами Y стоит на краю, как и сама кривая.

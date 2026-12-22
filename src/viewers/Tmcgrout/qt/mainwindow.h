@@ -97,6 +97,12 @@ private slots:
     /// @brief Кнопка Matching analysis в окне Viewport: окно анализа согласования для элементов S активного документа.
     /// @see https://www.tamic.ru/docs/code/tmcgrout.html#match
     void showMatching();
+    /// @brief Открывает полярную диаграмму S.
+    void showPolarElements();
+    /// @brief Открывает график |S| и фазы с двумя осями Y.
+    void showTwoAxes();
+    /// @brief Открывает матрицы Z, Y, ABCD и невзаимность.
+    void showNetwork();
 
 private:
     /// @brief Наполняет блок графиков окна Viewport: графики в отдельных окнах, картинка и данные, маркеры, вид фазы, флажки.

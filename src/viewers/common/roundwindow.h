@@ -81,9 +81,9 @@ protected:
     /// @brief Выбирает, что показано: график или круглая диаграмма с маркерами.
     /// @param[in] on  true — график; копирование и сохранение относятся к нему, печать и маркеры скрыты
     void showPlot(bool on);
-    /// @brief Добавляет кнопку «Сохранить рисунок…».
+    /// @brief Задаёт, откуда брать имя рисунка; без этого — от документа, открытого в программе.
     /// @param[in] document  возвращает путь, по которому предлагаются папка и имя файла
-    void addSaveImage(std::function<QString()> document);
+    void setDocument(std::function<QString()> document) { m_document = std::move(document); }
     /// @brief Вставляет таблицу отсчётов под диаграмму; она печатается вместе с маркерами.
     /// @param[in] table  таблица; переходит во владение окна
     void addTable(QTableWidget *table);
@@ -91,8 +91,10 @@ protected:
 private:
     /// @brief Возвращает то, что показано: график или диаграмму.
     /// @return Виджет окна.
-    QWidget *shown() const;
+    ChartWidget *shown() const;
 
+    /// Путь для имени рисунка; пусто — документ программы.
+    std::function<QString()> m_document;
     /// Диаграмма.
     RoundWidget *m_chart;
     /// График; NULL — его в окне нет.

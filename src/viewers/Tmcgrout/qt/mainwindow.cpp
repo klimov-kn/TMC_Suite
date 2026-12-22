@@ -30,11 +30,14 @@
 #include "mousewatchdog.h"
 #include "windowplacement.h"
 #include "curvewindow.h"
+#include "elementwindows.h"
 #include "matchwindow.h"
+#include "networkwindow.h"
 #include "smithwindow.h"
 #include "TmcPowerBalance.h"
 #include "autofit.h"
 #include "liverefresh.h"
+#include "viewpicture.h"
 #include "viewportpanel.h"
 
 // Классы, перенесённые из Windows-версии: документ, вид и рамка окна.
@@ -377,6 +380,9 @@ void MainWindow::createViewportPanel()
     m_viewport = new ViewportPanel(this);
     connect(m_viewport, &ViewportPanel::reported, this, [this](const QString &text) { onStatusText(0, text); });
     m_viewport->addChart(QStringLiteral("Smith chart..."), "actionSmithChart", [this]() { showSmithChart(); });
+    m_viewport->addChart(QStringLiteral("S21 on a polar chart..."), "actionPolarElements", [this]() { showPolarElements(); });
+    m_viewport->addChart(QStringLiteral("|S| in dB and phase together..."), "actionTwoAxes", [this]() { showTwoAxes(); });
+    m_viewport->addChart(QStringLiteral("Z, Y, ABCD, non-reciprocity..."), "actionNetwork", [this]() { showNetwork(); });
     m_viewport->addChart(QStringLiteral("Matching analysis..."), "actionMatching", [this]() { showMatching(); });
     m_viewport->addChart(QStringLiteral("Phase difference of two curves..."), "actionPhaseDifference", [this]() { showPhaseDifference(); });
     m_viewport->addGraphTools({
@@ -386,6 +392,13 @@ void MainWindow::createViewportPanel()
                 return QImage();
             const CSize size = d->view->FitSize();
             return d->widget->picture(QSize(size.cx, size.cy));
+        },
+        [this]() {
+            TmcDocumentWindow *d = activeDocument();
+            if (!d)
+                return VectorPicture();
+            const CSize size = d->view->FitSize();
+            return viewPicture(d->view, d->widget->viewport(), QSize(size.cx, size.cy));
         },
         [this]() {
             TmcDocumentWindow *d = activeDocument();
@@ -623,6 +636,152 @@ void MainWindow::showMatching()
     };
     (new MatchWindow([d]() { return matchCurves(d->doc->grdoc); }, [d]() { return tmcDocStamp(d->doc->grdoc); },
                      settings, save, this))->show();
+}
+
+/// @brief Файлы данных документа без повторов.
+/// @param[in] doc  графики документа
+/// @return Пути, как они записаны в кривых.
+static QByteArrayList dataFiles(const TMC_GR_DOC &doc)
+{
+    QByteArrayList files;
+    for (int i = 0; i < doc.nGraph; ++i) {
+        const TMC_GR_DOC1 &g = doc.psGraph[i];
+        if (g.pcExpr || !g.szFileName || !*g.szFileName)
+            continue;
+        const QByteArray name(g.szFileName);
+        if (!files.contains(name))
+            files << name;
+    }
+    return files;
+}
+
+/// @brief Кривые документа и остальные рассчитанные элементы тех же файлов.
+///
+/// Документ, открытый прямо из `.s`, показывает один S11: S21 нужно взять из файла.
+/// @param[in] doc  графики документа
+/// @return Сначала кривые документа, затем элементы с `extra`; не больше 64.
+static std::vector<MatchCurve> elementCurves(const TMC_GR_DOC &doc)
+{
+    std::vector<MatchCurve> curves = matchCurves(doc);
+    const QByteArrayList files = dataFiles(doc);
+    constexpr int kMost = 64;
+    int count = 0;
+    for (int k = 0; k < files.size(); ++k) {
+        const TmcMatrixFile f = TmcReadMatrixFile(files[k].constData());
+        const int dim = int(f.ports.size());
+        // По столбцам: S21 — раньше S12, как и считают, возбуждая сначала вход 1.
+        for (int m = 0; m < dim * dim && count < kMost; ++m) {
+            const int n = (m % dim) * dim + m / dim;
+            const std::pair<int, int> to = f.ports[size_t(n / dim)], from = f.ports[size_t(n % dim)];
+            const bool calculated = std::any_of(f.s.begin(), f.s.end(), [n](const auto &s) { return std::isfinite(s[size_t(n)].real()); });
+            bool shown = false;
+            for (int i = 0; i < doc.nGraph; ++i) {
+                const TMC_GR_DOC1 &g = doc.psGraph[i];
+                shown = shown || (g.OutFlag && !g.pcExpr && g.szFileName && files[k] == g.szFileName && g.nInp1 == to.first && g.nMod1 == to.second
+                                  && g.nInp2 == from.first && g.nMod2 == from.second);
+            }
+            if (!calculated || shown)
+                continue;
+            MatchCurve c;
+            c.extra = true;
+            c.id = 100000 + 10000 * k + n;
+            const auto port = [](std::pair<int, int> p) { return QString::number(p.first) + (p.second > 1 ? QStringLiteral("(%1)").arg(p.second) : QString()); };
+            const bool plain = to.first < 10 && from.first < 10 && to.second == 1 && from.second == 1;
+            c.name = QStringLiteral("S") + port(to) + (plain ? QString() : QStringLiteral(",")) + port(from) + QLatin1Char(' ')
+                     + QFileInfo(QString::fromLocal8Bit(files[k])).completeBaseName();
+            c.color = seriesColor(count++);
+            c.reflection = to == from;
+            c.input = from.first;
+            c.mode = from.second;
+            for (size_t j = 0; j < f.freq.size(); ++j) {
+                c.freq.push_back(f.freq[j] * 1e-9);
+                c.s.push_back(f.s[j][size_t(n)]);
+            }
+            curves.push_back(c);
+        }
+    }
+    return curves;
+}
+
+/// @brief Читает настройки окон элементов S.
+static ElementSettings elementSettings()
+{
+    CWinApp *app = AfxGetApp();
+    ElementSettings s;
+    s.decibels = app->GetProfileInt("Settings", "PolarElementDb", 0) == 1;
+    s.range = atof(app->GetProfileString("Settings", "PolarElementRange", "40"));
+    s.magnitude = app->GetProfileInt("Settings", "TwoAxesMagnitude", 0);
+    s.phase = app->GetProfileInt("Settings", "TwoAxesPhase", 0);
+    s.logX = app->GetProfileInt("Settings", "TwoAxesLog", 0) == 1;
+    return s;
+}
+
+void MainWindow::showPolarElements()
+{
+    TmcDocumentWindow *d = activeDocument();
+    if (!d)
+        return;
+    const auto save = [](const ElementSettings &s) {
+        AfxGetApp()->WriteProfileInt("Settings", "PolarElementDb", s.decibels);
+        AfxGetApp()->WriteProfileString("Settings", "PolarElementRange", QByteArray::number(s.range).constData());
+    };
+    (new PolarElementWindow([d]() { return elementCurves(d->doc->grdoc); }, [d]() { return tmcDocStamp(d->doc->grdoc); },
+                            elementSettings(), save, this))->show();
+}
+
+void MainWindow::showTwoAxes()
+{
+    TmcDocumentWindow *d = activeDocument();
+    if (!d)
+        return;
+    const auto save = [](const ElementSettings &s) {
+        AfxGetApp()->WriteProfileInt("Settings", "TwoAxesMagnitude", s.magnitude);
+        AfxGetApp()->WriteProfileInt("Settings", "TwoAxesPhase", s.phase);
+        AfxGetApp()->WriteProfileInt("Settings", "TwoAxesLog", s.logX);
+    };
+    (new TwoAxesWindow([d]() { return elementCurves(d->doc->grdoc); }, [d]() { return tmcDocStamp(d->doc->grdoc); },
+                       elementSettings(), save, this))->show();
+}
+
+/// @brief Читает матрицы S всех файлов документа.
+/// @param[in] doc  графики документа
+/// @return Файлы, в которых есть данные.
+static std::vector<NetworkFile> networkFiles(const TMC_GR_DOC &doc)
+{
+    std::vector<NetworkFile> out;
+    for (const QByteArray &name : dataFiles(doc)) {
+        TmcMatrixFile f = TmcReadMatrixFile(name.constData());
+        if (f.freq.empty())
+            continue;
+        NetworkFile n;
+        n.name = QFileInfo(QString::fromLocal8Bit(name)).fileName();
+        for (const auto &[input, mode] : f.ports)
+            n.ports << QString::number(input) + (mode > 1 ? tmci18n::tr(" (мода %1)", " (mode %1)").arg(mode) : QString());
+        for (const double v : f.freq)
+            n.freq.push_back(v * 1e-9);
+        n.s = std::move(f.s);
+        out.push_back(std::move(n));
+    }
+    return out;
+}
+
+void MainWindow::showNetwork()
+{
+    TmcDocumentWindow *d = activeDocument();
+    if (!d)
+        return;
+    CWinApp *app = AfxGetApp();
+    NetworkSettings settings;
+    settings.view = app->GetProfileInt("Settings", "NetworkView", settings.view);
+    settings.part = app->GetProfileInt("Settings", "NetworkPart", settings.part);
+    settings.z0 = atof(app->GetProfileString("Settings", "NetworkZ0", "0"));
+    const auto save = [app](const NetworkSettings &s) {
+        app->WriteProfileInt("Settings", "NetworkView", s.view);
+        app->WriteProfileInt("Settings", "NetworkPart", s.part);
+        app->WriteProfileString("Settings", "NetworkZ0", QByteArray::number(s.z0, 'g', 10).constData());
+    };
+    (new NetworkWindow([d]() { return networkFiles(d->doc->grdoc); }, [d]() { return tmcDocStamp(d->doc->grdoc); },
+                       settings, save, this))->show();
 }
 
 void MainWindow::createToolBar()

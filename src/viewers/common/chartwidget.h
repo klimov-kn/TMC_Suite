@@ -16,6 +16,8 @@
 
 #include <utility>
 
+#include "chartexport.h"
+
 QT_BEGIN_NAMESPACE
 class QMenu;
 QT_END_NAMESPACE
@@ -63,6 +65,7 @@ struct ChartReading
     QString curve;      ///< имя кривой
     double x = 0, y = 0;    ///< координаты
     double value = 0;   ///< значение картины
+    bool right = false; ///< значение Y относится к правой оси: у неё своя единица
 };
 
 /// Основа графика.
@@ -94,7 +97,9 @@ public:
     /// Показанное значение = значение графика × factor.
     double factor(Axis a) const { return m_axis[a].units.value(m_axis[a].unit).factor; }
     bool log(Axis a) const { return hasLog() && m_axis[a].log; }
-    void setLog(Axis a, bool on);
+    /// @brief Включает логарифмический масштаб.
+    /// @param[in] remember  запомнить для этой величины во всех окнах; false — окно хранит выбор само
+    void setLog(Axis a, bool on, bool remember = true);
     /// @brief Закрепляет пределы оси (значения графика); у каждой величины — свои.
     void setLimits(Axis a, double lo, double hi);
     /// @brief Возвращает автоматические пределы.
@@ -140,7 +145,11 @@ public:
     ///@}
 
     /// @brief Текст «X = …;  Y = …» в показанных единицах.
-    QString cursorText(double x, double y) const;
+    virtual QString cursorText(double x, double y) const;
+
+    /// @brief Рисунок для SVG и PDF: то же, что на экране, линиями и текстом, на белом фоне.
+    /// @return Рисунок размером с график; действителен, пока график существует.
+    VectorPicture vectorPicture();
     /// @brief Таблица данных для буфера обмена.
     virtual QString dataAsText() const = 0;
     /// @brief Открывает окно настройки графика.
@@ -156,6 +165,19 @@ signals:
     void optionsChanged();
 
 protected:
+    /// @brief Рисует график на экране.
+    void paintEvent(QPaintEvent *) override;
+    /// @brief Рисует весь график: фон, оси, кривые, подписи; место — `width()` x `height()`, цвета — `chartLook()`.
+    /// @param[in,out] p  кисть; шрифт уже выбран
+    virtual void paintChart(QPainter &p) = 0;
+    /// @brief То же для бумаги: `chartLook()` на это время — белый фон и тёмные надписи, светлые кривые темнее.
+    /// @param[in,out] p  кисть; единица — точка экрана
+    virtual void paintPaper(QPainter &p);
+    /// true — рисуется файл SVG или PDF: обрезки по рамке там нет, лишнее отсекает сам график.
+    static bool onPaper();
+    /// Единица правой оси.
+    virtual QString rightUnit() const { return {}; }
+
     /// @brief Находит точку данных рядом с точкой экрана.
     virtual bool findPoint(const QPointF &, ChartMarker *) const { return false; }
     virtual bool findExtreme(int, bool, ChartMarker *) const { return false; }

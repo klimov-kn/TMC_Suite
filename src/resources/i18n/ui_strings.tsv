@@ -1161,3 +1161,36 @@ Show field sensors: points, arcs and lines with names	Показывать да�
 Field sensors	Датчики поля	fieldview_rhi/ui/parametersdialog.cpp
 &Map of |Field| Maximums	&Карта максимумов |поля|	fieldview_rhi/ui/mainwindow.cpp
 The largest |field| of every node over all frames: shows where the pulses add up	Наибольшее |поле| каждого узла за все такты: видно, где импульсы сложились	fieldview_rhi/ui/mainwindow.cpp
+
+# Полярная S, две оси Y, матрицы Z, Y, ABCD
+S21 on a polar chart...	S21 на полярной диаграмме…	common/elementwindows.cpp, networkwindow.cpp
+|S| in dB and phase together...	|S| в дБ и фаза вместе…	common/elementwindows.cpp, networkwindow.cpp
+Z, Y, ABCD, non-reciprocity...	Z, Y, ABCD, невзаимность…	common/elementwindows.cpp, networkwindow.cpp
+Polar chart of S	S на полярной диаграмме	common/elementwindows.cpp, networkwindow.cpp
+|S| and phase on one graph	|S| и фаза на одном графике	common/elementwindows.cpp, networkwindow.cpp
+Z, Y, ABCD, non-reciprocity	Z, Y, ABCD, невзаимность	common/elementwindows.cpp, networkwindow.cpp
+Linear scale	Линейный масштаб	common/elementwindows.cpp, networkwindow.cpp
+Decibels	Децибелы	common/elementwindows.cpp, networkwindow.cpp
+Range, dB:	Диапазон, дБ:	common/elementwindows.cpp, networkwindow.cpp
+|S|, dB	|S|, дБ	common/elementwindows.cpp, networkwindow.cpp
+Phase, deg	Фаза, град	common/elementwindows.cpp, networkwindow.cpp
+Phase -180 ... +180 deg	Фаза −180 … +180°	common/elementwindows.cpp, networkwindow.cpp
+Continuous phase	Непрерывная фаза	common/elementwindows.cpp, networkwindow.cpp
+Logarithmic frequency axis	Логарифмическая ось частоты	common/elementwindows.cpp, networkwindow.cpp
+Left axis:	Левая ось:	common/elementwindows.cpp, networkwindow.cpp
+Right axis:	Правая ось:	common/elementwindows.cpp, networkwindow.cpp
+Impedance matrix Z	Матрица сопротивлений Z	common/elementwindows.cpp, networkwindow.cpp
+Admittance matrix Y	Матрица проводимостей Y	common/elementwindows.cpp, networkwindow.cpp
+Transfer matrix ABCD	Матрица передачи ABCD	common/elementwindows.cpp, networkwindow.cpp
+Non-reciprocity: S21 and S12	Невзаимность: S21 и S12	common/elementwindows.cpp, networkwindow.cpp
+Re and Im	Re и Im	common/elementwindows.cpp, networkwindow.cpp
+Magnitude and phase	Модуль и фаза	common/elementwindows.cpp, networkwindow.cpp
+File:	Файл:	common/elementwindows.cpp, networkwindow.cpp
+Port 1:	Вход 1:	common/elementwindows.cpp, networkwindow.cpp
+Port 2:	Вход 2:	common/elementwindows.cpp, networkwindow.cpp
+Show:	Показать:	common/elementwindows.cpp, networkwindow.cpp
+S12 and S22:	S12 и S22:	common/elementwindows.cpp, networkwindow.cpp
+Table at f, GHz:	Таблица на f, ГГц:	common/elementwindows.cpp, networkwindow.cpp
+S12 and S22 need a calculation with port 2 excited: in the same file or in another one	Для S12 и S22 нужен расчёт с возбуждённым входом 2: в этом же файле или в другом	common/elementwindows.cpp, networkwindow.cpp
+Wave impedance of both ports, the same for all frequencies. 0 - not set: the values are relative to it	Волновое сопротивление обоих входов, одно для всех частот. 0 — не задано: величины в долях него	common/elementwindows.cpp, networkwindow.cpp
+PNG, JPG, BMP or vector SVG and PDF for papers	PNG, JPG, BMP или векторные SVG и PDF для статей	common/elementwindows.cpp, networkwindow.cpp

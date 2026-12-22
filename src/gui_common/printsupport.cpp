@@ -5,8 +5,10 @@
 /// @see https://www.tamic.ru/docs/code/gui-common.html#print
 #include "printsupport.h"
 
+#include <QBuffer>
 #include <QPageSetupDialog>
 #include <QPainter>
+#include <QPdfWriter>
 #include <QPrintDialog>
 #include <QPrintPreviewDialog>
 #include <QPrinter>
@@ -37,10 +39,30 @@ void drawPage(QPrinter *printer, CScrollView *view)
 {
     if (!view)
         return;
+    {
+        // Подписи измеряются при рисовании: пробный лист того же размера уходит в память.
+        QBuffer memory;
+        memory.open(QIODevice::WriteOnly);
+        QPdfWriter trial(&memory);
+        trial.setPageLayout(printer->pageLayout());
+        trial.setResolution(printer->resolution());
+        QPainter painter(&trial);
+        tmcprint::drawView(&painter, &trial, view);
+    }
     QPainter painter(printer);
+    tmcprint::drawView(&painter, printer, view);
+}
 
+} // namespace
+
+namespace tmcprint {
+
+void drawView(QPainter *painter, QPaintDevice *device, CScrollView *view)
+{
+    if (!view)
+        return;
     CDC dc;
-    dc.Attach(&painter, printer);
+    dc.Attach(painter, device);
     dc.SetPrinting(TRUE);
 
     // На бумаге прокрутки нет: начало координат — левый верхний угол листа.
@@ -48,10 +70,6 @@ void drawPage(QPrinter *printer, CScrollView *view)
     dc.SetViewportOrg(0, 0);
     view->OnDraw(&dc);
 }
-
-} // namespace
-
-namespace tmcprint {
 
 bool printView(QWidget *parent, CScrollView *view, const QString &documentName)
 {

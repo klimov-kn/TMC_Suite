@@ -159,7 +159,9 @@ protected:
     virtual bool showsEnds() const { return true; }
 
     /// @brief Рисует диаграмму на экране.
-    void paintEvent(QPaintEvent *) override;
+    void paintChart(QPainter &p) override;
+    /// Вся диаграмма, без увеличения: в SVG нет обрезки, линии легли бы на имена кривых.
+    void paintPaper(QPainter &p) override;
     /// @brief Ставит, выбирает или убирает маркер; начинает сдвиг диаграммы.
     /// @param[in] e  событие мыши
     void mousePressEvent(QMouseEvent *e) override;

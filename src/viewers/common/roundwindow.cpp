@@ -58,10 +58,17 @@ RoundWindow::RoundWindow(const QString &title, RoundWidget *chart, const QString
     m_cursor->setObjectName(QStringLiteral("cursor"));
     m_all->addWidget(m_cursor);
 
-    QHBoxLayout *bottom = m_buttons = new QHBoxLayout;
+    // Тема разрешает кнопкам сжиматься; полоса не уже их надписей — и окно тоже.
+    QWidget *strip = new QWidget(this);
+    strip->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
+    QHBoxLayout *bottom = m_buttons = new QHBoxLayout(strip);
+    bottom->setContentsMargins(0, 0, 0, 0);
     bottom->addStretch(1);
     QPushButton *clear = new QPushButton(QStringLiteral("Remove markers"), this);
+    QPushButton *save = new QPushButton(QStringLiteral("Save image..."), this);
     QPushButton *image = new QPushButton(QStringLiteral("Copy image"), this);
+    save->setObjectName(QStringLiteral("saveImageButton"));
+    save->setToolTip(QStringLiteral("PNG, JPG, BMP or vector SVG and PDF for papers"));
     QPushButton *data = new QPushButton(QStringLiteral("Copy data"), this);
     QPushButton *print = new QPushButton(QStringLiteral("Print..."), this);
     QPushButton *close = new QPushButton(QStringLiteral("Close"), this);
@@ -69,16 +76,22 @@ RoundWindow::RoundWindow(const QString &title, RoundWidget *chart, const QString
     image->setObjectName(QStringLiteral("copyImage"));
     data->setObjectName(QStringLiteral("copyData"));
     print->setObjectName(QStringLiteral("print"));
-    for (QPushButton *b : {clear, image, data, print, close}) {
+    for (QPushButton *b : {clear, save, image, data, print, close}) {
         b->setAutoDefault(false);
         bottom->addWidget(b);
     }
-    m_all->addLayout(bottom);
-    bottom->insertWidget(1, chartSettingsButton(this, [this]() { return QList<std::pair<QString, ChartWidget *>>{{QString(), static_cast<ChartWidget *>(shown())}}; }));
+    m_all->addWidget(strip);
+    bottom->insertWidget(1, chartSettingsButton(this, [this]() { return QList<std::pair<QString, ChartWidget *>>{{QString(), shown()}}; }));
     m_roundOnly = {clear, print, m_table};
 
     connect(m_chart, &RoundWidget::markersChanged, this, [this]() { fillMarkers(); });
     connect(clear, &QPushButton::clicked, m_chart, &RoundWidget::clearMarkers);
+    connect(save, &QPushButton::clicked, this, [this]() {
+        if (m_document)
+            saveImageAs(this, shown()->grab().toImage(), m_document(), shown()->vectorPicture());
+        else
+            saveChart(shown());
+    });
     connect(image, &QPushButton::clicked, this, [this]() { QGuiApplication::clipboard()->setPixmap(shown()->grab()); });
     connect(data, &QPushButton::clicked, this, [this]() { QGuiApplication::clipboard()->setText(m_plotShown ? m_plot->dataAsText() : dataAsText()); });
     connect(print, &QPushButton::clicked, this, [this]() {
@@ -90,9 +103,9 @@ RoundWindow::RoundWindow(const QString &title, RoundWidget *chart, const QString
     connect(close, &QPushButton::clicked, this, &QWidget::close);
 }
 
-QWidget *RoundWindow::shown() const
+ChartWidget *RoundWindow::shown() const
 {
-    return m_plotShown ? static_cast<QWidget *>(m_plot) : m_chart;
+    return m_plotShown ? static_cast<ChartWidget *>(m_plot) : m_chart;
 }
 
 QWidget *RoundWindow::addControlsRow()
@@ -117,15 +130,6 @@ void RoundWindow::showPlot(bool on)
     m_chart->setVisible(!on);
     for (QWidget *w : m_roundOnly)
         w->setVisible(!on);
-}
-
-void RoundWindow::addSaveImage(std::function<QString()> document)
-{
-    QPushButton *save = new QPushButton(QStringLiteral("Save image..."), this);
-    save->setObjectName(QStringLiteral("saveImageButton"));
-    save->setAutoDefault(false);
-    m_buttons->insertWidget(m_buttons->count() - 5, save);   // перед остальными кнопками
-    connect(save, &QPushButton::clicked, this, [this, document]() { saveImageAs(this, shown()->grab().toImage(), document()); });
 }
 
 void RoundWindow::addTable(QTableWidget *table)

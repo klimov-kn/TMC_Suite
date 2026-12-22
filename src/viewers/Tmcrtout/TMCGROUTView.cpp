@@ -238,7 +238,7 @@ void CTMCGROUTView::OnDraw(CDC* pDC)
 	OnDrawMouseScrol( pDC );
 	TmcMarkerAccess::Draw( this, pDC );
 	// Подписи стали шире или уже (другой файл, новые данные) - подогнать ещё раз.
-	if( !pDC->IsPrinting() && graphFit.End() && g_nTmcAutoFit ) RedrawWindow();
+	if( graphFit.End( pDC->IsPrinting() ) && !pDC->IsPrinting() && g_nTmcAutoFit ) RedrawWindow();
 	// TODO: add draw code for native data here
 }
 
@@ -262,7 +262,7 @@ void CTMCGROUTView::FitToWindow( CDC *pDC )
 		nWidth  = p1.x - p0.x;		// разность: прокрутка окна не влияет
 		nHeight = p0.y - p1.y;
 	};
-	if( graphFit.Apply( nWidth, nHeight, &tmcgrwin.sGrView.nXmax, &tmcgrwin.sGrView.nYmax ) )
+	if( graphFit.Apply( nWidth, nHeight, &tmcgrwin.sGrView.nXmax, &tmcgrwin.sGrView.nYmax, pDC->IsPrinting() ) )
 	{
 		SetRectOutXY();
 		PrepareLogGraph();
