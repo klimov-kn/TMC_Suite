@@ -12,11 +12,12 @@
 #include <QMap>
 #include <QRegularExpression>
 #include <QSet>
+#include <QThread>
 
 #include <algorithm>
 #include <atomic>
 #include <cmath>
-#include <thread>
+#include <memory>
 
 namespace {
 
@@ -214,13 +215,16 @@ void EchoSeries::loadAll(const QList<File> &files, const tmcecho::Values &grid)
             done[i] = load(changed.at(qsizetype(i)), grid);
     };
     // Половина ядер процессора: рядом может идти расчёт.
-    const size_t count = std::min<size_t>(done.size(), std::clamp(std::thread::hardware_concurrency() / 2, 1u, 8u));
-    std::vector<std::thread> pool;
-    for (size_t i = 1; i < count; ++i)
-        pool.emplace_back(work);
+    const size_t count = std::min<size_t>(done.size(), std::clamp(QThread::idealThreadCount() / 2, 1, 8));
+    // QThread, а не std::thread: поток читает файлы средствами Qt, а чужой поток Qt при завершении даёт ошибку памяти (MinGW).
+    std::vector<std::unique_ptr<QThread>> pool;
+    for (size_t i = 1; i < count; ++i) {
+        pool.emplace_back(QThread::create(work));
+        pool.back()->start();
+    }
     work();
-    for (std::thread &t : pool)
-        t.join();
+    for (const auto &t : pool)
+        t->wait();
     for (size_t i = 0; i < done.size(); ++i)
         m_loaded.insert(changed.at(qsizetype(i)).path, done[i]);
 }

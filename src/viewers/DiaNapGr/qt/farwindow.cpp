@@ -17,11 +17,12 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QThread>
 
 #include <algorithm>
 #include <atomic>
 #include <cmath>
-#include <thread>
+#include <memory>
 
 #include "i18n/tmci18n.h"
 #include "tplreader.h"
@@ -43,12 +44,15 @@ void parallel(size_t count, const std::function<void(size_t)> &work)
         for (size_t i = next++; i < count; i = next++)
             work(i);
     };
-    std::vector<std::thread> pool;
-    for (size_t i = 1; i < std::min<size_t>(count, std::clamp(std::thread::hardware_concurrency() / 2, 1u, 8u)); ++i)
-        pool.emplace_back(run);
+    // QThread, а не std::thread: поток читает файлы средствами Qt, а чужой поток Qt при завершении даёт ошибку памяти (MinGW).
+    std::vector<std::unique_ptr<QThread>> pool;
+    for (size_t i = 1; i < std::min<size_t>(count, std::clamp(QThread::idealThreadCount() / 2, 1, 8)); ++i) {
+        pool.emplace_back(QThread::create(run));
+        pool.back()->start();
+    }
     run();
-    for (std::thread &t : pool)
-        t.join();
+    for (const auto &t : pool)
+        t->wait();
 }
 
 QByteArray readAll(const QString &path)
