@@ -318,6 +318,11 @@ private slots:
         const Project out = applied[0][0].value<Project>();
         QCOMPARE(out.ports[1].signal.amplitude, 0.5);
         QVERIFY(std::fabs(out.ports[0].signal.center - 1.02) < 1e-3);
+        // Язык сменили: в задании другие комментарии, записи прежние.
+        setEnglish(false);
+        FocusWindow ru(p, dir.path(), nullptr);
+        setEnglish(true);
+        QVERIFY(std::isfinite(ru.delays()[0]));
         // Геометрия изменилась — прежние записи не годятся.
         Project moved = p;
         moved.ports[0].from += 2;

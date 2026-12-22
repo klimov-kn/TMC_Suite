@@ -18,6 +18,7 @@
 #include <QLabel>
 #include <QProcess>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QTableWidget>
 
 #include <algorithm>
@@ -182,7 +183,8 @@ void FocusWindow::readRun()
         return;
     }
     // Геометрию или импульс могли изменить: прежние записи тогда не годятся.
-    const auto plain = [](QString t) { return t.remove(QLatin1Char('\r')).trimmed(); };
+    // Комментарии не сравниваются: они на языке интерфейса.
+    const auto plain = [](QString t) { return t.remove(QLatin1Char('\r')).remove(QRegularExpression(QStringLiteral("[ \\t]*![^\\n]*"))).trimmed(); };
     const QVector<tpl::TaskChunk> now = tpl::emitChunks(pre);
     if (now.size() != 1 || plain(text) != plain(tpl::fromCp1251(tpl::toCp1251(now.first().tpl)))) {
         m_state = tpl::tr("Задание изменилось после предварительного расчёта: повторите его.",
