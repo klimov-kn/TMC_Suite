@@ -258,8 +258,11 @@ void ViewportPanel::build(QDialog *dialog)
                 m_onAccept.prepend([a = actions[index]]() { a->trigger(); });   // раньше флажков
         });
     }
-    for (QAction *a : m_flags)
-        all->addWidget(boxes.value(a));
+    // По два в ряд: иначе на невысоком экране прежним полям окна не хватает места.
+    QGridLayout *flags = new QGridLayout;
+    for (int i = 0; i < m_flags.size(); ++i)
+        flags->addWidget(boxes.value(m_flags[i]), i / 2, i % 2);
+    all->addLayout(flags);
     dialog->layout()->addWidget(panel);
 }
 

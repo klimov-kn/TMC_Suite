@@ -14,6 +14,7 @@
 #include "MainFrm.h"
 #include "TMCGROUTDoc.h"
 #include "TMCGROUTView.h"
+#include "curvelabel.h"
 #include "markeraccess.h"
 #include "TMCGROUTDIALOGView.h"
 #include "DialogDoc.h"
@@ -1310,12 +1311,12 @@ void CTMCGROUTView::OnDrawGraph3(CDC *pDC, int i)
 
 	if( pDoc->grdoc.psGraph[i].nMod1 == 0 )
 	{
-	   text.Format("- %s - %d falling"  ,	pDoc->grdoc.psGraph[i].szGrapPodp,
+	   text.Format("- %s%s - %d falling"  ,	pDoc->grdoc.psGraph[i].szGrapPodp, tmclabel::suffix(pDoc->grdoc, i).c_str(),
 										pDoc->grdoc.psGraph[i].nInp1);
 	}
 	else
 	{
-	   text.Format("- %s - %d scattering"  ,	pDoc->grdoc.psGraph[i].szGrapPodp,
+	   text.Format("- %s%s - %d scattering"  ,	pDoc->grdoc.psGraph[i].szGrapPodp, tmclabel::suffix(pDoc->grdoc, i).c_str(),
 										pDoc->grdoc.psGraph[i].nInp1);
 	};
 

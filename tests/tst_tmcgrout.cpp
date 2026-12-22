@@ -18,8 +18,10 @@
 #include <QWheelEvent>
 
 #include "TmcPhaseView.h"
+#include "curvename.h"
 #include "curvewindow.h"
 #include "elementwindows.h"
+#include "faultwindow.h"
 #include "matchwindow.h"
 #include "networkwindow.h"
 #include "viewpicture.h"
@@ -107,6 +109,10 @@ private slots:
     void networkMatrices();
     /// @brief Невзаимность: отношение S21 и S12 известного устройства.
     void nonReciprocity();
+    /// @brief Расстояния по S11: известные места, шкалы, ширина входа из `.t`, расчёт ядра X.
+    void faultDistance();
+    /// @brief Имя файла в подписи: на графике, в маркерах и окнах; правило сохраняется.
+    void fileInLabel();
     /// @brief Главный график в SVG и PDF.
     void mainGraphVector();
 
@@ -310,7 +316,7 @@ void TestTmcgrout::viewportPanel()
     probe::setYType(v, TMC_GR_TYPE_WSVR);
     const QString wrong = probe::checkViewport(w, {{"actionSmithChart", "smithWindow"}, {"actionPolarElements", "polarElementWindow"},
                                                    {"actionTwoAxes", "twoAxesWindow"}, {"actionNetwork", "networkWindow"}, {"actionMatching", "matchWindow"},
-                                                   {"actionPhaseDifference", "phaseDifference"}},
+                                                   {"actionFault", "faultWindow"}, {"actionPhaseDifference", "phaseDifference"}},
                                                "IDC_GREDIT_SFILENAME2", m_dir.filePath(QStringLiteral("known.png")));
     QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
 
@@ -1159,6 +1165,111 @@ void TestTmcgrout::nonReciprocity()
     }
     QVERIFY(n->note().contains(QStringLiteral("3.522")) && n->note().contains(QStringLiteral("28.65")));
     n->findChild<QComboBox *>(QStringLiteral("view"))->setCurrentIndex(NETWORK_VIEW_Z);
+}
+
+/// Два отражения, 0,4 на 150 мм и -0,2 на 600 мм, в волноводе 60 мм; второй вход согласован.
+static std::complex<double> twoFaults(int row, int col, double f)
+{
+    if (row != 1 || col != 1)
+        return row == col ? 0.01 : 0.8;
+    const double b = tmctdr::Line{0.06, 1, 1}.beta(f);
+    return 0.4 * std::polar(1.0, -2 * b * 0.15) - 0.2 * std::polar(1.0, -2 * b * 0.6);
+}
+
+void TestTmcgrout::faultDistance()
+{
+    QVERIFY(known::writeS2x2(m_dir.filePath(QStringLiteral("fault.s")), 3e9, 2.5e7, 81, twoFaults));
+    probe::writeText(m_dir.filePath(QStringLiteral("fault.t")), "#TMC_GROTS_Port 7 0.0015 0.06 3800000000 0\n#TMC_GROTS_Port 12 0.0015 0.03 3800000000 0\n"
+                                                                " 0 0 7 0 0 12 0 0\n 1 1e-12 7 1 0.5 12 0 0.1\n");
+    // В документе только S21: S11 берётся из файла.
+    for (const char *line : {"fault.s S11 1 1 1 1 1\r\n", "fault.s S21 1 2 1 1 1\r\n"}) {
+        const QString doc = m_dir.filePath(QStringLiteral("fault.soc"));
+        probe::writeText(doc, QByteArray("#TMCGROUT\r\n") + line);
+        MainWindow w;
+        w.show();
+        w.openDocument(doc);
+        probe::action(w, "actionFault")->trigger();
+        FaultWindow *f = w.findChildren<FaultWindow *>().last();
+        QCOMPARE(f->findChild<QDoubleSpinBox *>(QStringLiteral("width"))->value(), 60.0);
+        QCOMPARE(f->findChild<QSpinBox *>(QStringLiteral("mode"))->value(), 1);
+        QVERIFY(!f->note().contains(QRegularExpression(QStringLiteral("ВНИМАНИЕ|WARNING"))));
+        QComboBox *curve = f->findChild<QComboBox *>(QStringLiteral("curve"));
+        if (QByteArray(line).contains("S21"))
+            curve->setCurrentIndex(1);      // S22 из файла тоже отражение, нужна только S11
+        const QTableWidget *t = f->findChild<QTableWidget *>();
+        QCOMPARE(t->rowCount(), 2);
+        const double expected[2][2] = {{150, 0.4}, {600, 0.2}};
+        for (int i = 0; i < 2; ++i) {
+            const double z = t->item(i, 1)->text().toDouble(), g = t->item(i, 3)->text().toDouble();
+            QVERIFY2(std::fabs(z - expected[i][0]) < 2 && std::fabs(g - expected[i][1]) < 0.01, qPrintable(QStringLiteral("%1 %2").arg(z).arg(g)));
+            QVERIFY(std::fabs(t->item(i, 4)->text().toDouble() - (1 + g) / (1 - g)) < 0.01);
+            QVERIFY(std::fabs(t->item(i, 5)->text().toDouble() + 20 * std::log10(g)) < 0.05);
+        }
+        // Пики подписаны расстоянием.
+        const PlotSeries s = f->plot()->series()[0];
+        QCOMPARE(s.tags.size(), size_t(2));
+        QVERIFY(std::fabs(s.x[s.tags[1].first] - 600) < 2 && s.tags[1].second.startsWith(t->item(1, 1)->text()));
+        QComboBox *scale = f->findChild<QComboBox *>(QStringLiteral("scale"));
+        scale->setCurrentIndex(FAULT_VSWR);
+        QVERIFY(std::fabs(f->plot()->series()[0].y[s.tags[0].first] - 1.4 / 0.6) < 0.05);
+        scale->setCurrentIndex(FAULT_DECIBELS);
+        QVERIFY(std::fabs(f->plot()->series()[0].y[s.tags[0].first] - 20 * std::log10(0.4)) < 0.3);
+        QVERIFY(!f->grab().isNull());
+        scale->setCurrentIndex(FAULT_MAGNITUDE);
+        // Волна не распространяется — объяснение вместо графика.
+        f->findChild<QDoubleSpinBox *>(QStringLiteral("width"))->setValue(20);
+        QVERIFY(f->plot()->series().isEmpty() && !f->note().isEmpty() && !f->grab().isNull());
+    }
+    AfxGetApp()->WriteProfileString("Settings", "FaultWidth", "0");
+    // Настоящий расчёт ядра X: вставка eps = 2 от 150 до 250 мм, диафрагма на 400 мм, волна ТЕМ.
+    const QString doc = m_dir.filePath(QStringLiteral("reflect_s.soc"));
+    QVERIFY(QFile::copy(QStringLiteral(TMC_TEST_DATA "/reflect_s.s"), m_dir.filePath(QStringLiteral("reflect_s.s"))));
+    probe::writeText(doc, "#TMCGROUT\r\nreflect_s.s S11 1 1 1 1 1\r\n");
+    MainWindow w;
+    w.show();
+    w.openDocument(doc);
+    probe::action(w, "actionFault")->trigger();
+    FaultWindow *f = w.findChildren<FaultWindow *>().last();
+    QCOMPARE(f->findChild<QSpinBox *>(QStringLiteral("mode"))->value(), 0);
+    // Файла .t рядом нет — окно предупреждает, пока линию не подтвердил пользователь.
+    QVERIFY(f->note().contains(QRegularExpression(QStringLiteral("ВНИМАНИЕ|WARNING"))));
+    f->findChild<QDoubleSpinBox *>(QStringLiteral("eps"))->setValue(1.1);
+    f->findChild<QDoubleSpinBox *>(QStringLiteral("eps"))->setValue(1);
+    QVERIFY(!f->note().contains(QRegularExpression(QStringLiteral("ВНИМАНИЕ|WARNING"))));
+    const QTableWidget *t = f->findChild<QTableWidget *>();
+    QString all;
+    for (int i = 0; i < t->rowCount(); ++i)
+        all += t->item(i, 1)->text() + QStringLiteral(" (") + t->item(i, 3)->text() + QStringLiteral(")  ");
+    qInfo("%s", qPrintable(QStringLiteral("ядро X: ") + all));
+    QVERIFY2(t->rowCount() >= 3, qPrintable(all));
+    const double expected[3] = {150, 150 + 100 * std::sqrt(2.0), 300 + 100 * std::sqrt(2.0)};
+    for (int i = 0; i < 3; ++i)
+        QVERIFY2(std::fabs(t->item(i, 1)->text().toDouble() - expected[i]) < 6, qPrintable(all));
+}
+
+void TestTmcgrout::fileInLabel()
+{
+    const QString doc = m_dir.filePath(QStringLiteral("labels.soc"));
+    QVERIFY(known::writeS2x2(m_dir.filePath(QStringLiteral("second.s")), 1e9, 5e7, 41, known::line2x2::s));
+    probe::writeText(doc, "#TMCGROUT\r\nknown.s S11 1 1 1 1 1\r\nsecond.s S11 1 1 1 1 1\r\nsecond.s S21second 1 2 1 1 1\r\n");
+    MainWindow w;
+    w.show();
+    w.openDocument(doc);
+    const TMC_GR_DOC &g = probe::activeView(w)->GetDocument()->grdoc;
+    const auto names = [&g]() { return QStringList{tmcCurveName(g, 0), tmcCurveName(g, 1), tmcCurveName(g, 2)}; };
+    QCOMPARE(names(), (QStringList{QStringLiteral("S11 [known]"), QStringLiteral("S11 [second]"), QStringLiteral("S21second")}));
+    probe::action(w, "actionMatching")->trigger();
+    const QComboBox *list = w.findChildren<MatchWindow *>().last()->findChild<QComboBox *>(QStringLiteral("curve"));
+    QVERIFY(list && list->itemText(1).contains(QStringLiteral("[second]")));
+    const QImage with = probe::activeView(w)->GetDocument() ? w.grab().toImage() : QImage();
+    probe::action(w, "actionFileLabelNever")->trigger();
+    QCOMPARE(names(), (QStringList{QStringLiteral("S11"), QStringLiteral("S11"), QStringLiteral("S21second")}));
+    QCOMPARE(AfxGetApp()->GetProfileInt("Settings", "FileInLabel", 0), UINT(tmclabel::NEVER));
+    QVERIFY(w.grab().toImage() != with);    // подпись на главном графике стала короче
+    QTRY_VERIFY(!list->itemText(1).contains(QStringLiteral("[second]")));
+    // Подпись самого документа не меняется.
+    QCOMPARE(QByteArray(g.psGraph[1].szGrapPodp).trimmed(), QByteArray("S11"));
+    probe::action(w, "actionFileLabelSeveral")->trigger();
 }
 
 void TestTmcgrout::mainGraphVector()

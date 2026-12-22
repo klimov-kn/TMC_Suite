@@ -426,6 +426,12 @@ void MainWindow::createViewportPanel()
             dispatch(ID_VIEW_GRAPHICS);   // перерисовать графики активного окна
     });
     m_viewport->addFlag(unwrap);
+    m_viewport->addChoice(QStringLiteral("File name in the curve label"),
+                          createFileLabelChoice(this, AfxGetApp()->GetProfileInt("Settings", "FileInLabel", tmclabel::SEVERAL), [this](int mode) {
+                              AfxGetApp()->WriteProfileInt("Settings", "FileInLabel", mode);
+                              for (TmcDocumentWindow *d : m_documents)
+                                  d->widget->viewport()->update();
+                          }), {}, nullptr);
     m_viewport->addFlag(AutoFitScroll::createAction(this, AfxGetApp()->GetProfileInt("Settings", "AutoFit", 1) == 1, [this](bool on) {
         AfxGetApp()->WriteProfileInt("Settings", "AutoFit", on ? 1 : 0);
         for (TmcDocumentWindow *d : m_documents)
@@ -453,9 +459,7 @@ static std::vector<PhaseCurve> phaseCurves(const TMC_GR_DOC &doc)
         if (!g.OutFlag || g.nPoint <= 0 || !g.pFreq || !g.pSmatr)
             continue;
         PhaseCurve c;
-        c.name = QString::fromLocal8Bit(g.szGrapPodp ? g.szGrapPodp : "");
-        if (c.name.trimmed().isEmpty())
-            c.name = QString::number(i + 1);
+        c.name = tmcCurveName(doc, i);
         for (int j = 0; j < g.nPoint; ++j)
             c.x.push_back(g.pFreq[j] * 1e9);
         c.phase = TmcSignalPhaseCurve(g);
@@ -490,9 +494,7 @@ static std::vector<SignalCurve> signalCurves(const TMC_GR_DOC &doc)
             continue;
         SignalCurve c;
         c.id = i;
-        c.name = QString::fromLocal8Bit(g.szGrapPodp ? g.szGrapPodp : "").trimmed();
-        if (c.name.isEmpty())
-            c.name = QString::number(i + 1);
+        c.name = tmcCurveName(doc, i);
         c.color = TmcPenColor(COLORREF(g.LineColor));
         c.t.assign(g.pFreq, g.pFreq + g.nPoint);
         for (int j = 0; j < g.nPoint; ++j)

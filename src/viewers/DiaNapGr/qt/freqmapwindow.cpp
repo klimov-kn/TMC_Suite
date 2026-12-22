@@ -132,8 +132,9 @@ FrequencyMapWindow::FrequencyMapWindow(const ArraySource &source, const std::fun
     m_view = new QComboBox(this);
     m_view->setObjectName(QStringLiteral("view"));
     m_view->addItems({QStringLiteral("Map: angle - frequency"), QStringLiteral("Surface: angle - frequency"),
-                      QStringLiteral("Beam direction and width"), QStringLiteral("Level in one direction")});
-    m_view->setCurrentIndex(std::clamp(settings.view, 0, int(FREQ_VIEW_ANGLE)));
+                      QStringLiteral("Beam direction and width"), QStringLiteral("Level in one direction"),
+                      QStringLiteral("Directivity")});
+    m_view->setCurrentIndex(std::clamp(settings.view, 0, int(FREQ_VIEW_DIRECTIVITY)));
     m_reference = new QComboBox(this);
     m_reference->setObjectName(QStringLiteral("reference"));
     m_reference->addItems({QStringLiteral("0 dB - maximum of each frequency"), QStringLiteral("0 dB - maximum of all frequencies")});
@@ -197,7 +198,7 @@ void FrequencyMapWindow::rebuild(bool keepZoom)
     const int view = m_settings.view;
     const bool map = view == FREQ_VIEW_MAP || view == FREQ_VIEW_SURFACE;
     showMap(map);
-    m_reference->setVisible(view != FREQ_VIEW_BEAM);
+    m_reference->setVisible(map || view == FREQ_VIEW_ANGLE);
     m_depthLabel->setVisible(map);
     m_depth->setVisible(map);
     m_angleLabel->setVisible(view == FREQ_VIEW_ANGLE);
@@ -239,6 +240,22 @@ void FrequencyMapWindow::rebuild(bool keepZoom)
         low.dash = high.dash = width.dash = width.right = true;
         plot()->setSeries({at, low, high, width}, keepZoom);
         note = text2("Ширина — по правой оси. Если главных лепестков несколько, показан первый.", "The width is on the right axis. If there are several main lobes, the first one is shown.");
+    } else if (view == FREQ_VIEW_DIRECTIVITY) {
+        plot()->setAxisNames(frequency, text2("КНД, дБ", "Directivity, dB"));
+        plot()->setRightAxis(QString());
+        PlotSeries s;
+        s.name = text2("КНД", "directivity");
+        s.color = seriesColor(0);
+        s.dots = true;
+        for (const ArrayData &a : m_arrays) {
+            s.x.push_back(a.freq);
+            s.y.push_back(a.directivity > 0 ? 10 * std::log10(a.directivity) : qQNaN());
+        }
+        plot()->setSeries({s}, keepZoom);
+        note = text2("КНД двумерной задачи: 2π·max|F|² / ∫|F|²dφ — во сколько раз поток в главном направлении больше среднего по кругу. Тот же, что в подписях "
+                     "главного графика. Размер антенны поперёк плоскости расчёта в него не входит.",
+                     "Directivity of the two-dimensional problem: 2π·max|F|² / ∫|F|²dφ, the flux in the main direction over the average around the circle. The same as in the "
+                     "labels of the main graph. The antenna size across the calculation plane is not included.");
     } else {
         plot()->setAxisNames(frequency, text2("Уровень, дБ", "Level, dB"));
         plot()->setRightAxis(QString());
@@ -253,7 +270,7 @@ void FrequencyMapWindow::rebuild(bool keepZoom)
         plot()->setSeries({s}, keepZoom);
         note = text2("Уровень диаграммы под одним углом на всех частотах.", "Pattern level at one angle on all frequencies.");
     }
-    if (m_settings.reference == 1 && view != FREQ_VIEW_BEAM)
+    if (m_settings.reference == 1 && (map || view == FREQ_VIEW_ANGLE))
         note += text2(" Частоты сравниваются по той же величине |F|, что и на главном графике без нормировки.",
                       " Frequencies are compared by the same |F| as on the main graph without normalisation.");
     if (m_arrays.size() < 2)
@@ -278,8 +295,11 @@ void FrequencyMapWindow::fillBeams()
                 << (l.openLow || l.openHigh ? QStringLiteral("> ") : QString()) + numberText(l.high - l.low, 4)
                 << (r.hasSide ? numberText(r.side.level, 4) : QString()) << (r.hasSide ? numberText(r.side.angle, 4) : QString());
         }
+        const bool known = a.directivity > 0;
+        row << (known ? numberText(10 * std::log10(a.directivity), 4) : QString()) << (known ? numberText(a.directivity, 4) : QString());
         rows << row;
     }
     fillTable(m_table, {text2("Частота, ГГц", "Frequency, GHz"), text2("Направление, град", "Direction, deg"), text2("Ширина, град", "Width, deg"),
-                        text2("Боковой, дБ", "Side lobe, dB"), text2("Направление бокового, град", "Side lobe direction, deg")}, rows);
+                        text2("Боковой, дБ", "Side lobe, dB"), text2("Направление бокового, град", "Side lobe direction, deg"),
+                        text2("КНД, дБ", "Directivity, dB"), text2("КНД, раз", "Directivity, times")}, rows);
 }

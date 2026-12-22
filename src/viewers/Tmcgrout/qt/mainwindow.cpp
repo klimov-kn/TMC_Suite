@@ -31,8 +31,10 @@
 #include "windowplacement.h"
 #include "curvewindow.h"
 #include "elementwindows.h"
+#include "faultwindow.h"
 #include "matchwindow.h"
 #include "networkwindow.h"
+#include "sensortools.h"
 #include "smithwindow.h"
 #include "TmcPowerBalance.h"
 #include "autofit.h"
@@ -384,6 +386,7 @@ void MainWindow::createViewportPanel()
     m_viewport->addChart(QStringLiteral("|S| in dB and phase together..."), "actionTwoAxes", [this]() { showTwoAxes(); });
     m_viewport->addChart(QStringLiteral("Z, Y, ABCD, non-reciprocity..."), "actionNetwork", [this]() { showNetwork(); });
     m_viewport->addChart(QStringLiteral("Matching analysis..."), "actionMatching", [this]() { showMatching(); });
+    m_viewport->addChart(QStringLiteral("Distance to a discontinuity (from S11)..."), "actionFault", [this]() { showFault(); });
     m_viewport->addChart(QStringLiteral("Phase difference of two curves..."), "actionPhaseDifference", [this]() { showPhaseDifference(); });
     m_viewport->addGraphTools({
         [this]() {
@@ -426,6 +429,12 @@ void MainWindow::createViewportPanel()
     });
     m_viewport->addFlag(unwrap);
     createPhaseChoice(unwrap);
+    m_viewport->addChoice(QStringLiteral("File name in the curve label"),
+                          createFileLabelChoice(this, AfxGetApp()->GetProfileInt("Settings", "FileInLabel", tmclabel::SEVERAL), [this](int mode) {
+                              AfxGetApp()->WriteProfileInt("Settings", "FileInLabel", mode);
+                              for (TmcDocumentWindow *d : m_documents)
+                                  d->widget->viewport()->update();
+                          }), {}, nullptr);
     m_viewport->addFlag(AutoFitScroll::createAction(this, AfxGetApp()->GetProfileInt("Settings", "AutoFit", 1) == 1, [this](bool on) {
         AfxGetApp()->WriteProfileInt("Settings", "AutoFit", on ? 1 : 0);
         for (TmcDocumentWindow *d : m_documents)
@@ -507,9 +516,7 @@ static std::vector<PhaseCurve> phaseCurves(const TMC_GR_DOC &doc)
         if (!g.OutFlag || g.nPoint <= 0 || !g.pFreq)
             continue;
         PhaseCurve c;
-        c.name = QString::fromLocal8Bit(g.szGrapPodp ? g.szGrapPodp : "");
-        if (c.name.trimmed().isEmpty())
-            c.name = QString::number(i + 1);
+        c.name = tmcCurveName(doc, i);
         for (int j = 0; j < g.nPoint; ++j)
             c.x.push_back(g.pFreq[j] * 1e-9);
         c.phase = TmcPhaseCurve(g, g.nPoint, false, false);
@@ -543,9 +550,7 @@ static SmithData smithCurves(const TMC_GR_DOC &doc)
             continue;
         RoundCurve c;
         c.id = i;
-        c.name = QString::fromLocal8Bit(g.szGrapPodp ? g.szGrapPodp : "");
-        if (c.name.trimmed().isEmpty())
-            c.name = QString::number(i + 1);
+        c.name = tmcCurveName(doc, i);
         // У выражения над S-параметрами есть модуль и фаза, но сопротивления оно не имеет.
         if (!g.pSmatr || g.pcExpr || g.nInp1 != g.nInp2 || g.nMod1 != g.nMod2) {
             data.skipped << c.name;
@@ -592,9 +597,7 @@ static std::vector<MatchCurve> matchCurves(const TMC_GR_DOC &doc)
             continue;
         MatchCurve c;
         c.id = i;
-        c.name = QString::fromLocal8Bit(g.szGrapPodp ? g.szGrapPodp : "");
-        if (c.name.trimmed().isEmpty())
-            c.name = QString::number(i + 1);
+        c.name = tmcCurveName(doc, i);
         c.color = TmcPenColor(COLORREF(g.LineColor));
         c.reflection = g.nInp1 == g.nInp2 && g.nMod1 == g.nMod2;
         c.input = g.nInp2;
@@ -701,6 +704,59 @@ static std::vector<MatchCurve> elementCurves(const TMC_GR_DOC &doc)
         }
     }
     return curves;
+}
+
+/// @brief Ширина входа из заголовка файла `.t` того же расчёта, мм; 0 — файла или такого входа нет.
+/// @param[in] smatrix  путь к файлу `.s`
+/// @param[in] input    номер входа, с 1
+static double inputWidth(const QString &smatrix, int input)
+{
+    const QFileInfo s(smatrix);
+    QFile f(s.dir().filePath(s.completeBaseName() + QStringLiteral(".t")));
+    if (!f.open(QIODevice::ReadOnly))
+        return 0;
+    // Ширины стоят в заголовке: файл в десятки мегабайт целиком не нужен.
+    const QByteArray head = f.read(65536);
+    const tmcsens::Ports p = tmcsens::readPorts(head.constData(), size_t(head.size()));
+    return input >= 1 && input <= int(p.port.size()) ? p.port[size_t(input - 1)].width * 1000 : 0;
+}
+
+/// @brief Кривые отражения документа и его файлов.
+/// @param[in] doc  графики документа
+static std::vector<FaultCurve> faultCurves(const TMC_GR_DOC &doc)
+{
+    std::vector<FaultCurve> out;
+    const QByteArrayList files = dataFiles(doc);
+    for (MatchCurve &c : elementCurves(doc)) {
+        if (!c.reflection)
+            continue;
+        const QByteArray file = c.extra ? files.value((c.id - 100000) / 10000) : QByteArray(doc.psGraph[c.id].szFileName);
+        FaultCurve f;
+        f.width = inputWidth(QString::fromLocal8Bit(file), c.input);
+        f.curve = std::move(c);
+        out.push_back(std::move(f));
+    }
+    return out;
+}
+
+void MainWindow::showFault()
+{
+    TmcDocumentWindow *d = activeDocument();
+    if (!d)
+        return;
+    CWinApp *app = AfxGetApp();
+    FaultSettings settings;
+    settings.scale = app->GetProfileInt("Settings", "FaultScale", settings.scale);
+    settings.smooth = app->GetProfileInt("Settings", "FaultSmooth", 1) == 1;
+    settings.width = atof(app->GetProfileString("Settings", "FaultWidth", "0"));
+    settings.eps = atof(app->GetProfileString("Settings", "FaultEps", "1"));
+    const auto save = [app](const FaultSettings &s) {
+        app->WriteProfileInt("Settings", "FaultScale", s.scale);
+        app->WriteProfileInt("Settings", "FaultSmooth", s.smooth ? 1 : 0);
+        app->WriteProfileString("Settings", "FaultWidth", QByteArray::number(s.width, 'g', 10).constData());
+        app->WriteProfileString("Settings", "FaultEps", QByteArray::number(s.eps, 'g', 10).constData());
+    };
+    (new FaultWindow([d]() { return faultCurves(d->doc->grdoc); }, [d]() { return tmcDocStamp(d->doc->grdoc); }, settings, save, this))->show();
 }
 
 /// @brief Читает настройки окон элементов S.

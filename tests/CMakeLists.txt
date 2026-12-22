@@ -38,6 +38,7 @@ tmc_add_test(tst_spectrumtools FILES tst_spectrumtools.cpp LIBS tmc_viewer_math 
 tmc_add_test(tst_timefreqtools FILES tst_timefreqtools.cpp LIBS tmc_viewer_math Qt6::Core)
 tmc_add_test(tst_echotools FILES tst_echotools.cpp LIBS tmc_viewer_math Qt6::Core)
 tmc_add_test(tst_tdrtools FILES tst_tdrtools.cpp LIBS tmc_viewer_math Qt6::Core)
+tmc_add_test(tst_curvelabel FILES tst_curvelabel.cpp LIBS tmc_viewer_math Qt6::Core)
 tmc_add_test(tst_sensortools FILES tst_sensortools.cpp LIBS tmc_viewer_math Qt6::Core)
 tmc_add_test(tst_fartools FILES tst_fartools.cpp LIBS tmc_viewer_math Qt6::Core)
 # Кнопки ядра: какая программа просмотра откроется при испорченных или чужих настройках.

@@ -14,6 +14,7 @@ add_library(tmc_viewer_math STATIC
     timefreqtools.cpp
     sensortools.cpp
     tdrtools.cpp
+    curvelabel.cpp
     fartools.cpp)
 target_include_directories(tmc_viewer_math PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(tmc_viewer_math PRIVATE -Wall -Wextra)
@@ -42,6 +43,8 @@ if(TMC_BUILD_GUI)
       sensorwindow.cpp
       pulsewindow.cpp
       tdrwindow.cpp
+      faultwindow.cpp
+      curvename.cpp
       mapwidget.cpp
       arcwindow.cpp
       graphmarkers.cpp

@@ -23,8 +23,6 @@ using tmctdr::Gate;
 
 namespace {
 
-/// Слабее этого от главного отражения — боковые выбросы преобразования, а не отражения.
-constexpr double kFloorSmooth = -26, kFloorSharp = -12;
 constexpr int kPoints = 1201;
 
 QString text2(const char *ru, const char *en)
@@ -314,7 +312,7 @@ void TdrWindow::showLength(bool keepZoom)
         return;
     }
     const double step = tmctdr::resolution(all, l, n, m_settings.smooth), centre = 0.5 * (all.f0 + all.upper());
-    const double floor = m_settings.smooth ? kFloorSmooth : kFloorSharp;
+    const double floor = tmctdr::echoFloor(m_settings.smooth);
     // Сначала вся длина, которую волна проходит за время записи, затем — до последнего заметного отражения.
     const auto grid = [](double to) {
         Values z(kPoints);
@@ -345,11 +343,14 @@ void TdrWindow::showLength(bool keepZoom)
     add(all, text2("весь сигнал", "whole signal"), 0);
     if (gate().on())
         add(tmctdr::response(p.t, up, answer(), l, gate(), m_settings.level), text2("в окне", "in the gate"), 1);
-    plot()->setSeries(list, keepZoom);
 
-    // Таблица — по последней кривой: с окном показаны отражения из окна.
+    // Таблица и подписи пиков — по последней кривой: с окном показаны отражения из окна.
     QList<QStringList> rows;
-    for (const tmctdr::Echo &e : tmctdr::echoes(z, shown, floor, step))
+    const std::vector<tmctdr::Echo> found = tmctdr::echoes(z, shown, floor, step);
+    for (const tmctdr::Echo &e : found)
+        list.last().tags.emplace_back(size_t(std::lround(e.z / (z[1] - z[0]))), text2("%1 мм", "%1 mm").arg(numberText(e.z * 1000, 4)));
+    plot()->setSeries(list, keepZoom);
+    for (const tmctdr::Echo &e : found)
         rows << QStringList{numberText(e.z * 1000, 4), numberText(n * e.z / l.velocity(centre) * 1e9, 4), numberText(e.level, 4), numberText(decibels(e.level), 4)};
     fillTable(m_table, {back ? text2("Расстояние, мм", "Distance, mm") : text2("Путь, мм", "Path, mm"), text2("Задержка, нс", "Delay, ns"), text2("Модуль", "Magnitude"),
                         text2("Уровень, дБ", "Level, dB")}, rows);

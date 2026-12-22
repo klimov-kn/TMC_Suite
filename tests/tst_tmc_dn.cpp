@@ -66,6 +66,8 @@ private slots:
     void openAllFrequencies();
     /// @brief Карта «частота – угол»: строки равны диаграммам, пропуск частот пуст, луч сужается, щелчок выбирает угол.
     void frequencyMap();
+    /// @brief КНД по частоте равен точному значению для синфазной решётки линейных источников.
+    void directivityVersusFrequency();
     /// @brief ЭПР поворота по шагам: файлы находятся сами, значения и лепесток известны, виды и единицы переключаются.
     void farSensor();
     void echoAngles();
@@ -189,7 +191,7 @@ void TestTmcDn::viewportPanel()
     CTMCGROUTView *v = openAndWait(w, m_array);
     QVERIFY(v);
     probe::setYType(v, 0);
-    const QString wrong = probe::checkViewport(w, {{"actionPolarPattern", "polarWindow"}, {"actionFrequencyMap", "frequencyMapWindow"}, {"actionPhasePattern", "phasePattern"},
+    const QString wrong = probe::checkViewport(w, {{"actionPolarPattern", "polarWindow"}, {"actionFrequencyMap", "frequencyMapWindow"}, {"actionDirectivity", "frequencyMapWindow"}, {"actionPhasePattern", "phasePattern"},
                                                    {"actionEmitters", "emitterPhases"}},
                                                "IDC_GREDIT_SFILENAME6", m_dir.filePath(QStringLiteral("array.png")));
     QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
@@ -516,6 +518,48 @@ void TestTmcDn::frequencyMap()
     probe::action(one, "actionFrequencyMap")->trigger();
     FrequencyMapWindow *n = one.findChild<FrequencyMapWindow *>();
     QVERIFY(n->map()->data().v.empty() && !n->note().isEmpty() && !n->grab().isNull());
+}
+
+void TestTmcDn::directivityVersusFrequency()
+{
+    const QList<int> list{6000, 8000, 10000, 12000};
+    const int n = 6;
+    const double step = 0.015;
+    for (const int mhz : list) {
+        QByteArray t = "Frequence = " + QByteArray::number(mhz / 1000.0) + " Ghz;\nN = " + QByteArray::number(n) + ";\n1.\n";
+        for (int i = 0; i < n; ++i)
+            t += QByteArray::number(i + 1) + "   X = 0 mm; Y = " + QByteArray::number((i - (n - 1) / 2.0) * step * 1000, 'g', 10)
+                 + " mm; Amplitude = 1; Faza = 0 degree; FiMin = 0 degree; FiMax = 360 degree; 1.\n";
+        probe::writeText(m_dir.filePath(QStringLiteral("knd_%1MHz.DAT").arg(mhz)), t);
+    }
+    MainWindow w;
+    w.show();
+    w.openAllFrequencies(m_dir.filePath(QStringLiteral("knd_6000MHz.DAT")));
+    CTMCGROUTDoc *d = probe::activeView(w)->GetDocument();
+    QVERIFY(QTest::qWaitFor([d]() { return d->pcDirectionalPattern && d->pcDirectionalPattern[3].GetdMax() > 0; }, 20000));
+    QTest::qWait(300);
+    const int saved = AfxGetApp()->GetProfileInt("Settings", "FreqMapView", 0);
+    probe::action(w, "actionDirectivity")->trigger();
+    FrequencyMapWindow *m = w.findChildren<FrequencyMapWindow *>().last();
+    QCOMPARE(m->findChild<QComboBox *>(QStringLiteral("view"))->currentIndex(), int(FREQ_VIEW_DIRECTIVITY));
+    QCOMPARE(int(AfxGetApp()->GetProfileInt("Settings", "FreqMapView", 0)), saved);
+    QVERIFY(m->plot()->isVisibleTo(m) && !m->map()->isVisibleTo(m));
+    const PlotSeries s = m->plot()->series()[0];
+    QCOMPARE(s.y.size(), size_t(4));
+    const QTableWidget *t = m->findChild<QTableWidget *>();
+    for (int k = 0; k < 4; ++k) {
+        // Среднее |F|^2 по кругу: N + 2*sum (N - m)*J0(k*d*m).
+        double mean = n;
+        for (int j = 1; j < n; ++j)
+            mean += 2 * (n - j) * std::cyl_bessel_j(0.0, 2 * known::kPi * list[k] * 1e6 / known::kC * step * j);
+        const double exact = 10 * std::log10(n * n / mean);
+        QVERIFY2(std::fabs(s.y[size_t(k)] - exact) < 0.005, qPrintable(QStringLiteral("%1 ГГц: %2, точно %3").arg(s.x[size_t(k)]).arg(s.y[size_t(k)]).arg(exact)));
+        QVERIFY(std::fabs(t->item(k, 5)->text().toDouble() - exact) < 0.01);
+        QVERIFY(std::fabs(t->item(k, 6)->text().toDouble() / (n * n / mean) - 1) < 0.002);
+        // То же число — в подписи главного графика.
+        QCOMPARE(s.y[size_t(k)], d->pcDirectionalPattern[k].GetKnd_dB());
+    }
+    QVERIFY(!m->grab().isNull());
 }
 
 void TestTmcDn::openAllFrequencies()

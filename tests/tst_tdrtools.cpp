@@ -9,12 +9,14 @@
 #include <QtTest>
 
 #include <cmath>
+#include <limits>
 
 using namespace tmctdr;
 
 namespace {
 
 constexpr double kPi = 3.14159265358979323846;
+constexpr double kNaNTest = std::numeric_limits<double>::quiet_NaN();
 
 /// Падающий импульс и сумма его копий, прошедших пути `path` по линии с дисперсией.
 struct Signals
@@ -70,6 +72,8 @@ private slots:
     void echoesInTemLine();
     /// @brief Окно оставляет только первое отражение: |S11| в нём постоянен, без него — волнистый.
     void gateKeepsFirst();
+    /// @brief S11 на отдельных частотах с неравным шагом: места и уровни; дальность.
+    void sampledFrequencies();
     /// @brief Плохие данные: нет импульса, волна не идёт, мало точек.
     void degenerate();
     /// @brief Ширина порта читается из заголовка `.t`.
@@ -161,6 +165,45 @@ void TestTdrTools::gateKeepsFirst()
     QCOMPARE(g.at(g.from), 1.0);
     QVERIFY(std::fabs(g.at(g.to + 0.5 * g.edge) - 0.5) < 1e-9 && g.at(g.to + 2 * g.edge) == 0);
     QCOMPARE(Gate().at(5), 1.0);
+}
+
+void TestTdrTools::sampledFrequencies()
+{
+    const Line line{0.06, 1, 1};
+    Values f;
+    std::vector<Complex> s;
+    // Частоты вразнобой, шаг 20-30 МГц; одна повторена, одна ниже отсечки, одна не рассчитана.
+    for (int k = 80; k >= 0; --k)
+        f.push_back(3e9 + 2.5e7 * k + (k % 2 ? 2.5e6 : 0));
+    f.push_back(f[3]);
+    f.push_back(2e9);
+    f.push_back(6e9);
+    for (const double x : f)
+        s.push_back(x > 5.5e9 ? Complex(kNaNTest, 0) : x < 2.5e9 ? Complex(1, 0)
+                                                        : 0.4 * std::polar(1.0, -2 * line.beta(x) * 0.15) - 0.2 * std::polar(1.0, -2 * line.beta(x) * 0.9));
+    const Response r = sampled(f, s, line);
+    QCOMPARE(r.value.size(), size_t(81));
+    QVERIFY(r.f0 == 3e9 && r.at(80) == 5e9 && r.upper() == 5e9 && std::is_sorted(r.freq.begin(), r.freq.end()));
+    const Values z = grid(1.2, 2401);
+    const std::vector<Echo> e = echoes(z, profile(r, line, z, 2, true), echoFloor(true), resolution(r, line, 2, true));
+    QCOMPARE(e.size(), size_t(2));
+    QVERIFY2(std::fabs(e[0].z - 0.15) < 0.002 && std::fabs(e[0].level - 0.4) < 0.01, qPrintable(QStringLiteral("%1 %2").arg(e[0].z).arg(e[0].level)));
+    QVERIFY2(std::fabs(e[1].z - 0.90) < 0.002 && std::fabs(e[1].level - 0.2) < 0.01, qPrintable(QStringLiteral("%1 %2").arg(e[1].z).arg(e[1].level)));
+    // Дальность в линии ТЕМ — v/(2*df), и на ней картина действительно повторяется.
+    const Line tem{0, 0, 4};
+    Values g;
+    std::vector<Complex> q;
+    for (int k = 0; k <= 40; ++k) {
+        g.push_back(1e9 + 1e8 * k);
+        q.push_back(0.5 * std::polar(1.0, -2 * tem.beta(g.back()) * 0.1));
+    }
+    const Response t = sampled(g, q, tem);
+    const double far = reach(t, tem, 2);
+    QVERIFY2(std::fabs(far - 299792458.0 / 2 / (2 * 1e8)) < 1e-6, qPrintable(QString::number(far)));
+    const Values p = profile(t, tem, {0.1, 0.1 + far}, 2, true);
+    QVERIFY(std::fabs(p[0] - 0.5) < 1e-9 && std::fabs(p[1] - 0.5) < 1e-6);
+    QCOMPARE(reach(sampled({1e9, 2e9}, {1, 1}, tem), tem, 2), 0.0);
+    QVERIFY(sampled({}, {}, tem).value.empty());
 }
 
 void TestTdrTools::degenerate()

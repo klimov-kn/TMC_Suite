@@ -43,6 +43,8 @@ struct PlotSeries
     bool right = false;
     /// true — штриховая линия.
     bool dash = false;
+    /// Подписанные точки: номер точки и текст рядом с ней. Подпись, которой нет места, не рисуется — кружок остаётся.
+    std::vector<std::pair<size_t, QString>> tags;
 };
 
 /// @brief Виджет графика.
@@ -145,6 +147,8 @@ private:
     QRectF plotRect() const;
     /// @param[in] legend  строк легенды
     QRectF plotRect(int legend) const;
+    /// @brief Рисует подписанные точки кривых (`PlotSeries::tags`).
+    void paintTags(QPainter &p);
     /// @brief Число строк легенды при нынешней ширине.
     int legendRows() const;
     /// @brief Переводит точку экрана в значения осей.

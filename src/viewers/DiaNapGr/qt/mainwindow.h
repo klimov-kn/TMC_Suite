@@ -117,7 +117,9 @@ private slots:
 
     /// @brief Кнопка Phase pattern в окне Viewport: окно фазовой диаграммы решёток активного документа.
     /// @see https://www.tamic.ru/docs/code/tmc-dn.html#phase
-    void showFrequencyMap();
+    /// @brief Открывает окно диаграмм по частоте.
+    /// @param[in] view  вид (`FrequencyMapView`); -1 — тот, что был в прошлый раз
+    void showFrequencyMap(int view);
     /// @brief Открывает фазовую диаграмму.
     void showPhasePattern();
     /// @brief Кнопка Emitter phases в окне Viewport: окно фаз и амплитуд излучателей активного документа.

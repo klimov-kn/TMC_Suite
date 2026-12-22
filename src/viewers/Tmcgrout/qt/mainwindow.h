@@ -97,6 +97,8 @@ private slots:
     /// @brief Кнопка Matching analysis в окне Viewport: окно анализа согласования для элементов S активного документа.
     /// @see https://www.tamic.ru/docs/code/tmcgrout.html#match
     void showMatching();
+    /// @brief Открывает окно «Расстояние до неоднородности (по S11)».
+    void showFault();
     /// @brief Открывает полярную диаграмму S.
     void showPolarElements();
     /// @brief Открывает график |S| и фазы с двумя осями Y.

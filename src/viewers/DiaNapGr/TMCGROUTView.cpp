@@ -14,6 +14,7 @@
 #include "..//DiaNapr//c2DArray.h"
 #include "TMCGROUTDoc.h"
 #include "TMCGROUTView.h"
+#include "curvelabel.h"
 #include "markeraccess.h"
 #include "TMCGROUTDIALOGView.h"
 #include "DialogDoc.h"
@@ -1231,11 +1232,11 @@ void CTMCGROUTView::OnDrawGraph3(CDC *pDC, int i)
 
 	if( pDoc->grdoc.psGraph[i].nMod1 == 0 )
 	{
-	   text.Format("- %s"  ,	pDoc->grdoc.psGraph[i].szGrapPodp);
+	   text.Format("- %s%s"  ,	pDoc->grdoc.psGraph[i].szGrapPodp, tmclabel::suffix(pDoc->grdoc, i).c_str());
 	}
 	else
 	{
-	   text.Format("-%s;"  ,	pDoc->grdoc.psGraph[i].szGrapPodp);
+	   text.Format("-%s%s;"  ,	pDoc->grdoc.psGraph[i].szGrapPodp, tmclabel::suffix(pDoc->grdoc, i).c_str());
 	};
 
 	if( ( pDoc->pcDirectionalPattern != NULL )&&( !pDoc->pcDirectionalPattern[i].IsError() ) )	// S-52: bez "Knd = 0 dB" u oshibochnogo

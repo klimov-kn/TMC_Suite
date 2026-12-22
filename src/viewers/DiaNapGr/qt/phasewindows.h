@@ -27,6 +27,8 @@ struct ArrayData
     double freq = 0;
     /// Наибольшее |F| диаграммы: `modulus` — в долях него.
     double top = 1;
+    /// КНД двумерной задачи, разы; NaN — не рассчитан.
+    double directivity = qQNaN();
     /// Цвет кривой на графике.
     QColor color;
     /// Подпись кривой или её номер.

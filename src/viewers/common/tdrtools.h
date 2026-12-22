@@ -48,8 +48,26 @@ struct Response
 {
     double f0 = 0, df = 0;      ///< первая частота и шаг, Гц
     std::vector<Complex> value; ///< Uo/Up
-    double upper() const { return value.empty() ? f0 : f0 + df * double(value.size() - 1); }
+    Values freq;                ///< частоты, Гц, если шаг неравномерный; пусто — `f0 + df * k`
+    double at(size_t k) const { return freq.empty() ? f0 + df * double(k) : freq[k]; }
+    double upper() const { return value.empty() ? f0 : at(value.size() - 1); }
 };
+
+/// @brief Отклик из готовых значений S11 на отдельных частотах.
+/// @param[in] freq  частоты, Гц, в любом порядке
+/// @param[in] s     S11, столько же; нечисла, повторы частот и частоты не выше отсечки пропускаются
+/// @param[in] line  линия
+/// @return Меньше трёх точек — непригоден: `profile` даст нули, `reach` — 0.
+Response sampled(const Values &freq, const std::vector<Complex> &s, const Line &line);
+
+/// @brief Наибольшее расстояние, определяемое однозначно, м: при шаге частоты Δf в линии ТЕМ это v/(passes·Δf).
+///
+/// Отражение с большего расстояния показывается ближе настоящего. В волноводе шаг фазовой постоянной неодинаков, берётся
+/// наибольший.
+double reach(const Response &r, const Line &line, int passes);
+
+/// @brief Слабее этого от главного отражения — боковые выбросы преобразования, дБ.
+inline constexpr double echoFloor(bool smooth) { return smooth ? -26 : -12; }
 
 /// @brief Отношение спектров в полосе, где |Up| не слабее `levelDb` от своего максимума и волна распространяется.
 /// @param[in] t        время, с, по возрастанию

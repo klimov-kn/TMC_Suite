@@ -9,6 +9,7 @@
 #pragma once
 
 #include "graphmarkers.h"
+#include "curvename.h"
 #include "markeraccess.h"
 
 /// @brief Читает график вида для маркеров.
@@ -26,9 +27,7 @@ MarkerGraph tmcMarkerGraph(View *view, bool time)
     g.yName = QString::fromLocal8Bit(TmcMarkerAccess::NameY(view));
     g.time = time;
     for (const tmcmark::Curve &c : g.curves) {
-        const char *name = view->GetDocument()->grdoc.psGraph[c.id].szGrapPodp;
-        const QString text = QString::fromLocal8Bit(name ? name : "").trimmed();
-        g.names << (text.isEmpty() ? QString::number(c.id + 1) : text);
+        g.names << tmcCurveName(view->GetDocument()->grdoc, c.id);
     }
     return g;
 }

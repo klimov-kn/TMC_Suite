@@ -13,6 +13,7 @@
 #include "MainFrm.h"
 #include "TMCGROUTDoc.h"
 #include "TMCGROUTView.h"
+#include "curvelabel.h"
 #include "markeraccess.h"
 #include "TMCGROUTDIALOGView.h"
 #include "DialogDoc.h"
@@ -1021,7 +1022,7 @@ void CTMCGROUTView::OnDrawGraph3(CDC *pDC, int i)
 	OnDrawPoint( pDC, i,  nX, nY );
 	OnDrawPoint( pDC, i, nX1, nY );
 
-   text.Format("- %s - %d %d %d %d"  ,	pDoc->grdoc.psGraph[i].szGrapPodp,
+   text.Format("- %s%s - %d %d %d %d"  ,	pDoc->grdoc.psGraph[i].szGrapPodp, tmclabel::suffix(pDoc->grdoc, i).c_str(),
 										pDoc->grdoc.psGraph[i].nInp1,
 										pDoc->grdoc.psGraph[i].nMod1,
 										pDoc->grdoc.psGraph[i].nInp2,

@@ -1223,3 +1223,14 @@ Level in one direction	Уровень в одном направлении	commo
 0 dB - maximum of all frequencies	0 дБ — общий максимум	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
 Angle, deg:	Угол, град:	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
 Beam width at, dB:	Ширина луча по уровню, дБ:	common/tdrwindow.cpp, tmc_dn/freqmapwindow.cpp
+
+# Расстояние до неоднородности (TMCGROUT), КНД от частоты (TMC_DN), имя файла в подписи кривой
+Distance to a discontinuity (from S11)...	Расстояние до неоднородности (по S11)…	common/faultwindow.cpp, common/curvename.cpp, tmc_dn/freqmapwindow.cpp
+Distance to a discontinuity (from S11)	Расстояние до неоднородности (по S11)	common/faultwindow.cpp, common/curvename.cpp, tmc_dn/freqmapwindow.cpp
+Reflection coefficient	Коэффициент отражения	common/faultwindow.cpp, common/curvename.cpp, tmc_dn/freqmapwindow.cpp
+File name in the curve label	Имя файла в подписи кривой	common/faultwindow.cpp, common/curvename.cpp, tmc_dn/freqmapwindow.cpp
+When there are several files	Когда файлов несколько	common/faultwindow.cpp, common/curvename.cpp, tmc_dn/freqmapwindow.cpp
+Always	Всегда	common/faultwindow.cpp, common/curvename.cpp, tmc_dn/freqmapwindow.cpp
+Never	Никогда	common/faultwindow.cpp, common/curvename.cpp, tmc_dn/freqmapwindow.cpp
+Directivity versus frequency...	КНД от частоты…	common/faultwindow.cpp, common/curvename.cpp, tmc_dn/freqmapwindow.cpp
+Directivity	КНД	common/faultwindow.cpp, common/curvename.cpp, tmc_dn/freqmapwindow.cpp

@@ -98,6 +98,35 @@ Response response(const Values &t, const Values &up, const Values &uo, const Lin
     return r;
 }
 
+Response sampled(const Values &freq, const std::vector<Complex> &s, const Line &line)
+{
+    std::vector<std::pair<double, Complex>> p;
+    for (size_t k = 0; k < std::min(freq.size(), s.size()); ++k)
+        if (std::isfinite(line.beta(freq[k])) && std::isfinite(s[k].real()) && std::isfinite(s[k].imag()))
+            p.emplace_back(freq[k], s[k]);
+    std::stable_sort(p.begin(), p.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+    Response r;
+    for (const auto &[f, v] : p) {
+        if (!r.freq.empty() && f - r.freq.back() <= 1e-9 * f)
+            continue;
+        r.freq.push_back(f);
+        r.value.push_back(v);
+    }
+    if (!r.freq.empty())
+        r.f0 = r.freq.front();
+    return r;
+}
+
+double reach(const Response &r, const Line &line, int passes)
+{
+    if (r.value.size() < 3)
+        return 0;
+    double most = 0;
+    for (size_t k = 1; k < r.value.size(); ++k)
+        most = std::max(most, line.beta(r.at(k)) - line.beta(r.at(k - 1)));
+    return most > 0 ? 2 * kPi / (passes * most) : 0;
+}
+
 Values profile(const Response &r, const Line &line, const Values &z, int passes, bool smooth)
 {
     Values out(z.size(), 0);
@@ -106,7 +135,7 @@ Values profile(const Response &r, const Line &line, const Values &z, int passes,
         return out;
     Values beta(n), w(n);
     for (size_t k = 0; k < n; ++k)
-        beta[k] = line.beta(r.f0 + r.df * double(k));
+        beta[k] = line.beta(r.at(k));
     const double span = beta.back() - beta.front();
     double sum = 0;
     for (size_t k = 0; k < n; ++k) {

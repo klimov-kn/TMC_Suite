@@ -528,6 +528,7 @@ void PlotWidget::paintChart(QPainter &p)
         }
     }
     p.restore();
+    paintTags(p);
 
     p.save();
     p.setClipRect(r.adjusted(-6, -6, 6, 6));
@@ -566,6 +567,53 @@ void PlotWidget::paintChart(QPainter &p)
         x += w + 48;
     }
     drawReadings(p, r.left(), y + line, r.width());
+}
+
+void PlotWidget::paintTags(QPainter &p)
+{
+    const int line = fontMetrics().height();
+    struct Tag
+    {
+        QPointF at;
+        QString text;
+        int curve;
+    };
+    QList<Tag> tags;
+    for (int k = 0; k < m_series.size(); ++k) {
+        const PlotSeries &s = m_series[k];
+        const size_t count = std::min(s.x.size(), s.y.size());
+        for (const auto &[i, text] : s.tags) {
+            if (curveHidden(k) || i >= count)
+                continue;
+            const double x = place(X, s.x[i]), y = placeY(s, s.y[i]);
+            if (std::isfinite(x) && std::isfinite(y) && m_range.contains(QPointF(x, y)))
+                tags << Tag{screen(x, y, k), text, k};
+        }
+    }
+    // Место достаётся сначала высоким точкам: остальные подписи отодвигаются от них.
+    std::stable_sort(tags.begin(), tags.end(), [](const Tag &a, const Tag &b) { return a.at.y() < b.at.y(); });
+    p.save();
+    p.setRenderHint(QPainter::Antialiasing);
+    QList<QRectF> busy;
+    for (const Tag &t : tags) {
+        p.setPen(shownColor(t.curve));
+        p.setBrush(shownColor(t.curve));
+        p.drawEllipse(t.at, 3, 3);
+        const QRectF band = laneRect(laneOf(t.curve));
+        const double w = fontMetrics().horizontalAdvance(t.text) + 4;
+        const QPointF corners[] = {{t.at.x() - w / 2, t.at.y() - line - 4}, {t.at.x() + 6, t.at.y() - line / 2.0}, {t.at.x() - w - 6, t.at.y() - line / 2.0},
+                                   {t.at.x() - w / 2, t.at.y() - 2 * line - 4}, {t.at.x() + 6, t.at.y() - 1.5 * line}};
+        for (const QPointF &c : corners) {
+            const QRectF box(c, QSizeF(w, line));
+            if (!band.contains(box) || std::any_of(busy.begin(), busy.end(), [&box](const QRectF &b) { return b.intersects(box); }))
+                continue;
+            busy << box;
+            p.setPen(chartLook().text);
+            p.drawText(box, Qt::AlignCenter, t.text);
+            break;
+        }
+    }
+    p.restore();
 }
 
 int PlotWidget::legendAt(const QPointF &at) const

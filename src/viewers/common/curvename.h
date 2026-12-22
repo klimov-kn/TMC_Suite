@@ -1,0 +1,32 @@
+// curvename.h — имя кривой документа и выбор «Имя файла в подписи».
+
+/// @file curvename.h
+/// @brief Имя кривой для окон, маркеров и таблиц — то же, что в подписи на главном графике.
+///
+/// Часть модуля «Общие средства вьюверов». Правило добавления имени файла — в `curvelabel.h`.
+#pragma once
+
+#include <QActionGroup>
+#include <QString>
+
+#include <functional>
+
+#include "curvelabel.h"
+
+/// @brief Имя кривой: подпись или номер, при нескольких файлах — с именем файла.
+/// @tparam Doc  `TMC_GR_DOC` или его вариант в TMC_DN
+/// @param[in] doc  графики документа
+/// @param[in] i    номер кривой
+template <class Doc>
+QString tmcCurveName(const Doc &doc, int i)
+{
+    const char *label = doc.psGraph[i].szGrapPodp;
+    const QString text = QString::fromLocal8Bit(label ? label : "").trimmed();
+    return (text.isEmpty() ? QString::number(i + 1) : text) + QString::fromLocal8Bit(tmclabel::suffix(doc, i).c_str());
+}
+
+/// @brief Строки списка «Имя файла в подписи» для `ViewportPanel::addChoice`.
+/// @param[in] parent   главное окно
+/// @param[in] saved    сохранённое правило
+/// @param[in] changed  вызывается после смены правила: сохранить его и перерисовать графики
+QActionGroup *createFileLabelChoice(QObject *parent, int saved, const std::function<void(int)> &changed);

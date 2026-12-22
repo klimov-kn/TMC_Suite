@@ -464,7 +464,8 @@ void MainWindow::createViewportPanel()
     m_viewport = new ViewportPanel(this);
     connect(m_viewport, &ViewportPanel::reported, this, [this](const QString &text) { onStatusText(0, text); });
     m_viewport->addChart(QStringLiteral("Polar pattern..."), "actionPolarPattern", [this]() { showPolarPattern(); });
-    m_viewport->addChart(QStringLiteral("Pattern versus frequency (map)..."), "actionFrequencyMap", [this]() { showFrequencyMap(); });
+    m_viewport->addChart(QStringLiteral("Pattern versus frequency (map)..."), "actionFrequencyMap", [this]() { showFrequencyMap(-1); });
+    m_viewport->addChart(QStringLiteral("Directivity versus frequency..."), "actionDirectivity", [this]() { showFrequencyMap(FREQ_VIEW_DIRECTIVITY); });
     m_viewport->addChart(QStringLiteral("Phase pattern..."), "actionPhasePattern", [this]() { showPhasePattern(); });
     m_viewport->addChart(QStringLiteral("Emitter phases..."), "actionEmitters", [this]() { showEmitters(); });
     m_viewport->addChart(QStringLiteral("Open RCS..."), "actionViewportEcho", [this]() { onOpenEcho(); });
@@ -496,6 +497,12 @@ void MainWindow::createViewportPanel()
         TmcDocumentWindow *d = activeDocument();
         return d ? d->markers : nullptr;
     }));
+    m_viewport->addChoice(QStringLiteral("File name in the curve label"),
+                          createFileLabelChoice(this, AfxGetApp()->GetProfileInt("Settings", "FileInLabel", tmclabel::SEVERAL), [this](int mode) {
+                              AfxGetApp()->WriteProfileInt("Settings", "FileInLabel", mode);
+                              for (TmcDocumentWindow *d : m_documents)
+                                  d->widget->viewport()->update();
+                          }), {}, nullptr);
     m_viewport->addFlag(AutoFitScroll::createAction(this, AfxGetApp()->GetProfileInt("Settings", "AutoFit", 1) == 1, [this](bool on) {
         AfxGetApp()->WriteProfileInt("Settings", "AutoFit", on ? 1 : 0);
         for (TmcDocumentWindow *d : m_documents)
@@ -530,10 +537,10 @@ static std::vector<ArrayData> documentArrays(CTMCGROUTDoc *doc)
         d.id = i;
         d.freq = a.GetdFreqGHz();
         d.top = a.GetdMax();
+        // FLT_MIN — КНД ещё не считался.
+        d.directivity = a.GetKnd() > FLT_MIN ? a.GetKnd() : qQNaN();
         d.color = TmcPenColor(COLORREF(g.LineColor));
-        d.name = QString::fromLocal8Bit(g.szGrapPodp ? g.szGrapPodp : "");
-        if (d.name.trimmed().isEmpty())
-            d.name = QString::number(i + 1);
+        d.name = tmcCurveName(doc->grdoc, i);
         for (int k = 0; k < a.GetnAngle(); ++k) {
             d.angle.push_back(a.GetdAngle(k) * 180 / 3.14159265358979323846);
             d.modulus.push_back(a.GetdAmplitudeDiagrNapr(k));
@@ -567,14 +574,14 @@ static size_t documentStamp(CTMCGROUTDoc *doc)
     return h ? h : 1;
 }
 
-void MainWindow::showFrequencyMap()
+void MainWindow::showFrequencyMap(int view)
 {
     TmcDocumentWindow *d = activeDocument();
     if (!d)
         return;
     CWinApp *app = AfxGetApp();
     FrequencyMapSettings settings;
-    settings.view = app->GetProfileInt("Settings", "FreqMapView", settings.view);
+    settings.view = view >= 0 ? view : app->GetProfileInt("Settings", "FreqMapView", settings.view);
     settings.reference = app->GetProfileInt("Settings", "FreqMapReference", settings.reference);
     settings.depth = atof(app->GetProfileString("Settings", "FreqMapDepth", "40"));
     settings.level = atof(app->GetProfileString("Settings", "FreqMapLevel", "-3"));
