@@ -133,6 +133,26 @@ private slots:
         QVERIFY2(sum.contains(QStringLiteral("вакуум")), qPrintable(sum));
     }
 
+    // Заполненный волновод: диэлектрик задан обоим входам, и задание то же, что при входах «по среде».
+    void filledSectionPorts()
+    {
+        const samples::Sample *s = samples::find(QStringLiteral("wg_section"));
+        QVERIFY(s);
+        QHash<QString, double> v = samples::defaults(*s);
+        QVERIFY(v.contains(QStringLiteral("eps")));
+        v[QStringLiteral("eps")] = 2.25;
+        Project p = samples::make(*s, v).project;
+        QCOMPARE(p.ports.size(), 2);
+        for (const Port &q : std::as_const(p.ports))
+            QVERIFY(q.eps == 2.25 && !q.epsAuto);
+        const QString text = emitMono(projectAtFreq(p, p.freqs.first()));
+        for (Port &q : p.ports) {
+            q.eps = 1.0;
+            q.epsAuto = true;
+        }
+        QCOMPARE(emitMono(projectAtFreq(p, p.freqs.first())), text);
+    }
+
     void coarseDielectricWarns()
     {
         samples::Build b = waveguide();

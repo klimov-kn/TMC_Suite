@@ -166,11 +166,13 @@ Build buildSection(const Values &v)
     b.guideX(tpl::tr("волновод", "waveguide"), 0.0, L, g.ylo, g.yhi);
     if (eps > 1.0)
         b.dielectric(tpl::tr("заполнение", "filling"), eps, 0.0, L, g.ylo, g.yhi);
-    Port &p1 = b.port(tpl::tr("вход 1", "port 1"), PortSide::Left, g.ylo, g.yhi, true);
-    Port &p2 = b.port(tpl::tr("вход 2", "port 2"), PortSide::Right, g.ylo, g.yhi, false);
-    p1.eps = eps;
-    p2.eps = eps;
-    p1.epsAuto = p2.epsAuto = false; // заполнение задано рецептом
+    b.port(tpl::tr("вход 1", "port 1"), PortSide::Left, g.ylo, g.yhi, true);
+    b.port(tpl::tr("вход 2", "port 2"), PortSide::Right, g.ylo, g.yhi, false);
+    // Ссылку на порт хранить нельзя: следующий порт переносит массив в другую память.
+    for (Port &q : b.p.ports) {
+        q.eps = eps;
+        q.epsAuto = false; // заполнение задано рецептом
+    }
     b.freqs(lo, hi, n);
     b.outputs(true);
     b.time(settleTime(L, lo, fcEff));
