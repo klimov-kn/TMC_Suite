@@ -100,6 +100,8 @@ private slots:
     void showSpectrogram();
     /// @brief Кнопка Field sensors в окне Viewport: датчики-точки и датчики-линии рядом с файлами документа.
     void showSensors();
+    /// @brief Кнопка Pulse at the sensor в окне Viewport: импульс в датчике от времени и от частоты.
+    void showSensorPulse();
     /// @brief Кнопка Sensor arc в окне Viewport: датчики на дуге.
     void showSensorArc();
     /// @brief Кнопка Resonances from ringing в окне Viewport: резонансные частоты и добротности по затуханию сигнала.

@@ -77,6 +77,7 @@ private slots:
     void pulseNumbers();
     void arrivalsOfEchoes();
     void matchFindsDelayAndSign();
+    void bandOfPulse();
     void transferOfDelayLine();
     void instantFrequencyOfChirp();
     void principalAxis();
@@ -193,6 +194,32 @@ void TestSensorTools::matchFindsDelayAndSign()
     QVERIFY2(std::fabs(m.delay - 2.5e-9) < 0.1 * kDt, qPrintable(QString::number(m.delay)));
     QVERIFY(match(0, burst(3000, 2e-9, 0.5e-9, 12e9), 0, b, kDt).fidelity < 0.05);
     QVERIFY(std::isnan(match(0, Values(10, 0.0), 0, b, kDt).fidelity));
+}
+
+/// Радиоимпульс с гауссовой огибающей exp(-(t/T)^2): амплитуда спектра exp(-(pi*T*df)^2), полосы известны точно.
+void TestSensorTools::bandOfPulse()
+{
+    const double pi = 3.14159265358979323846, dt = 0.005e-9, T = 0.25e-9;
+    const auto of = [&](double f0) {
+        Values u(1200);
+        for (size_t i = 0; i < u.size(); ++i) {
+            const double t = dt * double(i) - 3e-9;
+            u[i] = std::exp(-t * t / (T * T)) * std::cos(2 * pi * f0 * t);
+        }
+        return band(spectrum(0, u, dt, 12e9, 2048));
+    };
+    const auto near = [](double a, double b) { return std::fabs(a - b) < 0.003e9; };
+    const double half3 = std::sqrt(0.15 * std::log(10.0)) / (pi * T), half10 = std::sqrt(0.5 * std::log(10.0)) / (pi * T);
+    const double half90 = 1.644854 / (2 * pi * T);
+    const Band b = of(6e9);
+    QVERIFY(near(b.peak, 6e9) && near(b.centre, 6e9));
+    QVERIFY(near(b.low3, 6e9 - half3) && near(b.high3, 6e9 + half3));
+    QVERIFY(near(b.low10, 6e9 - half10) && near(b.high10, 6e9 + half10));
+    QVERIFY2(near(b.low90, 6e9 - half90) && near(b.high90, 6e9 + half90), qPrintable(QString::number(b.high90)));
+    // Без несущей спектр начинается с нуля: полоса — от 0.
+    const Band v = of(0);
+    QVERIFY(near(v.peak, 0) && v.low3 == 0 && near(v.high3, half3) && near(v.high10, half10));
+    QVERIFY(std::isnan(band(Spectrum()).peak));
 }
 
 void TestSensorTools::transferOfDelayLine()

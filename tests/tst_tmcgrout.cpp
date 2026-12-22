@@ -3,6 +3,8 @@
 /// @brief Проверки окна TMCGROUT на устройстве с известной S-матрицей.
 ///
 /// Часть проверок (`tests`).
+#include "langprobe.h"
+#include "i18n/tmci18n.h"
 #include "viewerprobe.h"
 
 #include <QCheckBox>
@@ -64,6 +66,7 @@ private slots:
     void noDocument();
     /// @brief Окно «Параметры окна»: графики, картинка, данные; вид фазы выбирается списком.
     void viewportPanel();
+    void language();
     /// @brief Окно разности фаз: arg S12 - arg S21 равна 0,5 рад; B = A даёт ноль.
     void phaseDifferenceWindow();
     /// @brief Диаграмма Смита: только S11 и S22 из пяти кривых; КСВ маркера равен прежнему графику.
@@ -251,6 +254,33 @@ void TestTmcgrout::markersLayout()
     const double where = m->readings(m->graph())[0].x;
     QVERIFY2(std::fabs(g.px(where) - g.px(d.x(12))) < 3, qPrintable(QStringLiteral("%1 вместо %2").arg(where).arg(d.x(12))));
     probe::action(w, "actionAutoFit")->setChecked(true);
+}
+
+/// Язык: при английском интерфейсе во всех окнах нет русского текста — и если язык сменили при открытых окнах.
+void TestTmcgrout::language()
+{
+    QStringList bad;
+    for (const bool switched : {false, true}) {
+        tmci18n::setSetting(switched ? tmci18n::Lang::Ru : tmci18n::Lang::En);
+        const QString how = switched ? QStringLiteral("смена языка") : QStringLiteral("сразу");
+        MainWindow w;
+        w.show();
+        w.openDocument(m_doc);
+        for (const char *name : {"actionSmithChart", "actionMatching", "actionPhaseDifference", "actionMarkerTable"})
+            probe::action(w, name)->trigger();
+        QTest::qWait(150);
+        if (switched)
+            tmci18n::setSetting(tmci18n::Lang::En);
+        QTest::qWait(150);
+        bad += langprobe::russianTexts(how);
+        for (CurveWindow *c : w.findChildren<CurveWindow *>())
+            if (c->plot()->dataAsText().contains(QRegularExpression(QStringLiteral("[\\x{0400}-\\x{04FF}]"))))
+                bad << how + QStringLiteral(" | график ") + c->objectName() + QStringLiteral(" | ") + c->plot()->dataAsText().section(QLatin1Char('\n'), 0, 0);
+        QVERIFY(probe::withViewport(w, [&](QDialog *) { bad += langprobe::russianTexts(how + QStringLiteral(", Viewport")); }));
+    }
+    langprobe::report(bad);
+    tmci18n::setSetting(tmci18n::Lang::System);
+    QVERIFY2(bad.isEmpty(), qPrintable(QStringLiteral("%1: ").arg(bad.size()) + bad.mid(0, 5).join(QStringLiteral("; "))));
 }
 
 void TestTmcgrout::viewportPanel()

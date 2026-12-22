@@ -88,6 +88,13 @@ QTableWidget *createTable(int rows, QWidget *parent)
     return t;
 }
 
+QColor seriesColor(int i)
+{
+    static const QColor c[] = {QColor(0x34, 0xe3, 0xc4), QColor(0xe3, 0xb3, 0x41), QColor(0x6c, 0xa8, 0xff), QColor(0xe0, 0x6c, 0xc8),
+                               QColor(0xff, 0x7a, 0x59), QColor(0x9b, 0xe3, 0x5c), QColor(0xb3, 0x9d, 0xff), QColor(0xe7, 0xee, 0xf7)};
+    return c[i % 8];
+}
+
 QString tableAsText(const QTableWidget *table)
 {
     QString out;
@@ -200,6 +207,26 @@ QString CurveWindow::note() const
     return m_note->text();
 }
 
+namespace {
+
+/// Перестраивает окно после смены языка: подписи осей, таблицы и замечания оно составляет само.
+class LanguageWatch : public QObject
+{
+public:
+    LanguageWatch(QObject *owner, std::function<void()> refresh) : QObject(owner), m_refresh(std::move(refresh)) {}
+    bool eventFilter(QObject *, QEvent *e) override
+    {
+        if (e->type() == QEvent::LanguageChange)
+            m_refresh();
+        return false;
+    }
+
+private:
+    std::function<void()> m_refresh;
+};
+
+} // namespace
+
 void followData(QObject *owner, std::function<size_t()> stamp, std::function<void()> refresh)
 {
     QTimer *timer = new QTimer(owner);
@@ -211,14 +238,14 @@ void followData(QObject *owner, std::function<size_t()> stamp, std::function<voi
         refresh();
     });
     timer->start(1000);
+    owner->installEventFilter(new LanguageWatch(owner, refresh));
 }
 
-PhaseDifferenceWindow::PhaseDifferenceWindow(const Source &source, const std::function<size_t()> &stamp, const QString &xName,
-                                             const QString &signNote, QWidget *parent)
-    : CurveWindow(QStringLiteral("Phase difference of two curves"), parent), m_source(source), m_signNote(signNote)
+PhaseDifferenceWindow::PhaseDifferenceWindow(const Source &source, const std::function<size_t()> &stamp,
+                                             const std::function<QString()> &xName, const std::function<QString()> &signNote, QWidget *parent)
+    : CurveWindow(QStringLiteral("Phase difference of two curves"), parent), m_source(source), m_signNote(signNote), m_xName(xName)
 {
     setObjectName(QStringLiteral("phaseDifference"));
-    plot()->setAxisNames(xName, tmci18n::tr("Разность фаз, град", "Phase difference, deg"));
     m_a = new QComboBox(this);
     m_b = new QComboBox(this);
     m_a->setObjectName(QStringLiteral("curveA"));
@@ -256,6 +283,7 @@ void PhaseDifferenceWindow::reload()
 
 void PhaseDifferenceWindow::rebuild(bool keepZoom)
 {
+    plot()->setAxisNames(m_xName(), tmci18n::tr("Разность фаз, град", "Phase difference, deg"));
     const int ia = m_a->currentIndex(), ib = m_b->currentIndex();
     if (ia < 0 || ib < 0) {
         plot()->setSeries({});
@@ -283,7 +311,7 @@ void PhaseDifferenceWindow::rebuild(bool keepZoom)
     else
         s.jump = 180;
     plot()->setSeries({s}, keepZoom);
-    setNote(any ? m_signNote
+    setNote(any ? m_signNote()
                 : tmci18n::tr("У кривых нет общего участка с определённой фазой.",
                               "The curves have no common range with a defined phase."));
 }

@@ -26,7 +26,11 @@
 #include "i18n/tmci18n.h"
 #include "tplreader.h"
 
-using tmci18n::tr;
+/// Текст на языке интерфейса. Не `tr`: внутри класса окна это имя занято функцией Qt, и она вернула бы русский текст.
+static QString text2(const char *ru, const char *en)
+{
+    return tmci18n::tr(ru, en);
+}
 using tmcfar::Complex;
 
 namespace {
@@ -131,7 +135,7 @@ FarWindow::FarWindow(const FarSource &source, const FarSettings &settings, std::
     : QDialog(parent), m_source(source), m_settings(settings), m_save(std::move(save)), m_show(std::move(show))
 {
     setObjectName(QStringLiteral("farWindow"));
-    setWindowTitle(tr("Дальний датчик", "Far sensor"));
+    setWindowTitle(text2("Дальний датчик", "Far sensor"));
     setAttribute(Qt::WA_DeleteOnClose);
     QFormLayout *form = new QFormLayout(this);
 
@@ -140,7 +144,7 @@ FarWindow::FarWindow(const FarSource &source, const FarSettings &settings, std::
     about->setWordWrap(true);
     form->addRow(about);
 
-    const QString mm = tr(" мм", " mm"), deg = QStringLiteral("°"), ns = tr(" нс", " ns");
+    const QString mm = text2(" мм", " mm"), deg = QStringLiteral("°"), ns = text2(" нс", " ns");
     const auto row = [this, form](const QString &label, const QList<QWidget *> &widgets) {
         QWidget *box = new QWidget(this);
         QHBoxLayout *line = new QHBoxLayout(box);
@@ -150,13 +154,13 @@ FarWindow::FarWindow(const FarSource &source, const FarSettings &settings, std::
         line->addStretch(1);
         form->addRow(label, box);
     };
-    m_r = spin(this, "distance", 0.001, 1e6, 3, m_settings.r, tr(" м", " m"));
+    m_r = spin(this, "distance", 0.001, 1e6, 3, m_settings.r, text2(" м", " m"));
     m_x = spin(this, "centreX", -1e6, 1e6, 2, 0, mm);
     m_y = spin(this, "centreY", -1e6, 1e6, 2, 0, mm);
     m_angles = new QLineEdit(m_settings.angles, this);
     m_angles->setObjectName(QStringLiteral("angles"));
-    m_angles->setToolTip(tr("Углы от оси X против часовой стрелки через «;»: 0; 30; -45", "Angles from the X axis, counterclockwise, separated by ';': 0; 30; -45"));
-    m_arc = new QCheckBox(tr("Дуга", "Arc"), this);
+    m_angles->setToolTip(text2("Углы от оси X против часовой стрелки через «;»: 0; 30; -45", "Angles from the X axis, counterclockwise, separated by ';': 0; 30; -45"));
+    m_arc = new QCheckBox(text2("Дуга", "Arc"), this);
     m_arc->setObjectName(QStringLiteral("arc"));
     m_arc->setChecked(m_settings.arc);
     m_arcFrom = spin(this, "arcFrom", -360, 360, 1, m_settings.from, deg);
@@ -164,27 +168,27 @@ FarWindow::FarWindow(const FarSource &source, const FarSettings &settings, std::
     m_arcStep = spin(this, "arcStep", 0.1, 90, 1, m_settings.step, deg);
     m_pulse = new QComboBox(this);
     m_pulse->setObjectName(QStringLiteral("pulse"));
-    m_pulse->addItems({tr("Как в расчёте", "As calculated"), tr("Гауссов на всю полосу", "Gaussian over the whole band")});
+    m_pulse->addItems({text2("Как в расчёте", "As calculated"), text2("Гауссов на всю полосу", "Gaussian over the whole band")});
     m_pulse->setCurrentIndex(m_settings.pulse);
     m_field = new QComboBox(this);
     m_field->setObjectName(QStringLiteral("field"));
-    m_field->addItems({tr("Ez, Hx, Hy — ядро H", "Ez, Hx, Hy - H kernel"), tr("Hz, Ex, Ey — ядро X", "Hz, Ex, Ey - X kernel")});
+    m_field->addItems({text2("Ez, Hx, Hy — ядро H", "Ez, Hx, Hy - H kernel"), text2("Hz, Ex, Ey — ядро X", "Hz, Ex, Ey - X kernel")});
     m_field->setCurrentIndex(m_source.xKernel);
-    m_field->setToolTip(tr("Каким ядром посчитано. В файлах ДН и сигналов этого нет: если задание не называет ядро X, выберите его сами.",
+    m_field->setToolTip(text2("Каким ядром посчитано. В файлах ДН и сигналов этого нет: если задание не называет ядро X, выберите его сами.",
                            "The kernel that did the calculation. The pattern and signal files do not tell it: if the task does not name the X kernel, choose it yourself."));
     m_begin = spin(this, "windowFrom", 0, 1e9, 4, m_source.from * 1e9, ns);
     m_end = spin(this, "windowTo", 0, 1e9, 4, m_source.to * 1e9, ns);
-    m_end->setSpecialValueText(tr("до конца записи", "to the end of the record"));
+    m_end->setSpecialValueText(text2("до конца записи", "to the end of the record"));
     m_begin->setEnabled(!m_source.task);
     m_end->setEnabled(!m_source.task);
 
-    row(tr("Расстояние от центра:", "Distance from the center:"), {m_r});
-    row(tr("Центр X, Y:", "Center X, Y:"), {m_x, m_y});
-    form->addRow(tr("Датчики под углами:", "Sensors at angles:"), m_angles);
-    row(tr("Дуга датчиков:", "Sensor arc:"), {m_arc, m_arcFrom, m_arcTo, m_arcStep});
-    row(tr("Импульс на входе:", "Input pulse:"), {m_pulse});
-    row(tr("Поле:", "Field:"), {m_field});
-    row(tr("Окно накопления ДН:", "Pattern window:"), {m_begin, m_end});
+    row(text2("Расстояние от центра:", "Distance from the center:"), {m_r});
+    row(text2("Центр X, Y:", "Center X, Y:"), {m_x, m_y});
+    form->addRow(text2("Датчики под углами:", "Sensors at angles:"), m_angles);
+    row(text2("Дуга датчиков:", "Sensor arc:"), {m_arc, m_arcFrom, m_arcTo, m_arcStep});
+    row(text2("Импульс на входе:", "Input pulse:"), {m_pulse});
+    row(text2("Поле:", "Field:"), {m_field});
+    row(text2("Окно накопления ДН:", "Pattern window:"), {m_begin, m_end});
     for (QDoubleSpinBox *b : {m_arcFrom, m_arcTo, m_arcStep}) {
         b->setEnabled(m_settings.arc);
         connect(m_arc, &QCheckBox::toggled, b, &QWidget::setEnabled);
@@ -195,10 +199,10 @@ FarWindow::FarWindow(const FarSource &source, const FarSettings &settings, std::
     m_note->setWordWrap(true);
     m_note->setMinimumWidth(520);
     form->addRow(m_note);
-    m_run = new QPushButton(tr("Рассчитать", "Calculate"), this);
+    m_run = new QPushButton(text2("Рассчитать", "Calculate"), this);
     m_run->setObjectName(QStringLiteral("run"));
     m_run->setDefault(true);
-    QPushButton *close = new QPushButton(tr("Закрыть", "Close"), this);
+    QPushButton *close = new QPushButton(text2("Закрыть", "Close"), this);
     close->setAutoDefault(false);
     QHBoxLayout *buttons = new QHBoxLayout;
     buttons->addStretch(1);
@@ -219,29 +223,29 @@ FarWindow::FarWindow(const FarSource &source, const FarSettings &settings, std::
     const double df = tmcfar::step(freq);
     QString error;
     if (freq.size() < 8 || df <= 0)
-        error = tr("Нужны файлы ДН не меньше чем на 8 частотах с одинаковым шагом: <имя>_<частота>MHz.DAT. Их пишет многочастотный расчёт "
+        error = text2("Нужны файлы ДН не меньше чем на 8 частотах с одинаковым шагом: <имя>_<частота>MHz.DAT. Их пишет многочастотный расчёт "
                    "с FIELD_DISTRIBUTION_M.",
                    "Pattern files at 8 or more evenly spaced frequencies are needed: <name>_<frequency>MHz.DAT. A multi-frequency calculation "
                    "with FIELD_DISTRIBUTION_M writes them.");
     else if (m_source.signalFile.isEmpty())
-        error = tr("Рядом с файлами ДН нет файла сигналов .t этого расчёта: по нему определяется падающая волна.",
+        error = text2("Рядом с файлами ДН нет файла сигналов .t этого расчёта: по нему определяется падающая волна.",
                    "There is no .t signal file of this calculation next to the pattern files; the incident wave is taken from it.");
-    about->setText(tr("%1: частот %2, %3…%4 ГГц, шаг %5 МГц", "%1: %2 frequencies, %3...%4 GHz, step %5 MHz")
+    about->setText(text2("%1: частот %2, %3…%4 ГГц, шаг %5 МГц", "%1: %2 frequencies, %3...%4 GHz, step %5 MHz")
                        .arg(m_source.base).arg(freq.size()).arg(freq.empty() ? 0 : freq.front() / 1e9).arg(freq.empty() ? 0 : freq.back() / 1e9)
                        .arg(df / 1e6)
-                   + (df > 0 ? tr("; длина записи %1 нс", "; record length %1 ns").arg(1e9 / df, 0, 'g', 4) : QString()));
+                   + (df > 0 ? text2("; длина записи %1 нс", "; record length %1 ns").arg(1e9 / df, 0, 'g', 4) : QString()));
     if (error.isEmpty()) {
         // Центр по умолчанию — середина контура: от неё расстояние до контура наименьшее.
         const QByteArray first = readAll(QDir(m_source.folder).filePath(m_source.files.first().name));
         const tmcfar::Array a = tmcfar::readArray(first.constData(), size_t(first.size()));
         if (!a.valid)
-            error = tr("В файле ДН не контур ядра: %1", "The pattern file is not a kernel contour: %1").arg(m_source.files.first().name);
+            error = text2("В файле ДН не контур ядра: %1", "The pattern file is not a kernel contour: %1").arg(m_source.files.first().name);
         m_x->setValue(500 * (a.box[0] + a.box[1]));
         m_y->setValue(500 * (a.box[2] + a.box[3]));
-        QString text = tr("Модель двумерная: поле убывает как 1/√R, и форма импульса не такая, как у трёхмерной антенны.",
+        QString text = text2("Модель двумерная: поле убывает как 1/√R, и форма импульса не такая, как у трёхмерной антенны.",
                           "The model is two-dimensional: the field decays as 1/√R and the pulse shape differs from that of a 3D antenna.");
         if (!m_source.task)
-            text.prepend(tr("Задание .tpl этого расчёта не найдено: проверьте поле и окно накопления (Tmin и Tmax строки FIELD_DISTRIBUTION_M).",
+            text.prepend(text2("Задание .tpl этого расчёта не найдено: проверьте поле и окно накопления (Tmin и Tmax строки FIELD_DISTRIBUTION_M).",
                             "The .tpl task of this calculation was not found: check the field and the pattern window (Tmin and Tmax of FIELD_DISTRIBUTION_M).")
                          + QLatin1Char('\n'));
         m_note->setText(text);
@@ -268,7 +272,7 @@ bool FarWindow::load(QString *error)
     });
     for (size_t i = 0; i < arrays.size(); ++i) {
         if (!arrays[i].valid) {
-            *error = tr("Файл не прочитан: %1", "The file was not read: %1").arg(m_source.files.at(qsizetype(i)).name);
+            *error = text2("Файл не прочитан: %1", "The file was not read: %1").arg(m_source.files.at(qsizetype(i)).name);
             return false;
         }
         arrays[i].freq = m_source.files.at(qsizetype(i)).mhz * 1e6;     // в имени больше знаков, чем в файле
@@ -276,7 +280,7 @@ bool FarWindow::load(QString *error)
     const QByteArray text = readAll(m_source.signalFile);
     m_ports = tmcsens::readPorts(text.constData(), size_t(text.size()));
     if (m_ports.source() < 0) {
-        *error = tr("В файле %1 нет падающей волны.", "There is no incident wave in %1.").arg(QFileInfo(m_source.signalFile).fileName());
+        *error = text2("В файле %1 нет падающей волны.", "There is no incident wave in %1.").arg(QFileInfo(m_source.signalFile).fileName());
         return false;
     }
     m_arrays = std::move(arrays);
@@ -307,7 +311,7 @@ QString FarWindow::calculate()
         bool ok = false;
         const double v = QString(part).replace(QLatin1Char(','), QLatin1Char('.')).toDouble(&ok);
         if (!ok || std::fabs(v) > 360) {
-            fail(tr("Угол не прочитан: %1", "The angle was not read: %1").arg(part));
+            fail(text2("Угол не прочитан: %1", "The angle was not read: %1").arg(part));
             return QString();
         }
         tmcfar::Far f = place(sensorName(v));
@@ -317,7 +321,7 @@ QString FarWindow::calculate()
     }
     if (m_settings.arc) {
         if (m_settings.to <= m_settings.from || m_settings.to - m_settings.from > 360) {
-            fail(tr("Конец дуги должен быть больше начала, раскрыв — не больше 360°.", "The arc must end after it starts and span at most 360°."));
+            fail(text2("Конец дуги должен быть больше начала, раскрыв — не больше 360°.", "The arc must end after it starts and span at most 360°."));
             return QString();
         }
         tmcfar::Far f = place("arc");
@@ -329,7 +333,7 @@ QString FarWindow::calculate()
         all.push_back(f);
     }
     if (all.empty()) {
-        fail(tr("Задайте углы датчиков или дугу.", "Set the sensor angles or the arc."));
+        fail(text2("Задайте углы датчиков или дугу.", "Set the sensor angles or the arc."));
         return QString();
     }
 
@@ -348,7 +352,7 @@ QString FarWindow::calculate()
             reach = std::max(reach, std::hypot(x - all[0].xc, y - all[0].yc));
     const double wave = 299792458.0 / m_arrays.front().freq;
     if (m_settings.r < reach + wave) {
-        fail(tr("Датчик должен стоять за контуром ДН хотя бы на длину волны: расстояние не меньше %1 м. Ближе — обычный датчик в задании (SENSOR).",
+        fail(text2("Датчик должен стоять за контуром ДН хотя бы на длину волны: расстояние не меньше %1 м. Ближе — обычный датчик в задании (SENSOR).",
                 "The sensor must be at least a wavelength outside the pattern contour: the distance is %1 m or more. Closer, use a sensor in the task (SENSOR).")
                  .arg(std::ceil((reach + wave) * 1000) / 1000));
         return QString();
@@ -381,7 +385,7 @@ QString FarWindow::calculate()
             total += port.up[i] * port.up[i] * dt;
     inBand *= 0.5 * job.window * job.window * job.df;
     if (!(inBand > 0)) {
-        fail(tr("На частотах файлов ДН падающей волны нет.", "There is no incident wave at the frequencies of the pattern files."));
+        fail(text2("На частотах файлов ДН падающей волны нет.", "There is no incident wave at the frequencies of the pattern files."));
         return QString();
     }
 
@@ -418,7 +422,7 @@ QString FarWindow::calculate()
     const auto write = [&](const QString &name, const std::string &text) {
         QSaveFile f(dir.filePath(name));
         if (!f.open(QIODevice::WriteOnly) || f.write(text.data(), qint64(text.size())) != qint64(text.size()) || !f.commit()) {
-            fail(tr("Не удалось записать файл:\n%1", "Cannot write the file:\n%1").arg(QDir::toNativeSeparators(dir.filePath(name))));
+            fail(text2("Не удалось записать файл:\n%1", "Cannot write the file:\n%1").arg(QDir::toNativeSeparators(dir.filePath(name))));
             return false;
         }
         written << name;
@@ -434,12 +438,12 @@ QString FarWindow::calculate()
         if (!written.contains(f, Qt::CaseInsensitive))
             QFile::remove(dir.filePath(f));
 
-    QStringList note{tr("Записано: %1.t и датчиков: %2. Файлы открывает и TMCROS.", "Written: %1.t and %2 sensors. TMCROS opens the files too.")
+    QStringList note{text2("Записано: %1.t и датчиков: %2. Файлы открывает и TMCROS.", "Written: %1.t and %2 sensors. TMCROS opens the files too.")
                          .arg(base).arg(all.size())};
     if (job.pulse == tmcfar::Pulse::AsCalculated && total > 0)
-        note << tr("В полосу файлов ДН попадает %1 % энергии импульса расчёта.", "The band of the pattern files holds %1 % of the energy of the calculated pulse.")
+        note << text2("В полосу файлов ДН попадает %1 % энергии импульса расчёта.", "The band of the pattern files holds %1 % of the energy of the calculated pulse.")
                     .arg(std::min(100.0, 100 * inBand / total), 0, 'f', 1);
-    note << tr("Модель двумерная: поле убывает как 1/√R, и форма импульса не такая, как у трёхмерной антенны.",
+    note << text2("Модель двумерная: поле убывает как 1/√R, и форма импульса не такая, как у трёхмерной антенны.",
                "The model is two-dimensional: the field decays as 1/√R and the pulse shape differs from that of a 3D antenna.");
     m_note->setText(note.join(QLatin1Char('\n')));
     return dir.filePath(signal);

@@ -24,7 +24,11 @@
 #include "polarwidget.h"
 #include "theme.h"
 
-using tmci18n::tr;
+/// Текст на языке интерфейса. Не `tr`: внутри класса окна это имя занято функцией Qt, и она вернула бы русский текст.
+static QString text2(const char *ru, const char *en)
+{
+    return tmci18n::tr(ru, en);
+}
 using tmcsens::Values;
 
 namespace {
@@ -65,7 +69,7 @@ ArcWindow::ArcWindow(std::function<QStringList()> files, const ArcSettings &sett
     : QDialog(parent), m_store(std::move(files)), m_settings(settings), m_save(std::move(save))
 {
     setObjectName(QStringLiteral("arcWindow"));
-    setWindowTitle(tr("Дуга датчиков", "Sensor arc"));
+    setWindowTitle(text2("Дуга датчиков", "Sensor arc"));
     setWindowFlags(windowFlags() | Qt::WindowMaximizeButtonHint);
     setAttribute(Qt::WA_DeleteOnClose);
     resize(1000, 760);
@@ -89,42 +93,42 @@ ArcWindow::ArcWindow(std::function<QStringList()> files, const ArcSettings &sett
         return b;
     };
     m_arc = box("arc", {}, 0);
-    m_view = box("view", {tr("Поверхность «угол — время»", "Surface angle - time"), tr("Картина «угол — время»", "Map angle - time"),
-                          tr("Картина «угол — частота»", "Map angle - frequency"), tr("Пик и энергия на круге", "Peak and energy, polar"),
-                          tr("Диаграмма на частоте", "Pattern at a frequency"), tr("Пик |E| по углу", "Peak |E| by angle"),
-                          tr("Энергия по углу", "Energy by angle"), tr("Длительность по углу", "Width by angle"),
-                          tr("Приход по углу", "Arrival by angle"), tr("Средняя частота по углу", "Mean frequency by angle"),
-                          tr("Верность формы по углу", "Shape fidelity by angle"), tr("Сигнал под углом", "Signal at an angle")},
+    m_view = box("view", {text2("Поверхность «угол — время»", "Surface angle - time"), text2("Картина «угол — время»", "Map angle - time"),
+                          text2("Картина «угол — частота»", "Map angle - frequency"), text2("Пик и энергия на круге", "Peak and energy, polar"),
+                          text2("Диаграмма на частоте", "Pattern at a frequency"), text2("Пик |E| по углу", "Peak |E| by angle"),
+                          text2("Энергия по углу", "Energy by angle"), text2("Длительность по углу", "Width by angle"),
+                          text2("Приход по углу", "Arrival by angle"), text2("Средняя частота по углу", "Mean frequency by angle"),
+                          text2("Верность формы по углу", "Shape fidelity by angle"), text2("Сигнал под углом", "Signal at an angle")},
                  m_settings.view);
     m_view->setMaxVisibleItems(ARC_VIEW_COUNT);
-    m_show = box("show", {tr("Поле со знаком", "Signed field"), tr("Огибающая", "Envelope"), tr("Огибающая, дБ", "Envelope, dB")}, m_settings.show);
+    m_show = box("show", {text2("Поле со знаком", "Signed field"), text2("Огибающая", "Envelope"), text2("Огибающая, дБ", "Envelope, dB")}, m_settings.show);
     m_depth = spin("depth", 1, 200, 0, m_settings.depth, QString());
-    m_start = spin("from", 0, 1e9, 4, 0, tr("авто", "auto"));
-    m_end = spin("to", 0, 1e9, 4, 0, tr("авто", "auto"));
-    m_angle = spin("angle", kNoAngle, 100000, 2, kNoAngle, tr("максимум", "maximum"));
-    m_freq = spin("freq", 0, 1e6, 4, 0, tr("FREQ задания", "task FREQ"));
+    m_start = spin("from", 0, 1e9, 4, 0, text2("авто", "auto"));
+    m_end = spin("to", 0, 1e9, 4, 0, text2("авто", "auto"));
+    m_angle = spin("angle", kNoAngle, 100000, 2, kNoAngle, text2("максимум", "maximum"));
+    m_freq = spin("freq", 0, 1e6, 4, 0, text2("FREQ задания", "task FREQ"));
     m_amplitude = spin("amplitude", 1e-9, 1e9, 6, m_settings.amplitude, QString());
 
     QVBoxLayout *all = new QVBoxLayout(this);
     QHBoxLayout *top = new QHBoxLayout, *second = new QHBoxLayout;
     const auto label = [this](const QString &text) { return new QLabel(text, this); };
-    top->addWidget(label(tr("Дуга:", "Arc:")));
+    top->addWidget(label(text2("Дуга:", "Arc:")));
     top->addWidget(m_arc);
     top->addWidget(m_view);
-    top->addWidget(m_showLabel = label(tr("Величина:", "Quantity:")));
+    top->addWidget(m_showLabel = label(text2("Величина:", "Quantity:")));
     top->addWidget(m_show);
     top->addStretch(1);
-    top->addWidget(label(tr("Амплитуда входа:", "Input amplitude:")));
+    top->addWidget(label(text2("Амплитуда входа:", "Input amplitude:")));
     top->addWidget(m_amplitude);
-    second->addWidget(m_startLabel = label(tr("Время, нс: от", "Time, ns: from")));
+    second->addWidget(m_startLabel = label(text2("Время, нс: от", "Time, ns: from")));
     second->addWidget(m_start);
-    second->addWidget(m_endLabel = label(tr("до", "to")));
+    second->addWidget(m_endLabel = label(text2("до", "to")));
     second->addWidget(m_end);
-    second->addWidget(m_depthLabel = label(tr("Глубина шкалы, дБ:", "Scale depth, dB:")));
+    second->addWidget(m_depthLabel = label(text2("Глубина шкалы, дБ:", "Scale depth, dB:")));
     second->addWidget(m_depth);
-    second->addWidget(m_angleLabel = label(tr("Угол, град:", "Angle, deg:")));
+    second->addWidget(m_angleLabel = label(text2("Угол, град:", "Angle, deg:")));
     second->addWidget(m_angle);
-    second->addWidget(m_freqLabel = label(tr("Частота, ГГц:", "Frequency, GHz:")));
+    second->addWidget(m_freqLabel = label(text2("Частота, ГГц:", "Frequency, GHz:")));
     second->addWidget(m_freq);
     second->addStretch(1);
     all->addLayout(top);
@@ -157,14 +161,14 @@ ArcWindow::ArcWindow(std::function<QStringList()> files, const ArcSettings &sett
         bottom->addWidget(b);
         connect(b, &QPushButton::clicked, this, run);
     };
-    button("copyImage", tr("Копировать рисунок", "Copy image"),
+    button("copyImage", text2("Копировать рисунок", "Copy image"),
            [this]() { QGuiApplication::clipboard()->setPixmap(m_stack->currentWidget()->grab()); });
-    button("saveImage", tr("Сохранить рисунок…", "Save image..."), [this]() {
+    button("saveImage", text2("Сохранить рисунок…", "Save image..."), [this]() {
         const int i = m_arc->currentIndex();
         if (i >= 0)
             saveImageAs(this, m_stack->currentWidget()->grab().toImage(), m_items[size_t(i)].path);
     });
-    button("copyData", tr("Копировать данные", "Copy data"), [this]() {
+    button("copyData", text2("Копировать данные", "Copy data"), [this]() {
         QString text;
         if (m_stack->currentWidget() == m_map)
             text = m_map->dataAsText();
@@ -176,8 +180,8 @@ ArcWindow::ArcWindow(std::function<QStringList()> files, const ArcSettings &sett
                     text += QStringLiteral("%1\t%2\t%3\n").arg(p.name).arg(p.angle[k]).arg(p.value[k]);
         QGuiApplication::clipboard()->setText(text);
     });
-    button("copyTable", tr("Копировать таблицу", "Copy table"), [this]() { QGuiApplication::clipboard()->setText(tableAsText(m_table)); });
-    button("close", tr("Закрыть", "Close"), [this]() { close(); });
+    button("copyTable", text2("Копировать таблицу", "Copy table"), [this]() { QGuiApplication::clipboard()->setText(tableAsText(m_table)); });
+    button("close", text2("Закрыть", "Close"), [this]() { close(); });
     all->addLayout(bottom);
 
     const auto changed = [this](bool save) {
@@ -204,8 +208,8 @@ ArcWindow::ArcWindow(std::function<QStringList()> files, const ArcSettings &sett
     });
     connect(m_map, &MapWidget::cursorMoved, this, [this](double x, double y, double v) {
         const bool f = m_view->currentIndex() == ARC_VIEW_FREQUENCY;
-        m_cursor->setText(tr("Угол %1°;  %2 %3;  %4", "Angle %1°;  %2 %3;  %4")
-                              .arg(numberText(x, 5), numberText(y, 5), f ? tr("ГГц", "GHz") : tr("нс", "ns"), numberText(v, 5)));
+        m_cursor->setText(text2("Угол %1°;  %2 %3;  %4", "Angle %1°;  %2 %3;  %4")
+                              .arg(numberText(x, 5), numberText(y, 5), f ? text2("ГГц", "GHz") : text2("нс", "ns"), numberText(v, 5)));
     });
     connect(m_map, &MapWidget::picked, this, [this](double x, double) {
         // Щелчок выбирает направление для вида «Сигнал под углом».
@@ -310,18 +314,18 @@ void ArcWindow::rebuild(bool keepZoom)
         m_note->setText(why);
     };
     if (at < 0)
-        return nothing(tr("Дуг датчиков нет. Дуга задаётся строкой SENSOR_ARC раздела #OUTPUT; ядро пишет её в файл «задание_имя.sns».",
+        return nothing(text2("Дуг датчиков нет. Дуга задаётся строкой SENSOR_ARC раздела #OUTPUT; ядро пишет её в файл «задание_имя.sns».",
                           "There are no sensor arcs. An arc is set by a SENSOR_ARC line of the #OUTPUT section; the kernel writes it to a "
                           "task_name.sns file."));
     const tmcsens::Sensor &s = *m_items[size_t(at)].data;
     if (m_profile.best < 0)
-        return nothing(tr("До дуги волна ещё не дошла: запись начинается с её приходом.",
+        return nothing(text2("До дуги волна ещё не дошла: запись начинается с её приходом.",
                           "The wave has not reached the arc yet: recording starts when it arrives."));
 
     const tmcsens::ArcProfile &a = m_profile;
     // У X-ядра на дуге записано Hz; Z0*Hz имеет размерность и величину E бегущей волны.
     const QString field = s.xKernel ? QStringLiteral("Z0·Hz") : QStringLiteral("Ez");
-    const QString angleName = tr("Угол, град", "Angle, deg"), unit = tr(", В/м", ", V/m");
+    const QString angleName = text2("Угол, град", "Angle, deg"), unit = text2(", В/м", ", V/m");
     const auto curve = [&](const QString &name, const Values &y, const QColor &color) {
         PlotSeries c;
         c.name = name;
@@ -344,20 +348,20 @@ void ArcWindow::rebuild(bool keepZoom)
         g.y0 *= kNs;
         g.dy *= kNs;
         m_map->setSurface(view == ARC_VIEW_SURFACE);
-        m_map->setAxisNames(angleName, tr("Время, нс", "Time, ns"),
-                            show == tmcsens::Show::Decibels ? tr("дБ от максимума", "dB from the peak") : field + unit);
+        m_map->setAxisNames(angleName, text2("Время, нс", "Time, ns"),
+                            show == tmcsens::Show::Decibels ? text2("дБ от максимума", "dB from the peak") : field + unit);
         m_map->setData(g, show == tmcsens::Show::Signed ? MapWidget::Scale::Signed
                           : show == tmcsens::Show::Envelope ? MapWidget::Scale::Positive : MapWidget::Scale::Levels, m_depth->value());
         if (g.nx == 0)
-            notes << tr("На этом участке времени нет записи.", "There is no record on this time range.");
-        notes << (view == ARC_VIEW_SURFACE ? tr("Поверхность вращается мышью, колесо меняет размер, двойной щелчок возвращает исходный вид.",
+            notes << text2("На этом участке времени нет записи.", "There is no record on this time range.");
+        notes << (view == ARC_VIEW_SURFACE ? text2("Поверхность вращается мышью, колесо меняет размер, двойной щелчок возвращает исходный вид.",
                                                 "Drag to rotate the surface, use the wheel to scale it, double-click to restore the view.")
-                                           : tr("Щелчок по картине открывает сигнал в этом направлении.", "Click the map to open the signal at that angle."));
+                                           : text2("Щелчок по картине открывает сигнал в этом направлении.", "Click the map to open the signal at that angle."));
     } else if (view == ARC_VIEW_FREQUENCY) {
         tmcsens::Grid g = tmcsens::frequencyAngle(s, a, m_upper, 400);
         g.dy *= 1e-9;
         m_map->setSurface(false);
-        m_map->setAxisNames(angleName, tr("Частота, ГГц", "Frequency, GHz"), tr("дБ от максимума", "dB from the peak"));
+        m_map->setAxisNames(angleName, text2("Частота, ГГц", "Frequency, GHz"), text2("дБ от максимума", "dB from the peak"));
         m_map->setData(g, MapWidget::Scale::Levels, m_depth->value());
     } else if (polar) {
         QList<PolarPattern> list;
@@ -371,11 +375,11 @@ void ArcWindow::rebuild(bool keepZoom)
             list << p;
         };
         if (view == ARC_VIEW_PEAK_POLAR) {
-            add(tr("пик |E|", "peak |E|"), theme::accent(), relative(a.peak, false));
-            add(tr("энергия", "energy"), theme::warn(), relative(a.energy, true));
+            add(text2("пик |E|", "peak |E|"), theme::accent(), relative(a.peak, false));
+            add(text2("энергия", "energy"), theme::warn(), relative(a.energy, true));
         } else {
-            add(tr("%1 ГГц", "%1 GHz").arg(numberText(freq * 1e-9, 5)), theme::accent(), relative(pattern, false));
-            notes << tr("Диаграмма на радиусе дуги; дальняя зона начинается с R > 2D²/λ.", "Pattern at the arc radius; the far zone starts at R > 2D²/λ.");
+            add(text2("%1 ГГц", "%1 GHz").arg(numberText(freq * 1e-9, 5)), theme::accent(), relative(pattern, false));
+            notes << text2("Диаграмма на радиусе дуги; дальняя зона начинается с R > 2D²/λ.", "Pattern at the arc radius; the far zone starts at R > 2D²/λ.");
         }
         m_polar->setScale(true, m_depth->value());
         m_polar->setPatterns(list);
@@ -385,27 +389,27 @@ void ArcWindow::rebuild(bool keepZoom)
         switch (view) {
         case ARC_VIEW_PEAK:
             list << curve(QStringLiteral("|") + field + QStringLiteral("|"), a.peak, theme::accent());
-            y = tr("Пик ", "Peak ") + field + unit;
+            y = text2("Пик ", "Peak ") + field + unit;
             break;
         case ARC_VIEW_ENERGY:
-            list << curve(tr("энергия", "energy"), a.energy, theme::accent());
-            y = tr("Плотность энергии, Дж/м²", "Energy density, J/m²");
+            list << curve(text2("энергия", "energy"), a.energy, theme::accent());
+            y = text2("Плотность энергии, Дж/м²", "Energy density, J/m²");
             break;
         case ARC_VIEW_WIDTH:
-            list << curve(tr("длительность", "width"), scaled(a.width, kNs), theme::accent());
-            y = tr("Длительность по полувысоте огибающей, нс", "Width at half the envelope peak, ns");
+            list << curve(text2("длительность", "width"), scaled(a.width, kNs), theme::accent());
+            y = text2("Длительность по полувысоте огибающей, нс", "Width at half the envelope peak, ns");
             break;
         case ARC_VIEW_ARRIVAL:
-            list << curve(tr("приход", "arrival"), scaled(a.arrival, kNs), theme::accent());
-            y = tr("Приход волны, нс", "Wave arrival, ns");
+            list << curve(text2("приход", "arrival"), scaled(a.arrival, kNs), theme::accent());
+            y = text2("Приход волны, нс", "Wave arrival, ns");
             break;
         case ARC_VIEW_CENTRE:
-            list << curve(tr("средняя частота", "mean frequency"), scaled(a.centre, 1e-9), theme::accent());
-            y = tr("Средняя частота энергии, ГГц", "Mean frequency of energy, GHz");
+            list << curve(text2("средняя частота", "mean frequency"), scaled(a.centre, 1e-9), theme::accent());
+            y = text2("Средняя частота энергии, ГГц", "Mean frequency of energy, GHz");
             break;
         case ARC_VIEW_FIDELITY:
-            list << curve(tr("верность", "fidelity"), a.fidelity, theme::accent());
-            y = tr("Сходство формы с направлением максимума", "Shape likeness to the direction of maximum");
+            list << curve(text2("верность", "fidelity"), a.fidelity, theme::accent());
+            y = text2("Сходство формы с направлением максимума", "Shape likeness to the direction of maximum");
             break;
         default: {
             int best = a.best;
@@ -423,9 +427,9 @@ void ArcWindow::rebuild(bool keepZoom)
             PlotSeries e = c;
             e.y = tmcsens::envelope(c.y);
             e.color = theme::warn();
-            e.name = tr("огибающая", "envelope");
+            e.name = text2("огибающая", "envelope");
             list << c << e;
-            x = tr("Время, нс", "Time, ns");
+            x = text2("Время, нс", "Time, ns");
             y = field + unit;
         }
         }
@@ -448,16 +452,16 @@ void ArcWindow::rebuild(bool keepZoom)
                             r.hasSide ? numberText(r.side.level, 4) : QStringLiteral("—"),
                             r.hasSide ? degrees(r.side.angle) : QStringLiteral("—")};
     };
-    lobe(tr("Пик |E|", "Peak |E|"), a.peak, numberText(*std::max_element(a.peak.begin(), a.peak.end()), 5) + tr(" В/м", " V/m"));
-    lobe(tr("Энергия", "Energy"), relative(a.energy, true), numberText(a.energy[size_t(a.best)], 5) + tr(" Дж/м²", " J/m²"));
-    lobe(tr("На %1 ГГц", "At %1 GHz").arg(numberText(freq * 1e-9, 5)), pattern, QStringLiteral("—"));
-    fillTable(m_table, {tr("Диаграмма", "Pattern"), tr("Максимум", "Maximum"), tr("Направление, град", "Direction, deg"),
-                        tr("Ширина −3 дБ, град", "Width -3 dB, deg"), tr("Границы, град", "Limits, deg"), tr("Боковой, дБ", "Side lobe, dB"),
-                        tr("его угол, град", "its angle, deg")}, rows);
+    lobe(text2("Пик |E|", "Peak |E|"), a.peak, numberText(*std::max_element(a.peak.begin(), a.peak.end()), 5) + text2(" В/м", " V/m"));
+    lobe(text2("Энергия", "Energy"), relative(a.energy, true), numberText(a.energy[size_t(a.best)], 5) + text2(" Дж/м²", " J/m²"));
+    lobe(text2("На %1 ГГц", "At %1 GHz").arg(numberText(freq * 1e-9, 5)), pattern, QStringLiteral("—"));
+    fillTable(m_table, {text2("Диаграмма", "Pattern"), text2("Максимум", "Maximum"), text2("Направление, град", "Direction, deg"),
+                        text2("Ширина −3 дБ, град", "Width -3 dB, deg"), text2("Границы, град", "Limits, deg"), text2("Боковой, дБ", "Side lobe, dB"),
+                        text2("его угол, град", "its angle, deg")}, rows);
     if (s.xKernel)
-        notes << tr("X-ядро на дуге пишет Hz; показано Z0·Hz — E бегущей волны.", "The X kernel writes Hz on an arc; Z0·Hz, E of a travelling wave, is shown.");
+        notes << text2("X-ядро на дуге пишет Hz; показано Z0·Hz — E бегущей волны.", "The X kernel writes Hz on an arc; Z0·Hz, E of a travelling wave, is shown.");
     if (centre.found)
-        notes << tr("Фазовый центр на %1 ГГц: x = %2, y = %3 мм (отклонение фронта от окружности %4 мм).",
+        notes << text2("Фазовый центр на %1 ГГц: x = %2, y = %3 мм (отклонение фронта от окружности %4 мм).",
                     "Phase centre at %1 GHz: x = %2, y = %3 mm (deviation of the front from a circle %4 mm).")
                      .arg(numberText(freq * 1e-9, 5), numberText(centre.x * 1e3, 4), numberText(centre.y * 1e3, 4), numberText(centre.error * 1e3, 2));
     m_note->setText(notes.join(QLatin1Char(' ')));

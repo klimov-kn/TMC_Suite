@@ -26,7 +26,7 @@ QT_END_NAMESPACE
 /// @brief Обновляет окно вслед за данными документа: отпечаток сравнивается раз в секунду.
 /// @param[in] owner    окно; вместе с ним прекращается и слежение
 /// @param[in] stamp    отпечаток данных (`tmcDocStamp`); 0 — данные сейчас недоступны
-/// @param[in] refresh  вызывается, когда отпечаток изменился
+/// @param[in] refresh  вызывается, когда отпечаток изменился, и после смены языка интерфейса
 /// @warning Источник данных должен жить не меньше окна.
 void followData(QObject *owner, std::function<size_t()> stamp, std::function<void()> refresh);
 
@@ -52,6 +52,10 @@ QTableWidget *createTable(int rows, QWidget *parent);
 /// @param[in] used  цвета кривых, которые уже есть на графике
 /// @return Цвет темы, самый далёкий от ближайшего из занятых.
 QColor distinctColor(const QList<QColor> &used);
+
+/// @brief Цвет кривой по её номеру на графике.
+/// @param[in] index  номер от 0; после восьмого цвета повторяются
+QColor seriesColor(int index);
 
 /// @brief Возвращает таблицу для вставки в редактор таблиц.
 /// @param[in] table  таблица
@@ -138,11 +142,11 @@ public:
     /// @brief Строит окно для первых двух кривых и следит за их данными.
     /// @param[in] source    источник кривых; может вернуть пустой набор
     /// @param[in] stamp     отпечаток данных источника (см. `follow`)
-    /// @param[in] xName     подпись оси X с единицами
-    /// @param[in] signNote  пояснение знака разности
+    /// @param[in] xName     отдаёт подпись оси X с единицами на языке интерфейса
+    /// @param[in] signNote  отдаёт пояснение знака разности на языке интерфейса
     /// @param[in] parent    окно программы
-    PhaseDifferenceWindow(const Source &source, const std::function<size_t()> &stamp, const QString &xName,
-                          const QString &signNote, QWidget *parent);
+    PhaseDifferenceWindow(const Source &source, const std::function<size_t()> &stamp, const std::function<QString()> &xName,
+                          const std::function<QString()> &signNote, QWidget *parent);
 
 private:
     /// @brief Перечитывает кривые; выбор A и B сохраняется по номеру.
@@ -156,7 +160,9 @@ private:
     /// Кривые.
     std::vector<PhaseCurve> m_curves;
     /// Пояснение знака.
-    QString m_signNote;
+    std::function<QString()> m_signNote;
+    /// Подпись оси X.
+    std::function<QString()> m_xName;
     /// Выбор кривой A.
     QComboBox *m_a;
     /// Выбор кривой B.

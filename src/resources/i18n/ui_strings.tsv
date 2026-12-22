@@ -253,6 +253,7 @@ Signal spectrum (FFT)...	Спектр сигнала (FFT)…	tmcros/mainwindow.
 Signal spectrum	Спектр сигнала	common/spectrumwindow.cpp
 Spectrogram (time - frequency)...	Спектрограмма (время — частота)…	tmcros/mainwindow.cpp
 Field sensors (E, H, S)...	Датчики поля (E, H, S)…	tmcros/mainwindow.cpp
+Pulse at the sensor (time and spectrum)...	Импульс в датчике (время и спектр)…	tmcros/mainwindow.cpp
 Sensor arc (angle - time)...	Дуга датчиков (угол — время)…	tmcros/mainwindow.cpp
 Resonances from ringing...	Резонансы по звону…	tmcros/mainwindow.cpp
 Divide by:	Делить на:	common/spectrumwindow.cpp

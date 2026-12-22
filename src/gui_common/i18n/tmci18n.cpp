@@ -8,30 +8,40 @@
 #include "tmci18n.h"
 
 #include <QAbstractButton>
+#include <QAbstractSpinBox>
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
 #include <QComboBox>
 #include <QDir>
 #include <QDockWidget>
+#include <QDoubleSpinBox>
+#include <QEvent>
 #include <QFile>
 #include <QGroupBox>
 #include <QHash>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QLocale>
 #include <QMdiSubWindow>
 #include <QMenu>
+#include <QMutex>
 #include <QPointer>
 #include <QRegularExpression>
+#include <QSet>
 #include <QSettings>
+#include <QSpinBox>
 #include <QStandardPaths>
 #include <QTabBar>
 #include <QTabWidget>
 #include <QTableWidget>
+#include <QToolBar>
 #include <QTreeWidget>
 #include <QTranslator>
 #include <QLibraryInfo>
+
+#include <algorithm>
 
 namespace tmci18n {
 namespace {
@@ -48,6 +58,8 @@ struct Template {
     // с повторённой вставкой (%2×%2) подставляла числа не на свои места (Т-21).
     /// Ключ вставки (`%N` или `#k`) -> номер группы захвата.
     QHash<QString, int> group;
+    /// Выражение вставок: printf и `%N` или только `%N`.
+    QRegularExpression place;
 };
 
 // Ключ вставки: «%N» для %1…%9, «#k» для k-й printf-вставки.
@@ -91,6 +103,19 @@ bool g_russian = false;
 bool g_installed = false;
 /// Имя свойства объекта «не переводить».
 const char *kNoTranslate = "tmcNoTranslate";   // свойство: не переводить (имена языков в меню)
+
+/// @brief Пары, которые программа уже показала через `tr(ru, en)`: по ним смена языка переводит открытые окна.
+///
+/// Словарь `ui_strings.tsv` таких строк не содержит — их текст задан в коде сразу на двух языках.
+struct Spoken {
+    QMutex mutex;                               ///< `tr` зовут и расчётные потоки
+    QSet<std::pair<const char *, const char *>> seen;   ///< уже записанные пары (по адресам строк)
+    QHash<QString, QString> enRu, ruEn;         ///< точные строки без пробелов по краям
+    QList<std::pair<QString, QString>> waiting; ///< пары со вставками, для которых шаблон ещё не построен (ru, en)
+    QList<Template> enRuTpl, ruEnTpl;           ///< шаблоны, самые длинные — первыми
+};
+/// Показанные пары.
+Spoken g_spoken;
 
 /// @brief Возвращает путь к `Common.ini` (`%APPDATA%\TMC_Suite_Qt\Common.ini` или каталог настроек пользователя).
 /// @return Полный путь к файлу `TMC_Suite_Qt/Common.ini`.
@@ -136,13 +161,15 @@ const QRegularExpression &placeholderRe()
 /// @brief Строит шаблон перевода из пары строк со вставками.
 /// @param[in] from  исходная строка
 /// @param[in] to    строка другого языка
+/// @param[in] place выражение вставок
 /// @return Шаблон.
-Template makeTemplate(const QString &from, const QString &to)
+Template makeTemplate(const QString &from, const QString &to, const QRegularExpression &place = placeholderRe())
 {
     QString pattern = QStringLiteral("^");
     int pos = 0, order = 0, groups = 0;
     Template t;
-    auto it = placeholderRe().globalMatch(from);
+    t.place = place;
+    auto it = place.globalMatch(from);
     while (it.hasNext()) {
         const auto m = it.next();
         pattern += QRegularExpression::escape(from.mid(pos, m.capturedStart() - pos));
@@ -171,7 +198,7 @@ QString fillTemplate(const Template &t, const QRegularExpressionMatch &m)
 {
     QString out;
     int pos = 0, order = 0;
-    auto it = placeholderRe().globalMatch(t.target);
+    auto it = t.place.globalMatch(t.target);
     while (it.hasNext()) {
         const auto p = it.next();
         out += t.target.mid(pos, p.capturedStart() - pos);
@@ -218,6 +245,8 @@ void addBuiltins()
         {"&Restore", "&Восстановить"}, {"&Move", "&Переместить"}, {"&Size", "&Размер"},
         {"Mi&nimize", "&Свернуть"}, {"Ma&ximize", "Р&азвернуть"}, {"Stay on &Top", "Поверх &всех окон"},
         {"&Close\tCtrl+F4", "&Закрыть\tCtrl+F4"},
+        // Так эти пункты называет сам Qt (qtbase_ru.qm); нужны для обратного перевода.
+        {"Ma&ximize", "Р&аспахнуть"}, {"Stay on &Top", "Оставаться &сверху"},
     };
     for (const auto &p : pairs)
         addPair(QString::fromUtf8(p[0]), QString::fromUtf8(p[1]));
@@ -259,6 +288,51 @@ void loadDictionary()
     addBuiltins();
 }
 
+/// @brief Запоминает пару `tr(ru, en)`.
+void remember(const char *ru, const char *en)
+{
+    const QMutexLocker lock(&g_spoken.mutex);
+    const std::pair<const char *, const char *> key(ru, en);
+    if (g_spoken.seen.contains(key))
+        return;
+    g_spoken.seen.insert(key);
+    const QString r = QString::fromUtf8(ru).trimmed(), e = QString::fromUtf8(en).trimmed();
+    if (r.isEmpty() || e.isEmpty() || r == e)
+        return;
+    static const QRegularExpression place(QStringLiteral("%[1-9]"));
+    if (r.contains(place)) {
+        g_spoken.waiting.append({r, e});
+        return;
+    }
+    if (!g_spoken.ruEn.contains(r))
+        g_spoken.ruEn.insert(r, e);
+    if (!g_spoken.enRu.contains(e))
+        g_spoken.enRu.insert(e, r);
+}
+
+/// @brief Строит шаблоны накопленных пар. Вставки — только `%1…%9`: знак процента в тексте — сам знак.
+void buildSpokenTemplates()
+{
+    const QMutexLocker lock(&g_spoken.mutex);
+    if (g_spoken.waiting.isEmpty())
+        return;
+    static const QRegularExpression place(QStringLiteral("%[1-9]")), letter(QStringLiteral("\\p{L}"));
+    const auto add = [](QList<Template> *list, const QString &from, const QString &to) {
+        QString bare = from;
+        if (!bare.remove(place).contains(letter))
+            return;     // из одних вставок и знаков: подошло бы к чему угодно
+        list->append(makeTemplate(from, to, place));
+    };
+    for (const auto &[ru, en] : std::as_const(g_spoken.waiting)) {
+        add(&g_spoken.ruEnTpl, ru, en);
+        add(&g_spoken.enRuTpl, en, ru);
+    }
+    g_spoken.waiting.clear();
+    for (QList<Template> *list : {&g_spoken.ruEnTpl, &g_spoken.enRuTpl})
+        std::stable_sort(list->begin(), list->end(),
+                         [](const Template &a, const Template &b) { return a.re.pattern().size() > b.re.pattern().size(); });
+}
+
 /// @brief Ищет перевод точной строки, затем строки без «&».
 /// @param[in] text  строка
 /// @return Перевод или пустая строка.
@@ -276,10 +350,55 @@ QString lookup(const QString &text)
     return QString();
 }
 
+/// @brief Ищет перевод среди пар, показанных через `tr(ru, en)`: целиком, по строкам, после значка «⚠».
+/// @param[in] text       строка без пробелов по краям
+/// @param[in] templates  true — искать и по шаблонам со вставками
+/// @return Перевод или пустая строка.
+QString lookupSpoken(const QString &text, bool templates)
+{
+    {
+        const QMutexLocker lock(&g_spoken.mutex);
+        const QString exact = (g_russian ? g_spoken.enRu : g_spoken.ruEn).value(text);
+        if (!exact.isEmpty() || !templates)
+            return exact;
+    }
+    // Текст из нескольких строк собран из отдельных фраз.
+    if (text.contains(QLatin1Char('\n'))) {
+        QStringList lines = text.split(QLatin1Char('\n'));
+        bool changed = false;
+        for (QString &line : lines) {
+            const QString t = lookupSpoken(line.trimmed(), true);
+            if (!t.isEmpty()) {
+                line = t;
+                changed = true;
+            }
+        }
+        if (changed)
+            return lines.join(QLatin1Char('\n'));
+    }
+    const QString mark = QStringLiteral("⚠ ");
+    if (text.startsWith(mark)) {
+        const QString t = lookupSpoken(text.mid(mark.size()), true);
+        return t.isEmpty() ? t : mark + t;
+    }
+    buildSpokenTemplates();
+    const QMutexLocker lock(&g_spoken.mutex);
+    for (const Template &t : g_russian ? g_spoken.enRuTpl : g_spoken.ruEnTpl) {
+        const auto m = t.re.match(text);
+        if (m.hasMatch())
+            return fillTemplate(t, m);
+    }
+    return QString();
+}
+
+/// Идёт смена языка: искать и среди пар `tr(ru, en)`. Обычный показ окна в этом не нуждается.
+bool g_switching = false;
+
 /// @brief Переводит строку с сохранением пробелов по краям (см. `translate`).
-/// @param[in] text  строка
+/// @param[in] text    строка
+/// @param[in] spoken  искать и среди пар `tr(ru, en)`
 /// @return Перевод или исходная строка.
-QString translateOne(const QString &text)
+QString translateOne(const QString &text, bool spoken = g_switching)
 {
     if (text.isEmpty() || !g_installed)
         return text;
@@ -292,7 +411,18 @@ QString translateOne(const QString &text)
     const QString core = text.mid(a, b - a);
     if (core.isEmpty())
         return text;
-    QString tr = lookup(core);
+    QString tr = spoken ? lookupSpoken(core, false) : QString();
+    if (tr.isEmpty())
+        tr = lookup(core);
+    if (tr.isEmpty() && spoken)
+        tr = lookupSpoken(core, true);
+    if (tr.isEmpty()) {
+        // «Программа - [файл]»: заголовок главного окна с открытым документом.
+        const int file = core.indexOf(QLatin1String(" - ["));
+        const QString head = file > 0 ? lookup(core.left(file)) : QString();
+        if (!head.isEmpty())
+            tr = head + core.mid(file);
+    }
     if (tr.isEmpty()) {
         // «Пункт\tCtrl+N» — переводим пункт, сочетание клавиш оставляем.
         const int tab = core.indexOf(QLatin1Char('\t'));
@@ -370,7 +500,7 @@ void translateOneWidget(QWidget *w)
 {
     if (skip(w))
         return;
-    if (w->isWindow() || qobject_cast<QDockWidget *>(w) || qobject_cast<QMdiSubWindow *>(w)) {
+    if (w->isWindow() || qobject_cast<QDockWidget *>(w) || qobject_cast<QToolBar *>(w) || qobject_cast<QMdiSubWindow *>(w)) {
         const QString t = w->windowTitle();
         const QString nt = translateOne(t);
         if (nt != t)
@@ -409,6 +539,21 @@ void translateOneWidget(QWidget *w)
             if (ns != s)
                 tb->setTabText(i, ns);
         }
+    } else if (auto *box = qobject_cast<QAbstractSpinBox *>(w)) {
+        const QString s = box->specialValueText(), ns = translateOne(s);
+        if (ns != s)
+            box->setSpecialValueText(ns);
+        const auto units = [](auto *b) {
+            const QString before = b->prefix(), after = b->suffix(), nb = translateOne(before), na = translateOne(after);
+            if (nb != before)
+                b->setPrefix(nb);
+            if (na != after)
+                b->setSuffix(na);
+        };
+        if (auto *d = qobject_cast<QDoubleSpinBox *>(w))
+            units(d);
+        else if (auto *i = qobject_cast<QSpinBox *>(w))
+            units(i);
     } else if (auto *e = qobject_cast<QLineEdit *>(w)) {
         const QString s = e->placeholderText(), ns = translateOne(s);
         if (ns != s)
@@ -492,10 +637,11 @@ bool russian() { return g_russian; }
 
 QString tr(const char *ru, const char *en)
 {
+    remember(ru, en);
     return QString::fromUtf8(g_russian ? ru : en);
 }
 
-QString translate(const QString &text) { return translateOne(text); }
+QString translate(const QString &text) { return translateOne(text, true); }
 
 void setOwnText(QAction *act, const char *ru, const char *en)
 {
@@ -559,8 +705,15 @@ void setSetting(Lang lang)
     g_russian = ru;
     applyQtTranslator(ru);
     // Открытые окна и меню — сразу на новом языке (словарь работает в обе стороны).
+    g_switching = true;
     for (QWidget *w : QApplication::allWidgets())
         translateOneWidget(w);
+    g_switching = false;
+    // Окна с графиками и таблицами строят свои тексты сами (`followData`).
+    for (QWidget *w : QApplication::topLevelWidgets()) {
+        QEvent change(QEvent::LanguageChange);
+        QApplication::sendEvent(w, &change);
+    }
 }
 
 void install()

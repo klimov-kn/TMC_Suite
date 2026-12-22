@@ -512,9 +512,9 @@ void MainWindow::showPhaseDifference()
         return;
     const auto source = [d]() { return phaseCurves(d->doc->grdoc); };
     const auto stamp = [d]() { return tmcDocStamp(d->doc->grdoc); };
-    (new PhaseDifferenceWindow(source, stamp, tmci18n::tr("Частота, ГГц", "Frequency, GHz"),
-         tmci18n::tr("arg A - arg B. Плюс: фаза A опережает фазу B (множитель времени exp(+jwt)).",
-                     "arg A - arg B. Positive: the phase of A leads that of B (time factor exp(+jwt))."),
+    (new PhaseDifferenceWindow(source, stamp, []() { return tmci18n::tr("Частота, ГГц", "Frequency, GHz"); },
+         []() { return tmci18n::tr("arg A - arg B. Плюс: фаза A опережает фазу B (множитель времени exp(+jwt)).",
+                     "arg A - arg B. Positive: the phase of A leads that of B (time factor exp(+jwt))."); },
          this))->show();
 }
 

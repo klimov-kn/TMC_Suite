@@ -32,6 +32,7 @@ if(TMC_BUILD_GUI)
       spectrogramwindow.cpp
       sensorfiles.cpp
       sensorwindow.cpp
+      pulsewindow.cpp
       mapwidget.cpp
       arcwindow.cpp
       graphmarkers.cpp

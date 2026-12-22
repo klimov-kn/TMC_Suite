@@ -475,7 +475,6 @@ ResonanceWindow::ResonanceWindow(const SpectrumWindow::Source &source, const std
 {
     setObjectName(QStringLiteral("resonanceWindow"));
     plot()->setSmallestSpanY(1e-9);
-    plot()->setAxisNames(tmci18n::tr("Частота, ГГц", "Frequency, GHz"), tmci18n::tr("Спектр участка, дБ", "Spectrum of the part, dB"));
     m_curve = new QComboBox(this);
     m_curve->setObjectName(QStringLiteral("curve"));
     m_floor = spinBox(this, "floor", -120, -3, 0, QString());
@@ -533,6 +532,7 @@ void ResonanceWindow::reload()
 
 void ResonanceWindow::rebuild()
 {
+    plot()->setAxisNames(tmci18n::tr("Частота, ГГц", "Frequency, GHz"), tmci18n::tr("Спектр участка, дБ", "Spectrum of the part, dB"));
     m_found.clear();
     const int c = m_curve->currentIndex();
     if (c < 0 || size_t(c) >= m_curves.size()) {

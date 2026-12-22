@@ -104,6 +104,9 @@
     входом, мгновенная частота, накопленная энергия, |E|/|H|, направление потока, встречные волны, годограф, спектр,
     передаточная функция «датчик / вход», групповое время, мощность и энергия через линию; отсюда же — спектрограмма и
     резонансы. В таблицах — время прихода, пики E, H и S, длительность, энергия, верность формы, отражения, сравнение датчиков.
+  - **TMCROS, «Параметры окна» → «Импульс в датчике (время и спектр)…»** (и «Импульс…» в окне датчиков): сигнал, под ним его
+    амплитуда от частоты, вместе со входом или в В/м/ГГц; также дБ, плотность энергии, доля энергии ниже частоты и отношение
+    спектров «датчик / вход». В таблице — частота максимума, средняя частота, где лежат 90 % энергии, полосы −3 и −10 дБ.
   - **TMCROS, «Параметры окна» → «Дуга датчиков (угол — время)…»:** поверхность «величина — угол — время» с поворотом
     мышью, цветные картины «угол — время» и «угол — частота», пик и энергия на круговой диаграмме, фазовый центр.
   - **TMC_DN, «Файл» → «Дальний датчик…»** (и в «Параметрах окна»): импульс на любом расстоянии за счётной областью — по
@@ -132,6 +135,10 @@
   десятки секунд.
 - **FieldView:** закрытие программы с открытыми полями изредка завершалось сбоем.
 - **FieldView:** в английском интерфейсе сведения и сообщения поверх поля оставались русскими.
+- **TMCROS, TMC_DN:** окна датчиков поля, дуги датчиков и дальнего датчика открывались на русском и в английском интерфейсе.
+- **TMCGROUT, TMCROS, TMC_DN:** при смене языка открытые окна графиков оставались частью на прежнем языке; теперь они
+  переводятся целиком — кнопки, списки, таблицы, оси и примечания.
+- **FieldView:** в английском интерфейсе оставались русскими названия панелей инструментов.
 - **FieldView:** поле, открытое рядом с неразвёрнутым окном, появлялось в пустой рамке без высоты.
 - **FieldView:** если «Значение в точке» было включено при прошлом запуске, точка стояла в углу поля; теперь — в середине.
 
@@ -172,7 +179,9 @@ kernels' computational code, the formulas and the existing file formats have not
   calculation does not change: `.t` and `.s` are bit-identical with and without sensors. TPL Designer places sensors with the
   mouse and does not allow them outside the area, on an absorber or closer than three grid steps to its edge, to metal or
   to a magnetic wall. TMCROS shows E, H, the Poynting vector, the pulse shape, spectra, the transfer function, reflections and
-  the power through a line; for an arc, a rotatable angle - time surface, colour maps and polar diagrams. TMC_DN, File →
+  the power through a line; for an arc, a rotatable angle - time surface, colour maps and polar diagrams. Viewport → Pulse at
+  the sensor shows the pulse and its amplitude against frequency, with the frequency of maximum, the range holding 90 % of the
+  energy and the -3 and -10 dB bands. TMC_DN, File →
   Far sensor, gives the pulse at any distance outside the area from multi-frequency patterns. The model is
   two-dimensional: the field decays as 1/√R. Sample: `samples/GRAPHS/08_SENSOR`.
 - **Kernels H and X:** the `--run` key opens a task and calculates it at once without closing the window afterwards.
@@ -184,6 +193,8 @@ kernels' computational code, the formulas and the existing file formats have not
 - **TPL Designer, RCS and radar signature kit:** the outlines of the wings and the aircraft are closed in the tasks and the
   series are recalculated; the largest wing RCS is now at the sweep angle (47.25° and 33°).
 - **TMCGROUT, TMCROS, TMC_DN:** axis numbers no longer overlap in a small window.
+- **TMCROS, TMC_DN:** the field sensor, sensor arc and far sensor windows opened in Russian in the English interface; open
+  chart windows of the viewers were translated only in part when the language was switched.
 - **FieldView:** an occasional crash on closing with open fields; Russian messages in the English interface; a field opened in
   an empty frame without height; “Value at Point” placed in the corner of the field. TMC_DN no longer recalculates the
   whole pattern after zooming, shifting or changing colours.

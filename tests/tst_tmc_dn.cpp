@@ -4,6 +4,8 @@
 ///
 /// Часть проверок (`tests`).
 #include "c2DArray.h"
+#include "langprobe.h"
+#include "i18n/tmci18n.h"
 #include "viewerprobe.h"
 
 #include <QPainter>
@@ -40,6 +42,7 @@ private slots:
     void fitsWindow();
     /// @brief Окно «Параметры окна»: графики, картинка и данные активного документа.
     void viewportPanel();
+    void language();
     /// @brief Маркеры на графике: мышь, клавиши, таблица, прежнее поведение без маркеров.
     void markers();
     /// @brief Фазовая диаграмма трёх излучателей равна аргументу суммы полей; градусы и радианы согласованы.
@@ -145,6 +148,34 @@ void TestTmcDn::markers()
     w.show();
     const QString wrong = probe::checkMarkers(w, 0);
     QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
+}
+
+/// Язык: при английском интерфейсе во всех окнах нет русского текста — и если язык сменили при открытых окнах.
+void TestTmcDn::language()
+{
+    QStringList bad;
+    for (const bool switched : {false, true}) {
+        tmci18n::setSetting(switched ? tmci18n::Lang::Ru : tmci18n::Lang::En);
+        const QString how = switched ? QStringLiteral("смена языка") : QStringLiteral("сразу");
+        MainWindow w;
+        w.show();
+        QVERIFY(openAndWait(w, m_array));
+        for (const char *name : {"actionPolarPattern", "actionPhasePattern", "actionEmitters", "actionMarkerTable"})
+            probe::action(w, name)->trigger();
+        w.openFar(m_dir.filePath(QStringLiteral("array.DAT")));
+        QTest::qWait(150);
+        if (switched)
+            tmci18n::setSetting(tmci18n::Lang::En);
+        QTest::qWait(150);
+        bad += langprobe::russianTexts(how);
+        for (CurveWindow *c : w.findChildren<CurveWindow *>())
+            if (c->plot()->dataAsText().contains(QRegularExpression(QStringLiteral("[\\x{0400}-\\x{04FF}]"))))
+                bad << how + QStringLiteral(" | график ") + c->objectName() + QStringLiteral(" | ") + c->plot()->dataAsText().section(QLatin1Char('\n'), 0, 0);
+        QVERIFY(probe::withViewport(w, [&](QDialog *) { bad += langprobe::russianTexts(how + QStringLiteral(", Viewport")); }));
+    }
+    langprobe::report(bad);
+    tmci18n::setSetting(tmci18n::Lang::System);
+    QVERIFY2(bad.isEmpty(), qPrintable(QStringLiteral("%1: ").arg(bad.size()) + bad.mid(0, 5).join(QStringLiteral("; "))));
 }
 
 void TestTmcDn::viewportPanel()

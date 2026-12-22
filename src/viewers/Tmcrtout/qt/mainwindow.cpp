@@ -34,6 +34,7 @@
 #include "viewportpanel.h"
 #include "spectrogramwindow.h"
 #include "arcwindow.h"
+#include "pulsewindow.h"
 #include "sensorwindow.h"
 #include "spectrumwindow.h"
 
@@ -379,6 +380,7 @@ void MainWindow::createViewportPanel()
     m_viewport->addChart(QStringLiteral("Resonances from ringing..."), "actionResonances", [this]() { showResonances(); });
     m_viewport->addChart(QStringLiteral("Phase difference of two curves..."), "actionPhaseDifference", [this]() { showPhaseDifference(); });
     m_viewport->addChart(QStringLiteral("Field sensors (E, H, S)..."), "actionSensors", [this]() { showSensors(); });
+    m_viewport->addChart(QStringLiteral("Pulse at the sensor (time and spectrum)..."), "actionSensorPulse", [this]() { showSensorPulse(); });
     m_viewport->addChart(QStringLiteral("Sensor arc (angle - time)..."), "actionSensorArc", [this]() { showSensorArc(); });
     m_viewport->addGraphTools({
         [this]() {
@@ -459,9 +461,9 @@ void MainWindow::showPhaseDifference()
         return;
     const auto source = [d]() { return phaseCurves(d->doc->grdoc); };
     const auto stamp = [d]() { return tmcDocStamp(d->doc->grdoc); };
-    (new PhaseDifferenceWindow(source, stamp, tmci18n::tr("Время, нс", "Time, ns"),
-         tmci18n::tr("Фаза A минус фаза B, знак — как на графике фазы TMCROS. Плюс: сигнал A запаздывает.",
-                     "Phase of A minus phase of B, signed as on the TMCROS phase graph. Positive: signal A lags."),
+    (new PhaseDifferenceWindow(source, stamp, []() { return tmci18n::tr("Время, нс", "Time, ns"); },
+         []() { return tmci18n::tr("Фаза A минус фаза B, знак — как на графике фазы TMCROS. Плюс: сигнал A запаздывает.",
+                     "Phase of A minus phase of B, signed as on the TMCROS phase graph. Positive: signal A lags."); },
          this))->show();
 }
 
@@ -577,6 +579,24 @@ void MainWindow::showSensors()
         app->WriteProfileString("Settings", "SensorFloor", QByteArray::number(s.floor).constData());
     };
     (new SensorWindow([d]() { return signalFiles(d->doc->grdoc); }, settings, save, this))->show();
+}
+
+void MainWindow::showSensorPulse()
+{
+    TmcDocumentWindow *d = activeDocument();
+    if (!d)
+        return;
+    CWinApp *app = AfxGetApp();
+    PulseSettings settings;
+    settings.plot = app->GetProfileInt("Settings", "SensorPulsePlot", settings.plot);
+    settings.input = app->GetProfileInt("Settings", "SensorPulseInput", settings.input) != 0;
+    settings.amplitude = atof(app->GetProfileString("Settings", "SensorAmplitude", "1"));
+    const auto save = [app](const PulseSettings &s) {
+        app->WriteProfileInt("Settings", "SensorPulsePlot", s.plot);
+        app->WriteProfileInt("Settings", "SensorPulseInput", s.input);
+        app->WriteProfileString("Settings", "SensorAmplitude", QByteArray::number(s.amplitude).constData());
+    };
+    (new PulseWindow([d]() { return signalFiles(d->doc->grdoc); }, settings, save, QString(), this))->show();
 }
 
 void MainWindow::showSensorArc()

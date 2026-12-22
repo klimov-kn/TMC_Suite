@@ -88,10 +88,12 @@ private:
     double factor(const SensorItem &item) const;
     const Ready &ready(int index);
     std::vector<struct SignalCurve> signalSource();
+    void openPulse();
     void openSpectrogram();
     void openResonances();
     void openSpectrum();
 
+    std::function<QStringList()> m_files;
     SensorStore m_store;
     std::vector<SensorItem> m_items;
     std::map<QString, Ready> m_ready;

@@ -3,6 +3,9 @@
 /// @brief Проверки окна TMCROS на рассчитанном отрезке волновода и на сигналах с известной фазой.
 ///
 /// Часть проверок (`tests`).
+#include "langprobe.h"
+#include "pulsewindow.h"
+#include "i18n/tmci18n.h"
 #include "viewerprobe.h"
 
 #include <QListWidget>
@@ -37,8 +40,10 @@ private slots:
     void fitsWindow();
     /// @brief Окно «Параметры окна»: графики, картинка и данные активного документа.
     void viewportPanel();
+    void language();
     /// Окно датчиков: величины, показатели, дочитывание во время счёта, настройки.
     void sensorWindow();
+    void pulseWindow();
     /// Окно дуги: поверхность, показатели, щелчок по картине.
     void arcWindow();
     /// @brief Фаза TMCROS равна минус фазе сигнала: у прошедшей волны +beta*L (обратный знак к TMCGROUT).
@@ -90,6 +95,40 @@ void TestTmcros::initTestCase()
                      "line.t Out2 1 2 1 2 1\r\n");
 }
 
+namespace {
+QByteArray sensorText(const char *name, bool arc, int from, int to);
+}
+
+/// Язык: при английском интерфейсе во всех окнах нет русского текста — и если язык сменили при открытых окнах.
+void TestTmcros::language()
+{
+    QStringList bad;
+    for (const bool switched : {false, true}) {
+        tmci18n::setSetting(switched ? tmci18n::Lang::Ru : tmci18n::Lang::En);
+        const QString how = switched ? QStringLiteral("смена языка") : QStringLiteral("сразу");
+        MainWindow w;
+        w.show();
+        w.openDocument(m_doc);
+        probe::writeText(m_dir.filePath(QStringLiteral("line_z1.sns")), sensorText("z1", false, 0, 600));
+        for (const char *name : {"actionSpectrum", "actionSpectrogram", "actionResonances", "actionPhaseDifference", "actionSensors", "actionSensorPulse", "actionSensorArc",
+                                 "actionMarkerTable"})
+            probe::action(w, name)->trigger();
+        QTest::qWait(150);
+        if (switched)
+            tmci18n::setSetting(tmci18n::Lang::En);
+        QTest::qWait(150);
+        bad += langprobe::russianTexts(how);
+        for (CurveWindow *c : w.findChildren<CurveWindow *>())
+            if (c->plot()->dataAsText().contains(QRegularExpression(QStringLiteral("[\\x{0400}-\\x{04FF}]"))))
+                bad << how + QStringLiteral(" | график ") + c->objectName() + QStringLiteral(" | ") + c->plot()->dataAsText().section(QLatin1Char('\n'), 0, 0);
+        QVERIFY(probe::withViewport(w, [&](QDialog *) { bad += langprobe::russianTexts(how + QStringLiteral(", Viewport")); }));
+    }
+    QFile::remove(m_dir.filePath(QStringLiteral("line_z1.sns")));
+    langprobe::report(bad);
+    tmci18n::setSetting(tmci18n::Lang::System);
+    QVERIFY2(bad.isEmpty(), qPrintable(QStringLiteral("%1: ").arg(bad.size()) + bad.mid(0, 5).join(QStringLiteral("; "))));
+}
+
 void TestTmcros::viewportPanel()
 {
     MainWindow w;
@@ -98,7 +137,7 @@ void TestTmcros::viewportPanel()
     probe::setYType(probe::activeView(w), TMC_GROTS_TYPE_FULL);
     const QString wrong = probe::checkViewport(w, {{"actionSpectrum", "spectrumWindow"}, {"actionSpectrogram", "spectrogramWindow"},
                                                   {"actionResonances", "resonanceWindow"}, {"actionPhaseDifference", "phaseDifference"},
-                                                  {"actionSensors", "sensorWindow"}, {"actionSensorArc", "arcWindow"}},
+                                                  {"actionSensors", "sensorWindow"}, {"actionSensorPulse", "pulseWindow"}, {"actionSensorArc", "arcWindow"}},
                                                "IDC_GREDIT_SFILENAME2", m_dir.filePath(QStringLiteral("line.png")));
     QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
 }
@@ -137,6 +176,66 @@ QByteArray sensorText(const char *name, bool arc, int from, int to)
 }
 
 } // namespace
+
+/// Импульс 6 ГГц: показатели по частоте, все графики, выбор датчика, переход из окна датчиков.
+void TestTmcros::pulseWindow()
+{
+    for (const char *f : {"line_z1.sns", "line_far.sns", "line_z9.sns"})     // от прежних проверок
+        QFile::remove(m_dir.filePath(QLatin1String(f)));
+    MainWindow w;
+    w.show();
+    w.openDocument(m_doc);
+    probe::action(w, "actionSensorPulse")->trigger();
+    PulseWindow *p = w.findChild<PulseWindow *>();
+    QVERIFY(p);
+    QVERIFY(!p->note().isEmpty() && p->plot()->series().isEmpty());     // датчиков нет
+    probe::writeText(m_dir.filePath(QStringLiteral("line_far.sns")), sensorText("far", false, 0, 0));   // волна не пришла
+    QComboBox *sensor = p->findChild<QComboBox *>(QStringLiteral("sensor"));
+    QTRY_COMPARE_WITH_TIMEOUT(sensor->count(), 1, 4000);
+    QVERIFY(!p->note().isEmpty() && p->plot()->series().isEmpty());
+    delete p;
+    QFile::remove(m_dir.filePath(QStringLiteral("line_far.sns")));
+    probe::action(w, "actionSensorPulse")->trigger();
+    p = w.findChild<PulseWindow *>();
+    sensor = p->findChild<QComboBox *>(QStringLiteral("sensor"));
+    const QStringList files{QStringLiteral("line_z1.sns"), QStringLiteral("line_z2.sns")};
+    for (const QString &f : files)
+        probe::writeText(m_dir.filePath(f), sensorText(f == files[0] ? "z1" : "z2", false, 0, 1500));
+    QTRY_COMPARE_WITH_TIMEOUT(sensor->count(), 3, 4000);    // окно нашло их само; третий пункт — все
+    QCOMPARE(sensor->currentIndex(), 0);
+    QTableWidget *table = p->findChild<QTableWidget *>(QStringLiteral("table"));
+    const auto value = [&](int row) { return table->item(row, table->columnCount() - 1)->text(); };
+    QVERIFY2(std::fabs(value(0).toDouble() - 6) < 0.02 && std::fabs(value(1).toDouble() - 6) < 0.05, qPrintable(tableAsText(table)));
+    QVERIFY2(std::fabs(value(4).toDouble() - 1.499) < 0.03, qPrintable(tableAsText(table)));    // ширина −3 дБ гауссова импульса
+    QComboBox *kind = p->findChild<QComboBox *>(QStringLiteral("spectrumKind"));
+    QCheckBox *input = p->findChild<QCheckBox *>(QStringLiteral("input"));
+    for (const bool with : {true, false})
+        for (int i = 0; i < kind->count(); ++i) {
+            input->setChecked(with);
+            kind->setCurrentIndex(i);
+            QVERIFY2(!p->plot()->series().isEmpty() && !p->timePlot()->series().isEmpty(), qPrintable(kind->currentText()));
+            QVERIFY(!p->grab().isNull());
+        }
+    // Доля энергии доходит до 100 %.
+    kind->setCurrentIndex(PULSE_PLOT_SHARE);
+    QVERIFY(std::fabs(p->plot()->series().last().y.back() - 100) < 0.5);
+    sensor->setCurrentIndex(2);
+    QCOMPARE(p->timePlot()->series().size(), 2);
+    delete p;
+    // Выбор графика запомнен; из окна датчиков открывается отмеченный датчик.
+    probe::action(w, "actionSensors")->trigger();
+    SensorWindow *s = w.findChild<SensorWindow *>();
+    s->findChild<QListWidget *>(QStringLiteral("sensors"))->item(0)->setCheckState(Qt::Unchecked);
+    s->findChild<QPushButton *>(QStringLiteral("openPulse"))->click();
+    p = s->findChild<PulseWindow *>();
+    QVERIFY(p);
+    QCOMPARE(p->findChild<QComboBox *>(QStringLiteral("sensor"))->currentIndex(), 1);
+    delete s;
+    probe::action(w, "actionSensorPulse")->trigger();
+    QCOMPARE(w.findChild<PulseWindow *>()->findChild<QComboBox *>(QStringLiteral("spectrumKind"))->currentIndex(), int(PULSE_PLOT_SHARE));
+    for (const QString &f : files)
+        QFile::remove(m_dir.filePath(f));
+}
 
 void TestTmcros::sensorWindow()
 {

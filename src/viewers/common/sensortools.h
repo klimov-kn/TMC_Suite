@@ -166,6 +166,18 @@ struct Spectrum
 };
 Spectrum spectrum(double t0, const Values &u, double dt, double fMax, int count);
 
+/// Где по частоте сосредоточен импульс.
+struct Band
+{
+    double peak = NAN;      ///< частота наибольшей амплитуды, Гц
+    double centre = NAN;    ///< средняя частота по энергии, Гц
+    double low3 = NAN, high3 = NAN;     ///< полоса вокруг максимума по уровню -3 дБ, Гц; снизу она может доходить до 0
+    double low10 = NAN, high10 = NAN;   ///< то же по уровню -10 дБ
+    double low90 = NAN, high90 = NAN;   ///< между ними 90 % энергии: по 5 % ниже и выше
+};
+/// @brief Полоса импульса по спектру; спектр должен охватывать все частоты сигнала.
+Band band(const Spectrum &s);
+
 /// Передаточная функция «датчик / вход».
 struct Transfer
 {

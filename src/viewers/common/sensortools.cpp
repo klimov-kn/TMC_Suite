@@ -516,6 +516,59 @@ Spectrum spectrum(double t0, const Values &u, double dt, double fMax, int count)
     return s;
 }
 
+Band band(const Spectrum &s)
+{
+    Band r;
+    const int n = int(s.value.size());
+    Values a(s.value.size());
+    for (int i = 0; i < n; ++i)
+        a[i] = std::abs(s.value[i]);
+    const int m = largest(a);
+    if (n < 3 || m < 0 || !(a[m] > 0))
+        return r;
+    r.peak = s.df * m;
+    if (m > 0 && m + 1 < n) {
+        // Вершина между точками — по параболе.
+        const double d = a[m - 1] - 2 * a[m] + a[m + 1];
+        if (d < 0)
+            r.peak += s.df * 0.5 * (a[m - 1] - a[m + 1]) / d;
+    }
+    const auto edges = [&](double level, double &low, double &high) {
+        low = 0;
+        for (int i = m; i > 0; --i)
+            if (a[i - 1] < level) {
+                low = s.df * (i - (a[i] - level) / (a[i] - a[i - 1]));
+                break;
+            }
+        for (int i = m; i + 1 < n; ++i)
+            if (a[i + 1] < level) {
+                high = s.df * (i + (a[i] - level) / (a[i] - a[i + 1]));
+                break;
+            }
+    };
+    edges(a[m] * std::pow(10, -0.15), r.low3, r.high3);
+    edges(a[m] * std::pow(10, -0.5), r.low10, r.high10);
+
+    Values sum(a.size(), 0);
+    double moment = 0;
+    for (int i = 1; i < n; ++i) {
+        const double e = 0.5 * (a[i - 1] * a[i - 1] + a[i] * a[i]);
+        sum[i] = sum[i - 1] + e;
+        moment += e * (i - 0.5);
+    }
+    r.centre = s.df * moment / sum[n - 1];
+    const auto part = [&](double share) {
+        const double need = share * sum[n - 1];
+        int i = 1;
+        while (i + 1 < n && sum[i] < need)
+            ++i;
+        return s.df * (i - (sum[i] > sum[i - 1] ? (sum[i] - need) / (sum[i] - sum[i - 1]) : 0));
+    };
+    r.low90 = part(0.05);
+    r.high90 = part(0.95);
+    return r;
+}
+
 Transfer transfer(const Spectrum &a, const Spectrum &b, double relative)
 {
     Transfer r;
