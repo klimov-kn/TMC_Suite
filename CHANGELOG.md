@@ -14,8 +14,8 @@
 ## [5.2.0] — 2026-12-19
 
 Новые средства просмотра результатов во вьюверах и FieldView, кнопка «Рассчитать в ядре» в TPL Designer. Расчётный код
-ядер, формулы и форматы файлов не изменились: результаты те же, что в 5.1. В окне ядер — только связь с TPL Designer и
-ключ `--run`.
+ядер, формулы и форматы прежних файлов не изменились: результаты те же, что в 5.1. Ядра научились записывать поле в
+датчиках (файлы `.sns`), в их окне — связь с TPL Designer и ключ `--run`.
 
 ### Добавлено
 
@@ -90,6 +90,26 @@
     перекрытого входа может расти без предела);
   - память видеокарты: поместится ли задание в карту, выбранную в ядре («Настройки» → «Compute (GPU)»), по тому же
     правилу, по которому ядро уходит на процессор; маленькую сетку ядро считает на процессоре и с картой.
+- **Датчики поля** — как зонд временного решателя HFSS: точка, дуга или линия задаётся в задании, ядро записывает поле только
+  в ней, графики строит программа просмотра. Величины показаны для единичной падающей волны; поле «Амплитуда входа»
+  пересчитывает их на свою.
+  - **Ядра H и X:** строки `#OUTPUT` `SENSOR имя; x; y; величины;`, `SENSOR_ARC имя; xc; yc; R; φ1; φ2; dφ;`,
+    `SENSOR_LINE имя; x1; y1; x2; y2;`. Файл `<имя задания>_<датчик>.sns` начинается с приходом волны и пишется до конца
+    расчёта, поэтому видны и отражения. Расчёт не меняется: `.t` и `.s` с датчиками и без них совпадают бит в бит, на
+    процессоре и на видеокарте.
+  - **TPL Designer:** датчики рисуются мышью (клавиши S, D, F) и правятся в панели свойств. Вне счётной области, ближе трёх
+    шагов сетки к её краю, к металлу или магнитной стенке и на поглотителе датчик не ставится. Если он оказался там позже,
+    он показан красным, и задание не записывается.
+  - **TMCROS, «Параметры окна» → «Датчики поля (E, H, S)…»:** E, H, вектор Пойнтинга, огибающая, форма импульса рядом со
+    входом, мгновенная частота, накопленная энергия, |E|/|H|, направление потока, встречные волны, годограф, спектр,
+    передаточная функция «датчик / вход», групповое время, мощность и энергия через линию; отсюда же — спектрограмма и
+    резонансы. В таблицах — время прихода, пики E, H и S, длительность, энергия, верность формы, отражения, сравнение датчиков.
+  - **TMCROS, «Параметры окна» → «Дуга датчиков (угол — время)…»:** поверхность «величина — угол — время» с поворотом
+    мышью, цветные картины «угол — время» и «угол — частота», пик и энергия на круговой диаграмме, фазовый центр.
+  - **TMC_DN, «Файл» → «Дальний датчик…»** (и в «Параметрах окна»): импульс на любом расстоянии за счётной областью — по
+    файлам ДН многочастотного расчёта и сигналу `.t`. Для рупора на 1 м пик отличается от настоящего датчика на 1–4 % при
+    углах до 50°. Модель двумерная: поле убывает как 1/√R.
+  - **Примеры:** `samples/GRAPHS/08_SENSOR` — рупор излучает импульс: датчики в 0,5 и 1 м, дуга, линия и дальний датчик.
 - **Ядра H и X:** ключ `--run` — открыть задание и сразу считать, окно не закрывать (в отличие от `/Ar`).
 - **Примеры:** `samples/GRAPHS` в поставке — шесть заданий с готовыми результатами и инструкцией по шагам (RU и EN) для
   графиков вьюверов и средств FieldView.
@@ -120,8 +140,9 @@
 ### English
 
 New tools for viewing the results in the viewers and FieldView, and a Calculate in the kernel button in TPL Designer. The
-kernels' computational code, the formulas and the file formats have not changed: the results are the same as in 5.1. The
-kernel window only gained the link to TPL Designer and the `--run` key.
+kernels' computational code, the formulas and the existing file formats have not changed: the results are the same as in
+5.1. The kernels can now record the field at sensors (`.sns` files); their window gained the link to TPL Designer and the
+`--run` key.
 
 **Added**
 
@@ -146,6 +167,14 @@ kernel window only gained the link to TPL Designer and the `--run` key.
   of a signal, and resonance frequencies with Q from the decay after a pulse.
 - **TPL Designer, task check before the run:** the grid accuracy in every medium (the kernel's Accuracy, but for
   dielectrics, ports and X-mode plasma), a wall blocking a port, and whether the task fits into the graphics card.
+- **Field sensors,** like a probe of the HFSS transient solver: a point, an arc or a line is set in the task (`SENSOR`,
+  `SENSOR_ARC`, `SENSOR_LINE` in `#OUTPUT`), the kernel records the field only there, and the viewer draws the plots. The
+  calculation does not change: `.t` and `.s` are bit-identical with and without sensors. TPL Designer places sensors with the
+  mouse and does not allow them outside the area, on an absorber or closer than three grid steps to its edge, to metal or
+  to a magnetic wall. TMCROS shows E, H, the Poynting vector, the pulse shape, spectra, the transfer function, reflections and
+  the power through a line; for an arc, a rotatable angle - time surface, colour maps and polar diagrams. TMC_DN, File →
+  Far sensor, gives the pulse at any distance outside the area from multi-frequency patterns. The model is
+  two-dimensional: the field decays as 1/√R. Sample: `samples/GRAPHS/08_SENSOR`.
 - **Kernels H and X:** the `--run` key opens a task and calculates it at once without closing the window afterwards.
 - **Samples:** `samples/GRAPHS` in the package contains six tasks with finished results and step-by-step instructions
   (RU and EN) for the viewer graphs and the FieldView tools.
