@@ -258,6 +258,7 @@ void CTmcRTHRectNode::DeleteData( void )
 	
 	DeleteNodeArray();
 	DeleteDielArray();
+	m_cSensor.Clear();
 
 	return;
 }
@@ -373,6 +374,7 @@ void CTmcRTHRectNode::RunStep( void )
 	{
 		cError.PutErrorMessage( "Exception in calculation" );
 	};
+	m_cSensor.Close();
 	TmcOutTClose( cIndan.GetOutput()->csFileName );	// T-5: the step is over (done, stopped or error) - the .t is closed
 	m_cTiming.cur.nTDone = nTCurrent;			// TIMING
 	m_cTiming.EndRunStep( ( cError.IsError() || cIndan.IsError() ) ? 4 :
@@ -659,6 +661,18 @@ void CTmcRTHRectNode::InitKernel( void )
 		return;
 	};
 	
+	{	// датчики: узлы на сетке
+		CString csW;
+		m_cSensor.Prepare( cIndan.GetOutput()->vSensor, nX, nY, dDelta, dXmin, dYmin, cParam.rLongUnit, cError, csW );
+		if( csW.GetLength() > 0 )
+		{
+			CString csW1;
+			csW1.Format( "WARNING: %s", (LPCSTR)csW );
+			ConsolePrint( "%s", (LPCSTR)csW1 );
+			PutTrace( csW1 );
+			SetRunWarning( csW1 );
+		};
+	};
 	InitDielArray();
 	if( IsError() ) 
 	{
@@ -669,6 +683,7 @@ void CTmcRTHRectNode::InitKernel( void )
 		return;
 	};
 	PutPortInfo();
+	OpenSensors();
 	
 	return;
 }
@@ -700,7 +715,7 @@ void CTmcRTHRectNode::RunKernel( void )
 	};
 
 	// Сетка переносится на видеокарту, если она выбрана и подходит; иначе счёт на процессоре.
-	BOOL bGpu = g_cGpuH.Begin( prUNode1, prYNode, nX, nY, pcNodeDiel, nDiel ) ? TRUE : FALSE;	// GPU
+	BOOL bGpu = g_cGpuH.Begin( prUNode1, prYNode, nX, nY, pcNodeDiel, nDiel, m_cSensor.GetNodes() ) ? TRUE : FALSE;	// GPU
 	strncpy( m_cTiming.cur.szCompute, (LPCTSTR)g_cGpuH.csInfo, sizeof(m_cTiming.cur.szCompute) - 1 );	// GPU
 	if( g_cGpuH.csInfo != "CPU" ) PutTrace( g_cGpuH.csInfo );	// GPU
 	__int64 qTmLoop = TmcTimingNow();					// TIMING
@@ -714,6 +729,7 @@ void CTmcRTHRectNode::RunKernel( void )
 		if( !bIsReadData ) 
 		{
 			if( bGpu ) g_cGpuH.End( prUNode1, pcNodeDiel );	// GPU
+			m_cSensor.RecordPending( prUNode1, cError );
 			m_cTiming.Add( TMCT_LOOPWALL, qTmLoop );	// TIMING
 			m_cTiming.cur.nTDone = nTCurrent;		// TIMING
 			time( &ltime_current );
@@ -764,6 +780,7 @@ void CTmcRTHRectNode::RunKernel( void )
 	{
 		g_cGpuH.End( prUNode1, pcNodeDiel );
 		if( ( !g_cGpuH.csError.IsEmpty() )&&( !IsError() ) ) cError.PutErrorMessage( g_cGpuH.csError );
+		if( !IsError() ) m_cSensor.RecordPending( prUNode1, cError );
 	};
 	m_cTiming.cur.nTDone = nTCurrent;					// TIMING
 
@@ -830,6 +847,7 @@ void CTmcRTHRectNode::RunKernel1T( void )
 	PutField( 0 );
 	m_cTiming.cur.q[TMCT_FIELDFILE] += TmcTimingNow() - qTm1;				// TIMING
 	DistributionIntegrated( 0 );
+	m_cSensor.Record( prUNode1, 0, nTCurrent, dTCurrent, cError );
 	nTCurrent++;
 	dTCurrent += dT;
 
@@ -846,6 +864,7 @@ void CTmcRTHRectNode::RunKernel1T( void )
 	PutField( 1 );
 	m_cTiming.cur.q[TMCT_FIELDFILE] += TmcTimingNow() - qTm1;				// TIMING
 	DistributionIntegrated( 1 );
+	m_cSensor.Record( prUNode1, 1, nTCurrent, dTCurrent, cError );
 	nTCurrent++;
 	dTCurrent += dT;
 
@@ -2304,6 +2323,7 @@ void CTmcRTHRectNode::RunKernel1TGpu( void )
 	{
 		qTm0 = TmcTimingNow();
 		if( !g_cGpuH.PortsDown( prUNode1 ) ) { cError.PutErrorMessage( g_cGpuH.csError ); return; };
+		m_cSensor.RecordPending( prUNode1, cError );	// the nodes of the sensors came with the ports: the sub-step before
 		if( k == 0 ) RunExciteInputs();
 		else RunExciteInputs1();
 		if( IsError() ) return;
@@ -2321,9 +2341,51 @@ void CTmcRTHRectNode::RunKernel1TGpu( void )
 		PutField( k );
 		m_cTiming.cur.q[TMCT_FIELDFILE] += TmcTimingNow() - qTm0;
 		DistributionIntegrated( k );
+		m_cSensor.SetPending( k, nTCurrent, dTCurrent );
 		nTCurrent++;
 		dTCurrent += dT;
 	};
 
+	return;
+}
+
+// Датчики: среда узлов готова - создать файлы .sns; предупредить о датчиках на металле и на входе.
+void CTmcRTHRectNode::OpenSensors( void )
+{
+	if( IsError() ) return;
+	TmcDeleteSensorFiles( cIndan.GetOutput()->csFileName );
+	if( !m_cSensor.IsOn() ) return;
+	const std::vector<TmcIdx> &vN = m_cSensor.GetNodes();
+	for( int i = 0; i < nDiel; i++ )
+	{
+		int nT;
+		TmcIdx k, nNum;
+		sTmcRTHNodeDielOne *p;
+		pcNodeDiel[i].GpuView( nT, nNum, p );
+		if( ( p == NULL )||( nT == CTMCRTH_BLCKNTYPE_EPS ) ) continue;
+		for( k = 0; k < nNum; k++ )
+		{
+			if( !std::binary_search( vN.begin(), vN.end(), p[k].nNodeGlobal ) ) continue;
+			CString csW;
+			csW.Format( "WARNING: sensor %s touches a wall, an absorber or a port (block %d) - the field there is not the field "
+				"of the free space, move the sensor away by several grid steps",
+				(LPCSTR)m_cSensor.GetNameByNode( p[k].nNodeGlobal ), pcNodeDiel[i].GetBlockNumber() );
+			ConsolePrint( "%s", (LPCSTR)csW );
+			PutTrace( csW );
+			SetRunWarning( csW );
+			break;
+		};
+	};
+	CString csMedium;
+	m_cSensor.Open( prYNode, 2, cIndan.GetOutput()->csFileName, dT, cParam.rFreq, cParam.csLongUnit, cParam.rLongUnit,
+		cParam.csTimeUnit, cParam.rTimeUnit, cError, csMedium );
+	if( csMedium.GetLength() > 0 )
+	{
+		CString csW;
+		csW.Format( "WARNING: %s", (LPCSTR)csMedium );
+		ConsolePrint( "%s", (LPCSTR)csW );
+		PutTrace( csW );
+		SetRunWarning( csW );
+	};
 	return;
 }

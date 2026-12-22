@@ -239,9 +239,11 @@ public:
 	/// @param[in] nY1    число узлов сетки по Y
 	/// @param[in] pDiel  массив блоков шага (`CTmcRTHNodeDiel`), читается через `GpuView`
 	/// @param[in] nDiel  число блоков в `pDiel`
+	/// @param[in] vSensor  узлы датчиков: копируются с карты вместе с узлами портов
 	/// @return `true` — сетка на карте, цикл идёт через `RunKernel1TGpu`; `false` — шаг на процессоре.
 	/// @see https://www.tamic.ru/docs/code/gpu.html#auto
-	bool Begin( _ELEM_VAL_RTH *prU, _real *prY, int nX1, int nY1, CTmcRTHNodeDiel *pDiel, int nDiel )
+	bool Begin( _ELEM_VAL_RTH *prU, _real *prY, int nX1, int nY1, CTmcRTHNodeDiel *pDiel, int nDiel,
+		const std::vector<TmcIdx> &vSensor = std::vector<TmcIdx>() )
 	{
 		Release();
 		csError = "";
@@ -321,6 +323,7 @@ public:
 				if( vChk[k].first == vChk[k + 1].first ) vTyp[ s.nOff + vChk[k].second ] = -1;
 			vSeg.push_back( s );
 		}
+		vWin.insert( vWin.end(), vSensor.begin(), vSensor.end() );	// the sensors read their nodes after PortsDown
 		if( !vWin.empty() ) AddWindow( vWin, 0 );
 		std::sort( vWin.begin(), vWin.end() );
 		vWin.erase( std::unique( vWin.begin(), vWin.end() ), vWin.end() );

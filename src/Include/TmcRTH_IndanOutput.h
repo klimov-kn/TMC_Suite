@@ -33,6 +33,7 @@
 
 #include <TmcLibError.h>
 #include <FieldIntegrated.h>
+#include <TmcSensor.h>
 
 class CTmcRTH_BlockList;	// D-1
 
@@ -59,6 +60,8 @@ public:
 	/// @param[in] cOut источник
 	/// @return `*this`.
 	CTmcRTH_IndanOutput& operator=( CTmcRTH_IndanOutput& cOut );
+	/// Датчики шага: строки `SENSOR`, `SENSOR_ARC`, `SENSOR_LINE`.
+	std::vector<CTmcSensorSpec> vSensor;
 	/// Начало окна сигналов для S-матрицы, с.
 	double dTmin;
 	/// Конец окна сигналов для S-матрицы, с; -1 — окно не задано (`SMATRIX имя; F;`),

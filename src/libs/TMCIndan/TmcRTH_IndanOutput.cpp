@@ -73,6 +73,7 @@ void CTmcRTH_IndanOutput::DeleteData( void )
 	cError.Clear();
 //{	CString csBuf1;
 	cFieldDistr.DeleteData();
+	vSensor.clear();
 	csFileName.Format("");
 	csFileNameField.Format("");
 	csFileNameField1.Format("");
@@ -143,8 +144,14 @@ void CTmcRTH_IndanOutput::Read( CString &csCh, CTmcLibError &cError1 )
 		return;
 	};
 
+	if( TmcReadSensor( csCh, vSensor, cError ) )
+	{
+		cError1 = cError;
+		return;
+	};
+
 	CString csBuf;
-	csBuf.Format( "Unknown keyword {%s}, use {%s} {%s} {%s} {%s} {%s}", csCh,
+	csBuf.Format( "Unknown keyword {%s}, use {%s} {%s} {%s} {%s} {%s} {SENSOR}", csCh,
 		CTMCRTH_FILEOUT_ID, CTMCRTH_TOPOLOGYOUT_ID, CTMCRTH_FIELDSOUT_ID, CTMCRTH_SMATRIXOUT_ID, CTMCRTH_FLDSDSTROUT_ID);
 	cError.PutErrorMessage(csBuf);
 	cError1 = cError;
@@ -347,6 +354,7 @@ CTmcRTH_IndanOutput& CTmcRTH_IndanOutput::operator=( CTmcRTH_IndanOutput& cOut )
 	dFreqUnit = cOut.dFreqUnit;
 	dTimeUnit = cOut.dTimeUnit;
 	cFieldDistr = cOut.cFieldDistr;
+	vSensor = cOut.vSensor;
 	cError = cOut.cError;
 	return (*this);
 }

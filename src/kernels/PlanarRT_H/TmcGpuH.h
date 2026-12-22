@@ -250,10 +250,12 @@ public:
 	/// @param[in] nY1    число узлов сетки по Y
 	/// @param[in] pDiel  массив блоков шага (`CTmcRTHNodeDiel`), читается через `GpuView`
 	/// @param[in] nDiel  число блоков в `pDiel`
+	/// @param[in] vSensor  узлы датчиков: копируются с карты вместе с узлами портов
 	/// @return `true` — сетка на карте, цикл идёт через `RunKernel1TGpu`; `false` — шаг на процессоре.
 	/// @note Ошибка памяти при создании буферов тоже даёт `false` (не ошибку расчёта).
 	/// @see https://www.tamic.ru/docs/code/gpu.html#auto
-	bool Begin( _ELEM_VAL_RTH *prU, _real *prY, int nX1, int nY1, CTmcRTHNodeDiel *pDiel, int nDiel )
+	bool Begin( _ELEM_VAL_RTH *prU, _real *prY, int nX1, int nY1, CTmcRTHNodeDiel *pDiel, int nDiel,
+		const std::vector<TmcIdx> &vSensor = std::vector<TmcIdx>() )
 	{
 		Release();
 		csError = "";
@@ -328,6 +330,7 @@ public:
 				if( vChk[k].first == vChk[k + 1].first ) vTyp[ s.nOff + vChk[k].second ] = -1;
 			vSeg.push_back( s );
 		}
+		vPort.insert( vPort.end(), vSensor.begin(), vSensor.end() );	// the sensors read their nodes after PortsDown
 		if( !vPort.empty() ) AddWindow( vPort, 0 );	// ExciteInputs reads node 0 at the ends of a port
 		std::sort( vPort.begin(), vPort.end() );
 		vPort.erase( std::unique( vPort.begin(), vPort.end() ), vPort.end() );

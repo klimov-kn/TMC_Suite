@@ -328,6 +328,10 @@ private:
 	TmcIdx nNumNode;			// number of all node = nX*nY	// INT64
 	/// Замер времени этапов расчёта (/Time).
 	CTmcCalcTiming m_cTiming;	// TIMING: calculation time report
+	/// Датчики шага (`SENSOR...` секции `#OUTPUT`): только читают узлы, расчёт не меняют.
+	CTmcSensorRecorder m_cSensor;
+	/// Готовит датчики шага после построения среды узлов и создаёт файлы `.sns`.
+	void OpenSensors( void );
 };
 
 
