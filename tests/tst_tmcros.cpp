@@ -740,7 +740,7 @@ void TestTmcros::markersGivePeriod()
     QTRY_VERIFY(!changed.isEmpty());
     const MarkerReading r = m->readings(m->graph())[1];
     QCOMPARE(r.param, at);
-    QCOMPARE(m->graph().yName, QString("Phase in gradus"));
+    QCOMPARE(m->graph().yName, QString("Phase, deg"));
     // Скрытая кривая: маркер ждёт её и возвращается.
     v->GetDocument()->grdoc.psGraph[0].OutFlag = FALSE;
     QVERIFY(!m->readings(m->graph())[0].valid);

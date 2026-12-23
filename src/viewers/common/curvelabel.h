@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-/// @brief Имя файла в подписи кривой.
+/// @brief Имя файла и данные задания в подписи кривой, подписи осей.
 namespace tmclabel {
 
 /// Когда добавлять имя. Числа хранятся в настройках — менять нельзя.
@@ -23,6 +23,39 @@ enum Mode
 
 /// Выбранное правило; одно на программу.
 inline int g_mode = SEVERAL;
+
+/// Данные задания в подписи.
+enum Field
+{
+    TASK,    ///< имя .tpl
+    N,       ///< концентрация
+    NU,      ///< частота столкновений
+    B,       ///< подмагничивание
+    DELTA,   ///< шаг сетки
+    FIELDS   ///< число полей
+};
+
+/// Правило для данных задания: `SEVERAL` — те, что у показанных кривых разные; одно на программу.
+inline int g_taskMode = SEVERAL;
+
+/// Читает величину задания для файла (`taskField` в taskinfo.h); NULL — задания не читаются.
+inline std::string (*g_taskField)(const std::string &file, int field) = nullptr;
+
+/// Перевод подписи оси для рисования (`tmcAxisText` в axisnames.h); NULL — без перевода.
+inline const char *(*g_axisText)(const char *name) = nullptr;
+
+/// @brief Подпись оси на языке интерфейса, CP1251.
+inline const char *axis(const char *name)
+{
+    return g_axisText ? g_axisText(name) : name;
+}
+
+/// @brief Данные задания для подписи.
+/// @param[in] files  пути файлов показанных кривых
+/// @param[in] own    путь файла этой кривой
+/// @param[in] mode   правило
+/// @return « {N=3e+17 m^-3, B=0.2 T}»; пусто — добавлять нечего
+std::string taskSuffix(const std::vector<std::string> &files, const std::string &own, int mode);
 
 /// @brief Имя расчёта: без папки, расширения и окончания `_<частота>MHz`, которое ядро дописывает к файлам ДН.
 std::string baseName(const std::string &path);
@@ -51,7 +84,8 @@ std::string suffix(const Doc &doc, int i)
     for (int k = 0; k < doc.nGraph; ++k)
         if (doc.psGraph[k].OutFlag)
             files.push_back(path(k));
-    return suffix(files, path(i), doc.psGraph[i].szGrapPodp ? doc.psGraph[i].szGrapPodp : "", g_mode);
+    return suffix(files, path(i), doc.psGraph[i].szGrapPodp ? doc.psGraph[i].szGrapPodp : "", g_mode)
+           + taskSuffix(files, path(i), g_taskMode);
 }
 
 } // namespace tmclabel

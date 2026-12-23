@@ -3,6 +3,7 @@
 /// @brief Проверки окна TMCGROUT на устройстве с известной S-матрицей.
 ///
 /// Часть проверок (`tests`).
+#include "axisnames.h"
 #include "langprobe.h"
 #include "i18n/tmci18n.h"
 #include "viewerprobe.h"
@@ -440,7 +441,7 @@ void TestTmcgrout::groupDelay()
     auto *markers = w.findChild<GraphMarkers *>();
     QVERIFY(markers && markers->addExtreme(1, true));
     const MarkerGraph g = markers->graph();
-    QCOMPARE(g.yName, QStringLiteral("Group delay - ns"));
+    QCOMPARE(g.yName, tmcAxisName("Group delay - ns"));
     QVERIFY(std::fabs(markers->readings(g).constFirst().y - 1e9 * delayOf(1)) < 1e-3);
 }
 
@@ -1267,6 +1268,33 @@ void TestTmcgrout::fileInLabel()
     QCOMPARE(AfxGetApp()->GetProfileInt("Settings", "FileInLabel", 0), UINT(tmclabel::NEVER));
     QVERIFY(w.grab().toImage() != with);    // подпись на главном графике стала короче
     QTRY_VERIFY(!list->itemText(1).contains(QStringLiteral("[second]")));
+    // Данные заданий: различающиеся N — сами, все — по выбору.
+    const auto task = [this](const char *name, const char *n) {
+        probe::writeText(m_dir.filePath(QStringLiteral("%1.tpl").arg(QLatin1String(name))),
+                         QByteArray("#TMC_RT_H\r\n#STEP\r\n#PARM\r\n ANGLE_UNIT radian;\r\n FREQ_UNIT GHz;\r\n LONG_UNIT mm;\r\n TIME_UNIT ns;\r\n"
+                                    " DELTA 0.5;\r\n TIME 0.; 5.0;\r\n X_MIN 0.0;\r\n X_MAX 60.0;\r\n Y_MIN 0.0;\r\n Y_MAX 30.0;\r\n FREQ 9.0;\r\n"
+                                    "#END_PARM\r\n#TOPOLOGY\r\n BLOCK 1;\r\n  RECT_STAT_N ")
+                             + n + "; 20.0; 30.0; 5.0; 20.0;\r\n END_B\r\n BLOCK 2;\r\n  RECT_STAT_B 0.2; 20.0; 30.0; 5.0; 20.0;\r\n END_B\r\n"
+                                   " BLOCK 3;\r\n  INPUT_X 5.0; 20.0; 0.0; 5.0; 1.0; 0.0;\r\n END_B\r\n#END_TOPOLOGY\r\n#LINK_LIST\r\n T 1; 0.0; 0.0;\r\n"
+                                   " T 2; 0.0; 0.0;\r\n T 3; 0.0; 0.0;\r\n#END_LINK\r\n#OUTPUT\r\n FILE " + name + ";\r\n SMATRIX " + name
+                             + "; 9.0; 3.0; 5.0;\r\n#END_OUTPUT\r\n#END_STEP\r\n#EOF\r\n");
+    };
+    task("known", "100000000000000000.0");
+    task("second", "300000000000000000.0");
+    QTRY_COMPARE(names(), (QStringList{QStringLiteral("S11 {N=1e+17 m^-3}"), QStringLiteral("S11 {N=3e+17 m^-3}"),
+                                       QStringLiteral("S21second {N=3e+17 m^-3}")}));
+    probe::action(w, "actionTaskLabelAlways")->trigger();
+    QCOMPARE(names()[1], QStringLiteral("S11 {second.tpl, N=3e+17 m^-3, B=0.2 T, DELTA=0.5 mm}"));
+    if (const QByteArray shots = qgetenv("TMC_SHOTS"); !shots.isEmpty()) {
+        w.resize(1200, 700);
+        tmci18n::setSetting(tmci18n::Lang::Ru);
+        QCoreApplication::processEvents();
+        w.grab().save(QString::fromLocal8Bit(shots) + "/labels.png");
+        tmci18n::setSetting(tmci18n::Lang::En);
+    }
+    probe::action(w, "actionTaskLabelNever")->trigger();
+    QCOMPARE(names()[1], QStringLiteral("S11"));
+    probe::action(w, "actionTaskLabelDiffer")->trigger();
     // Подпись самого документа не меняется.
     QCOMPARE(QByteArray(g.psGraph[1].szGrapPodp).trimmed(), QByteArray("S11"));
     probe::action(w, "actionFileLabelSeveral")->trigger();

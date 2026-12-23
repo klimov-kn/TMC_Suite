@@ -426,12 +426,25 @@ void MainWindow::createViewportPanel()
             dispatch(ID_VIEW_GRAPHICS);   // перерисовать графики активного окна
     });
     m_viewport->addFlag(unwrap);
+    tmcInstallLabels(this, [this]() {
+        for (TmcDocumentWindow *d : m_documents)
+            d->widget->viewport()->update();
+        if (TmcDocumentWindow *d = activeDocument())
+            TmcMarkerAccess::RefreshStatus(d->view);
+    });
+    MfcViewWidget::statusDecoder = tmcDrawnText;
     m_viewport->addChoice(QStringLiteral("File name in the curve label"),
                           createFileLabelChoice(this, AfxGetApp()->GetProfileInt("Settings", "FileInLabel", tmclabel::SEVERAL), [this](int mode) {
                               AfxGetApp()->WriteProfileInt("Settings", "FileInLabel", mode);
                               for (TmcDocumentWindow *d : m_documents)
                                   d->widget->viewport()->update();
                           }), {}, nullptr);
+    m_viewport->addChoice(QStringLiteral("task data"),
+                          createTaskLabelChoice(this, AfxGetApp()->GetProfileInt("Settings", "TaskInLabel", tmclabel::SEVERAL), [this](int mode) {
+                              AfxGetApp()->WriteProfileInt("Settings", "TaskInLabel", mode);
+                              for (TmcDocumentWindow *d : m_documents)
+                                  d->widget->viewport()->update();
+                          }), {}, nullptr, true);
     m_viewport->addFlag(AutoFitScroll::createAction(this, AfxGetApp()->GetProfileInt("Settings", "AutoFit", 1) == 1, [this](bool on) {
         AfxGetApp()->WriteProfileInt("Settings", "AutoFit", on ? 1 : 0);
         for (TmcDocumentWindow *d : m_documents)

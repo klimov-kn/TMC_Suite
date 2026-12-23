@@ -9,6 +9,7 @@
 #pragma once
 
 #include "graphmarkers.h"
+#include "axisnames.h"
 #include "curvename.h"
 #include "markeraccess.h"
 
@@ -23,8 +24,8 @@ MarkerGraph tmcMarkerGraph(View *view, bool time)
     MarkerGraph g;
     g.curves = TmcMarkerAccess::Curves(view);
     g.frame = TmcMarkerAccess::Frame(view);
-    g.xName = QString::fromLocal8Bit(TmcMarkerAccess::NameX(view));
-    g.yName = QString::fromLocal8Bit(TmcMarkerAccess::NameY(view));
+    g.xName = tmcAxisName(TmcMarkerAccess::NameX(view));
+    g.yName = tmcAxisName(TmcMarkerAccess::NameY(view));
     g.time = time;
     for (const tmcmark::Curve &c : g.curves) {
         g.names << tmcCurveName(view->GetDocument()->grdoc, c.id);

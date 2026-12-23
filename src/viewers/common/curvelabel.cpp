@@ -84,4 +84,25 @@ std::string suffix(const std::vector<std::string> &files, const std::string &own
     return " [" + (twin ? folder(own) + '/' : std::string()) + base + ']';
 }
 
+std::string taskSuffix(const std::vector<std::string> &files, const std::string &own, int mode)
+{
+    if (mode == NEVER || own.empty() || !g_taskField)
+        return std::string();
+    std::string out;
+    for (int k = 0; k < FIELDS; ++k) {
+        const std::string value = g_taskField(own, k);
+        if (value.empty())
+            continue;
+        if (mode == SEVERAL) {
+            // Имя задания, совпавшее с именем файла, уже сказано добавкой с именем.
+            if (k == TASK && lower(baseName(value)) == lower(baseName(own)))
+                continue;
+            if (std::all_of(files.begin(), files.end(), [&](const std::string &f) { return f.empty() || g_taskField(f, k) == value; }))
+                continue;
+        }
+        out += (out.empty() ? " {" : ", ") + value;
+    }
+    return out.empty() ? out : out + '}';
+}
+
 } // namespace tmclabel

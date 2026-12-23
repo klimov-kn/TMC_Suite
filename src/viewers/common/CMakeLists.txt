@@ -46,12 +46,14 @@ if(TMC_BUILD_GUI)
       tdrwindow.cpp
       faultwindow.cpp
       curvename.cpp
+      axisnames.cpp
+      taskinfo.cpp
       mapwidget.cpp
       arcwindow.cpp
       graphmarkers.cpp
       viewportpanel.cpp
       liverefresh.cpp
       autofit.cpp)
-  target_link_libraries(tmc_viewer_ui PUBLIC tmc_viewer_math tmc_ui_base tmc_i18n Qt6::Widgets Qt6::PrintSupport Qt6::Svg)
+  target_link_libraries(tmc_viewer_ui PUBLIC tmc_viewer_math tmc_ui_base tmc_i18n tpl_model Qt6::Widgets Qt6::PrintSupport Qt6::Svg)
   target_compile_options(tmc_viewer_ui PRIVATE -Wall -Wextra)
 endif()

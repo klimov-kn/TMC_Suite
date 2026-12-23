@@ -64,6 +64,11 @@ struct TmcMarkerAccess
         return f;
     }
 
+    /// @brief Заново пишет величину графика в строку состояния.
+    /// @tparam View  `CTMCGROUTView` любого вьювера
+    template <class View>
+    static void RefreshStatus(View *v) { v->PutStatistics1(); }
+
     /// @brief Возвращает подпись оси X.
     /// @tparam View  `CTMCGROUTView` любого вьювера
     /// @param[in] v  вид

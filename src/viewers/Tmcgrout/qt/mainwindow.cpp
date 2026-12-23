@@ -429,12 +429,25 @@ void MainWindow::createViewportPanel()
     });
     m_viewport->addFlag(unwrap);
     createPhaseChoice(unwrap);
+    tmcInstallLabels(this, [this]() {
+        for (TmcDocumentWindow *d : m_documents)
+            d->widget->viewport()->update();
+        if (TmcDocumentWindow *d = activeDocument())
+            TmcMarkerAccess::RefreshStatus(d->view);
+    });
+    MfcViewWidget::statusDecoder = tmcDrawnText;
     m_viewport->addChoice(QStringLiteral("File name in the curve label"),
                           createFileLabelChoice(this, AfxGetApp()->GetProfileInt("Settings", "FileInLabel", tmclabel::SEVERAL), [this](int mode) {
                               AfxGetApp()->WriteProfileInt("Settings", "FileInLabel", mode);
                               for (TmcDocumentWindow *d : m_documents)
                                   d->widget->viewport()->update();
                           }), {}, nullptr);
+    m_viewport->addChoice(QStringLiteral("task data"),
+                          createTaskLabelChoice(this, AfxGetApp()->GetProfileInt("Settings", "TaskInLabel", tmclabel::SEVERAL), [this](int mode) {
+                              AfxGetApp()->WriteProfileInt("Settings", "TaskInLabel", mode);
+                              for (TmcDocumentWindow *d : m_documents)
+                                  d->widget->viewport()->update();
+                          }), {}, nullptr, true);
     m_viewport->addFlag(AutoFitScroll::createAction(this, AfxGetApp()->GetProfileInt("Settings", "AutoFit", 1) == 1, [this](bool on) {
         AfxGetApp()->WriteProfileInt("Settings", "AutoFit", on ? 1 : 0);
         for (TmcDocumentWindow *d : m_documents)
@@ -1016,7 +1029,7 @@ void MainWindow::createDocumentWindow(const QString &path, const QString &title)
     d->markers = new GraphMarkers(d->widget, &v->markers, [v]() {
         MarkerGraph g = tmcMarkerGraph(v, false);
         // Отсчёты называются так же, как ось: у фазы подпись зависит от вида.
-        g.yName = QString::fromLocal8Bit(v->AxisYName());
+        g.yName = tmcAxisName(v->AxisYName());
         return g;
     });
     connect(d->markers, &GraphMarkers::reported, this, [this](const QString &text) { onStatusText(0, text); });

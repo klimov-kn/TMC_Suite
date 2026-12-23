@@ -1,0 +1,179 @@
+// Данные задания для подписей — описание в taskinfo.h.
+/// @file taskinfo.cpp
+/// @brief Реализация `taskinfo.h`.
+#include "taskinfo.h"
+
+#include <QDateTime>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFileInfo>
+#include <QHash>
+
+#include <algorithm>
+#include <cmath>
+
+#include "curvelabel.h"
+#include "expr.h"
+#include "tplreader.h"
+
+namespace {
+
+/// Задание крупнее не читается: это сотни явных шагов, а нужны три числа.
+constexpr qint64 kMaxTask = 4 << 20;
+
+/// @brief Прочитанное задание.
+struct Task
+{
+    QDateTime time;
+    tpl::Project project;
+    bool ok = false;
+};
+
+/// @brief Возвращает задание; повторно читает файл, только если он изменился.
+const Task &readTask(const QString &path)
+{
+    static QHash<QString, Task> cache;
+    Task &t = cache[path];
+    const QDateTime time = QFileInfo(path).lastModified();
+    if (t.time != time) {
+        const tpl::ReadResult r = tpl::readTplFile(path);
+        t = Task{time, r.project, r.ok()};
+    }
+    return t;
+}
+
+/// @brief Наибольшее по модулю значение величины плазмы у фигуры.
+double largest(const tpl::Shape &s, double number, const QString &formula)
+{
+    if (formula.trimmed().isEmpty())
+        return number;
+    const tpl::ExprProgram prog = tpl::ExprProgram::compile(formula);
+    const QPointF shift = s.epsOrigin() - tpl::plasmaOrigin(s);
+    double best = std::numeric_limits<double>::quiet_NaN();
+    if (prog.valid())
+        for (const QPointF &p : tpl::epsSamplePoints(s)) {
+            const double v = prog.evalEps(p.x() + shift.x(), p.y() + shift.y()).value_or(std::numeric_limits<double>::quiet_NaN());
+            if (std::isfinite(v) && !(std::fabs(v) <= std::fabs(best)))
+                best = v;
+        }
+    return best;
+}
+
+/// @brief Относится ли файл результатов к заданию; находит вариант геометрии.
+/// @param[in]  o        выходные файлы задания
+/// @param[in]  base     имя файла результатов без хвоста частоты
+/// @param[in]  p        задание
+/// @param[out] variant  номер варианта; -1 — вариантов нет или файл общий
+bool belongs(const tpl::Project &p, const QString &base, int *variant)
+{
+    *variant = -1;
+    for (const QString &out : {p.output.sMatrixFile, p.output.signalFile, p.output.patternFile}) {
+        if (out.isEmpty() || !base.startsWith(out, Qt::CaseInsensitive))
+            continue;
+        const QString rest = base.mid(out.size());
+        for (int i = 0; i < p.variants.size(); ++i) {
+            const QString tag = QLatin1Char('_') + p.variants[i].tag;
+            if (rest.compare(tag, Qt::CaseInsensitive) == 0 || rest.startsWith(tag + QLatin1Char('_'), Qt::CaseInsensitive)) {
+                *variant = i;
+                return true;
+            }
+        }
+        // Хвосты _p2 (вход) и _a30 (угол) данных плазмы не меняют.
+        if (rest.isEmpty() || rest.startsWith(QLatin1Char('_')))
+            return true;
+    }
+    return false;
+}
+
+TaskInfo find(const QString &dataFile)
+{
+    TaskInfo info;
+    const QFileInfo file(dataFile);
+    const QString base = QString::fromLocal8Bit(tmclabel::baseName(dataFile.toLocal8Bit().toStdString()).c_str());
+    if (base.isEmpty())
+        return info;
+    for (const QString &folder : {file.absolutePath(), QFileInfo(file.absolutePath()).absolutePath()}) {
+        QStringList names = QDir(folder).entryList({QStringLiteral("*.tpl")}, QDir::Files, QDir::Name);
+        // Сначала — задание с самым похожим именем.
+        std::stable_sort(names.begin(), names.end(), [&base](const QString &a, const QString &b) {
+            const auto score = [&base](const QString &n) {
+                const QString s = QFileInfo(n).completeBaseName();
+                return base.startsWith(s, Qt::CaseInsensitive) ? int(s.size()) : 0;
+            };
+            return score(a) > score(b);
+        });
+        for (const QString &n : names) {
+            const QString path = QDir(folder).filePath(n);
+            QFile f(path);
+            if (f.size() > kMaxTask || !f.open(QIODevice::ReadOnly))
+                continue;
+            // Дешёвая проверка до разбора: первая часть имени обязана встречаться в тексте.
+            const QByteArray head = base.section(QLatin1Char('_'), 0, 0).toLower().toLocal8Bit();
+            if (!f.readAll().toLower().contains(head))
+                continue;
+            f.close();
+            const Task &t = readTask(path);
+            int variant = -1;
+            if (!t.ok || !belongs(t.project, base, &variant))
+                continue;
+            info.path = path;
+            info.delta = t.project.delta;
+            const auto top = [](double *to, double v) {
+                if (std::isfinite(v) && !(std::fabs(v) <= std::fabs(*to)))
+                    *to = v;
+            };
+            for (const tpl::Shape &s : t.project.shapes) {
+                if (variant >= 0 && !t.project.variants[variant].isEnabled(s.id))
+                    continue;
+                const tpl::Plasma &pl = s.plasma;
+                if (pl.hasN && pl.nFile.isEmpty())
+                    top(&info.n, largest(s, pl.n, pl.nFormula));
+                if (pl.collides())
+                    top(&info.nu, pl.nu);
+                if (pl.hasB && pl.bFile.isEmpty())
+                    top(&info.b, largest(s, pl.b, pl.bFormula));
+            }
+            return info;
+        }
+    }
+    return info;
+}
+
+} // namespace
+
+TaskInfo taskInfo(const QString &dataFile)
+{
+    struct Entry
+    {
+        TaskInfo info;
+        QElapsedTimer age;
+    };
+    static QHash<QString, Entry> cache;
+    if (dataFile.isEmpty())
+        return {};
+    Entry &e = cache[dataFile];
+    if (!e.age.isValid() || e.age.hasExpired(3000)) {
+        e.info = find(dataFile);
+        e.age.start();
+    }
+    return e.info;
+}
+
+std::string taskField(const std::string &dataFile, int field)
+{
+    const TaskInfo t = taskInfo(QString::fromLocal8Bit(dataFile.c_str()));
+    if (t.path.isEmpty())
+        return {};
+    const auto text = [](const char *name, double v, const char *unit) {
+        return std::isfinite(v) ? QStringLiteral("%1=%2 %3").arg(QLatin1String(name)).arg(v, 0, 'g', 4).arg(QLatin1String(unit)).toStdString()
+                                : std::string();
+    };
+    switch (field) {
+    case tmclabel::TASK:  return QFileInfo(t.path).fileName().toLocal8Bit().toStdString();
+    case tmclabel::N:     return text("N", t.n, "m^-3");
+    case tmclabel::NU:    return text("nu", t.nu, "1/s");
+    case tmclabel::B:     return text("B", t.b, "T");
+    case tmclabel::DELTA: return text("DELTA", t.delta, "mm");
+    default:              return {};
+    }
+}

@@ -141,7 +141,7 @@ CTMCGROUTView::CTMCGROUTView()
 	gr_typX[2].nType = TMC_GROTS_TYPE_ms;
 	strcpy( gr_typX[2].pszXname, "Time msec" );
 	gr_typX[3].nType = TMC_GROTS_TYPE_mks;
-	strcpy( gr_typX[3].pszXname, "Time mksec" );
+	strcpy( gr_typX[3].pszXname, "Time usec" );
 	gr_typX[4].nType = TMC_GROTS_TYPE_ns;
 	strcpy( gr_typX[4].pszXname, "Time nsec" );
 	gr_typX[5].nType = TMC_GROTS_TYPE_ps;
@@ -155,13 +155,13 @@ CTMCGROUTView::CTMCGROUTView()
 	gr_typY[1].nType = TMC_GROTS_TYPE_AMPL;
 	strcpy( gr_typY[1].pszYname, "Amplitude" );
 	gr_typY[2].nType = TMC_GROTS_TYPE_WSVR;
-	strcpy( gr_typY[2].pszYname, "WSVR" );
+	strcpy( gr_typY[2].pszYname, "VSWR" );
 	gr_typY[3].nType = TMC_GROTS_TYPE_LDB;
 	strcpy( gr_typY[3].pszYname, "L dB" );
 	gr_typY[4].nType = TMC_GROTS_TYPE_PHAS_R;
 	strcpy( gr_typY[4].pszYname, "Phase in radian" );
 	gr_typY[5].nType = TMC_GROTS_TYPE_PHAS_G;
-	strcpy( gr_typY[5].pszYname, "Phase in gradus" );
+	strcpy( gr_typY[5].pszYname, "Phase in degrees" );
 	gr_typY[6].nType = TMC_GROTS_TYPE_PHASD;
 	strcpy( gr_typY[6].pszYname, "Delta Phase" );
 	gr_typY[7].nType = -1;
@@ -411,7 +411,7 @@ void CTMCGROUTView::onDrowAxies( CDC *pDC )
    {
 	   if(tmcgrwin.nXType == gr_typX[i].nType ) j = i;
    };
-   text.Format("%s", gr_typX[j].pszXname );
+   text.Format("%s", tmclabel::axis( gr_typX[j].pszXname ) );
    VTextOut( pDC, tmcgrwin.sGrView.nXmax+1200, -tmcgrwin.sGrView.nYmax+700,text);
    graphFit.Axis( 1200 + nTextWidth );
 	
@@ -425,7 +425,7 @@ void CTMCGROUTView::onDrowAxies( CDC *pDC )
    {
 	   if(tmcgrwin.nYType == gr_typY[i].nType ) j = i;
    };
-   text.Format("%s", gr_typY[j].pszYname );
+   text.Format("%s", tmclabel::axis( gr_typY[j].pszYname ) );
    VTextOut( pDC, tmcgrwin.sGrView.nXmin+500, -tmcgrwin.sGrView.nYmin+1000,text);
 	
 
@@ -1311,13 +1311,13 @@ void CTMCGROUTView::OnDrawGraph3(CDC *pDC, int i)
 
 	if( pDoc->grdoc.psGraph[i].nMod1 == 0 )
 	{
-	   text.Format("- %s%s - %d falling"  ,	pDoc->grdoc.psGraph[i].szGrapPodp, tmclabel::suffix(pDoc->grdoc, i).c_str(),
-										pDoc->grdoc.psGraph[i].nInp1);
+	   text.Format("- %s%s - %d %s"  ,	pDoc->grdoc.psGraph[i].szGrapPodp, tmclabel::suffix(pDoc->grdoc, i).c_str(),
+										pDoc->grdoc.psGraph[i].nInp1, tmclabel::axis( "incident" ));
 	}
 	else
 	{
-	   text.Format("- %s%s - %d scattering"  ,	pDoc->grdoc.psGraph[i].szGrapPodp, tmclabel::suffix(pDoc->grdoc, i).c_str(),
-										pDoc->grdoc.psGraph[i].nInp1);
+	   text.Format("- %s%s - %d %s"  ,	pDoc->grdoc.psGraph[i].szGrapPodp, tmclabel::suffix(pDoc->grdoc, i).c_str(),
+										pDoc->grdoc.psGraph[i].nInp1, tmclabel::axis( "scattered" ));
 	};
 
    VTextOut( pDC,  nX1+400, nY1,text);
@@ -2389,13 +2389,13 @@ void CTMCGROUTView::PutTrace1()
 	{
 		if(tmcgrwin.nXType == gr_typX[i].nType ) j = i;
 	};
-	text.Format("%s=%lg", gr_typX[j].pszXname, MouseXCoord );
+	text.Format("%s=%lg", tmclabel::axis( gr_typX[j].pszXname ), MouseXCoord );
 
 	for( i = 0, j = 0; (gr_typY[i].nType != -1) ; i++) 
 	{
 		if(tmcgrwin.nYType == gr_typY[i].nType ) j = i;
 	};
-	text1.Format("%s=%lg", gr_typY[j].pszYname, MouseYCoord );
+	text1.Format("%s=%lg", tmclabel::axis( gr_typY[j].pszYname ), MouseYCoord );
 	
 	csBuf.Format("%s; %s", text, text1);
 
@@ -2416,7 +2416,7 @@ void CTMCGROUTView::PutStatistics1()
 	{
 		if(tmcgrwin.nYType == gr_typY[i].nType ) j = i;
 	};
-	csBuf.Format("%s; Freq=%lg GHz", gr_typY[j].pszYname, pDoc->dFreq/(1.e+9) );
+	csBuf.Format("%s; %s=%lg", tmclabel::axis( gr_typY[j].pszYname ), tmclabel::axis( "Freq GHz" ), pDoc->dFreq/(1.e+9) );
 	
 	PutStatistics( csBuf );
 	

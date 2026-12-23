@@ -328,7 +328,7 @@ void MfcViewWidget::hostSetStatusText(int pane, const char *text)
     static QElapsedTimer clock;
     if (!clock.isValid())
         clock.start();
-    const QString value = text ? QString::fromLocal8Bit(text) : QString();
+    const QString value = !text ? QString() : statusDecoder ? statusDecoder(text) : QString::fromLocal8Bit(text);
 
     // I-17: таблица придержанных текстов — под замком (вызовы и из потока расчёта, и из окна); текст,
     // пришедший чаще 50 мс, больше не теряется: показ последнего планируется через 50 мс в потоке окна.

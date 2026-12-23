@@ -182,6 +182,10 @@ public:
     /// @return Маркеры.
     const GraphMarkers *markers() const { return m_markers; }
 
+protected:
+    /// @brief После смены языка заново пишет заголовки таблицы.
+    void changeEvent(QEvent *event) override;
+
 private:
     /// @brief Заполняет список кривых и таблицу.
     void reload();

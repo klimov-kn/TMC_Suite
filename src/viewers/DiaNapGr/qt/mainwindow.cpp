@@ -218,7 +218,7 @@ public:
     {
         if (!m_owner)
             return;
-        const QString s = QString::fromLocal8Bit(text ? text : "");
+        const QString s = tmcDrawnText(text);
         // PutStatistics зовётся и из потока расчёта диаграммы. Менять надпись
         // в чужом потоке нельзя, поэтому оттуда — через очередь событий окна.
         if (QThread::currentThread() == m_owner->thread()) {
@@ -497,12 +497,24 @@ void MainWindow::createViewportPanel()
         TmcDocumentWindow *d = activeDocument();
         return d ? d->markers : nullptr;
     }));
+    tmcInstallLabels(this, [this]() {
+        for (TmcDocumentWindow *d : m_documents)
+            d->widget->viewport()->update();
+        if (TmcDocumentWindow *d = activeDocument())
+            TmcMarkerAccess::RefreshStatus(d->view);
+    });
     m_viewport->addChoice(QStringLiteral("File name in the curve label"),
                           createFileLabelChoice(this, AfxGetApp()->GetProfileInt("Settings", "FileInLabel", tmclabel::SEVERAL), [this](int mode) {
                               AfxGetApp()->WriteProfileInt("Settings", "FileInLabel", mode);
                               for (TmcDocumentWindow *d : m_documents)
                                   d->widget->viewport()->update();
                           }), {}, nullptr);
+    m_viewport->addChoice(QStringLiteral("task data"),
+                          createTaskLabelChoice(this, AfxGetApp()->GetProfileInt("Settings", "TaskInLabel", tmclabel::SEVERAL), [this](int mode) {
+                              AfxGetApp()->WriteProfileInt("Settings", "TaskInLabel", mode);
+                              for (TmcDocumentWindow *d : m_documents)
+                                  d->widget->viewport()->update();
+                          }), {}, nullptr, true);
     m_viewport->addFlag(AutoFitScroll::createAction(this, AfxGetApp()->GetProfileInt("Settings", "AutoFit", 1) == 1, [this](bool on) {
         AfxGetApp()->WriteProfileInt("Settings", "AutoFit", on ? 1 : 0);
         for (TmcDocumentWindow *d : m_documents)

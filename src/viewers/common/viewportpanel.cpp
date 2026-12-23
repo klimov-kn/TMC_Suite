@@ -150,9 +150,9 @@ void ViewportPanel::addGraphTools(const ViewportGraph &graph)
     });
 }
 
-void ViewportPanel::addChoice(const QString &label, QActionGroup *group, const QStringList &radios, QAction *firstOnly)
+void ViewportPanel::addChoice(const QString &label, QActionGroup *group, const QStringList &radios, QAction *firstOnly, bool sameRow)
 {
-    m_choices << Choice{label, group, radios, firstOnly};
+    m_choices << Choice{label, group, radios, firstOnly, sameRow};
 }
 
 void ViewportPanel::addFlag(QAction *action)
@@ -224,8 +224,10 @@ void ViewportPanel::build(QDialog *dialog)
             m_onAccept << [a, value]() { a->setChecked(value); };
         });
     }
+    QHBoxLayout *row = nullptr;
     for (const Choice &choice : m_choices) {
-        QHBoxLayout *row = new QHBoxLayout;
+        if (!row || !choice.sameRow)
+            all->addLayout(row = new QHBoxLayout);
         QLabel *label = new QLabel(choice.label, panel);
         QComboBox *list = new QComboBox(panel);
         list->setObjectName(choice.group->objectName());
@@ -237,7 +239,6 @@ void ViewportPanel::build(QDialog *dialog)
         label->setBuddy(list);
         row->addWidget(label);
         row->addWidget(list, 1);
-        all->addLayout(row);
         QCheckBox *dependent = boxes.value(choice.firstOnly);
         connect(list, &QComboBox::activated, dialog, [dialog, dependent, radios = choice.radios](int index) {
             if (dependent)

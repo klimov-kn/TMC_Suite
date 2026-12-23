@@ -84,7 +84,8 @@ public:
     /// @param[in] radios     переключатели окна, при которых выбор виден на графике; если ни один не включён,
     ///                       при выборе необычного вида нажимается первый; пусто — не нужны
     /// @param[in] firstOnly  флажок, доступный только при первом действии; NULL — нет
-    void addChoice(const QString &label, QActionGroup *group, const QStringList &radios, QAction *firstOnly);
+    /// @param[in] sameRow    true — поставить в строку предыдущего списка: по высоте окну места мало
+    void addChoice(const QString &label, QActionGroup *group, const QStringList &radios, QAction *firstOnly, bool sameRow = false);
     /// @brief Добавляет флажок.
     /// @param[in] action  действие с состоянием «включено»; владелец — вызывающий
     void addFlag(QAction *action);
@@ -119,6 +120,8 @@ private:
         QStringList radios;
         /// Флажок, доступный только при первом действии; NULL — нет.
         QAction *firstOnly;
+        /// Стоит в строке предыдущего списка.
+        bool sameRow;
     };
 
     /// @brief Строит блок в окне.

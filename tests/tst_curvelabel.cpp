@@ -21,6 +21,8 @@ private slots:
     void several();
     /// @brief Остальные правила и кривые без файла.
     void modes();
+    /// @brief Данные задания: только различающиеся, все, никакие.
+    void task();
 };
 
 void TestCurveLabel::base()
@@ -50,6 +52,27 @@ void TestCurveLabel::several()
     // Короткое имя внутри слова — случайность.
     QCOMPARE(suffix({"a.t", "b.t"}, "a.t", "Back", SEVERAL), std::string(" [a]"));
     QCOMPARE(suffix({"a.t", "b.t"}, "a.t", "A", SEVERAL), std::string());
+}
+
+void TestCurveLabel::task()
+{
+    QCOMPARE(taskSuffix({"a.s", "b.s"}, "a.s", ALWAYS), std::string());   // чтение заданий не подключено
+    g_taskField = [](const std::string &f, int k) -> std::string {
+        if (k == TASK)
+            return f == "a.s" ? "a.tpl" : "set.tpl";
+        if (k == DELTA)
+            return "DELTA=0.5 mm";
+        if (k == N)
+            return f == "a.s" ? "N=1e+17" : f == "b.s" ? "N=2e+17" : "";
+        return "";
+    };
+    QCOMPARE(taskSuffix({"a.s", "b.s"}, "a.s", SEVERAL), std::string(" {N=1e+17}"));
+    QCOMPARE(taskSuffix({"a.s", "b.s"}, "b.s", SEVERAL), std::string(" {set.tpl, N=2e+17}"));
+    QCOMPARE(taskSuffix({"b.s", "b.s", ""}, "b.s", SEVERAL), std::string());
+    QCOMPARE(taskSuffix({"b.s", "c.s"}, "c.s", SEVERAL), std::string());  // у вакуума N нет
+    QCOMPARE(taskSuffix({"a.s"}, "a.s", ALWAYS), std::string(" {a.tpl, N=1e+17, DELTA=0.5 mm}"));
+    QCOMPARE(taskSuffix({"a.s", "b.s"}, "a.s", NEVER), std::string());
+    g_taskField = nullptr;
 }
 
 void TestCurveLabel::modes()

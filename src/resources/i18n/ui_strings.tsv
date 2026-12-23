@@ -1229,6 +1229,9 @@ Distance to a discontinuity (from S11)...	Расстояние до неодно
 Distance to a discontinuity (from S11)	Расстояние до неоднородности (по S11)	common/faultwindow.cpp, common/curvename.cpp, tmc_dn/freqmapwindow.cpp
 Reflection coefficient	Коэффициент отражения	common/faultwindow.cpp, common/curvename.cpp, tmc_dn/freqmapwindow.cpp
 File name in the curve label	Имя файла в подписи кривой	common/faultwindow.cpp, common/curvename.cpp, tmc_dn/freqmapwindow.cpp
+task data	данные задания	common/curvename.cpp
+Those that differ	Которые различаются	common/curvename.cpp
+All: .tpl, N, nu, B, DELTA	Все: .tpl, N, ν, B, DELTA	common/curvename.cpp
 When there are several files	Когда файлов несколько	common/faultwindow.cpp, common/curvename.cpp, tmc_dn/freqmapwindow.cpp
 Always	Всегда	common/faultwindow.cpp, common/curvename.cpp, tmc_dn/freqmapwindow.cpp
 Never	Никогда	common/faultwindow.cpp, common/curvename.cpp, tmc_dn/freqmapwindow.cpp

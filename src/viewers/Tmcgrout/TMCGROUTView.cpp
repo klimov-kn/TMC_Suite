@@ -385,7 +385,7 @@ void CTMCGROUTView::onDrowAxies( CDC *pDC )
    {
 	   if(tmcgrwin.nXType == gr_typX[i].nType ) j = i;
    };
-   text.Format("%s", gr_typX[j].pszXname );
+   text.Format("%s", tmclabel::axis( gr_typX[j].pszXname ) );
    VTextOut( pDC, tmcgrwin.sGrView.nXmax+1200, -tmcgrwin.sGrView.nYmax+700,text);
    graphFit.Axis( 1200 + nTextWidth );
 	
@@ -399,7 +399,7 @@ void CTMCGROUTView::onDrowAxies( CDC *pDC )
    {
 	   if(tmcgrwin.nYType == gr_typY[i].nType ) j = i;
    };
-   text.Format("%s", TmcPhaseViewName( gr_typY[j].pszYname, tmcgrwin.nYType, tmcgrwin.nXType ) );
+   text.Format("%s", tmclabel::axis( TmcPhaseViewName( gr_typY[j].pszYname, tmcgrwin.nYType, tmcgrwin.nXType ) ) );
    VTextOut( pDC, tmcgrwin.sGrView.nXmin+500, -tmcgrwin.sGrView.nYmin+1000,text);
 	
 
@@ -558,14 +558,14 @@ void CTMCGROUTView::OnDrawMouseScrol(CDC* pDC)
 		{
 		   if(tmcgrwin.nXType == gr_typX[i].nType ) j = i;
 		};
-	   text.Format("%s = %lg", gr_typX[j].pszXname, MouseXCoord );
+	   text.Format("%s = %lg", tmclabel::axis( gr_typX[j].pszXname ), MouseXCoord );
 	   VTextOut( pDC,  rectOutXY.TopLeft().x, rectOutXY.BottomRight().y,text);
 
 	   for( i = 0, j = 0; (gr_typY[i].nType != -1) ; i++) 
 	   {
 		   if(tmcgrwin.nYType == gr_typY[i].nType ) j = i;
 	   };
-	   text.Format("%s = %lg", TmcPhaseViewName( gr_typY[j].pszYname, tmcgrwin.nYType, tmcgrwin.nXType ), MouseYCoord );
+	   text.Format("%s = %lg", tmclabel::axis( TmcPhaseViewName( gr_typY[j].pszYname, tmcgrwin.nYType, tmcgrwin.nXType ) ), MouseYCoord );
 	   VTextOut( pDC, rectOutXY.TopLeft().x, rectOutXY.BottomRight().y - 700,text);
 	}
 	else
@@ -2164,13 +2164,13 @@ void CTMCGROUTView::PutTrace1()
 	{
 		if(tmcgrwin.nXType == gr_typX[i].nType ) j = i;
 	};
-	text.Format("%s=%lg", gr_typX[j].pszXname, MouseXCoord );
+	text.Format("%s=%lg", tmclabel::axis( gr_typX[j].pszXname ), MouseXCoord );
 
 	for( i = 0, j = 0; (gr_typY[i].nType != -1) ; i++) 
 	{
 		if(tmcgrwin.nYType == gr_typY[i].nType ) j = i;
 	};
-	text1.Format("%s=%lg", TmcPhaseViewName( gr_typY[j].pszYname, tmcgrwin.nYType, tmcgrwin.nXType ), MouseYCoord );
+	text1.Format("%s=%lg", tmclabel::axis( TmcPhaseViewName( gr_typY[j].pszYname, tmcgrwin.nYType, tmcgrwin.nXType ) ), MouseYCoord );
 	
 	csBuf.Format("%s; %s", text, text1);
 
@@ -2191,10 +2191,10 @@ void CTMCGROUTView::PutStatistics1()
 	{
 		if(tmcgrwin.nYType == gr_typY[i].nType ) j = i;
 	};
-	csBuf.Format("%s", TmcPhaseViewName( gr_typY[j].pszYname, tmcgrwin.nYType, tmcgrwin.nXType ) );
+	csBuf.Format("%s", tmclabel::axis( TmcPhaseViewName( gr_typY[j].pszYname, tmcgrwin.nYType, tmcgrwin.nXType ) ) );
 	
 	const char *pszNote = TmcPhaseViewNote( tmcgrwin.nYType, tmcgrwin.nXType );
-	if( pszNote[0] != '\0' ) csBuf += CString( "; " ) + pszNote;
+	if( pszNote[0] != '\0' ) csBuf += CString( "; " ) + tmclabel::axis( pszNote );
 
 	PutStatistics( csBuf );
 	

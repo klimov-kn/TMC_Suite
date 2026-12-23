@@ -332,6 +332,13 @@ MarkerWindow::MarkerWindow(GraphMarkers *markers, QWidget *parent)
     connect(markers, &QObject::destroyed, this, &QWidget::close);
 }
 
+void MarkerWindow::changeEvent(QEvent *event)
+{
+    QDialog::changeEvent(event);
+    if (event->type() == QEvent::LanguageChange)
+        reload();
+}
+
 void MarkerWindow::reload()
 {
     const MarkerGraph g = m_markers->graph();

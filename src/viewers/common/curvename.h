@@ -8,6 +8,7 @@
 
 #include <QActionGroup>
 #include <QString>
+#include <QWidget>
 
 #include <functional>
 
@@ -30,3 +31,14 @@ QString tmcCurveName(const Doc &doc, int i)
 /// @param[in] saved    сохранённое правило
 /// @param[in] changed  вызывается после смены правила: сохранить его и перерисовать графики
 QActionGroup *createFileLabelChoice(QObject *parent, int saved, const std::function<void(int)> &changed);
+
+/// @brief Строки списка «Данные задания в подписи»: имя .tpl, N, ν, B и шаг сетки.
+/// @param[in] parent   главное окно
+/// @param[in] saved    сохранённое правило
+/// @param[in] changed  вызывается после смены правила
+QActionGroup *createTaskLabelChoice(QObject *parent, int saved, const std::function<void(int)> &changed);
+
+/// @brief Подключает к подписям графика чтение заданий и перевод осей; вызывается один раз при создании окна.
+/// @param[in] window   главное окно
+/// @param[in] refresh  вызывается после смены языка: перерисовать графики и строку состояния
+void tmcInstallLabels(QWidget *window, const std::function<void()> &refresh);
