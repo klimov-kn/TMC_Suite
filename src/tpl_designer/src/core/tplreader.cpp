@@ -2500,6 +2500,22 @@ QString commonPrefix(const QStringList &list)
     return p;
 }
 
+/// @brief Возвращает общую основу имён файлов: `slab_N1e17` и `slab_N2e17` — это `slab` с тегами `N1e17` и `N2e17`.
+/// @param[in] list  имена
+/// @return Общее начало до «_»; у имён без «_» (`horn1`, `horn2`) — просто общее начало
+QString nameStem(const QStringList &list)
+{
+    QString p = commonPrefix(list);
+    const bool whole = std::all_of(list.begin(), list.end(), [&p](const QString &s) {
+        return s.size() == p.size() || s.at(p.size()) == QLatin1Char('_');
+    });
+    if (const qsizetype cut = p.lastIndexOf(QLatin1Char('_')); !whole && cut > 0)
+        p.truncate(cut);
+    while (p.endsWith(QLatin1Char('_')))
+        p.chop(1);
+    return p;
+}
+
 } // namespace
 
 // ===========================================================================
@@ -3134,9 +3150,7 @@ ReadResult readTplText(const QString &text, const QString &baseDir, bool unitsFi
         QStringList files;
         for (const StepModel &s : std::as_const(steps))
             files << stripSweepSuffix(stripFreqSuffix(s.out.file, s.freq));
-        QString base = commonPrefix(files);
-        while (base.endsWith(QLatin1Char('_')))
-            base.chop(1);
+        const QString base = nameStem(files);
         if (!base.isEmpty())
             baseSignal = base;
 
@@ -3151,9 +3165,7 @@ ReadResult readTplText(const QString &text, const QString &baseDir, bool unitsFi
         prj.sweep.angles = sweep.angles;
         prj.sweep.referenceStep = sweep.ref;
     } else if (shapeSets.size() > 1) {
-        QString base = commonPrefix(variantCores);
-        while (base.endsWith(QLatin1Char('_')))
-            base.chop(1);
+        QString base = nameStem(variantCores);
 
         QStringList tags;
         bool goodTags = !base.isEmpty();
@@ -3292,9 +3304,7 @@ ReadResult readTplText(const QString &text, const QString &baseDir, bool unitsFi
                 sCores << core;
         }
         if (sCores.size() > 1) {
-            QString base = commonPrefix(sCores);
-            while (base.endsWith(QLatin1Char('_')))
-                base.chop(1);
+            const QString base = nameStem(sCores);
             prj.output.sMatrixFile = base.isEmpty() ? sCores.first() : base;
         } else {
             prj.output.sMatrixFile = sCores.value(0);
@@ -3335,9 +3345,7 @@ ReadResult readTplText(const QString &text, const QString &baseDir, bool unitsFi
             if (!pCores.contains(c))
                 pCores << c;
         }
-        QString base = commonPrefix(pCores);
-        while (base.endsWith(QLatin1Char('_')))
-            base.chop(1);
+        const QString base = nameStem(pCores);
         prj.output.patternFile = base.isEmpty() ? pCores.value(0) : base;
         for (const StepModel &s : steps) {
             if (s.out.pattern) {

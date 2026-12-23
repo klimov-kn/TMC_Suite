@@ -14,6 +14,7 @@ add_library(tpl_model STATIC
     sigfile.cpp
     ramestimate.cpp
     plasmaprofile.cpp  # профили концентрации плазмы формулой
+    paramseries.cpp    # серия вариантов по N, nu, B, eps
     gridaccuracy.cpp   # точность сетки: ошибка длины волны в средах (как «Точность» ядра)
     tplreader.cpp
     taskfiles.cpp

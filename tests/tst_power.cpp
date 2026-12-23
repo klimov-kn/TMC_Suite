@@ -4,7 +4,10 @@
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QProcess>
+#include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QStandardPaths>
 #include <QTableWidget>
 #include <QTemporaryDir>
@@ -13,9 +16,17 @@
 #include <memory>
 
 #include "TmcPowerBalance.h"
+#include "familywindow.h"
+#include "mapwidget.h"
+#include "seriesdialog.h"
 #include "balancewindow.h"
 #include "i18n/tmci18n.h"
 #include "referencewindow.h"
+
+#include "../src/tpl_designer/src/core/cp1251.h"
+#include "../src/tpl_designer/src/core/emitter.h"
+#include "../src/tpl_designer/src/core/paramseries.h"
+#include "../src/tpl_designer/src/core/tplreader.h"
 
 namespace {
 
@@ -84,6 +95,84 @@ private slots:
         start("touch", "horn", false, horn("", 9));
         start("eps", "slab", false, slab({"RECT_STAT 2; 70; 82; 1; 43;", "RECT_STAT 0.5; 90; 100; 1; 43;"}));
         start("profile", "slab", true, slab({"RECT_STAT_N 4e17*exp(-((x-76)*(x-76))/16); 70; 82; 1; 43;", "RECT_STAT_S 0.02; 82; 90; 1; 43;"}));
+    }
+
+    /// Серия по N из окна TPL Designer, один прогон ядра X, семейство кривых в окне вьювера; каждая кривая — против точной.
+    void seriesOverDensity()
+    {
+        QTemporaryDir work;
+        QFile f(work.filePath(QStringLiteral("slab.tpl")));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(slab({"RECT_STAT_N 400000000000000000.0; 70; 82; 1; 43;"}));
+        f.close();
+        const tpl::ReadResult read = tpl::readTplFile(f.fileName());
+        QVERIFY(read.ok());
+        tpl::Project p = read.project;
+        p.kernel = tpl::Kernel::X;
+        QVERIFY(SeriesDialog::possible(p));
+        SeriesDialog d(p);
+        QCOMPARE(d.findChild<QComboBox *>(QStringLiteral("seriesParam"))->currentData().toInt(), int(tpl::SeriesParam::N));
+        d.findChild<QLineEdit *>(QStringLiteral("seriesFrom"))->setText(QStringLiteral("1e17"));
+        d.findChild<QLineEdit *>(QStringLiteral("seriesTo"))->setText(QStringLiteral("4e17"));
+        d.findChild<QSpinBox *>(QStringLiteral("seriesCount"))->setValue(4);
+        shot(&d, "series_dialog");
+        QVERIFY2(d.result().variants.size() == 4, qPrintable(d.findChild<QLabel *>(QStringLiteral("seriesNote"))->text()));
+        QCOMPARE(d.result().variants[1].tag, QStringLiteral("N2e17"));
+
+        const tpl::Diagnostics check = tpl::validate(d.result());
+        QVERIFY2(check.errors.isEmpty(), qPrintable(check.errors.join('\n')));
+        const QVector<tpl::TaskChunk> chunks = tpl::emitChunks(d.result());
+        QCOMPARE(chunks.size(), 1);
+        const auto write = [&work](const QString &name, const QString &text) {
+            QFile out(work.filePath(name));
+            QVERIFY(out.open(QIODevice::WriteOnly));
+            out.write(tpl::toCp1251(text));
+        };
+        write(QStringLiteral("slab.tpl"), chunks[0].tpl);
+        if (!chunks[0].stepH.isEmpty())
+            write(chunks[0].stepHName, chunks[0].stepH);
+        const QString kernel = QStandardPaths::findExecutable(QStringLiteral("planarrt_x"), {QStringLiteral(TMC_KERNEL_DIR)});
+        if (kernel.isEmpty())
+            QSKIP("the kernel is not built");
+        QProcess k;
+        k.setWorkingDirectory(work.path());
+        k.start(kernel, {f.fileName(), QStringLiteral("/Arb")});
+        QVERIFY(k.waitForFinished(120000));
+        QVERIFY2(k.exitCode() == 0, k.readAll().constData());
+
+        std::vector<FamilyFile> files;
+        for (const QString &n : QDir(work.path()).entryList({QStringLiteral("*.s")})) {
+            const NetworkFile one = networkFile(work.filePath(n));
+            files.push_back({one, taskInfo(one.path)});
+        }
+        QCOMPARE(files.size(), size_t(4));
+        const TaskFile task = taskOf(files[1].file.path);
+        QCOMPARE(task.project.output.sMatrixFile, QStringLiteral("slab"));
+        QCOMPARE(task.project.variants.size(), 4);
+        QCOMPARE(task.project.variants[task.variant].tag, QStringLiteral("N2e17"));
+        for (int i = 0; i < 4; ++i) {
+            QCOMPARE(files[size_t(i)].task.n, (i + 1) * 1e17);
+            tmcslab::Slab s;
+            s.width = 40;
+            s.layers = {{12, 1, 0, (i + 1) * 1e17}};
+            for (size_t j = 0; j < 3; ++j) {
+                const double truth = std::abs(tmcslab::slabResponse(s, files[size_t(i)].file.freq[j]).s21), got = std::abs(files[size_t(i)].file.s[j][2]);
+                QVERIFY2(std::fabs(truth - got) < 0.004, qPrintable(QStringLiteral("%1 %2: %3 / %4").arg(i).arg(j).arg(got).arg(truth)));
+            }
+        }
+        FamilyWindow w([files]() { return files; }, []() { return size_t(0); }, {}, nullptr, nullptr);
+        w.show();
+        QCOMPARE(w.findChild<QComboBox *>(QStringLiteral("param"))->currentData().toInt(), 0);
+        QCOMPARE(w.findChild<QTableWidget *>(QStringLiteral("family"))->rowCount(), 4);
+        shot(&w, "family_curves");
+        w.findChild<QComboBox *>(QStringLiteral("view"))->setCurrentIndex(FAMILY_VIEW_PARAMETER);
+        shot(&w, "family_parameter");
+        w.findChild<QComboBox *>(QStringLiteral("view"))->setCurrentIndex(FAMILY_VIEW_MAP);
+        shot(&w, "family_map");
+        const tmcsens::Grid &g = w.findChild<MapWidget *>()->data();
+        QVERIFY(g.nx > 0 && std::fabs(g.y0 - 1e17) < 1e10);
+        // Угол карты — сама рассчитанная точка.
+        QVERIFY(std::fabs(g.at(g.nx - 1, g.ny - 1) - 20 * std::log10(std::abs(files[3].file.s[2][2]))) < 0.01);
     }
 
     void balanceWithoutLoss()
@@ -194,18 +283,23 @@ private:
             return out;
         }
         for (const QString &n : QDir(m_dir.filePath(run)).entryList({QStringLiteral("*.s")})) {
-            NetworkFile f;
-            f.name = n;
-            f.path = m_dir.filePath(run + QLatin1Char('/') + n);
-            const TmcMatrixFile m = TmcReadMatrixFile(f.path.toLocal8Bit().constData());
-            for (const auto &port : m.ports)
-                f.ports << QString::number(port.first);
-            for (const double v : m.freq)
-                f.freq.push_back(v * 1e-9);
-            f.s = m.s;
-            out.push_back(f);
+            out.push_back(networkFile(m_dir.filePath(run + QLatin1Char('/') + n)));
         }
         return out;
+    }
+
+    static NetworkFile networkFile(const QString &path)
+    {
+        NetworkFile f;
+        f.name = QFileInfo(path).fileName();
+        f.path = path;
+        const TmcMatrixFile m = TmcReadMatrixFile(path.toLocal8Bit().constData());
+        for (const auto &port : m.ports)
+            f.ports << QString::number(port.first);
+        for (const double v : m.freq)
+            f.freq.push_back(v * 1e-9);
+        f.s = m.s;
+        return f;
     }
 
     BalanceWindow *balance(const QByteArray &run)

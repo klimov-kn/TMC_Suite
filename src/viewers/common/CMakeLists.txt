@@ -52,6 +52,7 @@ if(TMC_BUILD_GUI)
       radiation.cpp
       referencewindow.cpp
       balancewindow.cpp
+      familywindow.cpp
       mapwidget.cpp
       arcwindow.cpp
       graphmarkers.cpp

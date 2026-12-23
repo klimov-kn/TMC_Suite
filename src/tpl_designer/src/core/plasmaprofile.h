@@ -58,4 +58,11 @@ bool profileSymmetric(ProfileKind kind);
 /// @return Формула от x, y (у круга — от r); пусто — максимум не положителен или у фигуры нет размера
 QString profileFormula(const DensityProfile &p, const Shape &s);
 
+/// @brief Наибольшее по модулю значение величины плазмы в фигуре.
+/// @param[in] s        фигура
+/// @param[in] number   значение числом
+/// @param[in] formula  формула поля; пусто — берётся число
+/// @return Значение; NaN — формула не вычисляется
+double plasmaPeak(const Shape &s, double number, const QString &formula);
+
 } // namespace tpl

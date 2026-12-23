@@ -6,6 +6,7 @@
 #include "aboutbox.h"
 #include "mainwindow.h"
 
+#include <QSet>
 #include <QActionGroup>
 #include <QApplication>
 #include <QCloseEvent>
@@ -35,6 +36,7 @@
 #include "matchwindow.h"
 #include "networkwindow.h"
 #include "balancewindow.h"
+#include "familywindow.h"
 #include "referencewindow.h"
 #include "sensortools.h"
 #include "smithwindow.h"
@@ -389,6 +391,7 @@ void MainWindow::createViewportPanel()
     m_viewport->addChart(QStringLiteral("Z, Y, ABCD, non-reciprocity..."), "actionNetwork", [this]() { showNetwork(); });
     m_viewport->addChart(QStringLiteral("Matching analysis..."), "actionMatching", [this]() { showMatching(); });
     m_viewport->addChart(QStringLiteral("Distance to a discontinuity (from S11)..."), "actionFault", [this]() { showFault(); });
+    m_viewport->addChart(QStringLiteral("Family of curves over N, B, nu..."), "actionFamily", [this]() { showFamily(); });
     m_viewport->addChart(QStringLiteral("Power balance and efficiency..."), "actionBalance", [this]() { showBalance(); });
     m_viewport->addChart(QStringLiteral("Comparison with the exact solution..."), "actionReference", [this]() { showReference(); });
     m_viewport->addChart(QStringLiteral("Phase difference of two curves..."), "actionPhaseDifference", [this]() { showPhaseDifference(); });
@@ -816,6 +819,23 @@ void MainWindow::showTwoAxes()
                        elementSettings(), save, this))->show();
 }
 
+/// @brief Читает матрицы S одного файла.
+/// @param[in] path  путь к `.s`
+/// @return Файл; без частот — формат другой или данных нет.
+static NetworkFile networkFile(const QString &path)
+{
+    TmcMatrixFile f = TmcReadMatrixFile(path.toLocal8Bit().constData());
+    NetworkFile n;
+    n.path = path;
+    n.name = QFileInfo(path).fileName();
+    for (const auto &[input, mode] : f.ports)
+        n.ports << QString::number(input) + (mode > 1 ? tmci18n::tr(" (мода %1)", " (mode %1)").arg(mode) : QString());
+    for (const double v : f.freq)
+        n.freq.push_back(v * 1e-9);
+    n.s = std::move(f.s);
+    return n;
+}
+
 /// @brief Читает матрицы S всех файлов документа.
 /// @param[in] doc  графики документа
 /// @return Файлы, в которых есть данные.
@@ -823,18 +843,41 @@ static std::vector<NetworkFile> networkFiles(const TMC_GR_DOC &doc)
 {
     std::vector<NetworkFile> out;
     for (const QByteArray &name : dataFiles(doc)) {
-        TmcMatrixFile f = TmcReadMatrixFile(name.constData());
-        if (f.freq.empty())
+        NetworkFile n = networkFile(QString::fromLocal8Bit(name));
+        if (!n.freq.empty())
+            out.push_back(std::move(n));
+    }
+    return out;
+}
+
+/// @brief Файлы семейства: из документа и остальные варианты тех же заданий рядом с ними.
+/// @param[in] doc  графики документа
+static std::vector<FamilyFile> familyFiles(const TMC_GR_DOC &doc)
+{
+    std::vector<FamilyFile> out;
+    QSet<QString> seen;
+    const auto add = [&](NetworkFile &&n) {
+        if (n.freq.empty() || seen.contains(QFileInfo(n.path).absoluteFilePath().toLower()))
+            return;
+        seen << QFileInfo(n.path).absoluteFilePath().toLower();
+        const TaskInfo t = taskInfo(n.path);
+        out.push_back({std::move(n), t});
+    };
+    for (NetworkFile &n : networkFiles(doc)) {
+        const QString path = n.path;
+        const TaskFile task = taskOf(path);
+        add(std::move(n));
+        if (task.variant < 0)
             continue;
-        NetworkFile n;
-        n.path = QString::fromLocal8Bit(name);
-        n.name = QFileInfo(n.path).fileName();
-        for (const auto &[input, mode] : f.ports)
-            n.ports << QString::number(input) + (mode > 1 ? tmci18n::tr(" (мода %1)", " (mode %1)").arg(mode) : QString());
-        for (const double v : f.freq)
-            n.freq.push_back(v * 1e-9);
-        n.s = std::move(f.s);
-        out.push_back(std::move(n));
+        // Хвост после тега (вход _p2) у всего семейства один.
+        const QDir dir = QFileInfo(path).dir();
+        const QString own = task.project.output.sMatrixFile + QLatin1Char('_') + task.project.variants[task.variant].tag;
+        const QString tail = QFileInfo(path).fileName().mid(own.size());
+        for (const tpl::Variant &v : task.project.variants) {
+            const QString other = dir.filePath(task.project.output.sMatrixFile + QLatin1Char('_') + v.tag + tail);
+            if (QFileInfo::exists(other))
+                add(networkFile(other));
+        }
     }
     return out;
 }
@@ -864,6 +907,21 @@ void MainWindow::showReference()
         (new ReferenceWindow([d]() { return networkFiles(d->doc->grdoc); }, [d]() { return tmcDocStamp(d->doc->grdoc); },
                              AfxGetApp()->GetProfileInt("Settings", "ReferenceView", REFERENCE_VIEW_DB),
                              [](int v) { AfxGetApp()->WriteProfileInt("Settings", "ReferenceView", v); }, this))->show();
+}
+
+void MainWindow::showFamily()
+{
+    TmcDocumentWindow *d = activeDocument();
+    if (!d)
+        return;
+    FamilySettings settings;
+    settings.view = AfxGetApp()->GetProfileInt("Settings", "FamilyView", settings.view);
+    settings.quantity = AfxGetApp()->GetProfileInt("Settings", "FamilyQuantity", settings.quantity);
+    const auto save = [](const FamilySettings &s) {
+        AfxGetApp()->WriteProfileInt("Settings", "FamilyView", s.view);
+        AfxGetApp()->WriteProfileInt("Settings", "FamilyQuantity", s.quantity);
+    };
+    (new FamilyWindow([d]() { return familyFiles(d->doc->grdoc); }, [d]() { return tmcDocStamp(d->doc->grdoc); }, settings, save, this))->show();
 }
 
 void MainWindow::showBalance()

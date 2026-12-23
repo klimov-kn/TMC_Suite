@@ -13,7 +13,7 @@
 #include <cmath>
 
 #include "curvelabel.h"
-#include "expr.h"
+#include "plasmaprofile.h"
 #include "tplreader.h"
 
 namespace {
@@ -40,23 +40,6 @@ const Task &readTask(const QString &path)
         t = Task{time, r.project, r.ok()};
     }
     return t;
-}
-
-/// @brief Наибольшее по модулю значение величины плазмы у фигуры.
-double largest(const tpl::Shape &s, double number, const QString &formula)
-{
-    if (formula.trimmed().isEmpty())
-        return number;
-    const tpl::ExprProgram prog = tpl::ExprProgram::compile(formula);
-    const QPointF shift = s.epsOrigin() - tpl::plasmaOrigin(s);
-    double best = std::numeric_limits<double>::quiet_NaN();
-    if (prog.valid())
-        for (const QPointF &p : tpl::epsSamplePoints(s)) {
-            const double v = prog.evalEps(p.x() + shift.x(), p.y() + shift.y()).value_or(std::numeric_limits<double>::quiet_NaN());
-            if (std::isfinite(v) && !(std::fabs(v) <= std::fabs(best)))
-                best = v;
-        }
-    return best;
 }
 
 /// @brief Относится ли файл результатов к заданию; находит вариант геометрии.
@@ -137,17 +120,33 @@ TaskInfo find(const QString &dataFile)
         if (std::isfinite(v) && !(std::fabs(v) <= std::fabs(*to)))
             *to = v;
     };
-    for (const tpl::Shape &s : t.project.shapes) {
-        if (t.variant >= 0 && !t.project.variants[t.variant].isEnabled(s.id))
-            continue;
-        const tpl::Plasma &pl = s.plasma;
-        if (pl.hasN && pl.nFile.isEmpty())
-            top(&info.n, largest(s, pl.n, pl.nFormula));
-        if (pl.collides())
-            top(&info.nu, pl.nu);
-        if (pl.hasB && pl.bFile.isEmpty())
-            top(&info.b, largest(s, pl.b, pl.bFormula));
-    }
+    const auto &variants = t.project.variants;
+    const auto read = [&](bool own) {
+        TaskInfo r;
+        for (const tpl::Shape &s : t.project.shapes) {
+            if (t.variant >= 0 && !variants[t.variant].isEnabled(s.id))
+                continue;
+            if (own && std::all_of(variants.begin(), variants.end(), [&s](const tpl::Variant &v) { return v.isEnabled(s.id); }))
+                continue;
+            const tpl::Plasma &pl = s.plasma;
+            if (pl.hasN && pl.nFile.isEmpty())
+                top(&r.n, tpl::plasmaPeak(s, pl.n, pl.nFormula));
+            if (pl.collides())
+                top(&r.nu, pl.nu);
+            if (pl.hasB && pl.bFile.isEmpty())
+                top(&r.b, tpl::plasmaPeak(s, pl.b, pl.bFormula));
+            if (s.material == tpl::Material::Dielectric && !pl.any() && !s.hasEpsProfile() && !tpl::hasEpsTable(s))
+                top(&r.eps, s.eps);
+        }
+        return r;
+    };
+    // Чем вариант отличается от других, важнее общей для всех среды.
+    const TaskInfo own = read(true), all = read(false);
+    const auto pick = [](double a, double b) { return std::isfinite(a) ? a : b; };
+    info.n = pick(own.n, all.n);
+    info.nu = pick(own.nu, all.nu);
+    info.b = pick(own.b, all.b);
+    info.eps = pick(own.eps, all.eps);
     return info;
 }
 

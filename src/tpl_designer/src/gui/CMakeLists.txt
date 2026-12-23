@@ -10,6 +10,7 @@ set(GUI_SOURCES
     calculatordialog.cpp
     plasmabandstrip.cpp
     profiledialog.cpp
+    seriesdialog.cpp
     issuedialog.cpp
     shapedialog.cpp
     epstabledialog.cpp

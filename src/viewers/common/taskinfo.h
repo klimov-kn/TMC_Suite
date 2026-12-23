@@ -26,6 +26,8 @@ struct TaskFile
 TaskFile taskOf(const QString &dataFile);
 
 /// @brief Данные задания для подписи кривой.
+///
+/// У варианта геометрии сначала берутся фигуры, которых нет в других вариантах: ими варианты и отличаются.
 struct TaskInfo
 {
     QString path;          ///< путь к .tpl; пусто — задание не найдено
@@ -33,6 +35,7 @@ struct TaskInfo
     double n = std::numeric_limits<double>::quiet_NaN();  ///< наибольшая N среди фигур, м^-3; нет плазмы — не число
     double nu = std::numeric_limits<double>::quiet_NaN(); ///< наибольшая ν, 1/с
     double b = std::numeric_limits<double>::quiet_NaN();  ///< наибольшее по модулю B, Тл
+    double eps = std::numeric_limits<double>::quiet_NaN(); ///< наибольшая eps диэлектриков, заданных числом
 };
 
 /// @brief Находит задание файла результатов и читает его данные.

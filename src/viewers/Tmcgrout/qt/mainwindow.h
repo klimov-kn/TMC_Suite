@@ -107,6 +107,7 @@ private slots:
     void showNetwork();
     void showReference();
     void showBalance();
+    void showFamily();
 
 private:
     /// @brief Наполняет блок графиков окна Viewport: графики в отдельных окнах, картинка и данные, маркеры, вид фазы, флажки.

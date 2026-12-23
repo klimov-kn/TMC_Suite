@@ -3,10 +3,13 @@
 /// @see https://www.tamic.ru/docs/theory/plasma.html
 #include "plasmaprofile.h"
 
+#include "expr.h"
+
 #include "emitter.h"
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace tpl {
 namespace {
@@ -97,6 +100,22 @@ QString profileFormula(const DensityProfile &p, const Shape &s)
         return num(edge) + term(rise) + QStringLiteral("/(cosh(%1/%2)*cosh(%1/%2))").arg(u, num(w));
     }
     return {};
+}
+
+double plasmaPeak(const Shape &s, double number, const QString &formula)
+{
+    if (formula.trimmed().isEmpty())
+        return number;
+    const ExprProgram prog = ExprProgram::compile(formula);
+    const QPointF shift = s.epsOrigin() - plasmaOrigin(s);
+    double best = std::numeric_limits<double>::quiet_NaN();
+    if (prog.valid())
+        for (const QPointF &p : epsSamplePoints(s)) {
+            const double v = prog.evalEps(p.x() + shift.x(), p.y() + shift.y()).value_or(std::numeric_limits<double>::quiet_NaN());
+            if (std::isfinite(v) && !(std::fabs(v) <= std::fabs(best)))
+                best = v;
+        }
+    return best;
 }
 
 } // namespace tpl

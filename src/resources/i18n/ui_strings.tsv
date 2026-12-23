@@ -1251,3 +1251,10 @@ Take from the task	Взять из задания	common/referencewindow.cpp
 Add a layer	Добавить слой	common/referencewindow.cpp
 Remove the layer	Убрать слой	common/referencewindow.cpp
 Excited input:	Возбуждённый вход:	common/balancewindow.cpp
+Family of curves over N, B, nu	Семейство кривых по N, B, ν	common/familywindow.cpp
+Family of curves over N, B, nu...	Семейство кривых по N, B, ν…	TMCGROUT
+Curves over frequency	Кривые от частоты	common/familywindow.cpp
+Over the parameter at one frequency	От параметра на одной частоте	common/familywindow.cpp
+Color map	Цветная карта	common/familywindow.cpp
+Parameter:	Параметр:	common/familywindow.cpp
+Frequency, GHz:	Частота, ГГц:	common/familywindow.cpp

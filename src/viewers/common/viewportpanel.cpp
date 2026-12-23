@@ -179,6 +179,8 @@ QGroupBox *ViewportPanel::buttons(const QString &title, const QList<QAction *> &
     QGroupBox *box = new QGroupBox(title, dialog);
     QGridLayout *grid = new QGridLayout(box);
     grid->setContentsMargins(4, 4, 4, 4);
+    // Строк не больше трёх: иначе прежним полям окна не хватает высоты.
+    const int columns = std::max(kColumns, int(actions.size() + 2) / 3);
     for (int i = 0; i < actions.size(); ++i) {
         QAction *a = actions[i];
         QPushButton *b = new QPushButton(a->text(), box);
@@ -193,7 +195,7 @@ QGroupBox *ViewportPanel::buttons(const QString &title, const QList<QAction *> &
             if (QAbstractButton *ok = dialog->findChild<QAbstractButton *>(QStringLiteral("IDOK")))
                 ok->click();
         });
-        grid->addWidget(b, i / kColumns, i % kColumns);
+        grid->addWidget(b, i / columns, i % columns);
     }
     return box;
 }
