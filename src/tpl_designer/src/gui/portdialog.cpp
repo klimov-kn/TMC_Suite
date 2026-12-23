@@ -246,6 +246,7 @@ void PortDialog::buildExcitation(QWidget *parent)
     ff->setContentsMargins(0, 6, 0, 0);
     m_shape = new QComboBox;
     m_shape->addItem(tpl::tr("Непрерывный сигнал", "Continuous signal"), int(SignalShape::Continuous));
+    m_shape->addItem(tpl::tr("Плавный импульс", "Smooth pulse"), int(SignalShape::Smooth));
     m_shape->addItem(tpl::tr("Гауссов импульс", "Gaussian pulse"), int(SignalShape::Gaussian));
     m_shape->addItem(tpl::tr("Прямоугольный импульс", "Rectangular pulse"), int(SignalShape::Rectangular));
     m_shape->addItem(tpl::tr("Своя огибающая Amp(t, f)", "Own envelope Amp(t, f)"), int(SignalShape::Expression));
@@ -266,12 +267,14 @@ void PortDialog::buildExcitation(QWidget *parent)
     m_phase = spin(p.signal.phase * 180.0 / M_PI, -360, 360, QStringLiteral(" °"), 1, 1.0);
     m_phase->setObjectName(QStringLiteral("signalPhase"));
     ff->addRow(tpl::tr("Фаза:", "Phase:"), m_phase);
-    m_center = spin(p.signal.center, 0, 1e6, tpl::tr(" нс", " ns"));
+    m_center = spin(shownCenter(p.signal), 0, 1e6, tpl::tr(" нс", " ns"));
     m_center->setObjectName(QStringLiteral("signalCenter"));
     ff->addRow(tpl::tr("Центр импульса:", "Pulse center:"), m_center);
-    m_duration = spin(p.signal.duration, 0.001, 1e6, tpl::tr(" нс", " ns"));
+    m_rowLabel.insert(m_center, ff->labelForField(m_center));
+    m_duration = spin(shownDuration(p.signal), 0.001, 1e6, tpl::tr(" нс", " ns"));
     m_duration->setObjectName(QStringLiteral("signalDuration"));
     ff->addRow(tpl::tr("Длительность:", "Duration:"), m_duration);
+    m_rowLabel.insert(m_duration, ff->labelForField(m_duration));
     m_sourceStack->addWidget(fpage);
 
     // --- страница «файлом» ---
@@ -292,7 +295,7 @@ void PortDialog::buildExcitation(QWidget *parent)
     m_wAmp = spin(w.amplitude, -1e6, 1e6, QString(), 4);
     wf->addRow(tpl::tr("Амплитуда (отн. ед.):", "Amplitude (rel. units):"), m_wAmp);
     m_wStart = spin(w.start, 0, 1e6, tpl::tr(" нс", " ns"));
-    wf->addRow(tpl::tr("Начало сигнала:", "Signal start:"), m_wStart);
+    row(startLabel(w.kind), m_wStart);
 
     m_wDuration = spin(w.duration, 0.0001, 1e6, tpl::tr(" нс", " ns"));
     row(tpl::tr("Длительность посылки:", "Burst duration:"), m_wDuration);
@@ -308,7 +311,7 @@ void PortDialog::buildExcitation(QWidget *parent)
     m_wPeriods->setRange(1, 100000);
     m_wPeriods->setValue(std::max(1, w.periods));
     row(tpl::tr("Периодов в посылке:", "Periods in the burst:"), m_wPeriods);
-    m_wWidth = spin(w.width, 0.0001, 1e6, tpl::tr(" нс", " ns"), 4, 0.05);
+    m_wWidth = spin(shownWidth(w), 0.0001, 1e6, tpl::tr(" нс", " ns"), 4, 0.05);
     row(tpl::tr("Длительность tau:", "Duration tau:"), m_wWidth);
     m_wRise = spin(w.rise, 0.0, 1e6, tpl::tr(" нс", " ns"), 4, 0.01);
     row(tpl::tr("Фронт:", "Rise:"), m_wRise);
@@ -358,6 +361,11 @@ void PortDialog::buildExcitation(QWidget *parent)
     connect(m_phase, &QDoubleSpinBox::valueChanged, this, touch);
     connect(m_center, &QDoubleSpinBox::valueChanged, this, touch);
     connect(m_duration, &QDoubleSpinBox::valueChanged, this, touch);
+    connect(m_gallery, &SignalGallery::currentChanged, this, [this] {
+        // Обычные 40 нс посылки для одного импульса длиннее всего расчёта: начинаем с 1 нс.
+        if (m_gallery->current() == Waveform::Smooth && m_wDuration->value() >= m_project.timeMax)
+            m_wDuration->setValue(std::min(1.0, m_project.timeMax / 2));
+    });
     connect(m_gallery, &SignalGallery::currentChanged, this, touch);
     for (QDoubleSpinBox *s : {m_wAmp, m_wStart, m_wDuration, m_wF1, m_wF2, m_wWidth, m_wRise,
                               m_wFall})
@@ -439,12 +447,18 @@ void PortDialog::refresh()
     m_byFile->setEnabled(active);
 
     const auto shape = SignalShape(m_shape->currentData().toInt());
-    const bool pulse = shape == SignalShape::Gaussian || shape == SignalShape::Rectangular;
+    const bool pulse = shape == SignalShape::Gaussian || shape == SignalShape::Rectangular || shape == SignalShape::Smooth;
     const bool ownAmp = shape == SignalShape::Expression;
     m_ampExpr->setEnabled(ownAmp);
     m_amp->setEnabled(!ownAmp); // амплитуда — внутри формулы
     m_center->setEnabled(pulse);
     m_duration->setEnabled(pulse);
+    // Число в поле — то, что видно на графике и в таблице TMCROS, поэтому подпись говорит, где оно измерено.
+    if (auto *lab = qobject_cast<QLabel *>(m_rowLabel.value(m_center)))
+        lab->setText(shape == SignalShape::Smooth ? tpl::tr("Задержка (начало):", "Delay (start):") : tpl::tr("Центр импульса:", "Pulse center:"));
+    if (auto *lab = qobject_cast<QLabel *>(m_rowLabel.value(m_duration)))
+        lab->setText(shape == SignalShape::Gaussian ? tpl::tr("Длительность на половине высоты:", "Duration at half height:")
+                                                    : tpl::tr("Длительность (от начала до конца):", "Duration (start to end):"));
 
     // Показываем только те поля, которые у выбранной формы есть. Двенадцать строк
     // сразу — это способ спрятать нужную: у гребёнки нет ни фронта, ни периодов.
@@ -475,6 +489,13 @@ void PortDialog::refresh()
                             : (f.rate ? tpl::tr("Частота повторения:", "Repetition frequency:")
                                       : tpl::tr("Несущая:", "Carrier:")));
     }
+
+    if (auto *lab = qobject_cast<QLabel *>(m_rowLabel.value(m_wStart)))
+        lab->setText(startLabel(kind));
+    if (auto *lab = qobject_cast<QLabel *>(m_rowLabel.value(m_wDuration)))
+        lab->setText(durationLabel(kind));
+    if (auto *lab = qobject_cast<QLabel *>(m_rowLabel.value(m_wWidth)))
+        lab->setText(widthLabel(kind));
 
     const Port p = port();
     m_preview->setPort(p, m_project);
@@ -640,6 +661,18 @@ void PortDialog::refresh()
                        "окно — весь счёт.",
                        "The kernel multiplies the carrier by this formula. t is in ns, f is the step "
                        "frequency, GHz; the window is the whole run.");
+    } else if (shape == SignalShape::Smooth) {
+        const double from = p.signal.center - p.signal.duration / 2, to = p.signal.center + p.signal.duration / 2;
+        hint = tpl::tr("Огибающая идёт от нуля в %1 нс до нуля в %2 нс, вершина %3 — в %4 нс. На половине высоты — %5 нс.",
+                       "The envelope runs from zero at %1 ns to zero at %2 ns, its peak %3 is at %4 ns. At half height it is %5 ns.")
+                   .arg(from, 0, 'g', 5).arg(to, 0, 'g', 5).arg(p.signal.amplitude, 0, 'g', 5).arg(p.signal.center, 0, 'g', 5)
+                   .arg(p.signal.duration / 2, 0, 'g', 5);
+        if (to > m_project.timeMax) {
+            hint = tpl::tr("⚠ Импульс кончается в %1 нс, а счёт — в %2 нс: хвост обрежется.",
+                           "⚠ The pulse ends at %1 ns but the run ends at %2 ns: its tail will be cut off.")
+                       .arg(to, 0, 'g', 5).arg(m_project.timeMax, 0, 'g', 5);
+            warnColor = true;
+        }
     } else if (shape == SignalShape::Gaussian) {
         // Гаусс, начатый позже нуля: при t = 0 он уже не равен нулю, и фронт обрублен.
         const double x = p.signal.center / std::max(p.signal.duration, 1e-9), cut = std::exp(-x * x);
@@ -649,9 +682,9 @@ void PortDialog::refresh()
                        .arg(100 * cut, 0, 'f', cut < 0.1 ? 1 : 0).arg(2.15 * p.signal.duration, 0, 'g', 3);
             warnColor = true;
         } else {
-            hint = tpl::tr("Гауссов импульс симметричен: «Центр» только сдвигает его по времени, «Длительность» меняет ширину. Разные фронт и "
+            hint = tpl::tr("Гауссов импульс симметричен: «Центр» только сдвигает его по времени, длительность задаётся на половине высоты. Разные фронт и "
                            "спад дают «Своя огибающая» и «Файлом сигнала».",
-                           "A Gaussian pulse is symmetric: Center only shifts it in time, Duration changes its width. For a different rise and "
+                           "A Gaussian pulse is symmetric: Center only shifts it in time, the duration is set at half height. For a different rise and "
                            "fall use Own envelope or By signal file.");
         }
     } else {
@@ -695,8 +728,18 @@ Port PortDialog::port() const
     const double degrees = p.signal.phase * 180.0 / M_PI, shown = takeSpin(m_phase, degrees);
     if (shown != degrees)
         p.signal.phase = shown * M_PI / 180.0;
-    p.signal.center = takeSpin(m_center, p.signal.center);
-    p.signal.duration = takeSpin(m_duration, p.signal.duration);
+    // Поля показывают начало или ширину на половине высоты, модель хранит центр и tau.
+    Signal was = m_port.signal;
+    was.shape = p.signal.shape;
+    const double length = takeSpin(m_duration, shownDuration(was)), at = takeSpin(m_center, shownCenter(was));
+    if (length != shownDuration(was))
+        p.signal.duration = p.signal.shape == SignalShape::Gaussian ? length / kHalfHeight : length;
+    if (p.signal.shape == SignalShape::Smooth) {
+        if (std::fabs(at + p.signal.duration / 2 - p.signal.center) > 1e-9)
+            p.signal.center = at + p.signal.duration / 2;
+    } else {
+        p.signal.center = at;
+    }
 
     Waveshape w;
     w.kind = m_gallery->current();
@@ -707,7 +750,7 @@ Port PortDialog::port() const
     w.f2 = m_wF2->value();
     w.tones = m_wTones->value();
     w.periods = m_wPeriods->value();
-    w.width = m_wWidth->value();
+    w.width = widthFromField(m_wWidth, w.kind, m_port.signal.wave.width);
     w.rise = m_wRise->value();
     w.fall = m_wFall->value();
     w.expression = m_wExpr->text();

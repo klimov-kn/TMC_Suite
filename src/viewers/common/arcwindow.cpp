@@ -108,7 +108,8 @@ ArcWindow::ArcWindow(std::function<QStringList()> files, const ArcSettings &sett
     m_end = spin("to", 0, 1e9, 4, 0, text2("авто", "auto"));
     m_angle = spin("angle", kNoAngle, 100000, 2, kNoAngle, text2("максимум", "maximum"));
     m_freq = spin("freq", 0, 1e6, 4, 0, text2("FREQ задания", "task FREQ"));
-    m_amplitude = spin("amplitude", 1e-9, 1e9, 6, m_settings.amplitude, QString());
+    m_amplitude = spin("amplitude", 0, 1e9, 6, m_settings.amplitude, text2("как в задании", "as in the task"));
+    m_amplitude->setMaximumWidth(150);
 
     QVBoxLayout *all = new QVBoxLayout(this);
     QHBoxLayout *top = new QHBoxLayout, *second = new QHBoxLayout;
@@ -231,7 +232,7 @@ double ArcWindow::factor() const
 {
     const int i = m_arc->currentIndex();
     const double peak = i >= 0 ? m_items[size_t(i)].run->peak : 0;
-    return peak > 0 ? m_amplitude->value() / peak : m_amplitude->value();
+    return amplitudeFactor(m_amplitude->value(), peak);
 }
 
 void ArcWindow::reload()

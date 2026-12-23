@@ -186,6 +186,8 @@ private:
     QSpinBox *m_periods = nullptr;
     /// Ширина импульса, нс.
     QDoubleSpinBox *m_width = nullptr;
+    /// Ширина (tau) из открытого файла, нс: непоправленное поле возвращает её без округления.
+    double m_openedWidth = 0.2;
     /// Длительность переднего фронта, нс.
     QDoubleSpinBox *m_rise = nullptr;
     /// Длительность заднего фронта, нс.

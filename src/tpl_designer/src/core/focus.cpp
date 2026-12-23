@@ -44,7 +44,7 @@ double signalStart(const Signal &s, double freq)
 {
     if (s.source == SignalSource::File)
         return s.wave.kind == Waveform::Table && !s.wave.points.isEmpty() ? s.wave.points.first().x() : s.wave.start;
-    return s.shape == SignalShape::Gaussian ? s.center : freq > 0 ? s.phase / (2 * kPi * freq) : 0;
+    return s.shape == SignalShape::Gaussian || s.shape == SignalShape::Smooth ? s.center : freq > 0 ? s.phase / (2 * kPi * freq) : 0;
 }
 
 double &signalAmplitude(Signal &s)
@@ -156,6 +156,8 @@ bool delaySignal(Signal *s, double tau, double freq)
     if (s->shape == SignalShape::Expression)
         return tau == 0;
     s->center += tau;
+    if (s->shape == SignalShape::Smooth)
+        return true;        // несущая привязана к вершине импульса и сдвигается вместе с ней
     s->phase = std::remainder(s->phase + 2 * kPi * freq * tau, 2 * kPi);
     return true;
 }
@@ -163,9 +165,9 @@ bool delaySignal(Signal *s, double tau, double freq)
 QString applyDelays(Project *p, const QVector<int> &ports, const QVector<double> &delays, const QVector<double> &weights)
 {
     const Signal base = commonPulse(*p, ports);
-    if (base.source == SignalSource::Formula && base.shape != SignalShape::Gaussian)
-        return tr("Складывать можно импульсы: выберите у входа гауссов импульс или сигнал из файла.",
-                  "Only pulses can be summed: choose a Gaussian pulse or a signal from a file for the port.");
+    if (base.source == SignalSource::Formula && base.shape != SignalShape::Gaussian && base.shape != SignalShape::Smooth)
+        return tr("Складывать можно импульсы: выберите у входа плавный или гауссов импульс либо сигнал из файла.",
+                  "Only pulses can be summed: choose a smooth or a Gaussian pulse or a signal from a file for the port.");
     Project out = *p;
     for (Port &q : out.ports) {
         const int k = int(ports.indexOf(q.id));
@@ -288,7 +290,8 @@ QVector<SideBeam> sideBeams(const Project &p, const QVector<int> &ports, const Q
         }
     const Signal pulse = commonPulse(p, ports);
     const double freq = p.freqs.value(0);
-    if (at.size() < 2 || at.size() != delays.size() || pulse.source != SignalSource::Formula || pulse.shape != SignalShape::Gaussian
+    if (at.size() < 2 || at.size() != delays.size() || pulse.source != SignalSource::Formula
+        || (pulse.shape != SignalShape::Gaussian && pulse.shape != SignalShape::Smooth)
         || pulse.duration <= 0 || freq <= 0)
         return out;
     centre /= double(at.size());
@@ -302,6 +305,11 @@ QVector<SideBeam> sideBeams(const Project &p, const QVector<int> &ports, const Q
     const QPointF way = target - centre;
     const double radius = std::hypot(way.x(), way.y()), normal = std::atan2(axis.y(), axis.x()) * 180 / kPi;
     *main = std::atan2(way.y(), way.x()) * 180 / kPi;
+    const auto envelope = [&](double t) {
+        if (pulse.shape == SignalShape::Gaussian)
+            return std::exp(-std::pow(t / pulse.duration, 2));
+        return std::fabs(t) < pulse.duration / 2 ? 0.5 + 0.5 * std::cos(2 * kPi * t / pulse.duration) : 0.0;
+    };
     const auto level = [&](double degrees) {
         const QPointF q = centre + radius * QPointF(std::cos(degrees * kPi / 180), std::sin(degrees * kPi / 180));
         QVector<double> t;
@@ -312,7 +320,7 @@ QVector<SideBeam> sideBeams(const Project &p, const QVector<int> &ports, const Q
         for (double s = *first - pulse.duration; s <= *last + pulse.duration; s += pulse.duration / 12) {
             std::complex<double> sum;
             for (int i = 0; i < t.size(); ++i)
-                sum += weights.value(i, 1.0) * std::exp(-std::pow((s - t[i]) / pulse.duration, 2)) * std::polar(1.0, -2 * kPi * freq * (t[i] - *first));
+                sum += weights.value(i, 1.0) * envelope(s - t[i]) * std::polar(1.0, -2 * kPi * freq * (t[i] - *first));
             most = std::max(most, std::abs(sum));
         }
         return most;

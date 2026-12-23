@@ -268,6 +268,62 @@ private slots:
         center->setValue(0.1); // фронт обрублен
         QVERIFY(hint->text().contains(QChar(0x26A0)));
     }
+
+    // Поля импульса: число в поле — то, что видно на графике; непоправленное tau не округляется.
+    void pulseFields()
+    {
+        m_p.freqs = {10.0};
+        Port port;
+        port.active = true;
+        port.from = 0;
+        port.to = 20;
+        port.signal.shape = SignalShape::Gaussian;
+        port.signal.center = 1.23456789;
+        port.signal.duration = 0.3000012345;
+        port.signal.wave.kind = Waveform::GaussVideo;
+        port.signal.wave.width = 0.1000012345;
+        {
+            PortDialog dialog(port, m_p);
+            auto *length = dialog.findChild<QDoubleSpinBox *>(QStringLiteral("signalDuration"));
+            QVERIFY(length);
+            QVERIFY(std::fabs(length->value() - 0.4995) < 1e-3);    // ширина на половине высоты
+            QCOMPARE(dialog.port().signal.duration, port.signal.duration);
+            QCOMPARE(dialog.port().signal.center, port.signal.center);
+            QCOMPARE(dialog.port().signal.wave.width, port.signal.wave.width);
+            length->setValue(0.6);
+            QVERIFY(std::fabs(dialog.port().signal.duration * kHalfHeight - 0.6) < 1e-9);
+        }
+        port.signal.shape = SignalShape::Smooth;
+        port.signal.center = 0.7;
+        port.signal.duration = 1;
+        PortDialog dialog(port, m_p);
+        auto *start = dialog.findChild<QDoubleSpinBox *>(QStringLiteral("signalCenter"));
+        auto *length = dialog.findChild<QDoubleSpinBox *>(QStringLiteral("signalDuration"));
+        QVERIFY(std::fabs(start->value() - 0.2) < 1e-9 && std::fabs(length->value() - 1) < 1e-9);
+        start->setValue(0);
+        length->setValue(0.8);
+        const QString shots = qEnvironmentVariable("TMC_SHOTS");
+        for (const bool file : {false, true}) {
+            port.signal.source = file ? SignalSource::File : SignalSource::Formula;
+            port.signal.wave.kind = Waveform::Smooth;
+            port.signal.wave.duration = 1;
+            for (const SignalShape shape : {SignalShape::Smooth, SignalShape::Gaussian}) {
+                port.signal.shape = shape;
+                if (file && shape == SignalShape::Gaussian)
+                    port.signal.wave.kind = Waveform::GaussVideo;
+                PortDialog view(port, m_p);
+                view.show();
+                QVERIFY(QTest::qWaitForWindowExposed(&view));
+                const QPixmap shot = view.grab();
+                QVERIFY(!shot.isNull());
+                if (!shots.isEmpty())
+                    shot.save(shots + QStringLiteral("/port_%1_%2.png").arg(file).arg(int(shape)));
+            }
+        }
+        const Signal s = dialog.port().signal;
+        QCOMPARE(int(s.shape), int(SignalShape::Smooth));
+        QVERIFY(std::fabs(s.center - 0.4) < 1e-9 && std::fabs(s.duration - 0.8) < 1e-9);
+    }
 };
 
 QTEST_MAIN(TstTplCanvas)

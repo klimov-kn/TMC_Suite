@@ -44,7 +44,7 @@ struct ArcSettings
     int view = ARC_VIEW_SURFACE;    ///< `ArcView`
     int show = 0;                   ///< `tmcsens::Show`
     double depth = 40;              ///< глубина шкалы, дБ
-    double amplitude = 1;           ///< амплитуда входа
+    double amplitude = 0;           ///< амплитуда входа; 0 — как в задании
 };
 
 /// Окно дуги датчиков.

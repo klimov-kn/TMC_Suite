@@ -2261,8 +2261,13 @@ void MainWindow::refreshSummary()
                 sig = tpl::tr("АКТИВНЫЙ, непрерывный, амплитуда %1", "ACTIVE, continuous, amplitude %1").arg(p.signal.amplitude);
                 break;
             case SignalShape::Gaussian:
-                sig = tpl::tr("АКТИВНЫЙ, гауссов импульс, длительность %1 нс, центр %2 нс", "ACTIVE, Gaussian pulse, duration %1 ns, center %2 ns")
-                          .arg(p.signal.duration).arg(p.signal.center);
+                sig = tpl::tr("АКТИВНЫЙ, гауссов импульс, на половине высоты %1 нс, центр %2 нс", "ACTIVE, Gaussian pulse, %1 ns at half height, center %2 ns")
+                          .arg(p.signal.duration * kHalfHeight, 0, 'g', 4).arg(p.signal.center);
+                break;
+            case SignalShape::Smooth:
+                sig = tpl::tr("АКТИВНЫЙ, плавный импульс, амплитуда %1, длительность %2 нс, задержка %3 нс",
+                              "ACTIVE, smooth pulse, amplitude %1, duration %2 ns, delay %3 ns")
+                          .arg(p.signal.amplitude).arg(p.signal.duration).arg(p.signal.center - p.signal.duration / 2, 0, 'g', 6);
                 break;
             case SignalShape::Expression:
                 sig = tpl::tr("АКТИВНЫЙ, своя огибающая Amp = %1", "ACTIVE, own envelope Amp = %1").arg(p.signal.ampExpr);

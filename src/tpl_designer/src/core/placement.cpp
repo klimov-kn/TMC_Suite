@@ -423,7 +423,7 @@ double steadyStateTime(const Project &p)
     for (const Port &q : p.ports) {
         const bool active = p.exciters.isEmpty() ? q.active : p.exciters.contains(q.id);
         if (!active || q.signal.source != SignalSource::Formula
-            || q.signal.shape == SignalShape::Gaussian)
+            || q.signal.shape == SignalShape::Gaussian || q.signal.shape == SignalShape::Smooth)
             continue;
         Port on = q;
         on.active = true;

@@ -597,11 +597,11 @@ void MainWindow::showSensors()
     CWinApp *app = AfxGetApp();
     SensorSettings settings;
     settings.plot = app->GetProfileInt("Settings", "SensorPlot", settings.plot);
-    settings.amplitude = atof(app->GetProfileString("Settings", "SensorAmplitude", "1"));
+    settings.amplitude = atof(app->GetProfileString("Settings", "SensorInputAmplitude", "0"));
     settings.floor = atof(app->GetProfileString("Settings", "SensorFloor", "-40"));
     const auto save = [app](const SensorSettings &s) {
         app->WriteProfileInt("Settings", "SensorPlot", s.plot);
-        app->WriteProfileString("Settings", "SensorAmplitude", QByteArray::number(s.amplitude).constData());
+        app->WriteProfileString("Settings", "SensorInputAmplitude", QByteArray::number(s.amplitude).constData());
         app->WriteProfileString("Settings", "SensorFloor", QByteArray::number(s.floor).constData());
     };
     (new SensorWindow([d]() { return signalFiles(d->doc->grdoc); }, settings, save, this))->show();
@@ -616,11 +616,11 @@ void MainWindow::showSensorPulse()
     PulseSettings settings;
     settings.plot = app->GetProfileInt("Settings", "SensorPulsePlot", settings.plot);
     settings.input = app->GetProfileInt("Settings", "SensorPulseInput", settings.input) != 0;
-    settings.amplitude = atof(app->GetProfileString("Settings", "SensorAmplitude", "1"));
+    settings.amplitude = atof(app->GetProfileString("Settings", "SensorInputAmplitude", "0"));
     const auto save = [app](const PulseSettings &s) {
         app->WriteProfileInt("Settings", "SensorPulsePlot", s.plot);
         app->WriteProfileInt("Settings", "SensorPulseInput", s.input);
-        app->WriteProfileString("Settings", "SensorAmplitude", QByteArray::number(s.amplitude).constData());
+        app->WriteProfileString("Settings", "SensorInputAmplitude", QByteArray::number(s.amplitude).constData());
     };
     (new PulseWindow([d]() { return signalFiles(d->doc->grdoc); }, settings, save, QString(), this))->show();
 }
@@ -635,12 +635,12 @@ void MainWindow::showSensorArc()
     settings.view = app->GetProfileInt("Settings", "SensorArcView", settings.view);
     settings.show = app->GetProfileInt("Settings", "SensorArcShow", settings.show);
     settings.depth = atof(app->GetProfileString("Settings", "SensorArcDepth", "40"));
-    settings.amplitude = atof(app->GetProfileString("Settings", "SensorAmplitude", "1"));
+    settings.amplitude = atof(app->GetProfileString("Settings", "SensorInputAmplitude", "0"));
     const auto save = [app](const ArcSettings &s) {
         app->WriteProfileInt("Settings", "SensorArcView", s.view);
         app->WriteProfileInt("Settings", "SensorArcShow", s.show);
         app->WriteProfileString("Settings", "SensorArcDepth", QByteArray::number(s.depth).constData());
-        app->WriteProfileString("Settings", "SensorAmplitude", QByteArray::number(s.amplitude).constData());
+        app->WriteProfileString("Settings", "SensorInputAmplitude", QByteArray::number(s.amplitude).constData());
     };
     (new ArcWindow([d]() { return signalFiles(d->doc->grdoc); }, settings, save, this))->show();
 }

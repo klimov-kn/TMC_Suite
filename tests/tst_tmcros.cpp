@@ -7,8 +7,13 @@
 #include "pulsewindow.h"
 #include "i18n/tmci18n.h"
 #include "viewerprobe.h"
+#include "emitter.h"
+#include "sigfile.h"
+#include "taskfiles.h"
 
 #include <QListWidget>
+#include <QProcess>
+#include <QStandardPaths>
 #include <QMouseEvent>
 #include <QTableWidget>
 #include <QCheckBox>
@@ -45,6 +50,9 @@ private slots:
     void language();
     /// Окно датчиков: величины, показатели, дочитывание во время счёта, настройки.
     void sensorWindow();
+    /// Импульс входа в окне — ровно тот, что задан в TPL Designer: амплитуда, длительность, задержка. Считает ядро.
+    void inputAsDefined_data();
+    void inputAsDefined();
     void pulseWindow();
     /// @brief Рефлектограмма: места и уровни двух отражений, окно на первом, прошедшая волна, дочитывание файла.
     void reflections();
@@ -241,6 +249,153 @@ void TestTmcros::pulseWindow()
     QCOMPARE(w.findChild<PulseWindow *>()->findChild<QComboBox *>(QStringLiteral("spectrumKind"))->currentIndex(), int(PULSE_PLOT_SHARE));
     for (const QString &f : files)
         QFile::remove(m_dir.filePath(f));
+}
+
+void TestTmcros::inputAsDefined_data()
+{
+    QTest::addColumn<bool>("file");
+    QTest::addColumn<double>("amplitude");
+    QTest::addColumn<double>("length");
+    QTest::addColumn<double>("delay");
+    QTest::newRow("smooth") << true << 1.0 << 1.0 << 0.0;
+    QTest::newRow("smooth_delayed") << true << 2.5 << 0.3 << 0.4;
+    QTest::newRow("carrier") << false << 1.0 << 1.0 << 0.0;
+    QTest::newRow("carrier_delayed") << false << 2.5 << 0.7 << 0.4;
+}
+
+void TestTmcros::inputAsDefined()
+{
+    QFETCH(bool, file);
+    QFETCH(double, amplitude);
+    QFETCH(double, length);
+    QFETCH(double, delay);
+    const QString kernel = QStandardPaths::findExecutable(QStringLiteral("planarrt_x"), {QStringLiteral(TMC_KERNEL_DIR)});
+    if (kernel.isEmpty())
+        QSKIP("the kernel is not built");
+    // Плоский волновод с одним входом и датчиком посередине.
+    QTemporaryDir dir;
+    tpl::Project p;
+    p.name = p.output.signalFile = QStringLiteral("pulse");
+    p.output.sMatrix = p.output.topology = false;
+    p.box = {0, 700, 0, 60};      // отражение от дальнего конца до датчика не успевает
+    p.delta = 1;
+    p.kernel = tpl::Kernel::X;
+    p.timeMax = 3;
+    p.freqs = {6.0};
+    tpl::Port q;
+    q.id = 1;
+    q.name = QStringLiteral("in1");
+    q.from = 20;
+    q.to = 40;
+    q.active = true;
+    q.mode = tpl::PortMode::Plane;     // ТЕМ-волна: отсечки нет, форма импульса сохраняется
+    q.signal.amplitude = amplitude;
+    if (file) {
+        q.signal.source = tpl::SignalSource::File;
+        q.signal.file = QStringLiteral("pulse_in1");
+        q.signal.wave.kind = tpl::Waveform::Smooth;
+        q.signal.wave.amplitude = amplitude;
+        q.signal.wave.start = delay;
+        q.signal.wave.duration = length;
+    } else {
+        q.signal.shape = tpl::SignalShape::Smooth;
+        q.signal.center = delay + length / 2;
+        q.signal.duration = length;
+    }
+    p.ports << q;
+    const auto rect = [&](tpl::Material m, double x0, double x1, double y0, double y1) {
+        tpl::Shape s;
+        s.id = p.nextFreeId();
+        s.material = m;
+        s.xMin = x0;
+        s.xMax = x1;
+        s.yMin = y0;
+        s.yMax = y1;
+        p.shapes << s;
+    };
+    // Нижняя стенка на шаг ниже входа: вплотную к нему она съедает низкие частоты импульса.
+    rect(tpl::Material::Magnetic, 0, 700, 0, 19);
+    rect(tpl::Material::Magnetic, 0, 700, 40, 60);
+    rect(tpl::Material::Absorber, 690, 700, 20, 40);
+    tpl::Sensor sensor;
+    sensor.id = p.nextFreeId();
+    sensor.name = QStringLiteral("mid");
+    sensor.a = {150, 30};
+    p.sensors << sensor;
+    const tpl::Diagnostics d = tpl::validate(p);
+    QVERIFY2(d.ok(), qPrintable(d.errors.join(QLatin1Char('\n'))));
+    const tpl::WriteResult out = tpl::writeTask(dir.path(), p);
+    QVERIFY2(out.ok, qPrintable(out.error));
+    QProcess k;
+    k.setWorkingDirectory(dir.path());
+    k.start(kernel, {dir.filePath(QStringLiteral("pulse.tpl")), QStringLiteral("/Arb")});
+    QVERIFY(k.waitForFinished(60000));
+    QVERIFY2(k.exitCode() == 0, k.readAll());
+
+    MainWindow w;
+    w.show();
+    w.openDocument(dir.filePath(QStringLiteral("pulse.t")));
+    probe::action(w, "actionSensorPulse")->trigger();
+    PulseWindow *win = w.findChild<PulseWindow *>();
+    QVERIFY(win);
+    win->findChild<QDoubleSpinBox *>(QStringLiteral("amplitude"))->setValue(0);
+    win->findChild<QCheckBox *>(QStringLiteral("input"))->setChecked(true);
+    const PlotSeries *in = nullptr;
+    for (const PlotSeries &s : win->timePlot()->series())
+        if (s.right)
+            in = &s;
+    QVERIFY(in);
+    // Кривая: пик — заданная амплитуда, вне заданного участка — ноль.
+    double top = -1e30, at = 0, first = NAN, last = NAN, outside = 0;
+    for (size_t i = 0; i < in->y.size(); ++i) {
+        const double t = in->x[i], a = in->y[i];
+        if (a > top) {
+            top = a;
+            at = t;
+        }
+        if (std::fabs(a) > 2e-3 * amplitude) {
+            first = std::isnan(first) ? t : first;
+            last = t;
+        }
+        if (t < delay - 0.01 || t > delay + length + 0.01)
+            outside = std::max(outside, std::fabs(a));
+    }
+    qInfo("peak %.4f at %.4f ns, %.3f ... %.3f ns", top, at, first, last);
+    QVERIFY(std::fabs(top / amplitude - 1) < 0.005 && std::fabs(at - delay - length / 2) < 0.01);
+    QVERIFY(outside < 1e-6 * amplitude);
+    QVERIFY(first < delay + 0.1 * length && last > delay + 0.9 * length);
+    if (qEnvironmentVariableIsSet("TMC_SHOTS")) {
+        win->resize(1300, 850);
+        win->grab().save(qEnvironmentVariable("TMC_SHOTS") + QStringLiteral("/input_%1.png").arg(QLatin1String(QTest::currentDataTag())));
+    }
+    // Таблица и подпись — те же числа.
+    QTableWidget *table = win->findChild<QTableWidget *>(QStringLiteral("table"));
+    const auto value = [&](const QString &begins, int column) {
+        for (int r = 0; r < table->rowCount(); ++r)
+            if (table->item(r, 0)->text().startsWith(begins))
+                return table->item(r, column)->text().toDouble();
+        return double(NAN);
+    };
+    const QByteArray all = tableAsText(table).toUtf8();
+    QVERIFY2(std::fabs(value(QStringLiteral("Amplitude"), 1) - amplitude) < 1e-9, all);
+    QVERIFY2(std::fabs(value(QStringLiteral("Pulse start"), 1) - delay) < 1e-9, all);
+    QVERIFY2(std::fabs(value(QStringLiteral("Duration, start"), 1) - length) < 1e-9, all);
+    QVERIFY2(std::fabs(value(QStringLiteral("Duration at half"), 1) - length / 2) < 1e-9, all);
+    // Волна в плоском волноводе не меняет формы: у датчика та же длительность.
+    QVERIFY2(std::fabs(value(QStringLiteral("Duration at half"), 2) / (length / 2) - 1) < 0.03, all);
+    QVERIFY2(win->note().contains(QStringLiteral("smooth pulse, amplitude %1, duration %2 ns, starts at %3 ns").arg(amplitude).arg(length).arg(delay)),
+             qPrintable(win->note()));
+    delete win;
+
+    // Задание потом изменили: чужие числа окно не показывает.
+    p.ports[0].signal.wave.amplitude *= 2;
+    p.ports[0].signal.amplitude *= 2;
+    QVERIFY(tpl::writeTask(dir.path(), p).ok);
+    probe::action(w, "actionSensorPulse")->trigger();
+    win = w.findChild<PulseWindow *>();
+    QVERIFY2(win->note().contains(QStringLiteral("has changed")), qPrintable(win->note()));
+    table = win->findChild<QTableWidget *>(QStringLiteral("table"));
+    QVERIFY(std::fabs(value(QStringLiteral("Amplitude"), 1) / amplitude - 1) < 0.005);
 }
 
 void TestTmcros::sensorWindow()

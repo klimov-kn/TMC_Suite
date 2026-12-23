@@ -194,7 +194,10 @@ double SignalPreview::sampleAt(double t) const
 
     // Ядро излучает Amp·sin(2πft − Faza): Faza — запаздывание.
     // t в нс, f в ГГц: 2*pi*f*t даёт радианы без множителей.
-    return envelopeAt(t) * std::sin(2 * kPi * m_project.freqs.first() * t - m_port.signal.phase);
+    // У плавного импульса гребень несущей стоит на вершине огибающей — как в задании.
+    const double f = m_project.freqs.first();
+    const double crest = m_port.signal.shape == SignalShape::Smooth ? 2 * kPi * f * m_port.signal.center - kPi / 2 : 0.0;
+    return envelopeAt(t) * std::sin(2 * kPi * f * t - crest - m_port.signal.phase);
 }
 
 double SignalPreview::envelopeAt(double t) const
@@ -203,6 +206,9 @@ double SignalPreview::envelopeAt(double t) const
     if (m_port.signal.shape == SignalShape::Gaussian && m_port.signal.duration > 0.0) {
         const double x = (t - m_port.signal.center) / m_port.signal.duration;
         amp *= std::exp(-x * x);
+    } else if (m_port.signal.shape == SignalShape::Smooth && m_port.signal.duration > 0.0) {
+        const double x = (t - m_port.signal.center) / m_port.signal.duration;
+        amp *= std::fabs(x) < 0.5 ? 0.5 + 0.5 * std::cos(2 * kPi * x) : 0.0;
     } else if (m_port.signal.shape == SignalShape::Expression) {
         amp = m_amp.eval({{QStringLiteral("t"), t},
                           {QStringLiteral("f"), m_project.freqs.first()}}).value_or(0.0);
@@ -250,6 +256,9 @@ void SignalPreview::resample()
         m_samples[i] = a;
     }
     m_peak = peakOf(m_samples);
+    // Вершина импульса может попасть между выборками, а подпись должна назвать заданную амплитуду.
+    if (!file && m_port.signal.shape == SignalShape::Smooth && m_port.signal.center >= win.tMin && m_port.signal.center <= win.tMax)
+        m_peak = std::max(m_peak, std::fabs(sampleAt(m_port.signal.center)));
     chooseSpan();
 
     // До какой частоты смотреть. С запасом за полосу: важно ВИДЕТЬ, что гармоники
@@ -371,7 +380,7 @@ void SignalPreview::paintTime(QPainter *p, const QRectF &box) const
 
     // Огибающая и центр импульса, заданного формулой.
     const SignalShape shape = m_port.signal.shape;
-    if (m_port.signal.source == SignalSource::Formula && (shape == SignalShape::Gaussian || shape == SignalShape::Expression)) {
+    if (m_port.signal.source == SignalSource::Formula && (shape == SignalShape::Gaussian || shape == SignalShape::Smooth || shape == SignalShape::Expression)) {
         QPainterPath up, down;
         for (int i = 0; i <= 400; ++i) {
             const double t = m_shown * i / 400, a = envelopeAt(t);
@@ -382,7 +391,7 @@ void SignalPreview::paintTime(QPainter *p, const QRectF &box) const
         p->setPen(QPen(dtheme::textMute(), 1, Qt::DashLine));
         p->drawPath(up);
         p->drawPath(down);
-        if (shape == SignalShape::Gaussian)
+        if (shape != SignalShape::Expression)
             p->drawLine(QPointF(xOf(m_port.signal.center), plot.top()), QPointF(xOf(m_port.signal.center), plot.bottom()));
     }
 

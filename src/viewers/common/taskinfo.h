@@ -11,6 +11,7 @@
 
 #include <limits>
 #include <string>
+#include <vector>
 
 #include "project.h"
 
@@ -50,6 +51,25 @@ struct TaskInfo
 /// @param[in] dataFile  путь к файлу результатов
 /// @return Данные; `path` пуст — задания рядом нет
 TaskInfo taskInfo(const QString &dataFile);
+
+/// @brief Импульс входа, как он описан в задании.
+struct TaskPulse
+{
+    QString text;           ///< «плавный импульс, амплитуда 1, длительность 1 нс, задержка 0 нс»; пусто — не импульс или задания нет
+    double amplitude = std::numeric_limits<double>::quiet_NaN();  ///< амплитуда из задания
+    double start = std::numeric_limits<double>::quiet_NaN();      ///< начало, нс; не число — у формы нет резкого начала
+    double length = std::numeric_limits<double>::quiet_NaN();     ///< длительность от начала до конца, нс
+    double half = std::numeric_limits<double>::quiet_NaN();       ///< длительность на половине высоты, нс; не число — у формы её нет
+};
+
+/// @brief Находит импульс входа в задании и сверяет его с записанным сигналом.
+/// @param[in]  signalFile  файл `.t`
+/// @param[in]  block       номер блока входа
+/// @param[in]  t           время, с
+/// @param[in]  up          записанная падающая волна
+/// @param[out] changed     true — задание с тех пор изменили: записан другой сигнал
+/// @return Импульс; `text` пуст, если задания рядом нет, это не импульс или записан другой сигнал
+TaskPulse taskPulse(const QString &signalFile, int block, const std::vector<double> &t, const std::vector<double> &up, bool *changed);
 
 /// @brief Величина задания для подписи (поле `tmclabel::Field`).
 /// @param[in] dataFile  путь к файлу результатов в локальной кодировке

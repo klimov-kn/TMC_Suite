@@ -407,30 +407,40 @@ Pulse pulse(const Values &t, const Values &u, double dt)
         }
     p.arrival = std::isnan(t10) ? t[0] : t10;
     // Фронт — у того подъёма, который ведёт к максимуму.
-    double a90 = kNaN, a10 = kNaN;
-    for (int i = m - 1; i >= 0 && std::isnan(a10); --i) {
-        if (std::isnan(a90) && env[i] < 0.9 * p.top)
-            a90 = crossing(t, env, i, 0.9 * p.top);
-        if (env[i] < 0.1 * p.top)
-            a10 = crossing(t, env, i, 0.1 * p.top);
+    const auto shape = [&](const Values &a, int at, double top) {
+        double a90 = kNaN, a10 = kNaN, lo = kNaN, hi = kNaN;
+        for (int i = at - 1; i >= 0 && std::isnan(a10); --i) {
+            if (std::isnan(a90) && a[i] < 0.9 * top)
+                a90 = crossing(t, a, i, 0.9 * top);
+            if (std::isnan(lo) && a[i] < 0.5 * top)
+                lo = crossing(t, a, i, 0.5 * top);
+            if (a[i] < 0.1 * top)
+                a10 = crossing(t, a, i, 0.1 * top);
+        }
+        for (int i = at; i + 1 < n; ++i)
+            if (a[i + 1] < 0.5 * top) {
+                hi = crossing(t, a, i, 0.5 * top);
+                break;
+            }
+        p.rise = a90 - a10;
+        p.width = hi - lo;
+    };
+    shape(env, m, p.top);
+    const double envelopeWidth = p.width;
+    // На длительности меньше одного колебания огибающая шире самого импульса: у импульса без несущей мерится он сам.
+    double slope = 0;
+    for (int i = 1; i < n; ++i)
+        slope += (u[i] - u[i - 1]) * (u[i] - u[i - 1]);
+    if (std::sqrt(slope / w) / (2 * kPi * dt) * envelopeWidth < 0.9) {
+        Values size(u.begin(), u.begin() + n);
+        for (double &v : size)
+            v = std::fabs(v);
+        shape(size, k, p.peak);
     }
-    p.rise = a90 - a10;
-    double lo = kNaN, hi = kNaN;
-    for (int i = m - 1; i >= 0; --i)
-        if (env[i] < 0.5 * p.top) {
-            lo = crossing(t, env, i, 0.5 * p.top);
-            break;
-        }
-    for (int i = m; i + 1 < n; ++i)
-        if (env[i + 1] < 0.5 * p.top) {
-            hi = crossing(t, env, i, 0.5 * p.top);
-            break;
-        }
-    p.width = hi - lo;
-    if (!std::isnan(p.width)) {
+    if (!std::isnan(envelopeWidth)) {
         double tail = 0;
         for (int i = 0; i < n; ++i)
-            if (t[i] > p.topTime + 2 * p.width)
+            if (t[i] > p.topTime + 2 * envelopeWidth)
                 tail += u[i] * u[i];
         p.tail = tail / w;
     }

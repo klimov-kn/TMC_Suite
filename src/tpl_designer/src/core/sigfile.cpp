@@ -143,6 +143,9 @@ WaveFields waveFields(Waveform k)
     case Waveform::Monocycle:
         f.width = true;
         break;
+    case Waveform::Smooth:
+        f.duration = true;
+        break;
     case Waveform::Trapezoid:
         f.duration = f.edges = true;
         break;
@@ -174,6 +177,8 @@ QString waveformName(Waveform k)
         return tpl::tr("Радиоимпульс", "RF pulse");
     case Waveform::GaussVideo:
         return tpl::tr("Видеоимпульс", "Video pulse");
+    case Waveform::Smooth:
+        return tpl::tr("Плавный импульс", "Smooth pulse");
     case Waveform::Monocycle:
         return tpl::tr("Моноцикл", "Monocycle");
     case Waveform::Trapezoid:
@@ -222,6 +227,11 @@ QString waveformHint(Waveform k)
                        "посмотреть отклик во времени, а не на частоте.",
                        "A Gaussian bump without a carrier. The spectrum starts at zero: suitable "
                        "for looking at the response in time rather than in frequency.");
+    case Waveform::Smooth:
+        return tpl::tr("Один плавный импульс без несущей: начинается с нуля, в середине доходит до заданной амплитуды и "
+                       "кончается ровно через заданную длительность.",
+                       "One smooth pulse without a carrier: it starts from zero, reaches the given amplitude in the middle and "
+                       "ends exactly after the given duration.");
     case Waveform::Monocycle:
         return tpl::tr("Производная гаусса: нулевое среднее и спектр без постоянной "
                        "составляющей. Классика импульсной рефлектометрии.",
@@ -272,6 +282,7 @@ TimeWindow waveSupport(const Waveshape &w)
     case Waveform::Triangle:
     case Waveform::Square:
     case Waveform::Expression:
+    case Waveform::Smooth:
         return {t0, t0 + std::max(w.duration, 0.0)};
     case Waveform::SineBurst:
         return {t0, t0 + std::max(w.periods, 1) * periodNs(w.f1)};
@@ -320,6 +331,10 @@ Band waveBand(const Waveshape &w)
         b = {0.0, hiF, true};
         break;
     }
+    case Waveform::Smooth:
+        // Спектр приподнятого косинуса по уровню -20 дБ: f*T = 1.65.
+        b = {0.0, 1.65 / std::max(w.duration, 1e-9), true};
+        break;
     case Waveform::Trapezoid: {
         // Спектр трапеции падает после 1/(pi*фронт).
         const double edge = std::max({w.rise, w.fall, 1e-9});
@@ -366,6 +381,7 @@ double suggestedFreq(const Waveshape &w)
     case Waveform::GaussVideo:
     case Waveform::Monocycle:
     case Waveform::Trapezoid:
+    case Waveform::Smooth:
         return b.hi / 2.0; // полоса от нуля — согласуем по её середине
     case Waveform::Table:
         // Многотон в таблице согласуют, как гребёнку, — по центру полосы тонов.
@@ -458,6 +474,8 @@ double waveValue(const Waveshape &w, double t, const ExprProgram *prog)
         const double x = (t - gaussCenter(w)) / std::max(w.width, 1e-9);
         return A * std::exp(-x * x);
     }
+    case Waveform::Smooth:
+        return w.duration > 0 ? A * (0.5 - 0.5 * std::cos(2 * kPi * u / w.duration)) : 0.0;
     case Waveform::Monocycle: {
         const double x = (t - gaussCenter(w)) / std::max(w.width, 1e-9);
         return A * (-2.0 * x * std::exp(-x * x)) / kMonoNorm;
@@ -517,6 +535,33 @@ double waveValue(const Waveshape &w, double t, const ExprProgram *prog)
     }
     }
     return 0.0;
+}
+
+double signalValue(const Signal &s, double fGHz, double t, const ExprProgram *prog)
+{
+    if (s.source == SignalSource::File)
+        return waveValue(s.wave, t, prog);
+    double a = s.amplitude, crest = 0;
+    const double x = s.duration > 0 ? (t - s.center) / s.duration : INFINITY;
+    switch (s.shape) {
+    case SignalShape::Continuous:
+        break;
+    case SignalShape::Gaussian:
+        a *= std::exp(-x * x);
+        break;
+    case SignalShape::Rectangular:
+        a = std::fabs(x) <= 0.5 ? a : 0.0;
+        break;
+    case SignalShape::Smooth:
+        a *= std::fabs(x) < 0.5 ? 0.5 + 0.5 * std::cos(2 * kPi * x) : 0.0;
+        crest = 2 * kPi * fGHz * s.center - kPi / 2;    // гребень несущей — на вершине огибающей
+        break;
+    case SignalShape::Expression:
+        a = prog && prog->valid() ? prog->eval({{QStringLiteral("t"), t}, {QStringLiteral("f"), fGHz}}).value_or(0.0) : 0.0;
+        break;
+    }
+    // Ядро излучает Amp*sin(2*pi*f*t - Faza): Faza — запаздывание.
+    return a * std::sin(2 * kPi * fGHz * t - crest - s.phase);
 }
 
 double wavePeak(const Waveshape &w)
@@ -579,11 +624,14 @@ QString waveshapeSummary(const Waveshape &w)
                         tpl::tr("периода", "periods"), tpl::tr("периодов", "periods")),
                  num(w.f1, 4), len);
     case Waveform::GaussRf:
-        return tpl::tr("несущая %1 ГГц, огибающая tau = %2 нс, %3",
-                       "carrier %1 GHz, envelope tau = %2 ns, %3")
-            .arg(num(w.f1, 4), num(w.width, 4), len);
+        return tpl::tr("несущая %1 ГГц, на половине высоты %2 нс, весь импульс %3",
+                       "carrier %1 GHz, %2 ns at half height, whole pulse %3")
+            .arg(num(w.f1, 4), num(w.width * kHalfHeight, 4), len);
     case Waveform::GaussVideo:
-        return tpl::tr("шапка tau = %1 нс, %2", "bump tau = %1 ns, %2").arg(num(w.width, 4), len);
+        return tpl::tr("на половине высоты %1 нс, весь импульс %2", "%1 ns at half height, whole pulse %2")
+            .arg(num(w.width * kHalfHeight, 4), len);
+    case Waveform::Smooth:
+        return tpl::tr("длительность %1 нс, %2", "duration %1 ns, %2").arg(num(w.duration, 4), len);
     case Waveform::Monocycle:
         return tpl::tr("моноцикл tau = %1 нс, %2",
                        "monocycle tau = %1 ns, %2").arg(num(w.width, 4), len);
@@ -799,7 +847,7 @@ bool parseSigMarker(const QString &line, Waveshape *out)
         const QString val = part.mid(eq + 1).trimmed();
         if (key == QLatin1String("kind")) {
             const int k = val.toInt();
-            if (k >= int(Waveform::MultiTone) && k <= int(Waveform::Table)) {
+            if (k >= int(Waveform::MultiTone) && k <= int(kLastWaveform)) {
                 w.kind = Waveform(k);
                 sawKind = true;
             }

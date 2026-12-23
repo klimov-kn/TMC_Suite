@@ -69,6 +69,9 @@ Waveshape demoWaveshape(Waveform k)
     case Waveform::Monocycle:
         w.width = 0.35;
         break;
+    case Waveform::Smooth:
+        w.duration = 2.0;
+        break;
     case Waveform::Trapezoid:
         w.rise = 0.4;
         w.duration = 1.2;
@@ -114,11 +117,15 @@ SignalGallery::SignalGallery(QWidget *parent)
     m_list->setSpacing(2);
     m_list->setUniformItemSizes(true);
     m_list->setWordWrap(true);
-    // Четыре плитки в ряд: три ряда на двенадцать форм — влезает и в узкое окно.
+    // Четыре плитки в ряд: видны три ряда, остальные — прокруткой; влезает и в узкое окно.
     m_list->setMinimumHeight(3 * (kIconH + 34) + 12);
     m_list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
-    for (int k = int(Waveform::MultiTone); k <= int(Waveform::Table); ++k) {
+    QVector<int> order{int(Waveform::MultiTone), int(Waveform::Smooth)};
+    for (int k = int(Waveform::MultiTone); k <= int(kLastWaveform); ++k)
+        if (!order.contains(k))
+            order << k;
+    for (const int k : order) {
         const Waveform kind = Waveform(k);
         auto *it = new QListWidgetItem(waveformName(kind));
         it->setIcon(QIcon(waveformIcon(demoWaveshape(kind), QSize(kIconW, kIconH))));

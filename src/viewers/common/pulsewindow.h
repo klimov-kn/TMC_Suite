@@ -28,8 +28,8 @@ enum PulsePlot
 struct PulseSettings
 {
     int plot = PULSE_PLOT_AMPLITUDE;    ///< `PulsePlot`
-    bool input = true;                  ///< показывать вход; кривые тогда — в долях наибольшего
-    double amplitude = 1;               ///< амплитуда входа, корень из Вт/м
+    bool input = true;                  ///< показывать вход; спектры тогда — в долях наибольшего
+    double amplitude = 0;               ///< амплитуда входа, корень из Вт/м; 0 — как в задании
 };
 
 /// Окно импульса: сверху сигнал, под ним спектр, справа показатели.

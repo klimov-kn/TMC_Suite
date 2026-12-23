@@ -19,6 +19,9 @@
 
 ### Добавлено
 
+- **Плавный импульс (TPL Designer, окно входа):** задаются амплитуда, длительность от начала до конца и задержка. Импульс
+  начинается с нуля, в середине доходит ровно до заданной амплитуды и кончается ровно через заданную длительность. Есть
+  без несущей («Файлом сигнала» → «Плавный импульс») и с несущей («Формулой ядра» → «Плавный импульс»).
 - **TMCROS, TMCGROUT, TMC_DN:** все новые графики и настройки — в окне «Параметры окна» (правый щелчок внутри осей или
   Ctrl+H), под выбором единиц X и величины Y; в верхнем меню их нет. Кнопка применяет поля окна и открывает график. Там же
   «Сохранить рисунок…» (PNG, JPG, BMP), «Копировать рисунок» и «Копировать данные» (таблица видимых кривых для Excel).
@@ -212,6 +215,12 @@
 
 ### Изменено
 
+- **Импульс входа показан таким, каким задан.** TPL Designer: у гауссова импульса, радио- и видеоимпульса поле называется
+  «Длительность на половине высоты» и содержит именно её, а не постоянную τ; файлы заданий прежние. TMCROS, «Импульс в
+  датчике»: вход нарисован со своей амплитудой по правой оси, а не в долях наибольшего; в таблице и под графиком — форма,
+  амплитуда, начало и длительность из задания. Если задание после расчёта изменили, окно об этом говорит.
+- **TMCROS, TMC_DN:** «Амплитуда входа» по умолчанию — «как в задании»; раньше поле пересчитывалось на амплитуду 1.
+- **Окна датчиков:** у импульса без несущей длительность и фронт измеряются по самому импульсу, а не по огибающей, которая шире.
 - **Поставка:** в неё больше не входит `gen_lr2.exe` — консольная утилита разработчика, пользователю она не нужна.
 - **Руководство (русское и английское):** новая глава «Практикум» — все функции по шагам; она же — `samples\GRAPHS\ИНСТРУКЦИЯ.html`
   и `GUIDE.html`. Описаны датчики поля, сложение импульсов, карты, резонансы, рефлектограмма и остальное новое в 5.2.
@@ -279,6 +288,9 @@ kernels' computational code, the formulas and the existing file formats have not
 
 **Added**
 
+- **Smooth pulse (TPL Designer, port window):** set by its amplitude, duration from start to end and delay. The pulse starts
+  from zero, reaches exactly the given amplitude in the middle and ends exactly after the given duration; with or without a
+  carrier.
 - **TMCGROUT, TMCROS, TMC_DN:** markers on the graph: Ctrl + click places one, dragging and Ctrl + arrows move it along the
   curve, a right click removes it. Values and differences from marker 1 are shown and printed; the Markers window (Ctrl+M)
   has a table and finds the largest and smallest value in the visible range.
@@ -359,6 +371,14 @@ kernels' computational code, the formulas and the existing file formats have not
   the markers, and |S11| and |S21| are plotted for the whole signal and for the gate. Sample: `samples/GRAPHS/10_REFLECT`.
 - **TMC_DN:** "Pattern versus frequency (map)..." shows the patterns of all frequencies as one colour map or surface, the beam
   direction and width versus frequency, the level in a chosen direction and a table of lobes for every frequency.
+
+**Changed**
+
+- **The input pulse is shown exactly as it is set.** TPL Designer: Gaussian pulses are set by their duration at half height
+  instead of the constant tau (task files are unchanged). TMCROS, Pulse at a sensor: the input is drawn with its actual
+  amplitude on the right axis, and its shape, amplitude, start and duration are taken from the task.
+- **TMCROS, TMC_DN:** the input amplitude is “as in the task” by default; it used to be rescaled to 1.
+- **Sensor windows:** the duration and rise of a pulse without a carrier are measured on the pulse itself, not on its envelope.
 
 **Fixed**
 

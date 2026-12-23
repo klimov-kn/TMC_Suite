@@ -11,6 +11,7 @@
 #include "sigfile.h"
 #include "signalgallery.h"
 #include "signalpreview.h"
+#include "spinkeep.h"
 #include "dtheme.h"
 
 #include <QCheckBox>
@@ -228,7 +229,7 @@ QWidget *FileMakerDialog::buildSignalTab()
     m_amp = spin(1.0, -1e6, 1e6, QString(), 4);
     form->addRow(tpl::tr("Амплитуда (отн. ед.):", "Amplitude (rel. units):"), m_amp);
     m_start = spin(0.0, 0, 1e6, tpl::tr(" нс", " ns"));
-    form->addRow(tpl::tr("Начало сигнала:", "Signal start:"), m_start);
+    row(startLabel(Waveform::MultiTone), m_start);
     m_duration = spin(40.0, 0.0001, 1e6, tpl::tr(" нс", " ns"));
     m_duration->setObjectName(QStringLiteral("waveDuration"));
     row(tpl::tr("Длительность посылки:", "Burst duration:"), m_duration);
@@ -248,7 +249,7 @@ QWidget *FileMakerDialog::buildSignalTab()
     m_periods->setValue(1);
     row(tpl::tr("Периодов в посылке:", "Periods in the burst:"), m_periods);
     m_width = spin(0.2, 0.0001, 1e6, tpl::tr(" нс", " ns"), 4, 0.05);
-    row(tpl::tr("Длительность tau:", "Duration tau:"), m_width);
+    row(widthLabel(Waveform::GaussVideo), m_width);
     m_rise = spin(0.05, 0.0, 1e6, tpl::tr(" нс", " ns"), 4, 0.01);
     row(tpl::tr("Фронт:", "Rise:"), m_rise);
     m_fall = spin(0.05, 0.0, 1e6, tpl::tr(" нс", " ns"), 4, 0.01);
@@ -418,7 +419,7 @@ Waveshape FileMakerDialog::waveshape() const
     w.f2 = m_f2->value();
     w.tones = m_tones->value();
     w.periods = m_periods->value();
-    w.width = m_width->value();
+    w.width = widthFromField(m_width, w.kind, m_openedWidth);
     w.rise = m_rise->value();
     w.fall = m_fall->value();
     w.expression = m_expr->text();
@@ -474,6 +475,12 @@ void FileMakerDialog::refreshSignal()
     setRow(m_fall, f.edges);
     setRow(m_expr, f.expression);
     m_tableBox->setVisible(f.table);
+    if (auto *lab = qobject_cast<QLabel *>(m_rowLabel.value(m_start)))
+        lab->setText(startLabel(w.kind));
+    if (auto *lab = qobject_cast<QLabel *>(m_rowLabel.value(m_duration)))
+        lab->setText(durationLabel(w.kind));
+    if (auto *lab = qobject_cast<QLabel *>(m_rowLabel.value(m_width)))
+        lab->setText(widthLabel(w.kind));
     if (QWidget *lab = m_rowLabel.value(m_f1))
         if (auto *l = qobject_cast<QLabel *>(lab))
             l->setText(f.band      ? tpl::tr("Нижняя частота:", "Lower frequency:")
@@ -620,7 +627,8 @@ void FileMakerDialog::openSignalFile(const QString &given)
         m_f2->setValue(w.f2);
         m_tones->setValue(std::max(2, w.tones));
         m_periods->setValue(std::max(1, w.periods));
-        m_width->setValue(w.width);
+        m_openedWidth = w.width;
+        m_width->setValue(shownWidth(w));
         m_rise->setValue(w.rise);
         m_fall->setValue(w.fall);
         m_expr->setText(w.expression);

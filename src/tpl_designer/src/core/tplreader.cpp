@@ -1747,6 +1747,21 @@ void restoreSignal(const Ctx &ctx, int line, const QString &ampExpr, const QStri
         QStringLiteral("^\\s*(.+?)\\*exp\\(\\s*-\\s*\\(\\(t-(.+?)\\)/(.+?)\\)\\*"
                        "\\(\\(t-(.+?)\\)/(.+?)\\)\\s*\\)\\s*$"));
 
+    // Плавный импульс: огибающая и фаза узнаются вместе — гребень несущей стоит на вершине.
+    static const QRegularExpression smooth(
+        QStringLiteral("^\\s*([^*()]+)\\*\\(0\\.5-0\\.5\\*cos\\(6\\.28318530717959\\*\\(t-([^()]+)\\)/([^()]+)\\)\\)\\s*$"));
+    static const QRegularExpression crest(QStringLiteral("^\\s*([^*()]+)-1\\.5707963267949\\+6\\.28318530717959\\*f\\*([^*()]+?)\\s*$"));
+    const QRegularExpressionMatch bell = smooth.match(ampExpr), top = crest.match(fazaExpr);
+    if (bell.hasMatch() && top.hasMatch() && parm.angle == AngleUnit::Radian && std::fabs(parm.timeToNs - 1) < 1e-12
+        && std::fabs(parm.freqToGHz - 1) < 1e-12) {
+        port->signal.shape = SignalShape::Smooth;
+        port->signal.amplitude = evalOr(ctx, line, tpl::tr("амплитуду", "the amplitude"), bell.captured(1), parm.angle, 1.0);
+        port->signal.duration = evalOr(ctx, line, tpl::tr("длительность импульса", "the pulse duration"), bell.captured(3), parm.angle, 1.0);
+        port->signal.center = evalOr(ctx, line, tpl::tr("центр импульса", "the pulse centre"), top.captured(2), parm.angle, 0.0);
+        port->signal.phase = evalOr(ctx, line, tpl::tr("фазу входа", "the port phase"), top.captured(1), parm.angle, 0.0);
+        return;
+    }
+
     port->signal.phase = fazaExpr.trimmed().isEmpty()
                              ? 0.0
                              : evalOr(ctx, line, tpl::tr("фазу входа", "the port phase"), fazaExpr,

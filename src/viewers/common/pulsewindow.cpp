@@ -18,6 +18,7 @@
 #include <cmath>
 
 #include "i18n/tmci18n.h"
+#include "taskinfo.h"
 #include "theme.h"
 
 using tmcsens::Kind;
@@ -70,6 +71,8 @@ struct Wave
     tmcsens::Pulse pulse;
     tmcsens::Band band;
     tmcsens::Match shape;       ///< сходство со входом
+    TaskPulse task;             ///< вход: импульс из задания
+    double scale = 1;           ///< вход: во сколько раз он показан больше записанного
 };
 
 /// Считает показатели; полоса — всегда по всему спектру, что бы ни показывал график.
@@ -110,8 +113,8 @@ PulseWindow::PulseWindow(std::function<QStringList()> files, const PulseSettings
     m_kind->setCurrentIndex(std::clamp(m_settings.plot, 0, PULSE_PLOT_COUNT - 1));
     m_input = new QCheckBox(text2("Вместе со входом", "With the input"), this);
     m_input->setObjectName(QStringLiteral("input"));
-    m_input->setToolTip(text2("Добавляет импульс на входе; кривые показаны в долях своего наибольшего значения.",
-                              "Adds the pulse at the input; every curve is shown relative to its peak."));
+    m_input->setToolTip(text2("Добавляет импульс на входе: на графике времени — в его настоящей величине, по правой оси; спектры — в долях своего наибольшего.",
+                              "Adds the pulse at the input: in time - with its actual value, on the right axis; spectra - relative to their peaks."));
     m_input->setChecked(m_settings.input);
     const auto spin = [this](const char *name, double lo, double hi, int decimals, double value) {
         QDoubleSpinBox *b = new QDoubleSpinBox(this);
@@ -125,9 +128,11 @@ PulseWindow::PulseWindow(std::function<QStringList()> files, const PulseSettings
     };
     m_limit = spin("limit", 0, 1e6, 3, 0);
     m_limit->setSpecialValueText(text2("авто", "auto"));
-    m_amplitude = spin("amplitude", 1e-9, 1e9, 6, m_settings.amplitude);
-    m_amplitude->setToolTip(text2("Наибольшее значение падающей волны, для которого показано поле. 1 — мощность 1 Вт на метр по оси z.",
-                                  "Peak of the incident wave the field is shown for. 1 means 1 W per metre along z."));
+    m_amplitude = spin("amplitude", 0, 1e9, 6, m_settings.amplitude);
+    m_amplitude->setSpecialValueText(text2("как в задании", "as in the task"));
+    m_amplitude->setMaximumWidth(150);
+    m_amplitude->setToolTip(text2("Амплитуда падающей волны, для которой показано поле. «Как в задании» — ровно то, что посчитало ядро. 1 — мощность 1 Вт на метр по оси z.",
+                                  "Amplitude of the incident wave the field is shown for. As in the task - exactly what the kernel computed. 1 means 1 W per metre along z."));
     controls()->addWidget(new QLabel(text2("Датчик:", "Sensor:"), this));
     controls()->addWidget(m_sensor);
     controls()->addWidget(m_kind);
@@ -207,7 +212,7 @@ void PulseWindow::rebuild(bool keepZoom)
     std::vector<Wave> waves;
     Wave in;
     QStringList notes;
-    bool waiting = false, noInput = false;
+    bool waiting = false, noInput = false, changed = false;
     int skipped = 0;
 
     for (const SensorItem &item : m_store.items()) {
@@ -222,7 +227,7 @@ void PulseWindow::rebuild(bool keepZoom)
             ++skipped;
             continue;
         }
-        const double k = item.run->peak > 0 ? m_amplitude->value() / item.run->peak : m_amplitude->value();
+        const double k = amplitudeFactor(m_amplitude->value(), item.run->peak);
         Wave input;
         if (item.run->source >= 0) {
             // Вход нужен целиком, а не с прихода волны на датчик.
@@ -250,7 +255,10 @@ void PulseWindow::rebuild(bool keepZoom)
             in.name = text2("вход", "input");
             in.color = seriesColor(7);
             in.input = true;
+            in.scale = k;
             measure(in);
+            const tmcsens::Port &port = item.run->ports.port[size_t(item.run->source)];
+            in.task = taskPulse(item.run->signalFile, port.block, item.run->ports.t, port.up, &changed);
         }
     }
 
@@ -265,8 +273,8 @@ void PulseWindow::rebuild(bool keepZoom)
         PlotSeries s;
         s.name = w.name;
         s.color = w.color;
-        const double most = largest(w.u);
-        s.y = relative && most > 0 ? times(w.u, 1 / most) : w.u;
+        s.right = w.input;
+        s.y = w.u;
         s.x.resize(w.u.size());
         for (size_t i = 0; i < s.x.size(); ++i)
             s.x[i] = (w.t0 + w.dt * double(i)) * 1e9;
@@ -312,6 +320,7 @@ void PulseWindow::rebuild(bool keepZoom)
             if (h.gain.size() == n)
                 s.y = h.gain;
         }
+        s.right = false;
         below << s;
 
         // У одного датчика отмечены максимум и полоса.
@@ -338,7 +347,28 @@ void PulseWindow::rebuild(bool keepZoom)
     for (const Wave &w : waves)
         draw(w);
 
-    m_time->setAxisNames(text2("Время, нс", "Time, ns"), relative ? text2("В долях наибольшего", "Relative to the peak") : text2("E, В/м", "E, V/m"));
+    m_time->setAxisNames(text2("Время, нс", "Time, ns"), text2("E, В/м", "E, V/m"));
+    if (relative && !in.u.empty() && !waves.empty()) {
+        // Вход и поле датчика — разные величины: у каждой своя ось, а нули осей совпадают.
+        double field = 0, wave = largest(in.u), low = 0, high = 0;
+        for (const Wave &w : waves)
+            field = std::max(field, largest(w.u));
+        const double k = field > 0 ? wave / field : 1;
+        for (const double v : in.u) {
+            low = std::min(low, v);
+            high = std::max(high, v);
+        }
+        for (const Wave &w : waves)
+            for (const double v : w.u) {
+                low = std::min(low, v * k);
+                high = std::max(high, v * k);
+            }
+        m_time->setKeptY(low / k, high / k);
+        m_time->setRightAxis(text2("Вход, √(Вт/м)", "Input, √(W/m)"), low, high);
+    } else {
+        m_time->setKeptY(1, -1);
+        m_time->setRightAxis(QString());
+    }
     m_time->setSeries(above, keepZoom);
     QString y;
     switch (kind) {
@@ -391,7 +421,14 @@ void PulseWindow::rebuild(bool keepZoom)
         row(text2("её ширина, ГГц", "its width, GHz"), [&](const Wave &w) { return ghz(w.band.high10 - w.band.low10); });
         row(text2("ширина −10 дБ, % от середины", "-10 dB width, % of the middle"),
             [&](const Wave &w) { return numberText(200 * (w.band.high10 - w.band.low10) / (w.band.high10 + w.band.low10), 3); });
-        row(text2("Длительность (0,5), нс", "Width (0.5), ns"), [&](const Wave &w) { return numberText(w.pulse.width * 1e9, 4); });
+        // У входа числа — из задания: ровно те, что введены.
+        const auto given = [&](double task, double measured) { return numberText(std::isfinite(task) ? task : measured, 4); };
+        row(text2("Амплитуда (у датчика — В/м)", "Amplitude (V/m at the sensor)"),
+            [&](const Wave &w) { return given(std::fabs(w.task.amplitude) * w.scale, w.pulse.peak); });
+        row(text2("Начало импульса, нс", "Pulse start, ns"), [&](const Wave &w) { return std::isfinite(w.task.start) ? numberText(w.task.start, 4) : none; });
+        row(text2("Длительность от начала до конца, нс", "Duration, start to end, ns"),
+            [&](const Wave &w) { return std::isfinite(w.task.length) ? numberText(w.task.length, 4) : none; });
+        row(text2("Длительность на половине высоты, нс", "Duration at half height, ns"), [&](const Wave &w) { return given(w.task.half, w.pulse.width * 1e9); });
         row(text2("Длительность × полоса −3 дБ", "Width x band -3 dB"),
             [&](const Wave &w) { return numberText(w.pulse.width * (w.band.high3 - w.band.low3), 3); });
         row(text2("Энергия, Дж/м²", "Energy, J/m²"), [&](const Wave &w) { return w.input ? none : numberText(w.pulse.energy / w.impedance, 4); });
@@ -399,6 +436,12 @@ void PulseWindow::rebuild(bool keepZoom)
         row(text2("Верность формы входу", "Shape fidelity to input"), [&](const Wave &w) { return w.input ? none : numberText(w.shape.fidelity, 4); });
     }
     fillTable(m_table, head, rows);
+
+    if (!in.task.text.isEmpty() && !waves.empty())
+        notes << text2("Вход по заданию: %1.", "Input as set in the task: %1.").arg(in.task.text);
+    if (changed)
+        notes << text2("Задание рядом с файлом уже другое: числа входа измерены по записанному сигналу.",
+                       "The task next to the file has changed: the input numbers are measured on the recorded signal.");
 
     for (size_t i = 0; i < waves.size() && i < 3; ++i)
         if (std::isfinite(waves[i].band.high90))

@@ -161,6 +161,13 @@ ExprProgram waveProgram(const Waveshape &w);
 /// @return Значение a(t), безразмерное; вне `waveSupport` — 0.
 double waveValue(const Waveshape &w, double tNs, const ExprProgram *prog = nullptr);
 
+/// @brief Падающая волна порта в момент времени — то же, что считает ядро.
+/// @param[in] s     сигнал порта: формула или файл
+/// @param[in] fGHz  частота шага, ГГц
+/// @param[in] tNs   время, нс
+/// @param[in] prog  разобранная формула огибающей или формы; `nullptr` — такие сигналы дают 0
+double signalValue(const Signal &s, double fGHz, double tNs, const ExprProgram *prog = nullptr);
+
 /// Наибольшее по модулю значение сигнала — для подписи «пик».
 /// У гребёнки тонов пик доходит до N*амплитуд, и умалчивать об этом нельзя.
 /// @param[in] w  параметры сигнала.

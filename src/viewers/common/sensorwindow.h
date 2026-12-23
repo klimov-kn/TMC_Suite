@@ -46,7 +46,7 @@ enum SensorPlot
 struct SensorSettings
 {
     int plot = -1;          ///< `SensorPlot`; -1 — по величинам из задания
-    double amplitude = 1;   ///< амплитуда входа, корень из Вт/м
+    double amplitude = 0;   ///< амплитуда входа, корень из Вт/м; 0 — как в задании
     double floor = -40;     ///< порог повторных приходов, дБ
 };
 

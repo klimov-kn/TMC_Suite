@@ -339,6 +339,15 @@ QStringList edgeLines(const Shape &s, int e)
     return out;
 }
 
+/// @brief Faza входа. У плавного импульса гребень несущей стоит на вершине огибающей: сигнал доходит до заданной амплитуды.
+/// @param[in] s  сигнал порта, заданный формулой или файлом
+QString phaseExpression(const Signal &s)
+{
+    if (s.source != SignalSource::Formula || s.shape != SignalShape::Smooth)
+        return formatCompact(s.phase);
+    return QStringLiteral("%1-1.5707963267949+6.28318530717959*f*%2").arg(formatCompact(s.phase), formatCompact(s.center));
+}
+
 /// `eps` — проницаемость среды в сечении входа (\ref portEps): её добавка уходит
 /// восьмым параметром.
 /// @brief Строит строку блока входа `INPUT_X`/`INPUT_Y` с восемью параметрами.
@@ -373,7 +382,7 @@ QString portLine(const Project &prj, const Port &p, double timeMax, double eps)
                        .arg(portKeyword(p), portModeKeyword(p.mode),
                             formatNumber(p.from), formatNumber(p.to),
                             formatCompact(w.tMin), formatCompact(w.tMax),
-                            amp, formatCompact(p.active ? p.signal.phase : 0.0));
+                            amp, p.active ? phaseExpression(p.signal) : formatCompact(0.0));
 
     // Восьмой параметр — среда в сечении входа. В файл идёт ДОБАВКА (eps-1):
     // ядро складывает её с единицей и отвергает файл, если сумма <= 0.
@@ -1432,6 +1441,9 @@ QString ampExpression(const Signal &s)
                               .arg(formatCompact(s.center), formatCompact(s.duration));
         return QStringLiteral("%1*exp(-%2*%3)").arg(formatCompact(s.amplitude), x, x);
     }
+    case SignalShape::Smooth:
+        return QStringLiteral("%1*(0.5-0.5*cos(6.28318530717959*(t-%2)/%3))")
+            .arg(formatCompact(s.amplitude), formatCompact(s.center - s.duration / 2), formatCompact(s.duration));
     case SignalShape::Expression:
         // Как написал человек: выражение уже на языке ядра. Числа с экспонентой ядро не
         // понимает — их переписываем полной записью.
@@ -1463,6 +1475,7 @@ TimeWindow portWindow(const Port &p, double timeMax)
     case SignalShape::Gaussian:
     case SignalShape::Expression:
         return {0.0, timeMax}; // окно широкое — длительность задаёт огибающая
+    case SignalShape::Smooth:
     case SignalShape::Rectangular:
         return {p.signal.center - p.signal.duration / 2.0,
                 p.signal.center + p.signal.duration / 2.0};
@@ -2473,7 +2486,7 @@ Diagnostics validate(const Project &p)
                                   .arg(p2.name, formatNumber(2 * p.delta));
             }
         }
-        if (p2.active && p2.signal.shape == SignalShape::Gaussian
+        if (p2.active && (p2.signal.shape == SignalShape::Gaussian || p2.signal.shape == SignalShape::Smooth)
             && p2.signal.source == SignalSource::Formula && p2.signal.duration <= 0.0)
             e << tpl::tr("у порта «%1» нулевая длительность импульса",
                          "port '%1' has a zero pulse duration").arg(p2.name);

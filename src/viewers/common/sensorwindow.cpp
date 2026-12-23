@@ -130,10 +130,11 @@ SensorWindow::SensorWindow(std::function<QStringList()> files, const SensorSetti
     m_normalise = check("normalise", text2("К единице", "Normalise to 1"), false);
     m_direction = spin("direction", kNoDirection, 180, 1, kNoDirection, text2("по потоку", "by flow"));
     m_limit = spin("limit", 0, 1e6, 3, 0, text2("авто", "auto"));
-    m_amplitude = spin("amplitude", 1e-9, 1e9, 6, m_settings.amplitude, QString());
+    m_amplitude = spin("amplitude", 0, 1e9, 6, m_settings.amplitude, text2("как в задании", "as in the task"));
+    m_amplitude->setMaximumWidth(150);
     m_amplitude->setDecimals(6);
-    m_amplitude->setToolTip(text2("Наибольшее значение падающей волны, для которого показано поле. 1 — мощность 1 Вт на метр по оси z.",
-                               "Peak of the incident wave the field is shown for. 1 means 1 W per metre along z."));
+    m_amplitude->setToolTip(text2("Амплитуда падающей волны, для которой показано поле. «Как в задании» — ровно то, что посчитало ядро. 1 — мощность 1 Вт на метр по оси z.",
+                               "Amplitude of the incident wave the field is shown for. As in the task - exactly what the kernel computed. 1 means 1 W per metre along z."));
     m_directionLabel = new QLabel(text2("Направление, град:", "Direction, deg:"), this);
     m_limitLabel = new QLabel(text2("До f, ГГц:", "Up to f, GHz:"), this);
     controls()->addWidget(m_plotBox);
@@ -271,7 +272,7 @@ std::vector<int> SensorWindow::chosen() const
 
 double SensorWindow::factor(const SensorItem &item) const
 {
-    return item.run->peak > 0 ? m_amplitude->value() / item.run->peak : m_amplitude->value();
+    return amplitudeFactor(m_amplitude->value(), item.run->peak);
 }
 
 const SensorWindow::Ready &SensorWindow::ready(int index)
@@ -608,7 +609,7 @@ void SensorWindow::fillNumbers()
         row(text2("Энергия, Дж/м²", "Energy, J/m²"), false, [](I, R r) { return text(r.energy); });
         row(text2("Поток направлен, град", "Flow direction, deg"), false, [](I, R r) { return degrees(r.flow); });
         row(text2("Поляризация E, град", "Polarisation of E, deg"), false, [](I s, R r) { return s.data->xKernel ? degrees(r.axis) : text2("вдоль z", "along z"); });
-        row(text2("Длительность (0,5), нс", "Width (0.5), ns"), false, [&](I, R r) { return ns(r.e.width); });
+        row(text2("Длительность на половине высоты, нс", "Duration at half height, ns"), false, [&](I, R r) { return ns(r.e.width); });
         row(text2("Фронт 10–90 %, нс", "Rise 10-90 %, ns"), false, [&](I, R r) { return ns(r.e.rise); });
         row(text2("Средняя частота, ГГц", "Mean frequency, GHz"), false, [](I, R r) { return text(r.e.centre * 1e-9); });
         row(text2("Полоса −10 дБ, ГГц", "Band -10 dB, GHz"), false, [](I, R r) {

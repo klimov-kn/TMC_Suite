@@ -13,7 +13,11 @@
 #include <cmath>
 
 #include "curvelabel.h"
+#include "expr.h"
+#include "lang.h"
+#include "i18n/tmci18n.h"
 #include "plasmaprofile.h"
+#include "sigfile.h"
 #include "tplreader.h"
 
 namespace {
@@ -64,6 +68,11 @@ bool belongs(const tpl::Project &p, const QString &base, int *variant)
         if (rest.isEmpty() || rest.startsWith(QLatin1Char('_')))
             return true;
     }
+    // Шаги со своими сигналами входов пишут каждый свой файл.
+    for (const tpl::SignalStep &s : p.signalSteps)
+        if (!s.file.isEmpty() && base.startsWith(s.file, Qt::CaseInsensitive)
+            && (base.size() == s.file.size() || base[s.file.size()] == QLatin1Char('_')))
+            return true;
     return false;
 }
 
@@ -103,6 +112,91 @@ TaskFile taskOf(const QString &dataFile)
         }
     }
     return {};
+}
+
+TaskPulse taskPulse(const QString &signalFile, int block, const std::vector<double> &t, const std::vector<double> &up, bool *changed)
+{
+    *changed = false;
+    TaskPulse out;
+    const TaskFile task = taskOf(signalFile);
+    const tpl::Port *port = nullptr;
+    for (const tpl::Port &q : task.project.ports)
+        if (q.id == block)
+            port = &q;
+    if (task.path.isEmpty() || !port || task.project.freqs.isEmpty() || t.empty() || t.size() != up.size())
+        return out;
+    // У шагов «по датчикам» геометрия общая, а сигнал свой: шаг узнаётся по имени файла.
+    tpl::Signal s = port->signal;
+    const QString base = QFileInfo(signalFile).completeBaseName();
+    const auto &steps = task.project.signalSteps;
+    for (int i = 0; i < steps.size(); ++i)
+        if (i != task.project.signalStep && base.compare(steps[i].file, Qt::CaseInsensitive) == 0)
+            s = steps[i].signalOf.value(block, s);
+
+    tpl::setEnglish(!tmci18n::russian());   // названия форм — на языке окна
+    const auto num = [](double v) { return QString::number(std::fabs(v) < 1e-9 ? 0.0 : v, 'g', 4); };
+    QString name;
+    if (s.source == tpl::SignalSource::File) {
+        const tpl::Waveshape &w = s.wave;
+        const tpl::TimeWindow all = tpl::waveSupport(w);
+        out.amplitude = w.amplitude;
+        out.start = all.tMin;
+        out.length = all.length();
+        switch (w.kind) {
+        case tpl::Waveform::Smooth:
+            out.half = w.duration / 2;
+            break;
+        case tpl::Waveform::GaussRf:
+        case tpl::Waveform::GaussVideo:
+            out.half = w.width * tpl::kHalfHeight;
+            break;
+        case tpl::Waveform::Trapezoid:
+            out.half = w.duration + (w.rise + w.fall) / 2;
+            break;
+        case tpl::Waveform::Monocycle:
+        case tpl::Waveform::SineBurst:
+            break;
+        default:
+            return {};
+        }
+        name = tpl::waveformName(w.kind).toLower();
+    } else {
+        out.amplitude = s.amplitude;
+        if (s.shape == tpl::SignalShape::Gaussian) {
+            out.half = s.duration * tpl::kHalfHeight;
+            name = tmci18n::tr("гауссов импульс", "Gaussian pulse");
+        } else if (s.shape == tpl::SignalShape::Smooth || s.shape == tpl::SignalShape::Rectangular) {
+            const bool smooth = s.shape == tpl::SignalShape::Smooth;
+            out.start = s.center - s.duration / 2;
+            out.length = s.duration;
+            out.half = smooth ? s.duration / 2 : s.duration;
+            name = smooth ? tmci18n::tr("плавный импульс", "smooth pulse") : tmci18n::tr("прямоугольный импульс", "rectangular pulse");
+        } else {
+            return {};
+        }
+    }
+
+    // Задание могли изменить после расчёта: показывать его числа можно, только если записан тот же сигнал.
+    const double freq = task.project.freqs.first();
+    const double step = t.size() > 1 ? (t.back() - t.front()) / double(t.size() - 1) * 1e9 : 0;
+    double worst = 0;
+    for (size_t i = 0; i < t.size(); ++i) {
+        // Ядро берёт сигнал со сдвигом до шага по времени.
+        double best = INFINITY;
+        for (const double shift : {0.0, -0.5, 0.5, -1.0, 1.0})
+            best = std::min(best, std::fabs(tpl::signalValue(s, freq, t[i] * 1e9 + shift * step) - up[i]));
+        worst = std::max(worst, best);
+    }
+    if (worst > 0.05 * std::fabs(out.amplitude)) {
+        *changed = true;
+        return {};
+    }
+    out.text = name + tmci18n::tr(", амплитуда %1", ", amplitude %1").arg(num(out.amplitude));
+    if (std::isfinite(out.length))
+        out.text += tmci18n::tr(", длительность %1 нс, начало в %2 нс", ", duration %1 ns, starts at %2 ns").arg(num(out.length), num(out.start));
+    if (std::isfinite(out.half) && out.half != out.length)
+        out.text += tmci18n::tr(", на половине высоты %1 нс", ", %1 ns at half height").arg(num(out.half));
+    return out;
 }
 
 QStringList seriesFiles(const QString &dataFile)

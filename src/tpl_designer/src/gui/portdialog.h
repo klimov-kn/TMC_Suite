@@ -153,9 +153,9 @@ private:
     QDoubleSpinBox *m_amp = nullptr;
     /// Фаза сигнала формулой, градусы (в модели — радианы).
     QDoubleSpinBox *m_phase = nullptr;
-    /// Центр импульса, нс.
+    /// Центр импульса, нс; у плавного — задержка (начало).
     QDoubleSpinBox *m_center = nullptr;
-    /// Длительность импульса, нс.
+    /// Длительность импульса, нс: у гауссова — на половине высоты, у остальных — от начала до конца.
     QDoubleSpinBox *m_duration = nullptr;
 
     // --- сигнал файлом ---
@@ -175,7 +175,7 @@ private:
     QSpinBox *m_wTones = nullptr;
     /// Число периодов синуса в посылке.
     QSpinBox *m_wPeriods = nullptr;
-    /// Параметр tau гауссовой шапки и моноцикла, нс.
+    /// Ширина, нс: у гауссовых форм — на половине высоты, у моноцикла — постоянная tau.
     QDoubleSpinBox *m_wWidth = nullptr;
     /// Фронт трапеции, нс.
     QDoubleSpinBox *m_wRise = nullptr;

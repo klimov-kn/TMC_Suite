@@ -871,11 +871,11 @@ void MainWindow::showFar(const QString &file, bool arc)
     if (!open("sensorWindow")) {
         SensorSettings s;
         s.plot = app->GetProfileInt("Settings", "SensorPlot", 0);
-        s.amplitude = atof(app->GetProfileString("Settings", "SensorAmplitude", "1"));
+        s.amplitude = atof(app->GetProfileString("Settings", "SensorInputAmplitude", "0"));
         s.floor = atof(app->GetProfileString("Settings", "SensorFloor", "-40"));
         show(new SensorWindow(files, s, [app](const SensorSettings &v) {
             app->WriteProfileInt("Settings", "SensorPlot", v.plot);
-            app->WriteProfileString("Settings", "SensorAmplitude", QByteArray::number(v.amplitude).constData());
+            app->WriteProfileString("Settings", "SensorInputAmplitude", QByteArray::number(v.amplitude).constData());
             app->WriteProfileString("Settings", "SensorFloor", QByteArray::number(v.floor).constData());
         }, this));
     }
@@ -884,12 +884,12 @@ void MainWindow::showFar(const QString &file, bool arc)
         s.view = app->GetProfileInt("Settings", "SensorArcView", s.view);
         s.show = app->GetProfileInt("Settings", "SensorArcShow", s.show);
         s.depth = atof(app->GetProfileString("Settings", "SensorArcDepth", "40"));
-        s.amplitude = atof(app->GetProfileString("Settings", "SensorAmplitude", "1"));
+        s.amplitude = atof(app->GetProfileString("Settings", "SensorInputAmplitude", "0"));
         show(new ArcWindow(files, s, [app](const ArcSettings &v) {
             app->WriteProfileInt("Settings", "SensorArcView", v.view);
             app->WriteProfileInt("Settings", "SensorArcShow", v.show);
             app->WriteProfileString("Settings", "SensorArcDepth", QByteArray::number(v.depth).constData());
-            app->WriteProfileString("Settings", "SensorAmplitude", QByteArray::number(v.amplitude).constData());
+            app->WriteProfileString("Settings", "SensorInputAmplitude", QByteArray::number(v.amplitude).constData());
         }, this));
     }
 }

@@ -11,6 +11,7 @@
 #include "ramestimate.h"
 #include "samples/kit.h"
 #include "samples/sample.h"
+#include "sigfile.h"
 #include "tplreader.h"
 
 #include <cmath>
@@ -313,6 +314,41 @@ private slots:
         for (const QString &r : report)
             qInfo().noquote() << r;
         QVERIFY(total > 40);
+    }
+
+    // Плавный импульс возвращается из файла задания тем же: и формулой, и файлом .sig.
+    void smoothPulseSurvivesFile()
+    {
+        Project p = waveguide().project;
+        Port &q = p.ports[0];
+        q.active = true;
+        q.signal = Signal();
+        q.signal.shape = SignalShape::Smooth;
+        q.signal.amplitude = 2.5;
+        q.signal.phase = 0.7;
+        q.signal.center = 0.55;
+        q.signal.duration = 0.3;
+        const ReadResult r = readTplText(emitMono(p));
+        QVERIFY(!r.project.ports.isEmpty());
+        const Signal &s = r.project.ports[0].signal;
+        QCOMPARE(int(s.shape), int(SignalShape::Smooth));
+        QCOMPARE(s.amplitude, 2.5);
+        QVERIFY(std::fabs(s.phase - 0.7) < 1e-9 && std::fabs(s.center - 0.55) < 1e-9 && std::fabs(s.duration - 0.3) < 1e-9);
+        // Середина импульса — ровно амплитуда, начало и конец — ноль.
+        Signal z = s;
+        z.phase = 0;
+        QVERIFY(std::fabs(signalValue(z, 7.3, 0.55) - 2.5) < 1e-9);
+        QVERIFY(std::fabs(signalValue(z, 7.3, 0.4)) < 1e-9 && std::fabs(signalValue(z, 7.3, 0.7)) < 1e-9);
+
+        Waveshape w;
+        w.kind = Waveform::Smooth;
+        w.amplitude = 3;
+        w.start = 0.2;
+        w.duration = 1;
+        QCOMPARE(waveValue(w, 0.2), 0.0);
+        QVERIFY(std::fabs(waveValue(w, 0.7) - 3) < 1e-12 && std::fabs(waveValue(w, 1.2)) < 1e-12);
+        QCOMPARE(waveValue(w, 1.21), 0.0);
+        QCOMPARE(wavePeak(w), 3.0);
     }
 
     // --- датчики ---

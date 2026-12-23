@@ -23,6 +23,14 @@ struct SensorRun
     double peak = 0;        ///< наибольшее |Up| этого порта
 };
 
+/// @brief Множитель поля и входа для выбранной амплитуды падающей волны.
+/// @param[in] wanted  амплитуда из поля окна; 0 — как в задании
+/// @param[in] peak    наибольшее значение записанной волны
+inline double amplitudeFactor(double wanted, double peak)
+{
+    return !(wanted > 0) ? 1.0 : peak > 0 ? wanted / peak : wanted;
+}
+
 /// Датчик на диске.
 struct SensorItem
 {
