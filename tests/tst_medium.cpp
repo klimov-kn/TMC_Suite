@@ -232,6 +232,9 @@ private slots:
         QVERIFY(m && m->document()->isVariants());
         QCOMPARE(m->frameCount(), 3);
         QCOMPARE(m->frame(), 0);
+        p->settings().save();
+        m->toggle(m->settings().field.line);
+        QVERIFY(ViewSettings::load().field.dim3d == p->settings().field.dim3d);    // свой вид серии обычным окнам не передан
         const auto width = [&]() {
             const std::set<int> x = lines(m->document()->topology());
             return x.empty() ? 0 : *x.rbegin() - *x.begin();
@@ -276,8 +279,7 @@ private slots:
 
         FieldPane *q = m_w->openFile(m_dir.filePath(QStringLiteral("plain.AMP")));
         ViewSettings s = ViewSettings::defaults();
-        s.field.dim3d = s.field.line = s.eps.surface = s.topo.dim3d = false;
-        s.camera.angleX = s.camera.angleY = s.camera.angleZ = 0;
+        s.eps.surface = false;    // объёмный вид: блоки не закрывают линию
         const auto yellow = [&]() {
             const QImage img = q->grabImage();
             int n = 0;

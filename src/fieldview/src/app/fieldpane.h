@@ -316,6 +316,8 @@ private:
     void drawLabelsSprite();
     /// Значки датчиков поверх поля: место датчика видно на каждом кадре анимации.
     void drawSensors(QPainter &p);
+    /// @brief Линия отсечки eps = 0.
+    void drawCutoff(QPainter &p);
 
     /// Документ окна.
     std::shared_ptr<FieldDocument> m_doc;

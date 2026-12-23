@@ -1128,7 +1128,11 @@ FieldPane *MainWindow::openSeries(FieldPane *pane)
         list.push_back({f.path, by ? by->name.arg(f.info.*by->value, 0, 'g', 4) : QFileInfo(f.path).completeBaseName()});
     ViewSettings s = pane->settings();
     s.field.zPerFrame = false;      // одна шкала на всю серию
+    s.field.zAuto = true;
+    s.field.dim3d = s.topo.dim3d = false;
+    s.camera.angleX = s.camera.angleY = s.camera.angleZ = 0;
     auto *out = new FieldPane(std::make_shared<VariantsDocument>(list), s);
+    out->applyCamera();
     out->setSpeed(std::min(s.speed, 4));
     addPane(out);
     out->setFrame(0);

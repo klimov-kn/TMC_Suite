@@ -802,23 +802,6 @@ void FieldPane::updateGeometry()
     const auto P = [&](double x, double y, double z) { return QVector3D(float(sceneX(x)), float(sceneY(y)), float(z)); };
     const double dx = m_xMax - m_xMin, dy = m_yMax - m_yMin;
 
-    // --- Линия отсечки eps = 0: светлая полоска с тёмными краями.
-    if (haveGrid && ts.cutoff && m_doc->topologyMatchesGrid()) {
-        const float z = float(ts.dim3d && (ts.line || ts.surface) ? kTopZ3D + 0.01 : 0.035);
-        const double eps = 1e-6 * m_delta;
-        for (const TopSegment &s : m_doc->topology().cutoff()) {
-            if (std::min(s.x1, s.x2) < m_xMin - eps || std::max(s.x1, s.x2) > m_xMax + eps
-                || std::min(s.y1, s.y2) < m_yMin - eps || std::max(s.y1, s.y2) > m_yMax + eps)
-                continue;
-            const QVector3D a = P(s.x1, s.y1, z), b = P(s.x2, s.y2, z);
-            QVector3D side(a.y() - b.y(), b.x() - a.x(), 0);
-            side = side.normalized();
-            const QVector3D wide = side * 0.012f, thin = side * 0.006f, up(0, 0, 0.002f);
-            g.quad(a - wide, b - wide, b + wide, a + wide, theme::bg());
-            g.quad(a - thin + up, b - thin + up, b + thin + up, a + thin + up, QColor(0xff, 0xd8, 0x4d));
-        }
-    }
-
     // --- Топология (DrawTopology: DrawTopSurface*/DrawTopdLine*/DrawTopInputNum*).
     // А-34: контуры .tt от другого расчёта (другая сетка) поверх поля не рисуются.
     if (haveGrid && m_doc->topologyMatchesGrid() && (ts.line || ts.surface)) {
@@ -1152,7 +1135,9 @@ void FieldPane::drawLabelsSprite()
     Sprite &sp = m_sprites[0];
     const QSizeF sz(m_view->width(), m_view->height());
     const bool sensors = m_s.topo.sensors && !m_doc->sensors().empty() && m_scene.nX >= 2 && m_scene.nY >= 2;
-    if ((m_scene.labels.empty() && !sensors) || sz.isEmpty()) {
+    const bool cutoff = m_s.topo.cutoff && m_doc->topologyMatchesGrid() && m_scene.nX >= 2 && m_scene.nY >= 2
+                        && !m_doc->topology().cutoff().empty();
+    if ((m_scene.labels.empty() && !sensors && !cutoff) || sz.isEmpty()) {
         sp.visible = false;
         m_view->update();
         return;
@@ -1162,6 +1147,8 @@ void FieldPane::drawLabelsSprite()
     QPainter p(&img);
     QFont f = m_s.place.axesFont;
     const QFontMetricsF fm(f);
+    if (cutoff)
+        drawCutoff(p);
     if (sensors)
         drawSensors(p);
     for (const SceneLabel &l : m_scene.labels) {
@@ -1182,6 +1169,30 @@ void FieldPane::drawLabelsSprite()
     sp.visible = true;
     ++sp.version;
     m_view->update();
+}
+
+void FieldPane::drawCutoff(QPainter &p)
+{
+    // Поверх сцены: объёмные блоки и рельеф линию не закрывают.
+    QPainterPath path;
+    const double eps = 1e-6 * m_delta;
+    for (const TopSegment &s : m_doc->topology().cutoff()) {
+        if (std::min(s.x1, s.x2) < m_xMin - eps || std::max(s.x1, s.x2) > m_xMax + eps
+            || std::min(s.y1, s.y2) < m_yMin - eps || std::max(s.y1, s.y2) > m_yMax + eps)
+            continue;
+        QPointF a, b;
+        if (m_view->project(QVector3D(float(sceneX(s.x1)), float(sceneY(s.y1)), 0.0f), &a)
+            && m_view->project(QVector3D(float(sceneX(s.x2)), float(sceneY(s.y2)), 0.0f), &b)) {
+            path.moveTo(a);
+            path.lineTo(b);
+        }
+    }
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setBrush(Qt::NoBrush);
+    p.setPen(QPen(theme::bg(), 4.5, Qt::SolidLine, Qt::RoundCap));
+    p.drawPath(path);
+    p.setPen(QPen(QColor(0xff, 0xd8, 0x4d), 2, Qt::SolidLine, Qt::RoundCap));
+    p.drawPath(path);
 }
 
 void FieldPane::drawSensors(QPainter &p)
@@ -1542,7 +1553,7 @@ void FieldPane::settingsChanged(bool geometryToo)
         drawLabelsSprite();
     }
     updateStatus();
-    if (!m_doc->isMaximum())    // вид карты сверху — её собственный, обычным окнам он не нужен
+    if (!m_doc->isMaximum() && !m_doc->isVariants())    // вид карты сверху — её собственный, обычным окнам он не нужен
         m_s.save();   // WriteIniFile
     Q_EMIT stateChanged();
 }
