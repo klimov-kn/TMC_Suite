@@ -1519,7 +1519,8 @@ QString shapeKey(const Shape &s)
                        QString::number(int(s.plasma.hasB)), num(s.plasma.b), s.plasma.bFile,
                        QString::number(int(s.plasma.hasY)), num(s.plasma.y), s.plasma.yFile,
                        QString::number(int(s.plasma.hasS)), num(s.plasma.s),
-                       QString::number(int(s.plasma.hasNu)), num(s.plasma.nu), num(s.tanD)}
+                       QString::number(int(s.plasma.hasNu)), num(s.plasma.nu), num(s.tanD),
+                       s.plasma.nFormula, s.plasma.bFormula, s.plasma.yFormula, s.plasma.sFormula}
         .join(QLatin1Char('|'));
 }
 

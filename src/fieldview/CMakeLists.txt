@@ -36,6 +36,7 @@ add_library(fieldview_app STATIC
     src/app/fielddocument.h src/app/fielddocument.cpp
     src/app/differencedocument.h src/app/differencedocument.cpp
     src/app/maximumdocument.h src/app/maximumdocument.cpp
+    src/app/variantsdocument.h src/app/variantsdocument.cpp
     src/app/fieldpane.h src/app/fieldpane.cpp
     src/app/startup.h src/app/startup.cpp
     src/render/scenedata.h

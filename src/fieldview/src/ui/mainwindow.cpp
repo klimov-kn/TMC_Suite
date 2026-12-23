@@ -11,6 +11,10 @@
 #endif
 #include "differencedocument.h"
 #include "maximumdocument.h"
+#include "variantsdocument.h"
+#ifdef TMC_FV_CURVES
+#include "taskinfo.h"
+#endif
 #include "fielddocument.h"
 #include "fieldpane.h"
 #ifdef TMC_FV_CURVES
@@ -241,11 +245,11 @@ void MainWindow::buildActions()
            {K(K::Open)}, [this]() { fileOpen(); });
     cmd(QStringLiteral("ID_FILE_DIFFERENCE"), QStringLiteral("&Разность с другим расчётом…"),
         QStringLiteral("Вычесть из поля этого окна поле другого файла на той же сетке"), {}, [this](FieldPane *) { fileDifference(); },
-        nullptr, [](FieldPane *p) { return p->document()->hasData() && !p->document()->isDifference(); });
+        nullptr, [](FieldPane *p) { return p->document()->hasData() && !p->document()->isDifference() && !p->document()->isVariants(); });
     cmd(QStringLiteral("ID_FIELD_MAXIMUM"), QStringLiteral("&Карта максимумов |поля|"),
         QStringLiteral("Наибольшее |поле| каждого узла за все такты: видно, где импульсы сложились"), {K(Qt::CTRL | Qt::Key_M)},
         [this](FieldPane *p) { openMaximum(p); }, nullptr,
-        [](FieldPane *p) { return p->document()->hasData() && !p->document()->isMaximum() && !p->document()->path().endsWith(QLatin1String(".FAZ"), Qt::CaseInsensitive); });
+        [](FieldPane *p) { return p->document()->hasData() && !p->document()->isMaximum() && !p->document()->isVariants() && !p->document()->path().endsWith(QLatin1String(".FAZ"), Qt::CaseInsensitive); });
     cmd(QStringLiteral("ID_FIELD_LOSS"), QStringLiteral("Карта по&глощаемой мощности"),
         QStringLiteral("Где теряется мощность: σ|E|²/2 по файлу амплитуды .AMP или энергия за показанные такты; нужны потери и топология ядра X"), {},
         [this](FieldPane *p) { openMaximum(p, true); }, nullptr, [](FieldPane *p) { return LossDocument::possible(*p->document()); });
@@ -379,7 +383,11 @@ void MainWindow::buildActions()
         [](FieldPane *p) { showCurves<LineProfileWindow>(p, "lineProfile"); }, nullptr, hasField);
     cmd(QStringLiteral("ID_FIELD_SIGNAL"), QStringLiteral("С&игнал в точке…"),
         QStringLiteral("График поля в точке от времени по всем тактам; Shift+щелчок выбирает точку"), {K(Qt::CTRL | Qt::Key_I)},
-        [](FieldPane *p) { showCurves<PointSignalWindow>(p, "pointSignal"); }, nullptr, hasField);
+        [](FieldPane *p) { showCurves<PointSignalWindow>(p, "pointSignal"); }, nullptr,
+        [](FieldPane *p) { return p->document()->hasData() && !p->document()->isVariants(); });
+    cmd(QStringLiteral("ID_FIELD_SERIES"), QStringLiteral("Анимация по параметру с&ерии"),
+        QStringLiteral("Поле всех вариантов серии по порядку: как меняется картина с ростом N, B, ν или ε"), {},
+        [this](FieldPane *p) { openSeries(p); }, nullptr, [](FieldPane *p) { return p->document()->hasData() && !p->document()->isVariants() && !p->document()->isMaximum() && !p->document()->isDifference(); });
 #endif
     cmd(QStringLiteral("ID_FIELD_MODUL"), QStringLiteral("&Модуль"), QStringLiteral("Поле: показывать модуль |E| (Field → Modul)"),
         {K(Qt::ALT | Qt::Key_M)}, [](FieldPane *p) { p->toggle(p->settings().field.modulus); },
@@ -604,6 +612,7 @@ void MainWindow::buildMenus()
 #ifdef TMC_FV_CURVES
     fld->addAction(A("ID_FIELD_PROFILE"));
     fld->addAction(A("ID_FIELD_SIGNAL"));
+    fld->addAction(A("ID_FIELD_SERIES"));
 #endif
     fld->addAction(A("ID_FIELD_MAXIMUM"));
     fld->addAction(A("ID_FIELD_LOSS"));
@@ -1078,6 +1087,54 @@ FieldPane *MainWindow::openMaximum(FieldPane *pane, bool loss)
     addPane(out);
     return out;
 }
+
+#ifdef TMC_FV_CURVES
+FieldPane *MainWindow::openSeries(FieldPane *pane)
+{
+    struct One
+    {
+        QString path;
+        TaskInfo info;
+    };
+    std::vector<One> files;
+    for (const QString &path : seriesFiles(pane->document()->path()))
+        files.push_back({path, taskInfo(path)});
+    // Серия меняет одну величину — ту, что у файлов разная.
+    struct Param
+    {
+        double TaskInfo::*value;
+        QString name;
+    };
+    const Param params[] = {{&TaskInfo::n, uiText("N = %1 м⁻³", "N = %1 m⁻³")}, {&TaskInfo::b, uiText("B = %1 Тл", "B = %1 T")},
+                            {&TaskInfo::nu, uiText("ν = %1 1/с", "ν = %1 1/s")}, {&TaskInfo::eps, QStringLiteral("ε = %1")}};
+    const Param *by = nullptr;
+    for (const Param &p : params) {
+        const auto differs = [&](const One &f) { return std::isfinite(f.info.*p.value) && f.info.*p.value != files.front().info.*p.value; };
+        if (!by && files.size() > 1 && std::isfinite(files.front().info.*p.value) && std::any_of(files.begin(), files.end(), differs))
+            by = &p;
+    }
+    if (files.size() < 2) {
+        QMessageBox::information(this, QStringLiteral("FieldView"),
+                                 uiText("Рядом нет поля других вариантов этого расчёта. Серию создаёт TPL Designer: «Что считать» → «Серия по N, B, ν или eps…»; "
+                                        "нужен вывод ДН (файлы .AMP).",
+                                        "There are no fields of other variants of this calculation here. TPL Designer creates a series: “What to compute” → "
+                                        "“Series over N, B, ν or eps…”; the pattern output (.AMP files) is needed."));
+        return nullptr;
+    }
+    if (by)
+        std::stable_sort(files.begin(), files.end(), [by](const One &a, const One &b) { return a.info.*by->value < b.info.*by->value; });
+    std::vector<VariantField> list;
+    for (const One &f : files)
+        list.push_back({f.path, by ? by->name.arg(f.info.*by->value, 0, 'g', 4) : QFileInfo(f.path).completeBaseName()});
+    ViewSettings s = pane->settings();
+    s.field.zPerFrame = false;      // одна шкала на всю серию
+    auto *out = new FieldPane(std::make_shared<VariantsDocument>(list), s);
+    out->setSpeed(std::min(s.speed, 4));
+    addPane(out);
+    out->setFrame(0);
+    return out;
+}
+#endif
 
 void MainWindow::fileDifference()
 {

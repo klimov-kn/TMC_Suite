@@ -261,6 +261,7 @@ void FieldPane::onFramesChanged()
         m_frame = n - 1;
     if (m_frame < 0)
         m_frame = 0;
+    m_doc->select(m_frame);
     rebuildAll();
     Q_EMIT stateChanged();
 }
@@ -282,6 +283,7 @@ void FieldPane::setFrame(int f)
     if (f == m_frame && m_current)
         return;
     m_frame = f;
+    m_doc->select(f);
     const double zMin = m_zMin, zMax = m_zMax, hMin = m_hMin, hMax = m_hMax;
     updateFieldValues();
     // Геометрия и шкала зависят от такта, только если изменились пределы или стоит

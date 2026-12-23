@@ -4,6 +4,7 @@
 #include "i18n/tmci18n.h"
 #include "mainwindow.h"
 #include "maximumdocument.h"
+#include "taskinfo.h"
 
 #include <QAction>
 #include <QProcess>
@@ -63,13 +64,13 @@ class TestMedium : public QObject
     std::vector<std::unique_ptr<QProcess>> m_runs;
     std::unique_ptr<MainWindow> m_w;
 
-    void start(const QByteArray &name, const QByteArrayList &layers, const QByteArray &time = "0.1")
+    void start(const QByteArray &name, const QByteArrayList &layers, const QByteArray &time = "0.1", const QByteArray &whole = {})
     {
         const QString kernel = QStandardPaths::findExecutable(QStringLiteral("planarrt_x"), {QStringLiteral(TMC_KERNEL_DIR)});
         QFile f(m_dir.filePath(name + ".tpl"));
         if (kernel.isEmpty() || !f.open(QIODevice::WriteOnly))
             return;
-        f.write(task(name, layers, time));
+        f.write(whole.isEmpty() ? task(name, layers, time) : whole);
         f.close();
         m_runs.push_back(std::make_unique<QProcess>());
         m_runs.back()->setWorkingDirectory(m_dir.path());
@@ -102,6 +103,13 @@ private slots:
         start("magnet", {"RECT_STAT_N 9e17" + gauss, "RECT_STAT_B 0.08; 38; 122; 0; 44;"});
         start("sharp", {"RECT_STAT_N 9e17; 60; 100; 0; 44;"});
         start("loss", {"RECT_STAT_N 4e17; 70; 82; 1; 43;", "RECT_STAT_S 0.02; 74; 90; 1; 43;"}, "9.8");
+        // Серия по N, как её пишет TPL Designer: шаг на вариант, файлы gate_N2e17, gate_N6e17…
+        QByteArray gate = "#TMC_RT_H\r\n";
+        for (const QByteArray n : {"9e17", "2e17", "6e17"}) {
+            QByteArray one = task("gate_N" + n, {"RECT_STAT_N " + n + "*exp(-((x-80)*(x-80))/400); 40; 120; 0; 44;"}, "9.8");
+            gate += one.mid(11).chopped(6);
+        }
+        start("gate", {}, "9.8", gate + "#EOF\r\n");
         if (m_runs.empty())
             QSKIP("the kernel is not built");
         for (auto &r : m_runs) {
@@ -181,6 +189,8 @@ private slots:
     /// Серия тактов: энергия — интеграл sigma u^2 по времени.
     void energyOverFrames()
     {
+        if (const QByteArray dir = qgetenv("TMC_SHOTS"); !dir.isEmpty())
+            QFile::copy(m_dir.filePath(QStringLiteral("gate.tpl")), QString::fromLocal8Bit(dir) + QStringLiteral("/gate.tpl"));
         QVERIFY(QFile::copy(m_dir.filePath(QStringLiteral("loss.tt")), m_dir.filePath(QStringLiteral("pulse.tt"))));
         const TopologyFile t = topology("pulse");
         QByteArray all;
@@ -208,6 +218,42 @@ private slots:
         const double expected = sigma * 1e-6 * std::sqrt(2.0) * 376.730313 * 1e-3 * (4 + 9) * 1e-9;
         QVERIFY2(std::fabs(d->total() / expected - 1) < 1e-6, qPrintable(d->frameNote(0)));
         QCOMPARE(m->valueName(), QStringLiteral("w, J/m²"));
+    }
+
+    /// Анимация серии: такты — варианты по возрастанию N, у каждого своя линия отсечки.
+    void seriesAnimation()
+    {
+        FieldPane *p = m_w->openFile(m_dir.filePath(QStringLiteral("gate_N6e17.AMP")));
+        QVERIFY(m_w->action("ID_FIELD_SERIES")->isEnabled());
+        const TaskFile file = taskOf(p->document()->path());
+        QVERIFY2(seriesFiles(p->document()->path()).size() == 3, qPrintable(QStringLiteral("%1: variant %2 of %3, %4").arg(file.path).arg(file.variant)
+                 .arg(file.project.variants.size()).arg(file.project.output.signalFile)));
+        FieldPane *m = m_w->openSeries(p);
+        QVERIFY(m && m->document()->isVariants());
+        QCOMPARE(m->frameCount(), 3);
+        QCOMPARE(m->frame(), 0);
+        const auto width = [&]() {
+            const std::set<int> x = lines(m->document()->topology());
+            return x.empty() ? 0 : *x.rbegin() - *x.begin();
+        };
+        QVERIFY2(m->infoLines().join('|').contains(QStringLiteral("N = 2e+17 m")), qPrintable(m->infoLines().join('|')));
+        QCOMPARE(width(), 0);
+        const double top = m->fieldZMax();
+        m->setFrame(1);
+        QVERIFY2(m->infoLines().join('|').contains(QStringLiteral("N = 6e+17 m")), qPrintable(m->infoLines().join('|')));
+        const int narrow = width();
+        m->setFrame(2);
+        QVERIFY(narrow > 0 && width() > narrow);
+        QCOMPARE(m->fieldZMax(), top);      // одна шкала на все варианты
+        QVERIFY(!m_w->action("ID_FIELD_SIGNAL")->isEnabled() && !m_w->action("ID_FIELD_SERIES")->isEnabled());
+        QString error;
+        const QString gif = m_dir.filePath(QStringLiteral("gate.gif"));
+        QVERIFY2(m_w->exportFrames(m, {0, 1, 2}, gif, true, 2, 700, &error, nullptr), qPrintable(error));
+        QVERIFY(QFileInfo(gif).size() > 1000);
+        if (const QByteArray dir = qgetenv("TMC_SHOTS"); !dir.isEmpty()) {
+            QFile::remove(QString::fromLocal8Bit(dir) + QStringLiteral("/fv_series.gif"));
+            QFile::copy(gif, QString::fromLocal8Bit(dir) + QStringLiteral("/fv_series.gif"));
+        }
     }
 
     void layerAndLineAreShown()

@@ -105,6 +105,28 @@ TaskFile taskOf(const QString &dataFile)
     return {};
 }
 
+QStringList seriesFiles(const QString &dataFile)
+{
+    const TaskFile task = taskOf(dataFile);
+    if (task.variant < 0)
+        return {};
+    const QFileInfo file(dataFile);
+    const tpl::OutputSettings &o = task.project.output;
+    const QString tag = QLatin1Char('_') + task.project.variants[task.variant].tag;
+    for (const QString &stem : {o.sMatrixFile, o.signalFile, o.patternFile}) {
+        if (stem.isEmpty() || !file.fileName().startsWith(stem + tag, Qt::CaseInsensitive))
+            continue;
+        // Хвост после тега (вход _p2, частота _f6) у всей серии один.
+        const QString tail = file.fileName().mid(stem.size() + tag.size());
+        QStringList out;
+        for (const tpl::Variant &v : task.project.variants)
+            if (const QString other = file.dir().filePath(stem + QLatin1Char('_') + v.tag + tail); QFileInfo::exists(other))
+                out << other;
+        return out;
+    }
+    return {};
+}
+
 namespace {
 
 /// @brief Выбирает из задания данные для подписи.

@@ -7,6 +7,7 @@
 #pragma once
 
 #include <QString>
+#include <QStringList>
 
 #include <limits>
 #include <string>
@@ -24,6 +25,11 @@ struct TaskFile
 /// @brief Находит и читает задание файла результатов: ищет рядом с файлом и папкой выше.
 /// @param[in] dataFile  путь к файлу результатов
 TaskFile taskOf(const QString &dataFile);
+
+/// @brief Файлы той же величины у всех вариантов задания, включая сам файл: `slab_N1e17.s`, `slab_N2e17.s`…
+/// @param[in] dataFile  файл результатов одного из вариантов
+/// @return Существующие файлы в порядке вариантов; у задания без вариантов — пусто
+QStringList seriesFiles(const QString &dataFile);
 
 /// @brief Данные задания для подписи кривой.
 ///

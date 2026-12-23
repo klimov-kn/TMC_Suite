@@ -1267,3 +1267,5 @@ Wave ε in a magnetized plasma	ε волны в подмагниченной п�
 The boundary beyond which a wave does not propagate in the plasma, over the field	Граница, за которой волна в плазме не распространяется, поверх поля	fieldview_rhi/ui/mainwindow.cpp
 Wave ε with B	ε волны при B	fieldview_rhi/ui/parametersdialog.cpp
 σ — conductivity	σ — проводимость	fieldview_rhi/ui/parametersdialog.cpp
+Animation over the S&eries Parameter	Анимация по параметру с&ерии	fieldview_rhi/ui/mainwindow.cpp
+The field of all variants of the series in order: how the picture changes as N, B, ν or ε grows	Поле всех вариантов серии по порядку: как меняется картина с ростом N, B, ν или ε	fieldview_rhi/ui/mainwindow.cpp

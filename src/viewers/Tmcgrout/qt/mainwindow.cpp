@@ -865,19 +865,9 @@ static std::vector<FamilyFile> familyFiles(const TMC_GR_DOC &doc)
     };
     for (NetworkFile &n : networkFiles(doc)) {
         const QString path = n.path;
-        const TaskFile task = taskOf(path);
         add(std::move(n));
-        if (task.variant < 0)
-            continue;
-        // Хвост после тега (вход _p2) у всего семейства один.
-        const QDir dir = QFileInfo(path).dir();
-        const QString own = task.project.output.sMatrixFile + QLatin1Char('_') + task.project.variants[task.variant].tag;
-        const QString tail = QFileInfo(path).fileName().mid(own.size());
-        for (const tpl::Variant &v : task.project.variants) {
-            const QString other = dir.filePath(task.project.output.sMatrixFile + QLatin1Char('_') + v.tag + tail);
-            if (QFileInfo::exists(other))
-                add(networkFile(other));
-        }
+        for (const QString &other : seriesFiles(path))
+            add(networkFile(other));
     }
     return out;
 }

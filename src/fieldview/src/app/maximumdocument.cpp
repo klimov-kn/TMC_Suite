@@ -194,7 +194,7 @@ LossDocument::LossDocument(std::shared_ptr<FieldDocument> source)
 bool LossDocument::possible(const FieldDocument &d)
 {
     const QString p = d.path();
-    return d.hasData() && !d.isMaximum() && !d.isDifference() && !p.endsWith(QLatin1String(".FAZ"), Qt::CaseInsensitive)
+    return d.hasData() && !d.isMaximum() && !d.isDifference() && !d.isVariants() && !p.endsWith(QLatin1String(".FAZ"), Qt::CaseInsensitive)
            && d.topologyMatchesGrid() && d.topology().hasGrid(kGridSigma);
 }
 
