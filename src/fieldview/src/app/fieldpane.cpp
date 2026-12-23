@@ -657,8 +657,38 @@ bool FieldPane::hasPlasma() const
 
 int FieldPane::effectiveEpsType() const
 {
-    const int t = std::clamp(m_s.eps.type, 0, 3);
-    return (t != 0 && !hasPlasma()) ? 0 : t;
+    const int t = std::clamp(m_s.eps.type, 0, kGridTypes - 1);
+    return m_doc->hasTopology() && m_doc->topology().hasGrid(t) ? t : 0;
+}
+
+QString FieldPane::mediumName() const
+{
+    switch (effectiveEpsType()) {
+    case kGridN: return uiText("N, м⁻³", "N, m⁻³");
+    case kGridY: return QStringLiteral("Y");
+    case kGridB: return uiText("B, Тл", "B, T");
+    case kGridRatio: return QStringLiteral("f_p/f");
+    case kGridWave: return uiText("ε волны", "wave ε");
+    case kGridSigma: return uiText("σ, См/м", "σ, S/m");
+    default: return QStringLiteral("ε");
+    }
+}
+
+QString FieldPane::plasmaNote() const
+{
+    const TopologyFile &t = m_doc->topology();
+    if (!m_doc->topologyMatchesGrid() || !t.hasGrid(kGridRatio) || !(m_scene.eps.visible || m_s.topo.cutoff))
+        return QString();
+    const std::vector<double> &r = t.grid(kGridRatio);
+    double most = 0;
+    for (double v : r)
+        most = std::max(most, v);
+    const double f = t.frequency() / 1e9;
+    QString s = f > 0 ? uiText("плазма: f_p до %1 ГГц при f = %2 ГГц", "plasma: f_p up to %1 GHz at f = %2 GHz").arg(num(most * f), num(f))
+                      : uiText("плазма: f_p/f до %1", "plasma: f_p/f up to %1").arg(num(most));
+    if (m_s.topo.cutoff)
+        s += t.cutoff().empty() ? uiText("; отсечки нет", "; no cutoff") : uiText("; жёлтая линия — отсечка, ε = 0", "; yellow line — cutoff, ε = 0");
+    return s;
 }
 
 bool FieldPane::epsAvailable() const
@@ -769,6 +799,23 @@ void FieldPane::updateGeometry()
     const QString luName = hdr ? hdr->longUnit : QStringLiteral("m");
     const auto P = [&](double x, double y, double z) { return QVector3D(float(sceneX(x)), float(sceneY(y)), float(z)); };
     const double dx = m_xMax - m_xMin, dy = m_yMax - m_yMin;
+
+    // --- Линия отсечки eps = 0: светлая полоска с тёмными краями.
+    if (haveGrid && ts.cutoff && m_doc->topologyMatchesGrid()) {
+        const float z = float(ts.dim3d && (ts.line || ts.surface) ? kTopZ3D + 0.01 : 0.035);
+        const double eps = 1e-6 * m_delta;
+        for (const TopSegment &s : m_doc->topology().cutoff()) {
+            if (std::min(s.x1, s.x2) < m_xMin - eps || std::max(s.x1, s.x2) > m_xMax + eps
+                || std::min(s.y1, s.y2) < m_yMin - eps || std::max(s.y1, s.y2) > m_yMax + eps)
+                continue;
+            const QVector3D a = P(s.x1, s.y1, z), b = P(s.x2, s.y2, z);
+            QVector3D side(a.y() - b.y(), b.x() - a.x(), 0);
+            side = side.normalized();
+            const QVector3D wide = side * 0.012f, thin = side * 0.006f, up(0, 0, 0.002f);
+            g.quad(a - wide, b - wide, b + wide, a + wide, theme::bg());
+            g.quad(a - thin + up, b - thin + up, b + thin + up, a + thin + up, QColor(0xff, 0xd8, 0x4d));
+        }
+    }
 
     // --- Топология (DrawTopology: DrawTopSurface*/DrawTopdLine*/DrawTopInputNum*).
     // А-34: контуры .tt от другого расчёта (другая сетка) поверх поля не рисуются.
@@ -905,8 +952,8 @@ void FieldPane::updateGeometry()
             zAxis(m_yMin, m_s.eps.drawZSize ? QStringLiteral("Field ") : QString(), m_hMin, m_hMax);
         if (m_s.eps.drawZSize) {
             // Н-35: у сеток N/Y/B подпись — их имя и единицы, а не «Eps».
-            const QString prefix[] = {QStringLiteral("Eps "), uiText("N, м⁻³ ", "N, m⁻³ "), QStringLiteral("Y "), uiText("B, Тл ", "B, T ")};
-            zAxis(m_yMax, m_s.field.drawZSize || effectiveEpsType() != 0 ? prefix[effectiveEpsType()] : QString(),
+            const int type = effectiveEpsType();
+            zAxis(m_yMax, type != 0 ? mediumName() + QLatin1Char(' ') : m_s.field.drawZSize ? QStringLiteral("Eps ") : QString(),
                   m_eMin, m_eMax);
         }
 
@@ -970,7 +1017,11 @@ void FieldPane::updateGeometry()
             if (m_phasePeriod > 0)   // число — в тех же пределах, что и шкала
                 m_probeValue = std::remainder(m_probeValue, m_phasePeriod);
             m_probeOk = true;
-            m_scene.labels.push_back({top, num(m_probeValue), theme::accent3(), 0});
+            QString label = num(m_probeValue);
+            if (m_scene.eps.visible)
+                label += QStringLiteral("  ·  ") + mediumName() + QStringLiteral(" = ")
+                         + num(m_doc->topology().grid(effectiveEpsType())[idx]);
+            m_scene.labels.push_back({top, label, theme::accent3(), 0});
         }
         if (m_lineShown && m_current)
             addLineGeometry();
@@ -1084,6 +1135,8 @@ void FieldPane::setProbeNode(GridNode n)
 
 QString FieldPane::valueName() const
 {
+    if (!m_doc->valueName().isEmpty())
+        return m_doc->valueName();
     const QString delta = m_doc->isDifference() ? QStringLiteral("Δ") : QString();
     if (m_phaseTurn > 0)
         return delta + (m_phaseTurn == 360 ? QStringLiteral("φ, °") : uiText("φ, рад", "φ, rad"));
@@ -1220,10 +1273,8 @@ void FieldPane::updateHud(bool infoOnly)
                 colors << color;
             };
             QString name = m_doc->fileName();
-            if (m_scene.eps.visible) {
-                static const char *names[] = {"ε", "N", "Y", "B"};
-                name += QStringLiteral("  ·  ") + QString::fromUtf8(names[effectiveEpsType()]);
-            }
+            if (m_scene.eps.visible)
+                name += QStringLiteral("  ·  ") + mediumName();
             add(QStringLiteral("nT = %1    t = %2 %3").arg(h.nT).arg(num(h.time / tu), h.timeUnit), theme::textDim());
             QString grid = QStringLiteral("%1×%2  ·  Δ = %3 %4").arg(h.nX).arg(h.nY).arg(num(h.delta / lu), h.longUnit);
             if (m_scene.nX != m_nX1 || m_scene.nY != m_nY1)
@@ -1233,6 +1284,8 @@ void FieldPane::updateHud(bool infoOnly)
                 add(uiText("такт %1 из %2", "frame %1 of %2").arg(m_frame + 1).arg(m_doc->frameCount()), theme::accent());
             if (!m_doc->frameNote(m_frame).isEmpty())
                 add(m_doc->frameNote(m_frame), theme::text());
+            if (const QString note = plasmaNote(); !note.isEmpty())
+                add(note, theme::textDim());
             if (!m_doc->hasTopology())
                 add(uiText("топология: ", "topology: ") + m_doc->topologyError(), theme::warn());
             else if (!m_doc->topologyMatchesGrid())
@@ -1349,12 +1402,11 @@ void FieldPane::updateHud(bool infoOnly)
     const bool fieldShown = m_scene.field.visible && m_current;
     const double w1 = scaleSprite(m_sprites[2], fieldShown, m_fieldScale, m_s.field.custom, m_scene.field.levels,
                                   m_s.field.modulus && m_phasePeriod == 0, m_zMin, m_zMax,
-                                  m_phasePeriod > 0 ? valueName()
+                                  m_phasePeriod > 0 || !m_doc->valueName().isEmpty() ? valueName()
                                   : (m_s.field.modulus ? QStringLiteral("|%1E|") : QStringLiteral("%1E"))
                                         .arg(m_doc->isDifference() ? QStringLiteral("Δ") : QString()), W - 12, m_phasePeriod > 0);
-    const QString epsUnits[] = {QStringLiteral("ε"), uiText("N, м⁻³", "N, m⁻³"), QStringLiteral("Y"), uiText("B, Тл", "B, T")};
     scaleSprite(m_sprites[3], m_scene.eps.visible, m_epsScale, m_s.eps.custom, m_scene.eps.levels, false, m_eMin,
-                m_eMax, epsUnits[effectiveEpsType()], W - 12 - (w1 > 0 ? w1 + 8 : 0), false);
+                m_eMax, mediumName(), W - 12 - (w1 > 0 ? w1 + 8 : 0), false);
 
     // --- Ошибка (как OnDraw: «Error : …»).
     {
@@ -1525,7 +1577,7 @@ void FieldPane::toggle(bool &flag)
 void FieldPane::setEpsType(int t)
 {
     // OnEpsTypeEps/N/Y/B: выбор величины и включение заливки слоя ε.
-    m_s.eps.type = std::clamp(t, 0, 3);
+    m_s.eps.type = std::clamp(t, 0, kGridTypes - 1);
     m_s.eps.surface = true;
     m_s.eps.zAuto = true;
     settingsChanged(true);

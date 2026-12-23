@@ -391,14 +391,14 @@ QWidget *ParametersDialog::buildLayer(bool field)
 
     if (!field) {
         auto *type = new QGroupBox(QStringLiteral("Величина (Type)"));
-        auto *tl = new QHBoxLayout(type);
-        const char *names[4] = {"ε (Eps+)", "N — концентрация", "Y — потери", "B — магн. поле"};
+        auto *tl = new QGridLayout(type);
+        const char *names[kGridTypes] = {"ε (Eps+)", "N — концентрация", "Y — потери", "B — магн. поле", "f_p/f", "ε волны при B", "σ — проводимость"};
         auto *grp = new QButtonGroup(w);
-        for (int i = 0; i < 4; ++i) {
+        for (int i = 0; i < kGridTypes; ++i) {
             u.type[i] = new QRadioButton(QString::fromUtf8(names[i]));
             grp->addButton(u.type[i]);
-            tl->addWidget(u.type[i]);
-            u.type[i]->setEnabled(i == 0 || m_ctx.plasma);
+            tl->addWidget(u.type[i], i / 4, i % 4);
+            u.type[i]->setEnabled(i == 0 || m_ctx.medium[i]);
         }
         g->addWidget(type, 2, 0, 1, 2);
         if (!m_ctx.epsAvailable) {
@@ -461,7 +461,7 @@ void ParametersDialog::load()
     m_l[1].modulus->setChecked(m_s.field.modulus);
     m_l[1].perFrame->setChecked(m_s.field.zPerFrame);
     m_l[1].height->setValue(m_s.field.heightScale);
-    m_l[0].type[std::clamp(m_s.eps.type, 0, 3)]->setChecked(true);
+    m_l[0].type[std::clamp(m_s.eps.type, 0, kGridTypes - 1)]->setChecked(true);
     refreshSwatches();
 }
 
@@ -523,7 +523,7 @@ void ParametersDialog::store()
     m_s.field.modulus = m_l[1].modulus->isChecked();
     m_s.field.zPerFrame = m_l[1].perFrame->isChecked();
     m_s.field.heightScale = m_l[1].height->value();
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < kGridTypes; ++i)
         if (m_l[0].type[i]->isChecked())
             m_s.eps.type = i;
     m_s.propertyPage = m_tabs->currentIndex();

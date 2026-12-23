@@ -246,6 +246,9 @@ void MainWindow::buildActions()
         QStringLiteral("Наибольшее |поле| каждого узла за все такты: видно, где импульсы сложились"), {K(Qt::CTRL | Qt::Key_M)},
         [this](FieldPane *p) { openMaximum(p); }, nullptr,
         [](FieldPane *p) { return p->document()->hasData() && !p->document()->isMaximum() && !p->document()->path().endsWith(QLatin1String(".FAZ"), Qt::CaseInsensitive); });
+    cmd(QStringLiteral("ID_FIELD_LOSS"), QStringLiteral("Карта по&глощаемой мощности"),
+        QStringLiteral("Где теряется мощность: σ|E|²/2 по файлу амплитуды .AMP или энергия за показанные такты; нужны потери и топология ядра X"), {},
+        [this](FieldPane *p) { openMaximum(p, true); }, nullptr, [](FieldPane *p) { return LossDocument::possible(*p->document()); });
     cmd(QStringLiteral("ID_FILE_CLOSE"), QStringLiteral("&Закрыть"), QStringLiteral("Закрыть окно документа (File → Close)"),
         {K(Qt::CTRL | Qt::Key_F4)}, [this](FieldPane *) { m_mdi->closeActiveSubWindow(); });
     cmd(QStringLiteral("ID_FILE_SAVE_IMAGE"), QStringLiteral("Сохранить &изображение…"),
@@ -314,6 +317,10 @@ void MainWindow::buildActions()
     cmd(QStringLiteral("ID_VIEW_TOPOLOGY_BOUNDARY_PLASMA"), QStringLiteral("П&лазма (контуры)"),
         QStringLiteral("Новое: контуры плазменных блоков X-моды (RECT_STAT_N/_B/_Y …)"), {},
         [](FieldPane *p) { p->toggle(p->settings().topo.plasma); }, [](FieldPane *p) { return p->settings().topo.plasma; }, topoOn);
+    cmd(QStringLiteral("ID_VIEW_TOPOLOGY_CUTOFF"), QStringLiteral("Линия &отсечки (ε = 0)"),
+        QStringLiteral("Граница, за которой волна в плазме не распространяется, поверх поля"), {},
+        [](FieldPane *p) { p->toggle(p->settings().topo.cutoff); }, [](FieldPane *p) { return p->settings().topo.cutoff; },
+        [](FieldPane *p) { return p->document()->hasTopology() && !p->document()->topology().cutoff().empty(); });
     cmd(QStringLiteral("ID_VIEW_TOPOLOGY_SENSORS"), QStringLiteral("Датчи&ки поля"),
         QStringLiteral("Показывать датчики поля: точки, дуги и линии с именами"), {K(Qt::SHIFT | Qt::Key_K)},
         [](FieldPane *p) { p->toggle(p->settings().topo.sensors); }, [](FieldPane *p) { return p->settings().topo.sensors; },
@@ -332,14 +339,16 @@ void MainWindow::buildActions()
     cmd(QStringLiteral("ID_VIEW_EPS_SIZE"), QStringLiteral("&Шкала Z"), QStringLiteral("Слой ε: шкала по оси Z в сцене (Eps → Size)"),
         {K(Qt::ALT | Qt::Key_J)}, [](FieldPane *p) { p->toggle(p->settings().eps.drawZSize); },
         [](FieldPane *p) { return p->settings().eps.drawZSize; });
-    const char *typeIds[4] = {"ID_EPS_TYPE_EPS", "ID_EPS_TYPE_N", "ID_EPS_TYPE_Y", "ID_EPS_TYPE_B"};
-    const char *typeText[4] = {"ε — проницаемость (Eps+)", "N — концентрация электронов", "Y — потери", "B — магнитное поле"};
-    for (int i = 0; i < 4; ++i) {
+    const char *typeIds[kGridTypes] = {"ID_EPS_TYPE_EPS", "ID_EPS_TYPE_N", "ID_EPS_TYPE_Y", "ID_EPS_TYPE_B",
+                                       "ID_EPS_TYPE_RATIO", "ID_EPS_TYPE_WAVE", "ID_EPS_TYPE_SIGMA"};
+    const char *typeText[kGridTypes] = {"ε — проницаемость (Eps+)", "N — концентрация электронов", "Y — потери", "B — магнитное поле",
+                                        "f_p/f — плазменная частота к частоте расчёта", "ε волны в подмагниченной плазме", "σ — проводимость, См/м"};
+    for (int i = 0; i < kGridTypes; ++i) {
         cmd(QString::fromLatin1(typeIds[i]), QString::fromUtf8(typeText[i]),
             QStringLiteral("Слой ε показывает: %1 (Eps → Type)").arg(QString::fromUtf8(typeText[i])), {},
             [i](FieldPane *p) { p->setEpsType(i); },
             [i](FieldPane *p) { return p->settings().eps.type == i; },
-            [i](FieldPane *p) { return i == 0 || p->hasPlasma(); });
+            [i](FieldPane *p) { return i == 0 || (p->document()->hasTopology() && p->document()->topology().hasGrid(i)); });
     }
     // Field.
     cmd(QStringLiteral("ID_FLAGDRAWLINE"), QStringLiteral("&Сетка"), QStringLiteral("Поле: сетка (Field → Line)"),
@@ -572,7 +581,7 @@ void MainWindow::buildMenus()
     tdim->addAction(A("ID_VIEW_TOPOLOGY_SIZE_LINKLIST"));
     QMenu *tb = topo->addMenu(QStringLiteral("Границы (Boundary)"));
     for (const char *id : {"ID_VIEW_TOPOLOGY_BOUNDARY_EPS", "ID_VIEW_TOPOLOGY_BOUNDARY_METAL", "ID_VIEW_TOPOLOGY_BOUNDARY_MAGNETIC",
-                           "ID_VIEW_TOPOLOGY_BOUNDARY_ABSORBER", "ID_VIEW_TOPOLOGY_BOUNDARY_INPUT", "ID_VIEW_TOPOLOGY_BOUNDARY_PLASMA", "ID_VIEW_TOPOLOGY_SENSORS"})
+                           "ID_VIEW_TOPOLOGY_BOUNDARY_ABSORBER", "ID_VIEW_TOPOLOGY_BOUNDARY_INPUT", "ID_VIEW_TOPOLOGY_BOUNDARY_PLASMA", "ID_VIEW_TOPOLOGY_CUTOFF", "ID_VIEW_TOPOLOGY_SENSORS"})
         tb->addAction(A(id));
     QMenu *eps = view->addMenu(QStringLiteral("&ε и плазма (Eps)"));
     eps->addAction(A("ID_FLAGDRAWLINEEPS"));
@@ -581,7 +590,7 @@ void MainWindow::buildMenus()
     eps->addAction(A("ID_VIEW_EPS_SIZE"));
     QMenu *et = eps->addMenu(QStringLiteral("Величина (Type)"));
     auto *etg = new QActionGroup(this);
-    for (const char *id : {"ID_EPS_TYPE_EPS", "ID_EPS_TYPE_N", "ID_EPS_TYPE_Y", "ID_EPS_TYPE_B"}) {
+    for (const char *id : {"ID_EPS_TYPE_EPS", "ID_EPS_TYPE_WAVE", "ID_EPS_TYPE_N", "ID_EPS_TYPE_RATIO", "ID_EPS_TYPE_B", "ID_EPS_TYPE_SIGMA", "ID_EPS_TYPE_Y"}) {
         et->addAction(A(id));
         etg->addAction(A(id));
     }
@@ -597,6 +606,7 @@ void MainWindow::buildMenus()
     fld->addAction(A("ID_FIELD_SIGNAL"));
 #endif
     fld->addAction(A("ID_FIELD_MAXIMUM"));
+    fld->addAction(A("ID_FIELD_LOSS"));
     fld->addAction(A("ID_FIELD_MODUL"));
     fld->addSeparator();
     QMenu *sc = fld->addMenu(QStringLiteral("Цветовая шкала"));
@@ -1040,13 +1050,13 @@ FieldPane *MainWindow::openDifference(FieldPane *pane, const QString &path)
     return out;
 }
 
-FieldPane *MainWindow::openMaximum(FieldPane *pane)
+FieldPane *MainWindow::openMaximum(FieldPane *pane, bool loss)
 {
     const std::shared_ptr<FieldDocument> source = pane->document();
     for (QMdiSubWindow *w : m_mdi->subWindowList()) {
         auto *p = qobject_cast<FieldPane *>(w->widget());
         const auto d = p ? std::dynamic_pointer_cast<MaximumDocument>(p->document()) : nullptr;
-        if (d && d->source() == source) {
+        if (d && d->source() == source && loss == bool(std::dynamic_pointer_cast<LossDocument>(d))) {
             m_mdi->setActiveSubWindow(w);
             return p;
         }
@@ -1054,11 +1064,16 @@ FieldPane *MainWindow::openMaximum(FieldPane *pane)
     ViewSettings s = pane->settings();
     s.field.zAuto = true;
     // У раскрывов поле в разы сильнее, чем там, где импульсы складываются: иначе это место бледное.
-    s.field.gain = source->sensors().empty() ? 1 : 3;
+    s.field.gain = source->sensors().empty() || loss ? 1 : 3;
     s.field.modulus = false;    // значения и так неотрицательны
     s.field.dim3d = false;      // пятно фокуса читается на плоской карте, вид сверху
     s.camera.angleX = s.camera.angleY = s.camera.angleZ = 0;
-    auto *out = new FieldPane(std::make_shared<MaximumDocument>(source), s);
+    std::shared_ptr<FieldDocument> map;
+    if (loss)
+        map = std::make_shared<LossDocument>(source);
+    else
+        map = std::make_shared<MaximumDocument>(source);
+    auto *out = new FieldPane(map, s);
     out->applyCamera();
     addPane(out);
     return out;
@@ -1521,7 +1536,8 @@ void MainWindow::showParameters()
         ctx.xOrigin = h.xMin;
         ctx.yOrigin = h.yMin;
     }
-    ctx.plasma = p->hasPlasma();
+    for (int i = 0; i < kGridTypes; ++i)
+        ctx.medium[i] = p->document()->hasTopology() && p->document()->topology().hasGrid(i);
     ctx.epsAvailable = p->epsAvailable();
     ctx.epsReason = p->epsUnavailableReason();
     ctx.fieldZMin = p->fieldZMin();

@@ -8,6 +8,7 @@
 /// @see https://www.tamic.ru/docs/code/fieldview.html#dialogs
 #pragma once
 
+#include "topology.h"
 #include "viewsettings.h"
 
 #include <QDialog>
@@ -43,8 +44,8 @@ struct ParametersContext
     /// Координаты узла (0, 0), м: края окна показываются в координатах задания.
     double xOrigin = 0.0, yOrigin = 0.0;   // #TMCGROFLD_Xmin / Ymin файла
     ///@}
-    /// В топологии есть сетки N, Y, B (доступен выбор величины).
-    bool plasma = false;
+    /// Какие величины слоя среды есть в топологии (`GridType`).
+    bool medium[kGridTypes] = {true};
     /// Слой eps можно показать.
     bool epsAvailable = false;
     /// Почему слой eps недоступен.
@@ -180,7 +181,7 @@ private:
         /// Высота рельефа (только вкладка «Поле»).
         QDoubleSpinBox *height = nullptr;
         /// Выбор величины eps, N, Y, B (только вкладка eps).
-        QRadioButton *type[4] = {};
+        QRadioButton *type[kGridTypes] = {};
     } m_l[2];
     /// @var ParametersDialog::m_l
     /// Элементы вкладок: [0] — eps, [1] — поле.

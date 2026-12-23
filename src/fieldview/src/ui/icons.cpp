@@ -247,6 +247,8 @@ void paintIcon(QPainter &p, const QString &id)
         letter(p, QStringLiteral("B"), QColor(0x6a, 0xa8, 0xff), 14);
     } else if (id == QLatin1String("ID_EPS_TYPE_Y")) {
         letter(p, QStringLiteral("Y"), theme::ok(), 14);
+    } else if (id == QLatin1String("ID_EPS_TYPE_SIGMA")) {
+        letter(p, QStringLiteral("σ"), theme::ok(), 16);
     } else if (id == QLatin1String("ID_VIEW_PROPORTIONALLY")) {
         p.setPen(QPen(cInk(), 1.4));
         p.drawRect(QRectF(4, 4, 16, 16));

@@ -170,6 +170,10 @@ public:
     /// в .tt выбранная N/Y/B показывается как ε — и подписи тоже «ε» (Н-35).
     /// @return 0 — eps, 1 — N, 2 — Y, 3 — B.
     int effectiveEpsType() const;
+    /// @brief Имя показанной величины среды с единицей.
+    QString mediumName() const;
+    /// @brief Плазма одной строкой: плазменная частота и линия отсечки; пусто — плазмы нет.
+    QString plasmaNote() const;
     /// @brief Сообщает, можно ли показать слой eps (топология есть и сетка совпадает).
     /// @return `true` — можно.
     bool epsAvailable() const;

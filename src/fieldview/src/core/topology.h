@@ -173,6 +173,24 @@ struct TopSensor
     std::vector<double> x, y;
 };
 
+/// @brief Величина слоя среды.
+enum GridType : int {
+    kGridEps = 0,    ///< eps (у подмагниченной плазмы — число ядра, а не eps волны: см. kGridWave)
+    kGridN = 1,      ///< концентрация электронов, м^-3
+    kGridY = 2,      ///< сеточные потери Y = 2 dT sigma/eps0
+    kGridB = 3,      ///< индукция магнитного поля, Тл
+    kGridRatio = 4,  ///< отношение плазменной частоты к частоте расчёта f_p/f
+    kGridWave = 5,   ///< eps X-волны подмагниченной плазмы
+    kGridSigma = 6,  ///< проводимость, См/м
+    kGridTypes = 7,  ///< число величин
+};
+
+/// @brief Отрезок линии, м от узла (0, 0).
+struct TopSegment
+{
+    double x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+};
+
 /// @brief Датчики по заголовкам файлов `<основа>_<имя>.sns`: расчёт без TOPOLOGY или с топологией без списка.
 /// @param[in] base  путь к файлам расчёта без расширения
 std::vector<TopSensor> sensorsFromFiles(const QString &base);
@@ -227,13 +245,34 @@ public:
     /// @brief Возвращает сетку выбранной величины.
     ///
     /// Сетка по типу, как GetpdSurfaceByType: 0 — ε, 1 — N, 2 — Y, 3 — B
-    /// (нет плазмы — всегда ε).
-    /// @param[in] type  0 — eps, 1 — N (м^-3), 2 — Y, 3 — B (Тл); при отсутствии плазмы любой — eps
+    /// (нет плазмы — всегда ε); 4 … 6 (`GridType`) считаются из них при первом обращении.
+    /// @param[in] type  `GridType`; величины, которой в файле нет, — eps
     /// @return Ссылка на сетку `nX * nY` значений (пустая, если файл не прочитан).
     /// @see https://www.tamic.ru/docs/theory/plasma.html#units
     const std::vector<double> &grid(int type) const;
+    /// @brief Есть ли в расчёте такая величина: у N, Y, B — сетка в файле, у остальных — ещё и ненулевые значения.
+    /// @param[in] type  `GridType`
+    bool hasGrid(int type) const;
+    /// @brief Частота `FREQ`, на которой ядро перевело плазму в eps.
+    /// @return Частота, Гц; 0 — в файле нет сетки N или нет плазмы
+    double frequency() const;
+    /// @brief Линия отсечки: по одну её сторону волна распространяется, по другую eps < 0.
+    /// @return Отрезки, координаты — м от узла (0, 0); пусто — отсечки нет
+    const std::vector<TopSegment> &cutoff() const;
 
 private:
+    /// Величины, которые считаются по сеткам файла при первом обращении.
+    struct Derived
+    {
+        bool ready = false;
+        double frequency = 0;
+        std::vector<double> ratio, wave, sigma;
+        bool hasRatio = false, hasWave = false, hasSigma = false;
+        bool cutoffReady = false;
+        std::vector<TopSegment> cutoff;
+    };
+    const Derived &derived() const;
+    mutable Derived m_derived;
     /// Блоки файла.
     std::vector<TopBlock> m_blocks;
     /// Датчики поля.

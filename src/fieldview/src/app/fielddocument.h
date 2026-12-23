@@ -92,6 +92,7 @@ public:
     virtual QString emptyReason() const { return QString(); }
     /// @brief Возвращает оборот фазы, если он известен документу.
     /// @return 360 или 2*pi; 0 — определяется по размаху показанных значений.
+    virtual QString valueName() const { return QString(); }   // величина и единица; пусто — поле E файла
     virtual double knownTurn() const { return 0; }
     /// @brief Задаёт единицы фазы, выбранные пользователем.
     /// @param[in] units  0 — определить по размаху, 1 — градусы, 2 — радианы

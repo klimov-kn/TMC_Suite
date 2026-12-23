@@ -487,8 +487,135 @@ std::vector<TopSensor> sensorsFromFiles(const QString &base)
     return out;
 }
 
+const TopologyFile::Derived &TopologyFile::derived() const
+{
+    Derived &d = m_derived;
+    if (d.ready)
+        return d;
+    d.ready = true;
+    constexpr double e = 1.602176634e-19, m = 9.1093837015e-31, eps0 = 8.8541878128e-12, c = 299792458.0;
+    // После пересчёта ядра B = 0 остаётся с погрешностью до 1e-7 Тл.
+    constexpr double leastB = 1e-6;
+    const size_t n = m_eps.size();
+    if (!m_hasPlasma) {
+        // Ядро H задаёт плазму только через eps = 1 - (f_p/f)^2.
+        d.hasRatio = std::any_of(m_eps.begin(), m_eps.end(), [](double v) { return v < 1 - 1e-9; });
+        if (d.hasRatio) {
+            d.ratio.resize(n);
+            for (size_t i = 0; i < n; ++i)
+                d.ratio[i] = std::sqrt(std::max(0.0, 1 - m_eps[i]));
+        }
+        return d;
+    }
+    const double toWp2 = e * e / (eps0 * m), toWc = e / m;
+    const auto wc2 = [&](size_t i) { return m_b[i] > leastB ? m_b[i] * m_b[i] * toWc * toWc : 0.0; };
+    // Ядро X записало eps = 1 - w_p^4/((w_p^2 + w_c^2) w^2): отсюда частота, самая плотная плазма даёт её точнее всего.
+    double most = 0, w2 = 0;
+    for (size_t i = 0; i < n; ++i)
+        if (m_n[i] > most && m_eps[i] < 1) {
+            most = m_n[i];
+            const double p = most * toWp2;
+            w2 = p * p / ((p + wc2(i)) * (1 - m_eps[i]));
+        }
+    d.frequency = std::sqrt(w2) / 6.283185307179586;
+    d.hasRatio = w2 > 0;
+    if (d.hasRatio) {
+        d.ratio.resize(n);
+        d.wave = m_eps;
+        for (size_t i = 0; i < n; ++i) {
+            const double x = m_n[i] * toWp2 / w2, y2 = wc2(i) / w2;
+            d.ratio[i] = std::sqrt(std::max(0.0, x));
+            if (x > 0 && y2 > 0) {
+                d.hasWave = true;
+                const double below = 1 - x - y2;
+                d.wave[i] = ((1 - x) * (1 - x) - y2) / (std::fabs(below) > 1e-12 ? below : 1e-12);
+            }
+        }
+        if (!d.hasWave)
+            d.wave.clear();
+    }
+    d.hasSigma = std::any_of(m_y.begin(), m_y.end(), [](double v) { return v > 0; });
+    if (d.hasSigma) {
+        const double k = eps0 * c * 1.4142135623730951 / (2 * m_delta);    // dT = Delta/(c sqrt 2)
+        d.sigma.resize(n);
+        for (size_t i = 0; i < n; ++i)
+            d.sigma[i] = m_y[i] * k;
+    }
+    return d;
+}
+
+bool TopologyFile::hasGrid(int type) const
+{
+    switch (type) {
+    case kGridEps: return true;
+    case kGridN:
+    case kGridY:
+    case kGridB: return m_hasPlasma;
+    case kGridRatio: return derived().hasRatio;
+    case kGridWave: return derived().hasWave;
+    case kGridSigma: return derived().hasSigma;
+    default: return false;
+    }
+}
+
+double TopologyFile::frequency() const
+{
+    return derived().frequency;
+}
+
+const std::vector<TopSegment> &TopologyFile::cutoff() const
+{
+    const Derived &d = derived();
+    if (d.cutoffReady || !d.hasRatio)
+        return d.cutoff;
+    m_derived.cutoffReady = true;
+    const std::vector<double> &eps = d.hasWave ? d.wave : m_eps;
+    const auto at = [&](int j, int i) { return size_t(i) * size_t(m_nX) + size_t(j); };
+    const double w = 6.283185307179586 * d.frequency;
+    // У верхнего гибридного резонанса eps тоже меняет знак, но через бесконечность; числитель там отрицателен с обеих сторон.
+    const auto resonant = [&](size_t k) {
+        if (!d.hasWave)
+            return false;
+        const double x = d.ratio[k] * d.ratio[k], y = m_b[k] * 1.75882001076e11 / w;
+        return (1 - x) * (1 - x) < y * y;
+    };
+    // Доля ребра до eps = 0; -1 — ребро не пересечено. Резкая граница (eps от 1 до -5) — посередине между узлами.
+    const auto cross = [&](size_t a, size_t b) {
+        const double u = std::clamp(eps[a], -1.0, 1.0), v = std::clamp(eps[b], -1.0, 1.0);
+        if ((u < 0) == (v < 0) || !std::isfinite(u) || !std::isfinite(v) || (resonant(a) && resonant(b)))
+            return -1.0;
+        return u / (u - v);
+    };
+    for (int i = 0; i + 1 < m_nY; ++i)
+        for (int j = 0; j + 1 < m_nX; ++j) {
+            const size_t a = at(j, i), b = at(j + 1, i), c = at(j + 1, i + 1), e = at(j, i + 1);
+            const bool s = eps[a] < 0;
+            if (s == (eps[b] < 0) && s == (eps[c] < 0) && s == (eps[e] < 0))
+                continue;
+            double x[4], y[4];
+            int n = 0;
+            const auto add = [&](double t, double x0, double y0, double dx, double dy) {
+                if (t < 0)
+                    return;
+                x[n] = (j + x0 + t * dx) * m_delta;
+                y[n++] = (i + y0 + t * dy) * m_delta;
+            };
+            add(cross(a, b), 0, 0, 1, 0);
+            add(cross(b, c), 1, 0, 0, 1);
+            add(cross(c, e), 1, 1, -1, 0);
+            add(cross(e, a), 0, 1, 0, -1);
+            for (int k = 0; k + 1 < n; k += 2)
+                m_derived.cutoff.push_back({x[k], y[k], x[k + 1], y[k + 1]});
+        }
+    return d.cutoff;
+}
+
 const std::vector<double> &TopologyFile::grid(int type) const
 {
+    if (type >= kGridRatio && hasGrid(type)) {
+        const Derived &d = derived();
+        return type == kGridRatio ? d.ratio : type == kGridWave ? d.wave : d.sigma;
+    }
     if (m_hasPlasma) {
         switch (type) {
         case 1: return m_n;

@@ -80,6 +80,8 @@ tmc_add_test(tst_tmcros PRELUDE FILES tst_tmcros.cpp LIBS tmcros_gui)
 tmc_add_test(tst_tmc_dn PRELUDE FILES tst_tmc_dn.cpp LIBS tmc_dn_gui)
 tmc_add_test(tst_fieldtools FILES tst_fieldtools.cpp LIBS fieldview_app)
 tmc_add_test(tst_fieldview FILES tst_fieldview.cpp LIBS fieldview_app)
+tmc_add_test(tst_medium FILES tst_medium.cpp LIBS fieldview_app)
+target_compile_definitions(tst_medium PRIVATE TMC_KERNEL_DIR="${CMAKE_SOURCE_DIR}/dist/win64/bin")
 # Картинка строится видеокартой (или программным WARP), без экрана Qt её не даёт.
-set_tests_properties(tst_fieldview PROPERTIES
+set_tests_properties(tst_fieldview tst_medium PROPERTIES
     ENVIRONMENT "QT_PLUGIN_PATH=${QT6_INSTALL_PREFIX}/${QT6_INSTALL_PLUGINS}")

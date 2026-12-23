@@ -75,7 +75,8 @@ public:
     /// @return Окно или `nullptr`, если окон нет.
     FieldPane *activePane() const;
     /// Окно с наибольшим |полем| каждого узла за все такты окна `pane`.
-    FieldPane *openMaximum(FieldPane *pane);
+    /// @param[in] loss  карта поглощаемой мощности вместо карты максимумов
+    FieldPane *openMaximum(FieldPane *pane, bool loss = false);
     /// @brief Возвращает действие команды по идентификатору.
     ///
     /// Действие по ID команды (для проверок и снимков).

@@ -1258,3 +1258,12 @@ Over the parameter at one frequency	От параметра на одной ча
 Color map	Цветная карта	common/familywindow.cpp
 Parameter:	Параметр:	common/familywindow.cpp
 Frequency, GHz:	Частота, ГГц:	common/familywindow.cpp
+Absorbed Power Ma&p	Карта по&глощаемой мощности	fieldview_rhi/ui/mainwindow.cpp
+Where power is lost: σ|E|²/2 from the .AMP amplitude file or energy over the frames shown; needs losses and the X kernel topology	Где теряется мощность: σ|E|²/2 по файлу амплитуды .AMP или энергия за показанные такты; нужны потери и топология ядра X	fieldview_rhi/ui/mainwindow.cpp
+f_p/f — plasma frequency to the calculation frequency	f_p/f — плазменная частота к частоте расчёта	fieldview_rhi/ui/mainwindow.cpp
+Wave ε in a magnetized plasma	ε волны в подмагниченной плазме	fieldview_rhi/ui/mainwindow.cpp
+σ — conductivity, S/m	σ — проводимость, См/м	fieldview_rhi/ui/mainwindow.cpp
+&Cutoff Line (ε = 0)	Линия &отсечки (ε = 0)	fieldview_rhi/ui/mainwindow.cpp
+The boundary beyond which a wave does not propagate in the plasma, over the field	Граница, за которой волна в плазме не распространяется, поверх поля	fieldview_rhi/ui/mainwindow.cpp
+Wave ε with B	ε волны при B	fieldview_rhi/ui/parametersdialog.cpp
+σ — conductivity	σ — проводимость	fieldview_rhi/ui/parametersdialog.cpp

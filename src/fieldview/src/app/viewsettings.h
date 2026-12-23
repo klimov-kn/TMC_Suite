@@ -70,7 +70,7 @@ struct FieldLayerSettings : LayerSettings
 /// @brief Настройки слоя eps (и сеток плазмы).
 struct EpsLayerSettings : LayerSettings
 {
-    /// Величина слоя: 0 — eps, 1 — N, 2 — Y, 3 — B.
+    /// Величина слоя (`GridType`): 0 — eps, 1 — N, 2 — Y, 3 — B, 4 — f_p/f, 5 — eps X-волны, 6 — sigma.
     int type = 0;             // nEpsType: 0 — ε, 1 — N, 2 — Y, 3 — B
 };
 
@@ -100,6 +100,8 @@ struct TopologySettings
     QColor colors[7];         // ε, металл, магн., вход, поглотитель, плазма, датчики
     /// Показывать датчики поля.
     bool sensors = true;
+    /// Показывать линию отсечки (eps = 0).
+    bool cutoff = true;
 };
 
 /// @brief Окно данных, оси и размерные линии.

@@ -129,7 +129,7 @@ ViewSettings ViewSettings::load()
     v.field.phaseUnits = qBound(0, s.value(QStringLiteral("TMC_GraphOutFld_PhaseUnits"), 0).toInt(), 2);
     colorsFromString(s.value(QStringLiteral("TMC_GraphOutFld_ColorZField")).toString(), &v.field.custom);
     layerFromString(s.value(QStringLiteral("TMC_GraphOutFld_EpsParam")).toString(), &v.eps);
-    v.eps.type = qBound(0, s.value(QStringLiteral("TMC_GraphOutFld_EpsType"), 0).toInt(), 3);
+    v.eps.type = qBound(0, s.value(QStringLiteral("TMC_GraphOutFld_EpsType"), 0).toInt(), 6);
     colorsFromString(s.value(QStringLiteral("TMC_GraphOutFld_ColorZEps")).toString(), &v.eps.custom);
 
     const QStringList t = s.value(QStringLiteral("TMC_GraphOutFld_Topology")).toString().split(QLatin1Char(' '), Qt::SkipEmptyParts);
@@ -148,6 +148,8 @@ ViewSettings ViewSettings::load()
         v.topo.plasma = t[11].toInt();
         if (t.size() > 12)
             v.topo.sensors = t[12].toInt();
+        if (t.size() > 13)
+            v.topo.cutoff = t[13].toInt();
     }
     const QStringList tc = s.value(QStringLiteral("TMC_GraphOutFld_TopologyColor_EpsMetMagInp")).toString().split(QLatin1Char(' '), Qt::SkipEmptyParts);
     for (int i = 0; i < 7 && i < tc.size(); ++i) {
@@ -214,11 +216,11 @@ void ViewSettings::save() const
     s.setValue(QStringLiteral("TMC_GraphOutFld_EpsType"), eps.type);
     s.setValue(QStringLiteral("TMC_GraphOutFld_ColorZEps"), colorsToString(eps.custom));
     s.setValue(QStringLiteral("TMC_GraphOutFld_Topology"),
-               QStringLiteral("%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13")
+               QStringLiteral("%1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11 %12 %13 %14")
                    .arg(int(topo.line)).arg(int(topo.surface)).arg(int(topo.dim3d)).arg(topo.blend)
                    .arg(int(topo.sizeBlock)).arg(int(topo.sizeLinkList)).arg(int(topo.magnetic))
                    .arg(int(topo.metal)).arg(int(topo.eps)).arg(int(topo.input)).arg(int(topo.absorber))
-                   .arg(int(topo.plasma)).arg(int(topo.sensors)));
+                   .arg(int(topo.plasma)).arg(int(topo.sensors)).arg(int(topo.cutoff)));
     QStringList tc;
     for (const QColor &c : topo.colors)
         tc << c.name();
