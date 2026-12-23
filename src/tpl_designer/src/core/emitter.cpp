@@ -854,6 +854,16 @@ QVector<EmittedBlock> buildBlocks(const Project &p, bool withComments,
         b.body = shapeLines(s);
         b.anchor = shapeAnchor(s);
         out << b;
+        if (s.stepSigma > 0.0 && s.material == Material::Dielectric) {
+            // tg δ на частоте шага: та же область вторым блоком, проводимостью.
+            EmittedBlock loss;
+            loss.id = ++freeId;
+            loss.comment = note(tpl::tr("   ! %1 — потери: sigma = %2 См/м", "   ! %1 -- losses: sigma = %2 S/m")
+                                    .arg(title, formatCompact(s.stepSigma)));
+            loss.body = geometryLines(s, shapeKeyword(s) + QStringLiteral("_S"), formatNumber(s.stepSigma));
+            loss.anchor = shapeAnchor(s);
+            out << loss;
+        }
     }
 
     for (const Port &q0 : p.ports) {
@@ -1780,6 +1790,23 @@ static Diagnostics validateByFreq(const Project &p)
                                list.join(QStringLiteral(", ")));
     };
     for (const Shape &s : p.shapes) {
+        const QString title = s.name.isEmpty() ? tpl::tr("фигура %1", "shape %1").arg(s.id) : s.name;
+        if (hasLossTangent(s)) {
+            if (p.kernel != Kernel::X)
+                d.errors << tpl::tr("«%1»: tg δ считает только ядро X — в ядре H блока проводимости нет",
+                                    "'%1': only the X kernel handles tan δ - the H kernel has no conductivity block")
+                                .arg(title);
+            if (!(s.eps > 0.0) && !hasEpsTable(s))
+                d.warnings << tpl::tr("«%1»: tg δ не действует при eps <= 0", "'%1': tan δ has no effect at eps <= 0").arg(title);
+            if (p.sweep.rotates(s.id))
+                d.errors << tpl::tr("«%1»: фигуру с потерями tg δ повернуть по шагам нечем",
+                                    "'%1': a shape with tan δ losses cannot be rotated over the steps").arg(title);
+        }
+        if (s.plasma.collides() && s.plasma.hasB)
+            d.warnings << tpl::tr("«%1»: столкновения вместе с полем B учитываются приближённо (N' и sigma точны только "
+                                  "без поля)",
+                                  "'%1': collisions together with field B are approximate (N' and sigma are exact only "
+                                  "without the field)").arg(title);
         if (hasEpsTable(s))
             missing(s.epsTable, tpl::tr("«%1»", "'%1'").arg(s.name));
     }
@@ -1901,6 +1928,11 @@ Diagnostics validate(const Project &p)
                                   "'%1': a quantity from a file is read as a rectangle - the file "
                                   "stores a regular grid, and it will be laid over the bounding "
                                   "box of the shape, not over its outline").arg(title);
+        }
+        if (pl.hasNu && pl.nu > 0.0 && !pl.collides()) {
+            d.warnings << tpl::tr("«%1»: столкновения не учтены — нужна концентрация N числом или формулой, не из файла",
+                                  "'%1': collisions are ignored - the density N must be a number or a formula, not a file")
+                              .arg(title);
         }
         if (pl.hasS && pl.sFormula.trimmed().isEmpty() && pl.s < 0.0) {
             d.warnings << tpl::tr("«%1»: проводимость sigma = %2 См/м — отрицательные "
@@ -3237,12 +3269,36 @@ static QString emitSignalSteps(const Project &p)
     return out + QStringLiteral("#EOF\n");
 }
 
+/// @brief Дописывает в шапку служебную строку с ν и tg δ: в блоках стоят уже пересчитанные N' и σ.
+///
+/// Для ядра это комментарий; редактор по ней возвращает исходные величины (`restoreLoss` в tplreader.cpp).
+/// @param[in] text  готовое задание
+/// @param[in] p     исходный проект, до `projectAtFreq`
+/// @return Задание со строкой `! @TPLD-LOSS nu=блок:значение,...; tand=блок:значение,...`; без потерь — как есть
+static QString withLossMarker(QString text, const Project &p)
+{
+    QStringList nu, tanD;
+    for (const Shape &s : p.shapes) {
+        const auto item = [&s](double v) { return QStringLiteral("%1:%2").arg(s.id).arg(v, 0, 'g', 12); };
+        if (s.plasma.collides())
+            nu << item(s.plasma.nu);
+        if (hasLossTangent(s))
+            tanD << item(s.tanD);
+    }
+    if (!nu.isEmpty() || !tanD.isEmpty())
+        // Шапка — строки «! …» подряд, за ней первая пустая.
+        text.insert(text.indexOf(QLatin1String("\n\n")) + 1,
+                    QStringLiteral("! %1 nu=%2; tand=%3\n")
+                        .arg(QLatin1String(kLossMarker), nu.join(QLatin1Char(',')), tanD.join(QLatin1Char(','))));
+    return text;
+}
+
 QString emitMono(const Project &p)
 {
     if (!p.signalSteps.isEmpty() && !p.sweep.active())
         return emitSignalSteps(p);
     if (p.sweep.active())
-        return emitSweepMono(mediumDependsOnFreq(p) ? projectAtFreq(p, p.freqs.value(0)) : p);
+        return withLossMarker(emitSweepMono(mediumDependsOnFreq(p) ? projectAtFreq(p, p.freqs.value(0)) : p), p);
 
     const bool ownMedium = mediumDependsOnFreq(p);
 
@@ -3285,13 +3341,16 @@ QString emitMono(const Project &p)
     }
 
     out += QStringLiteral("#EOF\n"); // без него ядро не примет файл
-    return out;
+    return withLossMarker(out, p);
 }
 
 MacroFiles emitMacro(const Project &p)
 {
-    if (p.sweep.active())
-        return emitSweepMacro(mediumDependsOnFreq(p) ? projectAtFreq(p, p.freqs.value(0)) : p);
+    if (p.sweep.active()) {
+        MacroFiles m = emitSweepMacro(mediumDependsOnFreq(p) ? projectAtFreq(p, p.freqs.value(0)) : p);
+        m.tpl = withLossMarker(m.tpl, p);
+        return m;
+    }
 
     MacroFiles f;
     f.stepHName = p.name + QStringLiteral("_step.h");

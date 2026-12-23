@@ -119,6 +119,7 @@ QString plasmaShort(const Plasma &pl)
 {
     QStringList parts;
     if (pl.hasN) parts << QStringLiteral("N");
+    if (pl.collides()) parts << QStringLiteral("ν");
     if (pl.hasB) parts << QStringLiteral("B");
     if (pl.hasS) parts << QStringLiteral("σ");
     if (pl.hasY) parts << QStringLiteral("Y");
@@ -133,20 +134,20 @@ QString plasmaShort(const Plasma &pl)
 QString plasmaFull(const Plasma &pl)
 {
     QStringList parts;
-    if (pl.hasN) {
-        parts << (pl.nFile.isEmpty()
-                      ? tpl::tr("N = %1 м^-3", "N = %1 m^-3").arg(pl.n)
-                      : tpl::tr("N из файла %1", "N from file %1").arg(pl.nFile));
-    }
-    if (pl.hasB) {
-        parts << (pl.bFile.isEmpty() ? tpl::tr("B = %1 Тл", "B = %1 T").arg(pl.b)
-                                     : tpl::tr("B из файла %1", "B from file %1").arg(pl.bFile));
-    }
-    if (pl.hasS) parts << tpl::tr("σ = %1 См/м", "σ = %1 S/m").arg(pl.s);
-    if (pl.hasY) {
-        parts << (pl.yFile.isEmpty() ? QStringLiteral("Y = %1").arg(pl.y)
-                                     : tpl::tr("Y из файла %1", "Y from file %1").arg(pl.yFile));
-    }
+    // Файл важнее формулы, формула — числа: в том же порядке их пишет эмиттер.
+    const auto add = [&parts](bool has, const QString &name, const QString &file, const QString &formula, double v,
+                              const QString &unit) {
+        if (!has)
+            return;
+        parts << (!file.trimmed().isEmpty() ? tpl::tr("%1 из файла %2.eps", "%1 from file %2.eps").arg(name, file.trimmed())
+                  : !formula.trimmed().isEmpty() ? tpl::tr("%1 формулой", "%1 by formula").arg(name)
+                                                 : QStringLiteral("%1 = %2%3").arg(name).arg(v).arg(unit));
+    };
+    add(pl.hasN, QStringLiteral("N"), pl.nFile, pl.nFormula, pl.n, tpl::tr(" м^-3", " m^-3"));
+    add(pl.collides(), QStringLiteral("ν"), {}, {}, pl.nu, tpl::tr(" 1/с", " 1/s"));
+    add(pl.hasB, QStringLiteral("B"), pl.bFile, pl.bFormula, pl.b, tpl::tr(" Тл", " T"));
+    add(pl.hasS, QStringLiteral("σ"), {}, pl.sFormula, pl.s, tpl::tr(" См/м", " S/m"));
+    add(pl.hasY, QStringLiteral("Y"), pl.yFile, pl.yFormula, pl.y, {});
     return parts.join(QStringLiteral(", "));
 }
 
@@ -1406,7 +1407,8 @@ bool MainWindow::loadFromFile(const QString &path)
                    .arg(names.size()).arg(names.join(QStringLiteral(", ")));
     }
     if (mediumDependsOnFreq(m_project))
-        msg += tpl::tr("  среда: eps своя на каждой частоте\n", "  medium: its own eps at each frequency\n");
+        msg += tpl::tr("  среда зависит от частоты (eps, tg δ или столкновения)\n",
+                       "  the medium depends on frequency (eps, tan δ or collisions)\n");
     if (!m_project.variants.isEmpty())
         msg += tpl::tr("  вариантов геометрии: %1\n", "  geometry variants: %1\n").arg(m_project.variants.size());
     if (r.wasMacro) {

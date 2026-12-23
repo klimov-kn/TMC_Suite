@@ -17,6 +17,7 @@
 #include "cp1251.h"
 #include "emitter.h"
 #include "expr.h"
+#include "physics.h"
 #include "placement.h"
 
 #include <QDir>
@@ -1517,7 +1518,8 @@ QString shapeKey(const Shape &s)
                        QString::number(int(s.plasma.hasN)), num(s.plasma.n), s.plasma.nFile,
                        QString::number(int(s.plasma.hasB)), num(s.plasma.b), s.plasma.bFile,
                        QString::number(int(s.plasma.hasY)), num(s.plasma.y), s.plasma.yFile,
-                       QString::number(int(s.plasma.hasS)), num(s.plasma.s)}
+                       QString::number(int(s.plasma.hasS)), num(s.plasma.s),
+                       QString::number(int(s.plasma.hasNu)), num(s.plasma.nu), num(s.tanD)}
         .join(QLatin1Char('|'));
 }
 
@@ -1881,6 +1883,132 @@ private:
     bool m_single = true;     ///< на каждой частоте значение одно
     bool m_varies = false;    ///< между частотами значения разные
 };
+
+/// Потери, заданные физически (служебная строка `! @TPLD-LOSS`, см. `lossMarker` в emitter.cpp).
+struct LossMarker {
+    QHash<int, double> nu;   ///< блок N -> частота столкновений, 1/с
+    QHash<int, double> tanD; ///< блок eps -> tg δ
+};
+
+/// @brief Ищет в тексте строку `! @TPLD-LOSS nu=5:1e10,...; tand=3:0.01,...`.
+/// @param[in] src  исходный текст задания
+/// @return Номера блоков со значениями; пусто — строки нет
+LossMarker readLossMarker(const QString &src)
+{
+    LossMarker m;
+    static const QRegularExpression re(
+        QStringLiteral("^!\\s*%1\\s+nu=([^;]*);\\s*tand=(\\S*)").arg(QLatin1String(kLossMarker)),
+        QRegularExpression::MultilineOption);
+    const QRegularExpressionMatch hit = re.match(src);
+    if (!hit.hasMatch())
+        return m;
+    const auto read = [](const QString &list, QHash<int, double> *out) {
+        for (const QString &item : list.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+            bool okId = false, okValue = false;
+            const int id = item.section(QLatin1Char(':'), 0, 0).trimmed().toInt(&okId);
+            const double v = item.section(QLatin1Char(':'), 1).trimmed().toDouble(&okValue);
+            if (okId && okValue && v > 0.0)
+                out->insert(id, v);
+        }
+    };
+    read(hit.captured(1), &m.nu);
+    read(hit.captured(2), &m.tanD);
+    return m;
+}
+
+/// @brief Возвращает фигуре столкновения ν вместо пары N', σ, записанной на частоте `f`.
+/// @param[in,out] pl  плазма из файла; меняется только при успехе
+/// @param[in]     nu  ν из служебной строки, 1/с
+/// @param[in]     f   частота шага, ГГц
+/// @return false — числа в блоках не те, что пишет `projectAtFreq` (их правили руками)
+bool restoreCollisions(Plasma *pl, double nu, double f)
+{
+    if (!pl->hasN || !pl->hasS || !pl->nFile.isEmpty() || !(f > 0.0))
+        return false;
+    // Семь цифр: в файле их десять, и ошибка округления не должна попасть в поле ввода.
+    const auto tidy = [](double v) { return QString::number(v, 'g', 7).toDouble(); };
+    // σ до замены: число или формула; остаток меньше погрешности записи — это ноль.
+    const auto setOwn = [&](double own, double added) {
+        pl->sFormula.clear();
+        pl->s = std::fabs(own) > 1e-6 * added ? tidy(own) : 0.0;
+        pl->hasS = pl->s != 0.0;
+    };
+    const double z = nu / (kTwoPi * f * 1e9);
+    if (pl->nFormula.isEmpty()) {
+        const double n = tidy(pl->n * (1.0 + z * z));
+        const double added = collisionLoss(n, nu, f).sigma;
+        static const QRegularExpression sum(QStringLiteral("^([0-9.eE+-]+)\\+\\((.*)\\)$"));
+        const QRegularExpressionMatch m = sum.match(pl->sFormula);
+        if (!pl->sFormula.isEmpty()) {
+            if (!m.hasMatch() || std::fabs(m.captured(1).toDouble() / added - 1.0) > 1e-6)
+                return false;
+            pl->sFormula = m.captured(2);
+        } else {
+            if (pl->s < added * (1.0 - 1e-6))
+                return false;
+            setOwn(pl->s - added, added);
+        }
+        pl->n = n;
+    } else {
+        // «0.93*(формула)» и «[своя σ+]k*(формула)».
+        static const QRegularExpression scaled(QStringLiteral("^([0-9.eE+-]+)\\*\\((.*)\\)$"));
+        const QRegularExpressionMatch m = scaled.match(pl->nFormula);
+        const CollisionLoss unit = collisionLoss(1.0, nu, f);
+        if (!m.hasMatch() || std::fabs(m.captured(1).toDouble() / unit.n - 1.0) > 1e-6)
+            return false;
+        const QString tail = QStringLiteral("*(%1)").arg(m.captured(2));
+        if (!pl->sFormula.endsWith(tail))
+            return false;
+        QString own = pl->sFormula.chopped(tail.size());
+        const int plus = int(own.lastIndexOf(QLatin1Char('+')));
+        if (std::fabs(own.mid(plus + 1).toDouble() / unit.sigma - 1.0) > 1e-6)
+            return false;
+        own.truncate(std::max(plus, 0));
+        if (own.startsWith(QLatin1Char('(')) && own.endsWith(QLatin1Char(')')))
+            own = own.mid(1, own.size() - 2);
+        setPlasmaField(own, &pl->s, &pl->sFormula);
+        pl->hasS = !own.isEmpty();
+        pl->nFormula = m.captured(2);
+    }
+    pl->hasNu = true;
+    pl->nu = nu;
+    return true;
+}
+
+/// Возвращает фигурам шага потери так, как их задал пользователь: ν и tg δ.
+///
+/// В файле на каждой частоте стоят равносильные числа (`projectAtFreq`), и без этого одна фигура
+/// свипа рассыпалась бы на варианты.
+/// @param[in,out] st  модель шага
+/// @param[in]     m   служебная строка
+/// @return false — хотя бы у одной фигуры числа не сошлись, она оставлена как в файле
+bool restoreLoss(StepModel *st, const LossMarker &m)
+{
+    bool ok = true;
+    for (Shape &s : st->shapes)
+        if (m.nu.contains(s.id))
+            ok &= restoreCollisions(&s.plasma, m.nu.value(s.id), st->freq);
+    for (int i = 0; i < st->shapes.size(); ++i) {
+        const double tanD = m.tanD.value(st->shapes[i].id);
+        if (!(tanD > 0.0))
+            continue;
+        const double sigma = sigmaForLossTangent(tanD, st->shapes[i].eps, st->freq);
+        const QString geo = shapeGeometryKey(st->shapes[i]);
+        bool found = false;
+        for (int j = 0; j < st->shapes.size() && !found; ++j) {
+            const Plasma &pl = st->shapes[j].plasma;
+            found = j != i && pl.hasS && !pl.hasN && !pl.hasB && !pl.hasY && pl.sFormula.isEmpty()
+                    && std::fabs(pl.s - sigma) <= 1e-6 * sigma && shapeGeometryKey(st->shapes[j]) == geo;
+            if (!found)
+                continue;
+            st->shapes[i].tanD = tanD;
+            st->shapes.removeAt(j);
+            i -= j < i;
+        }
+        ok &= found;
+    }
+    return ok;
+}
 
 /// Узнаёт среду, у которой eps своя на каждой частоте, и сводит её в одну фигуру.
 ///
@@ -2781,6 +2909,17 @@ ReadResult readTplText(const QString &text, const QString &baseDir, bool unitsFi
                               .arg(sweep.angles.size()).arg(steps.size());
         }
     }
+
+    // --- столкновения и tg δ: в файле — равносильные им числа своей частоты ---
+    const LossMarker loss = readLossMarker(src);
+    bool lossOk = true;
+    for (StepModel &st : steps)
+        lossOk &= restoreLoss(&st, loss);
+    if (!lossOk)
+        r.warnings << tpl::tr("числа N и sigma в блоках не соответствуют записанным в шапке столкновениям или tg δ "
+                              "(блоки правили вручную) — взяты числа из блоков",
+                              "the N and sigma numbers in the blocks do not match the collisions or loss tangent in the "
+                              "header (the blocks were edited by hand) - the block numbers are used");
 
     // --- eps, своя на каждой частоте: одна фигура с таблицей, а не по варианту на шаг ---
     if (!sweepOk)

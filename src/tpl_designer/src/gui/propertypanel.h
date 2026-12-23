@@ -151,6 +151,10 @@ private:
     QLineEdit *m_plasmaNFile = nullptr;
     /// Строка «N из файла» (поле и кнопка «Обзор...»).
     QWidget *m_plasmaNFileRow = nullptr;
+    QPushButton *m_plasmaProfile = nullptr; ///< «Профиль…»: готовая формула N
+    QCheckBox *m_plasmaNu = nullptr;        ///< флажок «Столкновения ν, 1/с»
+    QLineEdit *m_plasmaNuValue = nullptr;   ///< частота столкновений, 1/с
+    QDoubleSpinBox *m_tanD = nullptr;       ///< tg δ диэлектрика (ядро X)
     /// Флажок «Подмагничивание B, Тл».
     QCheckBox *m_plasmaB = nullptr;
     /// Значение B: число или формула.

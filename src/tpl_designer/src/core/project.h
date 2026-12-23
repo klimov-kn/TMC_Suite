@@ -152,6 +152,18 @@ struct Plasma {
     /// его значило бы посчитать другую задачу.
     bool bExact = false;
 
+    /// Столкновения электронов заданы; действуют вместе с N, заданной числом или формулой.
+    ///
+    /// Ядро считает плазму без столкновений, поэтому на каждом шаге частоты в файл идут N' и σ,
+    /// равносильные ν на этой частоте (`collisionLoss`, \ref projectAtFreq). Без поля B это точно
+    /// (сверено с ядром X, tests/tst_slab.cpp), с полем B — приближение.
+    /// Сама ν хранится в служебной строке шапки `! @TPLD-LOSS` и по ней восстанавливается при чтении.
+    bool hasNu = false;
+    double nu = 0.0;  ///< частота столкновений ν, 1/с
+
+    /// @brief Действуют ли столкновения: есть ν > 0 и N, которую редактор знает (не из файла).
+    bool collides() const { return hasNu && nu > 0.0 && hasN && nFile.trimmed().isEmpty(); }
+
     /// Параметр потерь Y задан; false — блок `*_STAT_Y` не пишется.
     bool hasY = false;
     double y = 0.0;   ///< параметр Y (потери в узле), безразмерный — СЕТОЧНАЯ величина
@@ -406,6 +418,13 @@ struct Shape {
     /// фигурой и отдельным «вариантом», и девять шагов превращались в 81.
     /// Действует у диэлектрика без плазмы и без профиля (\ref hasEpsTable).
     QVector<QPointF> epsTable;
+
+    /// Тангенс угла потерь диэлектрика; 0 — потерь нет. Действует у диэлектрика без плазмы и
+    /// профиля (\ref hasLossTangent), только в ядре X: на каждой частоте пишется второй блок
+    /// `*_STAT_S` со своей σ = 2π f eps0 eps tg δ, поэтому tg δ на свипе постоянен.
+    double tanD = 0.0;
+    /// Та самая σ на частоте шага, См/м. Заполняет \ref projectAtFreq, в интерфейсе её нет.
+    double stepSigma = 0.0;
 
     /// Неоднородная eps по формуле. Заменяет собой число `eps`, когда включена.
     EpsProfile epsProfile;
@@ -784,6 +803,12 @@ double portEps(const struct Project &p, const Port &port, const struct Variant *
 /// @return Величина на частоте `f`.
 double valueAtFreq(const QVector<QPointF> &table, double base, double f);
 
+/// Точка, от которой отсчитываются x и y в формулах плазмы: центр круга, анкер `Plasma::origin`
+/// или начало координат сцены — ровно так анкер блока пишет эмиттер.
+/// @param[in] s  фигура
+/// @return Точка в координатах сцены, мм
+QPointF plasmaOrigin(const struct Shape &s);
+
 /// Есть ли в таблице точка ровно на частоте `f` (допуск 1e-9 ГГц).
 /// @param[in] table  x — частота, ГГц
 /// @param[in] f      частота, ГГц
@@ -795,7 +820,17 @@ bool tableHasFreq(const QVector<QPointF> &table, double f);
 /// @return true — на шаге берётся `epsTable`, а не `eps`.
 bool hasEpsTable(const struct Shape &s);
 
-/// Меняется ли среда от частоты к частоте: таблица eps у фигуры или у входа.
+/// Действует ли у фигуры tg δ: диэлектрик с eps > 0 без плазмы и профиля.
+/// @param[in] s  фигура
+/// @return true — рядом с блоком eps пишется блок проводимости
+bool hasLossTangent(const struct Shape &s);
+
+/// Сдвигает фигуру вместе с её плазмой: начало отсчёта формул N, B, Y и σ едет следом.
+/// @param[in,out] s      фигура
+/// @param[in]     delta  сдвиг, мм
+void translateShape(struct Shape *s, const QPointF &delta);
+
+/// Меняется ли среда от частоты к частоте: таблица eps у фигуры или у входа, tg δ, столкновения.
 /// @param[in] p  задание
 /// @return true — шаги надо собирать из \ref projectAtFreq, одного тела на все частоты нет.
 bool mediumDependsOnFreq(const struct Project &p);

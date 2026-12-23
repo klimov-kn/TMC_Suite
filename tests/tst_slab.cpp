@@ -10,7 +10,9 @@
 #include "slabtools.h"
 #include "TmcPowerBalance.h"
 
+#include "../src/tpl_designer/src/core/expr.h"
 #include "../src/tpl_designer/src/core/physics.h"
+#include "../src/tpl_designer/src/core/plasmaprofile.h"
 
 using namespace tmcslab;
 
@@ -25,6 +27,7 @@ struct Case {
     Layer layer;          ///< тот же слой для эталона
     QVector<double> freqs;
     double tol = 0.004;   ///< допуск по |S|, без поля B — и по комплексной S
+    QVector<Layer> layers; ///< неоднородный слой по частям; пусто — один \ref layer
 };
 
 constexpr double kLen = 160, kWidth = 40, kFrom = 70, kThick = 12, kStep = 0.5;
@@ -163,6 +166,8 @@ private slots:
         s.after = kLen - kFrom - kThick;
         s.layers = {c.layer};
         s.layers[0].thickness = kThick;
+        if (!c.layers.isEmpty())
+            s.layers.assign(c.layers.begin(), c.layers.end());
         const TmcMatrixFile m = TmcReadMatrixFile(m_dir.filePath(QStringLiteral("%1/slab.s").arg(index)).toLocal8Bit().constData());
         QCOMPARE(int(m.freq.size()), int(c.freqs.size()));
         double worst = 0;
@@ -198,6 +203,31 @@ private:
         out << Case{"X TEM plasma B", true, true, {"RECT_STAT_N 2.5e17", "RECT_STAT_B 0.05"}, {0, 1, 0, 2.5e17, 0.05}, {6, 7}, 0.02};
         out << Case{"X TEM collisions B", true, true, {"RECT_STAT_N " + num(l.n), "RECT_STAT_S " + num(l.sigma), "RECT_STAT_B 0.05"},
                     {0, 1, 0, n, 0.05, nu}, {f}, 0.04};
+        // Диэлектрик с tg δ: блок eps и блок sigma на одной области.
+        out << Case{"X tan delta", true, false, {"RECT_STAT 2", "RECT_STAT_S " + num(tpl::sigmaForLossTangent(0.05, 3, f))},
+                    {0, 3, tpl::sigmaForLossTangent(0.05, 3, f)}, {f}, 0.006};
+        // Профили TPL Designer: ядру — формула, эталону — та же формула, нарезанная на тонкие слои.
+        tpl::Shape s;
+        s.kind = tpl::ShapeKind::Rectangle;
+        s.xMin = kFrom;
+        s.xMax = kFrom + kThick;
+        s.yMin = 0;
+        s.yMax = 44;
+        s.plasma.hasN = true;
+        using K = tpl::ProfileKind;
+        for (K kind : {K::Linear, K::Parabolic, K::Exponential, K::Gaussian, K::EpsteinStep, K::EpsteinLayer}) {
+            tpl::DensityProfile p;
+            p.kind = kind;
+            p.peak = 6e17;
+            p.edge = kind == K::Linear ? 1e17 : 0;
+            p.reversed = kind == K::EpsteinStep || kind == K::Exponential;
+            const QString formula = tpl::profileFormula(p, s);
+            const tpl::ExprProgram prog = tpl::ExprProgram::compile(formula);
+            Case c{QStringLiteral("X profile %1").arg(int(kind)), true, false, {"RECT_STAT_N " + formula}, {}, {f}, 0.006};
+            for (int i = 0; i < 240; ++i)
+                c.layers << Layer{kThick / 240, 1, 0, prog.evalEps(kFrom + (i + 0.5) * kThick / 240, 20).value_or(NAN)};
+            out << c;
+        }
         return out;
     }
 };

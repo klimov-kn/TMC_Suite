@@ -7,6 +7,7 @@
 /// @see https://www.tamic.ru/docs/code/tpl-designer.html#model
 #include "project.h"
 #include "lang.h"
+#include "physics.h"
 
 #include "expr.h"
 
@@ -692,10 +693,65 @@ bool hasEpsTable(const Shape &s)
            && !s.hasEpsProfile();
 }
 
+QPointF plasmaOrigin(const Shape &s)
+{
+    if (s.kind == ShapeKind::Circle)
+        return s.center;
+    return s.plasma.customOrigin ? s.plasma.origin : QPointF(0.0, 0.0);
+}
+
+bool hasLossTangent(const Shape &s)
+{
+    return s.tanD > 0.0 && s.material == Material::Dielectric && !s.plasma.any() && !s.hasEpsProfile()
+           && !s.isMoving();
+}
+
+void translateShape(Shape *s, const QPointF &delta)
+{
+    // У круга начало отсчёта — его центр, он сдвигается сам.
+    if (s->plasma.hasFormula() && s->kind != ShapeKind::Circle) {
+        s->plasma.origin = plasmaOrigin(*s) + delta;
+        s->plasma.customOrigin = true;
+    }
+    s->xMin += delta.x(); s->xMax += delta.x();
+    s->yMin += delta.y(); s->yMax += delta.y();
+    s->center += delta;
+    for (QPointF &pt : s->points)
+        pt += delta;
+}
+
+/// @brief Заменяет столкновения на N' и σ, равносильные им на частоте `f`.
+/// @param[in,out] pl  плазма фигуры
+/// @param[in]     f   частота шага, ГГц
+static void replaceCollisions(Plasma *pl, double f)
+{
+    if (!pl->collides())
+        return;
+    const auto num = [](double v) { return QString::number(v, 'g', 12); };
+    const QString nFormula = pl->nFormula.trimmed(), sFormula = pl->sFormula.trimmed();
+    if (nFormula.isEmpty()) {
+        const CollisionLoss c = collisionLoss(pl->n, pl->nu, f);
+        pl->n = c.n;
+        if (pl->hasS && !sFormula.isEmpty())
+            pl->sFormula = QStringLiteral("%1+(%2)").arg(num(c.sigma), sFormula);
+        else
+            pl->s = (pl->hasS ? pl->s : 0.0) + c.sigma;
+    } else {
+        // N и σ пропорциональны одной и той же формуле: множители берутся для единичной концентрации.
+        const CollisionLoss c = collisionLoss(1.0, pl->nu, f);
+        const QString sigma = QStringLiteral("%1*(%2)").arg(num(c.sigma), nFormula);
+        pl->nFormula = QStringLiteral("%1*(%2)").arg(num(c.n), nFormula);
+        const QString own = !sFormula.isEmpty() ? QStringLiteral("(%1)").arg(sFormula) : num(pl->s);
+        pl->sFormula = pl->hasS ? own + QLatin1Char('+') + sigma : sigma;
+    }
+    pl->hasS = true;
+    pl->hasNu = false;
+}
+
 bool mediumDependsOnFreq(const Project &p)
 {
     for (const Shape &s : p.shapes) {
-        if (hasEpsTable(s))
+        if (hasEpsTable(s) || hasLossTangent(s) || s.plasma.collides())
             return true;
     }
     for (const Port &q : p.ports) {
@@ -712,6 +768,9 @@ Project projectAtFreq(const Project &p, double f)
         if (hasEpsTable(s))
             s.eps = valueAtFreq(s.epsTable, s.eps, f);
         s.epsTable.clear();
+        s.stepSigma = hasLossTangent(s) ? sigmaForLossTangent(s.tanD, s.eps, f) : 0.0;
+        s.tanD = 0.0;
+        replaceCollisions(&s.plasma, f);
     }
     for (Port &q : out.ports) {
         q.eps = valueAtFreq(q.epsTable, q.eps, f);

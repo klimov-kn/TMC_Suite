@@ -75,6 +75,7 @@ private:
     QComboBox *m_material = nullptr;
     /// Проницаемость eps (сама eps, не добавка).
     QDoubleSpinBox *m_eps = nullptr;
+    QDoubleSpinBox *m_tanD = nullptr; ///< tg δ диэлектрика (ядро X)
     /// Подсказка: что уйдёт в файл (добавка eps-1, контур или заливка).
     QLabel *m_epsHint = nullptr;
     // Неоднородная eps: формула вместо числа. Ядро считает её в каждом узле блока.
@@ -105,6 +106,9 @@ private:
     QLineEdit *m_plasmaNValue = nullptr;
     /// Файл распределения N (блок `FILE_N`, только прямоугольник).
     QLineEdit *m_plasmaNFile = nullptr;
+    QPushButton *m_plasmaProfile = nullptr; ///< «Профиль…»: готовая формула N
+    QCheckBox *m_plasmaNu = nullptr;        ///< флажок столкновений
+    QLineEdit *m_plasmaNuValue = nullptr;   ///< частота столкновений ν, 1/с
     /// Флажок подмагничивания B, Тл.
     QCheckBox *m_plasmaB = nullptr;
     /// Значение или формула B, Тл.

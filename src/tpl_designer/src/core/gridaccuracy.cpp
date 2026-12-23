@@ -149,11 +149,7 @@ QVector<QPointF> plasmaSamples(const Shape &s)
         return out;
     }
     // Формулы плазмы считаются от своего анкера: точки фигуры даны от анкера eps.
-    double xLo = 0, xHi = 0, yLo = 0, yHi = 0;
-    s.bounds(&xLo, &xHi, &yLo, &yHi);
-    const QPointF centre((xLo + xHi) / 2.0, (yLo + yHi) / 2.0);
-    const QPointF anchor = (pl.customOrigin && s.kind != ShapeKind::Circle) ? pl.origin : centre;
-    const QPointF shift = s.epsOrigin() - anchor;
+    const QPointF shift = s.epsOrigin() - plasmaOrigin(s);
     const ExprProgram nProg = ExprProgram::compile(pl.nFormula);
     const ExprProgram bProg = ExprProgram::compile(pl.bFormula);
     for (const QPointF &pt : epsSamplePoints(s)) {

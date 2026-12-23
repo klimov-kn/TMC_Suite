@@ -9,6 +9,7 @@ set(GUI_SOURCES
     runplanpage.cpp
     calculatordialog.cpp
     plasmabandstrip.cpp
+    profiledialog.cpp
     issuedialog.cpp
     shapedialog.cpp
     epstabledialog.cpp

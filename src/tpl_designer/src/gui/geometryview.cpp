@@ -97,6 +97,16 @@ QColor shapeColor(const tpl::Shape &s)
     return s.plasma.any() ? plasmaColor(s.plasma) : materialColor(s.material);
 }
 
+/// Поле фигуры, которое рисуется градиентом: формула eps или концентрации N.
+/// @param[in] s  фигура.
+/// @return Формула; пусто — поля нет (число, готовый файл).
+QString fieldFormula(const tpl::Shape &s)
+{
+    if (s.hasEpsProfile())
+        return s.epsProfile.readsFile() ? QString() : s.epsProfile.formula.trimmed();
+    return s.plasma.hasN && s.plasma.nFile.trimmed().isEmpty() ? s.plasma.nFormula.trimmed() : QString();
+}
+
 /// Шаг сетки, кратный DELTA, но не мельче ~7 экранных пикселей: иначе каша.
 /// @param[in] delta    шаг сетки задания DELTA, мм; не больше 0 — берётся 1 мм.
 /// @param[in] pxPerMm  масштаб холста, пикселей на мм.
@@ -1083,8 +1093,7 @@ void GeometryView::drawShape(QPainter *p, const tpl::Shape &s) const
     // Фигуре с профилем ровная заливка не нужна: поверх ляжет посчитанное поле, и
     // ровный цвет только исказил бы его оттенки. Но у профиля ИЗ ФАЙЛА считать нечего
     // (среда лежит в чужом .eps, формулы нет), и без заливки фигура стала бы невидимой.
-    const bool gradient = s.hasEpsProfile() && !s.epsProfile.readsFile()
-                          && settings::values().epsGradient;
+    const bool gradient = !fieldFormula(s).isEmpty() && settings::values().epsGradient;
 
     // Край залитой области — не стенка, и выглядеть как стенка он не должен: тонкая
     // полупрозрачная линия вместо жирной. Жирной рисуется только то, что ядро
@@ -1127,7 +1136,7 @@ void GeometryView::drawShape(QPainter *p, const tpl::Shape &s) const
     // Неоднородная eps: заливаем посчитанным полем, а не ровным цветом. Иначе на
     // холсте видно «здесь диэлектрик», но не видно, где он гуще, — а вся суть профиля
     // именно в этом.
-    if (s.hasEpsProfile() && !s.epsProfile.readsFile() && settings::values().epsGradient) {
+    if (gradient) {
         if (const EpsField *field = epsField(s)) {
             const QRectF &b = field->bounds;
             const QImage &img = field->image;
@@ -1365,7 +1374,7 @@ int GeometryView::epsResolution() const
     int n = 0;
     for (const tpl::Shape &s : m_project->shapes) {
         // Профиль из файла поля не рисует — и бюджет точек ему выделять незачем.
-        if (s.hasEpsProfile() && !s.epsProfile.readsFile())
+        if (!fieldFormula(s).isEmpty())
             ++n;
     }
     if (n <= 1)
@@ -1378,28 +1387,30 @@ int GeometryView::epsResolution() const
 
 const GeometryView::EpsField *GeometryView::epsField(const tpl::Shape &s) const
 {
-    if (!s.hasEpsProfile())
-        return nullptr;
     // Готовое распределение из .eps: формулы нет, считать в узлах нечего. Читать
     // чужой двоичный файл ради картинки редактор не берётся — это отдельная работа
     // (FieldView), а соврать гладким полем было бы хуже, чем не рисовать ничего.
-    if (s.epsProfile.readsFile())
+    const QString formula = fieldFormula(s);
+    if (formula.isEmpty())
         return nullptr;
+    const bool density = !s.hasEpsProfile();
+    const QPointF o = density ? tpl::plasmaOrigin(s) : s.epsOrigin();
 
     double xLo = 0, xHi = 0, yLo = 0, yHi = 0;
     s.bounds(&xLo, &xHi, &yLo, &yHi);
     const QRectF bounds(xLo, yLo, xHi - xLo, yHi - yLo);
-    const QString formula = s.epsProfile.formula.trimmed();
     const int longSide = epsResolution();
 
     EpsField &f = m_epsCache[s.id];
-    if (f.valid && f.formula == formula && f.bounds == bounds && f.res == longSide)
+    if (f.valid && f.formula == formula && f.bounds == bounds && f.res == longSide && f.origin == o)
         return &f;
 
     f = EpsField{};
     f.formula = formula;
     f.bounds = bounds;
     f.res = longSide;
+    f.origin = o;
+    f.density = density;
     if (bounds.width() <= 0.0 || bounds.height() <= 0.0)
         return nullptr;
 
@@ -1416,11 +1427,8 @@ const GeometryView::EpsField *GeometryView::epsField(const tpl::Shape &s) const
     const int w = (aspect <= 1.0) ? longSide : std::max(2, int(longSide / aspect));
     const int h = (aspect <= 1.0) ? std::max(2, int(longSide * aspect)) : longSide;
 
-    // Координаты в формуле отсчитываются от ЦЕНТРА фигуры — ровно так же, как их
-    // подставит ядро: эмиттер ставит анкер блока в центр, а `SetYLineForDiel`
-    // вычитает анкер прежде чем звать CalcEps.
-    const QPointF o = s.epsOrigin();
-
+    // Координаты в формуле отсчитываются от анкера блока — ровно так же, как их
+    // подставит ядро: `SetYLineForDiel` вычитает анкер прежде чем звать CalcEps.
     QVector<double> raw(w * h, 0.0);
     QVector<bool> ok(w * h, false);
     bool any = false;
@@ -1471,7 +1479,7 @@ const GeometryView::EpsField *GeometryView::epsField(const tpl::Shape &s) const
     return &f;
 }
 
-std::optional<double> GeometryView::epsAt(const QPointF &mm, QString *shapeName) const
+std::optional<double> GeometryView::epsAt(const QPointF &mm, QString *shapeName, bool *density) const
 {
     if (!m_project)
         return std::nullopt;
@@ -1480,8 +1488,6 @@ std::optional<double> GeometryView::epsAt(const QPointF &mm, QString *shapeName)
     // что рисуется поверх остальных.
     for (int i = m_project->shapes.size() - 1; i >= 0; --i) {
         const tpl::Shape &s = m_project->shapes.at(i);
-        if (!s.hasEpsProfile())
-            continue;
         if (!shapePath(s).contains(mm))
             continue;
         // Через кэш: формула уже разобрана для заливки, второй раз разбирать её на
@@ -1489,10 +1495,12 @@ std::optional<double> GeometryView::epsAt(const QPointF &mm, QString *shapeName)
         const EpsField *field = epsField(s);
         if (!field)
             continue;
-        const QPointF o = s.epsOrigin();
+        const QPointF o = field->origin;
         const auto v = field->prog.evalEps(mm.x() - o.x(), mm.y() - o.y());
         if (!v)
             continue;
+        if (density)
+            *density = field->density;
         if (shapeName)
             *shapeName = s.name.isEmpty() ? tpl::tr("фигура %1", "shape %1").arg(s.id) : s.name;
         return v;
@@ -1505,13 +1513,17 @@ void GeometryView::drawEpsColorBar(QPainter *p) const
     if (!m_project || !settings::values().epsColorBar)
         return;
 
-    // Шкала общая на все профили: диапазон берём по объединению, иначе два одинаковых
-    // цвета в разных фигурах означали бы разные eps, и шкала обманывала бы.
+    // Шкала одна: диапазон — объединение профилей одной величины. Если на сцене есть и eps, и N,
+    // шкала показывает eps, а N видна в подсказке под курсором.
+    bool density = true;
+    for (const tpl::Shape &s : m_project->shapes)
+        if (const EpsField *f = epsField(s))
+            density &= f->density;
     bool any = false;
     double lo = 0.0, hi = 0.0;
     for (const tpl::Shape &s : m_project->shapes) {
         const EpsField *f = epsField(s);
-        if (!f)
+        if (!f || f->density != density)
             continue;
         lo = any ? std::min(lo, f->lo) : f->lo;
         hi = any ? std::max(hi, f->hi) : f->hi;
@@ -1561,7 +1573,7 @@ void GeometryView::drawEpsColorBar(QPainter *p) const
 
     p->setPen(dtheme::textDim());
     p->drawText(QRect(bar.left() - 8, bar.top() - 20, barW + labelW + 14, 16),
-                Qt::AlignCenter, QStringLiteral("eps"));
+                Qt::AlignCenter, density ? tpl::tr("N, м^-3", "N, m^-3") : QStringLiteral("eps"));
 
     // Пять делений: меньше — не видно формы профиля, больше — подписи слипаются.
     const int ticks = 5;
@@ -1868,10 +1880,12 @@ void GeometryView::drawPreview(QPainter *p) const
     // Держится, только пока курсор в области с профилем: ушёл — строка исчезла.
     if (settings::values().epsTooltip) {
         QString name;
-        if (const auto v = epsAt(m_rawCursor, &name)) {
+        bool density = false;
+        if (const auto v = epsAt(m_rawCursor, &name, &density)) {
             tip += (tip.isEmpty() ? QString() : QStringLiteral("\n"))
-                   + QStringLiteral("%1: eps = %2")
-                         .arg(name, QString::asprintf("%.4g", *v));
+                   + QStringLiteral("%1: %2 = %3%4")
+                         .arg(name, density ? QStringLiteral("N") : QStringLiteral("eps"), QString::asprintf("%.4g", *v),
+                              density ? tpl::tr(" м^-3", " m^-3") : QString());
         }
     }
 
@@ -2859,11 +2873,7 @@ void GeometryView::moveSelection(const QPointF &delta)
             tpl::Shape *s = shapeById(id);
             if (!s)
                 continue;
-            s->xMin += delta.x(); s->xMax += delta.x();
-            s->yMin += delta.y(); s->yMax += delta.y();
-            s->center += delta;
-            for (QPointF &pt : s->points)
-                pt += delta;
+            tpl::translateShape(s, delta);
         }
         m_epsCache.clear();
         return;
@@ -2900,22 +2910,8 @@ void GeometryView::moveSelection(const QPointF &delta)
     }
 
     tpl::Shape *s = shapeById(m_sel.id);
-    if (!s)
-        return;
-    switch (s->kind) {
-    case ShapeKind::Rectangle:
-        s->xMin += delta.x(); s->xMax += delta.x();
-        s->yMin += delta.y(); s->yMax += delta.y();
-        break;
-    case ShapeKind::Circle:
-        s->center += delta;
-        break;
-    case ShapeKind::Polygon:
-    case ShapeKind::Polyline:
-        for (QPointF &pt : s->points)
-            pt += delta;
-        break;
-    }
+    if (s)
+        tpl::translateShape(s, delta);
 }
 
 QVector<QPointF> GeometryView::arcThroughChain(const QPointF &through) const
@@ -3254,10 +3250,7 @@ void GeometryView::duplicateSelected()
             tpl::Shape s = *from;
             s.id = free++;
             s.name = tpl::tr("%1 (копия)", "%1 (copy)").arg(from->name);
-            s.xMin += d; s.xMax += d; s.yMin += d; s.yMax += d;
-            s.center += QPointF(d, d);
-            for (QPointF &pt : s.points)
-                pt += QPointF(d, d);
+            tpl::translateShape(&s, {d, d});
             m_project->shapes << s;
             copies << s.id;
         }
@@ -3273,10 +3266,7 @@ void GeometryView::duplicateSelected()
         tpl::Shape s = *src;
         s.id = nextId();
         s.name = tpl::tr("%1 (копия)", "%1 (copy)").arg(src->name);
-        s.xMin += d; s.xMax += d; s.yMin += d; s.yMax += d;
-        s.center += QPointF(d, d);
-        for (QPointF &pt : s.points)
-            pt += QPointF(d, d);
+        tpl::translateShape(&s, {d, d});
         commitNewShape(s);
         return;
     }

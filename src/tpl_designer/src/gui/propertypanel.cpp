@@ -5,6 +5,7 @@
 /// @see https://www.tamic.ru/docs/code/tpl-designer.html#gui-properties
 #include "propertypanel.h"
 
+#include "profiledialog.h"
 #include "physics.h"
 #include "dtheme.h"
 
@@ -138,6 +139,17 @@ void PropertyPanel::build()
     el->addWidget(m_epsTable);
     m_form->addRow(tpl::tr("Проницаемость eps:", "Permittivity eps:"), epsRow);
 
+    m_tanD = new QDoubleSpinBox;
+    m_tanD->setObjectName(QStringLiteral("panelTanD"));
+    m_tanD->setRange(0, 100);
+    m_tanD->setDecimals(6);
+    m_tanD->setSingleStep(0.001);
+    m_tanD->setToolTip(tpl::tr("Тангенс угла потерь, ядро X. На каждой частоте задания программа запишет второй "
+        "блок — проводимость σ = 2πf·ε0·eps·tg δ. 0 — потерь нет.",
+        "Loss tangent, X kernel. At each task frequency the program writes a second block: "
+        "conductivity σ = 2πf·ε0·eps·tan δ. 0 means no losses."));
+    m_form->addRow(tpl::tr("Потери tg δ:", "Losses tan δ:"), m_tanD);
+
     m_epsHint = new QLabel;
     m_epsHint->setProperty("mute", true);
     m_epsHint->setWordWrap(true);
@@ -162,7 +174,14 @@ void PropertyPanel::build()
     // набирать её колёсиком мучение.
     m_plasmaN = new QCheckBox(tpl::tr("Концентрация N, м^-3", "Density N, m^-3"));
     m_plasmaNValue = new QLineEdit;
-    m_form->addRow(m_plasmaN, m_plasmaNValue);
+    auto *nRow = new QWidget;
+    auto *nLay = new QHBoxLayout(nRow);
+    nLay->setContentsMargins(0, 0, 0, 0);
+    m_plasmaProfile = new QPushButton(tpl::tr("Профиль…", "Profile…"));
+    m_plasmaProfile->setObjectName(QStringLiteral("panelProfile"));
+    nLay->addWidget(m_plasmaNValue, 1);
+    nLay->addWidget(m_plasmaProfile);
+    m_form->addRow(m_plasmaN, nRow);
 
     // Величина из файла распределения: блоки FILE_N, FILE_B, FILE_Y. Файл пишет само
     // ядро блоком RECT_STAT_N [имя]... — в поле величины это `[имя]<число или формула>`.
@@ -198,6 +217,18 @@ void PropertyPanel::build()
 
     m_plasmaNFileRow = fileRow(&m_plasmaNFile, m_plasmaN, tpl::tr("Концентрация N из файла", "Density N from file"));
     m_form->addRow(tpl::tr("N из файла:", "N from file:"), m_plasmaNFileRow);
+
+    m_plasmaNu = new QCheckBox(tpl::tr("Столкновения ν, 1/с", "Collisions ν, 1/s"));
+    m_plasmaNu->setObjectName(QStringLiteral("panelNu"));
+    m_plasmaNu->setToolTip(tpl::tr("Частота столкновений электронов. Ядро считает плазму без столкновений, поэтому "
+        "программа на каждой частоте задания запишет равносильные им N' и σ. Без поля B "
+        "это точно на частоте FREQ, с полем B — приближённо.",
+        "Electron collision frequency. The kernel treats plasma as collisionless, so at each task "
+        "frequency the program writes the equivalent N' and σ. Without field B this is exact at "
+        "FREQ, with field B it is approximate."));
+    m_plasmaNuValue = new QLineEdit;
+    m_plasmaNuValue->setObjectName(QStringLiteral("panelNuValue"));
+    m_form->addRow(m_plasmaNu, m_plasmaNuValue);
 
     m_plasmaB = new QCheckBox(tpl::tr("Подмагничивание B, Тл", "Magnetization B, T"));
     m_plasmaBValue = new QLineEdit;
@@ -408,7 +439,17 @@ void PropertyPanel::build()
     connect(m_name, &QLineEdit::editingFinished, this, push);
     connect(m_material, &QComboBox::currentIndexChanged, this, push);
     connect(m_eps, &QDoubleSpinBox::valueChanged, this, push);
-    for (auto *c : {m_plasmaN, m_plasmaB, m_plasmaBExact, m_plasmaS, m_plasmaY})
+    connect(m_tanD, &QDoubleSpinBox::valueChanged, this, push);
+    connect(m_plasmaNuValue, &QLineEdit::editingFinished, this, push);
+    connect(m_plasmaProfile, &QPushButton::clicked, this, [this] {
+        const Shape *s = shape();
+        const QString f = s ? ProfileDialog::ask(*s, m_project->freqs, this) : QString();
+        if (f.isEmpty())
+            return;
+        m_plasmaNValue->setText(f);
+        pushToProject();
+    });
+    for (auto *c : {m_plasmaN, m_plasmaNu, m_plasmaB, m_plasmaBExact, m_plasmaS, m_plasmaY})
         connect(c, &QCheckBox::toggled, this, push);
     for (auto *l : {m_plasmaNValue, m_plasmaNFile, m_plasmaBValue, m_plasmaBFile, m_plasmaSValue,
                     m_plasmaYValue, m_plasmaYFile})
@@ -526,12 +567,16 @@ void PropertyPanel::updateDerived()
     const bool byFreq = isShape && !s->epsTable.isEmpty();
     m_eps->setEnabled(!byFreq); // число на каждой частоте своё — правится таблицей
     m_epsTable->setEnabled(isShape && !s->hasEpsProfile());
+    m_form->setRowVisible(m_tanD, plasmaRows && !plasma && s->material == Material::Dielectric && !s->hasEpsProfile());
     m_form->setRowVisible(m_epsHint, isShape && !isEdge);
     // Плазму показываем только в X-моде: H-ядро её не считает вовсе.
     m_form->setRowVisible(m_plasmaN, plasmaRows);
     // Величина из файла — только у прямоугольника: блок FILE_* берёт координаты
     // прямоугольника, файл хранит регулярную решётку.
     m_form->setRowVisible(m_plasmaNFileRow, plasmaRows && rect && m_plasmaN->isChecked());
+    m_form->setRowVisible(m_plasmaNu, plasmaRows && m_plasmaN->isChecked());
+    m_plasmaNu->setEnabled(m_plasmaNFile->text().isEmpty());
+    m_plasmaNuValue->setEnabled(m_plasmaNu->isEnabled() && m_plasmaNu->isChecked());
     m_form->setRowVisible(m_plasmaB, plasmaRows);
     m_form->setRowVisible(m_plasmaBFileRow, plasmaRows && rect && m_plasmaB->isChecked());
     m_form->setRowVisible(m_plasmaBExact, plasmaRows && m_plasmaB->isChecked());
@@ -540,6 +585,7 @@ void PropertyPanel::updateDerived()
     m_form->setRowVisible(m_plasmaYFileRow, plasmaRows && rect && m_plasmaY->isChecked());
     m_form->setRowVisible(m_plasmaHint, plasmaRows);
     m_plasmaNValue->setEnabled(m_plasmaN->isChecked() && m_plasmaNFile->text().isEmpty());
+    m_plasmaProfile->setEnabled(m_plasmaNValue->isEnabled());
     m_plasmaBValue->setEnabled(m_plasmaB->isChecked() && m_plasmaBFile->text().isEmpty());
     m_plasmaSValue->setEnabled(m_plasmaS->isChecked());
     m_plasmaYValue->setEnabled(m_plasmaY->isChecked() && m_plasmaYFile->text().isEmpty());
@@ -793,6 +839,9 @@ void PropertyPanel::syncFromProject()
         m_plasmaN->setChecked(s->plasma.hasN);
         m_plasmaNValue->setText(plasmaFieldText(s->plasma.nFormula, s->plasma.n));
         m_plasmaNFile->setText(s->plasma.nFile);
+        m_tanD->setValue(s->tanD);
+        m_plasmaNu->setChecked(s->plasma.hasNu);
+        m_plasmaNuValue->setText(QString::number(s->plasma.nu, 'g', 6));
         m_plasmaB->setChecked(s->plasma.hasB);
         m_plasmaBValue->setText(plasmaFieldText(s->plasma.bFormula, s->plasma.b));
         m_plasmaBFile->setText(s->plasma.bFile);
@@ -877,6 +926,9 @@ void PropertyPanel::pushToProject()
             // Файл имеет смысл только у прямоугольника: FILE_* берёт его координаты.
             const bool rectShape = (s->kind == ShapeKind::Rectangle);
             s->plasma.nFile = rectShape ? m_plasmaNFile->text().trimmed() : QString();
+            s->tanD = takeSpin(m_tanD, s->tanD);
+            s->plasma.hasNu = m_plasmaNu->isChecked();
+            s->plasma.nu = m_plasmaNuValue->text().trimmed().toDouble();
             s->plasma.hasB = m_plasmaB->isChecked();
             setPlasmaField(m_plasmaBValue->text(), &s->plasma.b, &s->plasma.bFormula);
             s->plasma.bFile = rectShape ? m_plasmaBFile->text().trimmed() : QString();

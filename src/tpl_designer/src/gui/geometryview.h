@@ -412,6 +412,8 @@ private:
         tpl::ExprProgram prog;
         double lo = 0.0;   ///< минимум eps по области — подпись внизу шкалы
         double hi = 0.0;   ///< максимум — подпись вверху
+        QPointF origin;    ///< начало отсчёта формулы, мм
+        bool density = false; ///< поле концентрации N, а не eps
         /// true — поле посчитано и картинка годна.
         bool valid = false;
     };
@@ -434,7 +436,7 @@ private:
     /// @param[in]  mm         точка сцены, мм.
     /// @param[out] shapeName  имя фигуры, давшей значение; может быть `nullptr`.
     /// @return Значение eps верхней фигуры с профилем в точке.
-    std::optional<double> epsAt(const QPointF &mm, QString *shapeName) const;
+    std::optional<double> epsAt(const QPointF &mm, QString *shapeName, bool *density = nullptr) const;
     /// Вертикальная шкала значений у правого края. Рисуется, только когда на сцене
     /// есть хоть один профиль: пустая шкала — это шум.
     /// @param[in] p  рисовальщик (рисует в пикселях окна).

@@ -18,6 +18,9 @@ namespace tpl {
 /// восстанавливает свип (см. `sweepHeader` в emitter.cpp).
 inline constexpr const char *kSweepMarker = "@TPLD-SWEEP";
 
+/// Начало служебной строки шапки с частотами столкновений и tg δ.
+inline constexpr const char *kLossMarker = "@TPLD-LOSS";
+
 /// Макро-версия задания: файлы обязаны лежать рядом.
 struct MacroFiles {
     QString tpl;       ///< содержимое `<name>.tpl`
