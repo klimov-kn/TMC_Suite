@@ -1,14 +1,25 @@
 /// @file variantsdocument.cpp
 /// @brief Реализация variantsdocument.h.
 #include "variantsdocument.h"
+#include "fieldtools.h"
 #include "uitext.h"
 
 #include <QDir>
 #include <QFileInfo>
 
 #include <algorithm>
+#include <cmath>
 
 namespace fieldview {
+
+namespace {
+QString phaseFile(const QString &amp)
+{
+    const QFileInfo f(amp);
+    return f.suffix().compare(QLatin1String("AMP"), Qt::CaseInsensitive) == 0
+               ? f.absoluteDir().filePath(f.completeBaseName() + QStringLiteral(".FAZ")) : QString();
+}
+} // namespace
 
 VariantsDocument::VariantsDocument(const std::vector<VariantField> &files) : m_files(files)
 {
@@ -48,6 +59,15 @@ void VariantsDocument::read()
         m_frames.push_back(s);
         m_shown.push_back(k);
     }
+    m_loaded = -1;
+    m_hasPhase = !m_shown.empty() && std::all_of(m_shown.begin(), m_shown.end(), [this](size_t k) {
+        const QString faz = phaseFile(m_files[k].path);
+        return !faz.isEmpty() && QFileInfo::exists(faz);
+    });
+    m_wave = m_wave && m_hasPhase;
+    if (m_wave)
+        for (Slot &s : m_frames)
+            s.stats.min = -(s.stats.max = s.stats.maxAbs);
     setError(m_frames.empty() ? error : QString());
     m_current = std::clamp(m_current, 0, std::max(0, int(m_frames.size()) - 1));
     readTopology(true);
@@ -57,6 +77,22 @@ void VariantsDocument::reload()
 {
     read();
     Q_EMIT framesChanged();
+}
+
+void VariantsDocument::setWave(bool on)
+{
+    if (on == m_wave || (on && !m_hasPhase))
+        return;
+    m_wave = on;
+    read();
+    Q_EMIT framesChanged();
+}
+
+void VariantsDocument::advance(double turns)
+{
+    m_time += turns;
+    m_time -= std::floor(m_time);
+    dropCache();
 }
 
 void VariantsDocument::select(int i)
@@ -74,7 +110,35 @@ QString VariantsDocument::topologySource() const
 
 bool VariantsDocument::loadFrame(int i, FieldFrame *out, QString *error)
 {
-    return readFieldFile(m_files[m_shown[size_t(i)]].path, out, error);
+    const QString path = m_files[m_shown[size_t(i)]].path;
+    if (!m_wave)
+        return readFieldFile(path, out, error);
+    if (m_loaded != i) {
+        FieldFrame faz;
+        m_loaded = -1;
+        if (!readFieldFile(path, &m_amp, error) || !readFieldFile(phaseFile(path), &faz, error))
+            return false;
+        if (faz.values.size() != m_amp.values.size()) {
+            if (error)
+                *error = uiText("Файл фазы не подходит к файлу амплитуды", "The phase file does not match the amplitude file");
+            return false;
+        }
+        const double k = 2 * M_PI / phaseTurn(0, faz.stats.maxAbs);
+        m_cos.resize(faz.values.size());
+        m_sin.resize(faz.values.size());
+        for (size_t n = 0; n < faz.values.size(); ++n) {
+            m_cos[n] = float(m_amp.values[n] * std::cos(k * faz.values[n]));
+            m_sin[n] = float(m_amp.values[n] * std::sin(k * faz.values[n]));
+        }
+        m_loaded = i;
+    }
+    *out = m_amp;
+    const float c = float(std::cos(2 * M_PI * m_time)), s = float(std::sin(2 * M_PI * m_time));
+    for (size_t n = 0; n < out->values.size(); ++n)
+        out->values[n] = c * m_cos[n] + s * m_sin[n];
+    out->stats.max = m_amp.stats.maxAbs;    // пределы шкалы — по амплитуде: иначе они прыгали бы за период
+    out->stats.min = -m_amp.stats.maxAbs;
+    return true;
 }
 
 QString VariantsDocument::fileName() const

@@ -18,6 +18,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QScreen>
 #include <QScrollArea>
 #include <QVBoxLayout>
 
@@ -164,6 +165,9 @@ CalculatorDialog::CalculatorDialog(QWidget *parent)
     auto *outer = new QVBoxLayout(this);
     outer->addWidget(scroll, 1);
     outer->addWidget(buttons);
+    // Все разделы видны сразу, если хватает экрана.
+    const QSize want = content->sizeHint() + QSize(60, 80), most = screen()->availableSize() * 0.9;
+    resize(want.boundedTo(most));
 
     // --- связи: каждая пара двусторонняя ---
     connect(m_wgWidth, &QDoubleSpinBox::valueChanged, this, [this] { recalcWaveguide(true); });

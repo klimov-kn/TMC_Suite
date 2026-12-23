@@ -258,6 +258,9 @@ private:
     QSpinBox *m_speed = nullptr;
     /// Контраст шкалы поля, 1 … 100.
     QSpinBox *m_gain = nullptr;
+    /// Время показа варианта серии, с; виден только в окне серии.
+    QSpinBox *m_hold = nullptr;
+    QList<QAction *> m_seriesActions;
     /// @name Панели строки состояния
     ///@{
     /// Сообщение, nT и t, слежение, графический интерфейс и кадр/с.

@@ -1269,3 +1269,7 @@ Wave ε with B	ε волны при B	fieldview_rhi/ui/parametersdialog.cpp
 σ — conductivity	σ — проводимость	fieldview_rhi/ui/parametersdialog.cpp
 Animation over the S&eries Parameter	Анимация по параметру с&ерии	fieldview_rhi/ui/mainwindow.cpp
 The field of all variants of the series in order: how the picture changes as N, B, ν or ε grows	Поле всех вариантов серии по порядку: как меняется картина с ростом N, B, ν или ε	fieldview_rhi/ui/mainwindow.cpp
+Travelling &Wave in the Series	Бегущая &волна в серии	fieldview_rhi/ui/mainwindow.cpp
+Series: show the motion of the wave, not the amplitude; .FAZ files are needed next to the .AMP files	Серия: показывать движение волны, а не амплитуду; рядом с файлами .AMP нужны файлы .FAZ	fieldview_rhi/ui/mainwindow.cpp
+per variant, s	на вариант, с	fieldview_rhi/ui/mainwindow.cpp
+How many seconds to show each variant of the series	Сколько секунд показывать каждый вариант серии	fieldview_rhi/ui/mainwindow.cpp

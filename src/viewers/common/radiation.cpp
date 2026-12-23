@@ -38,31 +38,45 @@ Radiated radiatedPower(const QString &matrixFile, const TaskFile &task)
     const QString base = s.completeBaseName();
     const QString tail = base.startsWith(o.sMatrixFile, Qt::CaseInsensitive) ? base.mid(o.sMatrixFile.size()) : QString();
     const QString pattern = o.patternFile + tail;
-    const QRegularExpression own(QLatin1Char('^') + QRegularExpression::escape(pattern) + QStringLiteral("(_\\d+(\\.\\d+)?MHz)?\\.DAT$"),
+    const QRegularExpression own(QLatin1Char('^') + QRegularExpression::escape(pattern) + QStringLiteral("(_f[0-9p]+)?(_\\d+(\\.\\d+)?MHz)?\\.DAT$"),
                                  QRegularExpression::CaseInsensitiveOption);
     const QStringList files = s.dir().entryList({pattern + QStringLiteral("*.DAT")}, QDir::Files).filter(own);
     if (files.isEmpty())
         return out;
 
-    const QByteArray signal = readAll(s.dir().filePath(o.signalFile + tail + QStringLiteral(".t")));
-    const tmcsens::Ports ports = tmcsens::readPorts(signal.constData(), size_t(signal.size()));
-    const int source = ports.source();
-    if (source < 0) {
-        out.problem = tmci18n::tr("Есть файлы ДН, но нет файла сигналов .t того же расчёта: падающая мощность неизвестна.",
-                                  "There are pattern files but no .t signal file of the same calculation: the incident power is unknown.");
-        return out;
-    }
-    // Шаги задания идут в файле подряд, ДН остаётся от последнего.
-    size_t start = 0;
-    for (size_t i = 1; i < ports.t.size(); ++i)
-        if (ports.t[i] < ports.t[i - 1])
-            start = i;
-    const tmcfar::Values t(ports.t.begin() + long(start), ports.t.end());
-    const tmcfar::Values up(ports.port[size_t(source)].up.begin() + long(start), ports.port[size_t(source)].up.end());
+    // Частоты по шагам: у каждой свои файлы «_f7.DAT» и «_f7.t». Иначе файл сигналов общий.
+    tmcfar::Values t, up;
+    const auto readSignal = [&](const QString &step) {
+        t.clear();
+        up.clear();
+        const QByteArray signal = readAll(s.dir().filePath(o.signalFile + tail + step + QStringLiteral(".t")));
+        const tmcsens::Ports ports = tmcsens::readPorts(signal.constData(), size_t(signal.size()));
+        const int source = ports.source();
+        if (source < 0)
+            return;
+        // Шаги задания идут в файле подряд, ДН остаётся от последнего.
+        size_t start = 0;
+        for (size_t i = 1; i < ports.t.size(); ++i)
+            if (ports.t[i] < ports.t[i - 1])
+                start = i;
+        t.assign(ports.t.begin() + long(start), ports.t.end());
+        up.assign(ports.port[size_t(source)].up.begin() + long(start), ports.port[size_t(source)].up.end());
+    };
 
+    QString loaded;
+    bool any = false, missing = false;
     std::vector<std::pair<double, double>> found;
     double worst = 0;
     for (const QString &name : files) {
+        const QString step = own.match(name).captured(1);
+        if (!any || step != loaded)
+            readSignal(step);
+        any = true;
+        loaded = step;
+        if (t.empty()) {
+            missing = true;
+            continue;
+        }
         const QByteArray text = readAll(s.dir().filePath(name));
         const tmcfar::Array a = tmcfar::readArray(text.constData(), size_t(text.size()));
         if (!a.valid)
@@ -83,7 +97,10 @@ Radiated radiatedPower(const QString &matrixFile, const TaskFile &task)
         out.freq.push_back(f);
         out.part.push_back(v);
     }
-    if (worst > kDisagree)
+    if (missing)
+        out.problem = tmci18n::tr("Есть файлы ДН, но нет файла сигналов .t того же расчёта: падающая мощность неизвестна.",
+                                  "There are pattern files but no .t signal file of the same calculation: the incident power is unknown.");
+    else if (worst > kDisagree)
         out.problem = tmci18n::tr("Излучённой мощности верить нельзя: поток через контур ДН и дальнее поле расходятся на %1 %. Контур идёт в 8 шагах "
                                   "от края сетки — поглотитель и источники не должны его касаться.",
                                   "The radiated power is not reliable: the flux through the pattern contour and the far field differ by %1 %. The contour "

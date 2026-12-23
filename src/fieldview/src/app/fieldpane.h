@@ -119,6 +119,15 @@ public:
     /// @brief Задаёт скорость проигрывания и сохраняет её в настройках.
     /// @param[in] fps  кадров в секунду, 1 … 60
     void setSpeed(int fps);
+    /// @brief Серия вариантов: сколько секунд показывать каждый вариант при проигрывании.
+    /// @param[in] seconds  1 … 600
+    void setHold(int seconds);
+    int hold() const { return m_hold; }
+    /// @brief Серия вариантов: показывать волну во времени вместо амплитуды.
+    void setWave(bool on);
+    /// @brief Сдвигает волну во времени и показывает её.
+    /// @param[in] turns  сдвиг, периодов
+    void advanceWave(double turns);
     /// @brief Задаёт контраст: автоматические пределы шкалы поля делятся на `g`.
     /// @param[in] g  1 … 100
     void setGain(double g);
@@ -338,6 +347,12 @@ private:
     bool m_follow = true;
     /// Таймер проигрывания тактов.
     QTimer m_playTimer;
+    /// Таймер бегущей волны серии.
+    QTimer m_waveTimer;
+    /// Показ одного варианта серии, с.
+    int m_hold = 12;
+
+    int playInterval() const;
 
     // Окно данных (PrepareData): сетка всего файла и показываемая часть.
     /// @name Сетка файла и начало окна данных

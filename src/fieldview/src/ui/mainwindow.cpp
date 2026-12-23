@@ -388,6 +388,10 @@ void MainWindow::buildActions()
     cmd(QStringLiteral("ID_FIELD_SERIES"), QStringLiteral("Анимация по параметру с&ерии"),
         QStringLiteral("Поле всех вариантов серии по порядку: как меняется картина с ростом N, B, ν или ε"), {},
         [this](FieldPane *p) { openSeries(p); }, nullptr, [](FieldPane *p) { return p->document()->hasData() && !p->document()->isVariants() && !p->document()->isMaximum() && !p->document()->isDifference(); });
+    cmd(QStringLiteral("ID_SERIES_WAVE"), QStringLiteral("Бегущая &волна в серии"),
+        QStringLiteral("Серия: показывать движение волны, а не амплитуду; рядом с файлами .AMP нужны файлы .FAZ"), {},
+        [](FieldPane *p) { p->setWave(!p->document()->isWave()); }, [](FieldPane *p) { return p->document()->isWave(); },
+        [](FieldPane *p) { return p->document()->hasWave(); });
 #endif
     cmd(QStringLiteral("ID_FIELD_MODUL"), QStringLiteral("&Модуль"), QStringLiteral("Поле: показывать модуль |E| (Field → Modul)"),
         {K(Qt::ALT | Qt::Key_M)}, [](FieldPane *p) { p->toggle(p->settings().field.modulus); },
@@ -613,6 +617,7 @@ void MainWindow::buildMenus()
     fld->addAction(A("ID_FIELD_PROFILE"));
     fld->addAction(A("ID_FIELD_SIGNAL"));
     fld->addAction(A("ID_FIELD_SERIES"));
+    fld->addAction(A("ID_SERIES_WAVE"));
 #endif
     fld->addAction(A("ID_FIELD_MAXIMUM"));
     fld->addAction(A("ID_FIELD_LOSS"));
@@ -783,6 +788,23 @@ void MainWindow::buildToolbars()
     m_speed->setParent(this);
     m_speed->setVisible(false);
     delete speedLabel;
+    // Серия вариантов: время показа задаёт пользователь, ядро в ней не участвует.
+    auto *holdLabel = new QLabel(QStringLiteral("на вариант, с"));
+    holdLabel->setProperty("dim", true);
+    m_hold = new QSpinBox;
+    m_hold->setObjectName(QStringLiteral("seriesHold"));
+    m_hold->setRange(1, 600);
+    m_hold->setValue(QSettings().value(QStringLiteral("SeriesHold"), 12).toInt());
+    m_hold->setToolTip(QStringLiteral("Сколько секунд показывать каждый вариант серии"));
+    m_hold->setFocusPolicy(Qt::ClickFocus);
+    connect(m_hold, &QSpinBox::valueChanged, this, [this](int v) {
+        if (m_updating)
+            return;
+        QSettings().setValue(QStringLiteral("SeriesHold"), v);
+        if (FieldPane *p = activePane())
+            p->setHold(v);
+    });
+    m_seriesActions = {m_animBar->addWidget(holdLabel), m_animBar->addWidget(m_hold)};
     m_animBar->addSeparator();
     auto *gainLabel = new QLabel(QStringLiteral("контраст ×"));
     gainLabel->setProperty("dim", true);
@@ -924,6 +946,10 @@ void MainWindow::updateActions()
     m_frameLabel->setText(n > 0 ? QStringLiteral("%1 / %2").arg(p->frame() + 1).arg(n) : QStringLiteral("—"));
     if (p && m_speed->value() != p->settings().speed)
         m_speed->setValue(p->settings().speed);
+    for (QAction *a : m_seriesActions)
+        a->setVisible(p && p->document()->isVariants());
+    if (p && p->document()->isVariants())
+        m_hold->setValue(p->hold());
     if (p)
         m_gain->setValue(int(std::lround(p->settings().field.gain)));
     m_gain->setEnabled(p != nullptr);
@@ -1133,9 +1159,11 @@ FieldPane *MainWindow::openSeries(FieldPane *pane)
     s.camera.angleX = s.camera.angleY = s.camera.angleZ = 0;
     auto *out = new FieldPane(std::make_shared<VariantsDocument>(list), s);
     out->applyCamera();
-    out->setSpeed(std::min(s.speed, 4));
+    out->setHold(QSettings().value(QStringLiteral("SeriesHold"), 12).toInt());
     addPane(out);
     out->setFrame(0);
+    out->setWave(out->document()->hasWave());
+    out->setPlaying(true);
     return out;
 }
 #endif
@@ -1470,7 +1498,11 @@ bool MainWindow::exportFrames(FieldPane *p, const std::vector<int> &frames, cons
     bool ok = true;
     QString err;
     bool opened = false;
-    for (size_t k = 0; k < frames.size(); ++k) {
+    // Бегущая волна серии: у каждого варианта — три периода по 12 кадров.
+    const size_t sub = gif && p->document()->isWave() ? 36 : 1;
+    if (prog)
+        prog->setMaximum(int(frames.size() * sub));
+    for (size_t k = 0; k < frames.size() * sub; ++k) {
         if (prog) {
             prog->setValue(int(k));
             if (prog->wasCanceled()) {
@@ -1479,7 +1511,9 @@ bool MainWindow::exportFrames(FieldPane *p, const std::vector<int> &frames, cons
                 break;
             }
         }
-        p->setFrame(frames[k]);
+        p->setFrame(frames[k / sub]);
+        if (sub > 1)
+            p->advanceWave(1.0 / 12);
         QImage img = p->grabImage();
         if (img.isNull()) {
             ok = false;
@@ -1516,7 +1550,7 @@ bool MainWindow::exportFrames(FieldPane *p, const std::vector<int> &frames, cons
         err = gw.error();
     }
     if (prog)
-        prog->setValue(int(frames.size()));
+        prog->setValue(int(frames.size() * sub));
     p->setFrame(keep);
     if (error)
         *error = err;

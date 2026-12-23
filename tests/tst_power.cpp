@@ -255,6 +255,52 @@ private:
     QTemporaryDir m_dir;
     std::map<QByteArray, std::unique_ptr<QProcess>> m_runs;
 
+private slots:
+    /// Частоты шагами из TPL Designer: у каждой свои «_f9.DAT» и «_f9.t», излучение считается на каждой.
+    void radiationOverSteps()
+    {
+        QTemporaryDir work;
+        QFile f(work.filePath(QStringLiteral("horn.tpl")));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(horn("RECT_STAT_S 0.05; 30; 40; 25; 75;"));
+        f.close();
+        const tpl::ReadResult read = tpl::readTplFile(f.fileName());
+        QVERIFY(read.ok());
+        tpl::Project p = read.project;
+        p.kernel = tpl::Kernel::X;
+        p.freqs = {8.5, 9};
+        const QVector<tpl::TaskChunk> chunks = tpl::emitChunks(p);
+        QCOMPARE(chunks.size(), 1);
+        const auto write = [&work](const QString &name, const QString &text) {
+            QFile out(work.filePath(name));
+            QVERIFY(out.open(QIODevice::WriteOnly));
+            out.write(tpl::toCp1251(text));
+        };
+        write(QStringLiteral("horn.tpl"), chunks[0].tpl);
+        if (!chunks[0].stepH.isEmpty())
+            write(chunks[0].stepHName, chunks[0].stepH);
+        const QString kernel = QStandardPaths::findExecutable(QStringLiteral("planarrt_x"), {QStringLiteral(TMC_KERNEL_DIR)});
+        if (kernel.isEmpty())
+            QSKIP("the kernel is not built");
+        QProcess k;
+        k.setWorkingDirectory(work.path());
+        k.start(kernel, {f.fileName(), QStringLiteral("/Arb")});
+        QVERIFY(k.waitForFinished(120000));
+        QVERIFY2(k.exitCode() == 0, k.readAll().constData());
+        const QStringList made = QDir(work.path()).entryList({QStringLiteral("*.DAT")});
+        QVERIFY2(made.size() == 2, qPrintable(made.join(' ')));
+        const QString s = work.filePath(QStringLiteral("horn.s"));
+        const Radiated r = radiatedPower(s, taskOf(s));
+        QVERIFY2(r.problem.isEmpty() && r.part.size() == 2, qPrintable(QStringLiteral("%1 %2").arg(r.problem).arg(r.part.size())));
+        const NetworkFile n = networkFile(s);
+        for (size_t i = 0; i < 2; ++i) {
+            QVERIFY(std::fabs(r.freq[i] - (i ? 9 : 8.5)) < 1e-6);
+            const double accepted = 1 - std::norm(n.s[i][0]);
+            QVERIFY2(r.part[i] > 0.05 && r.part[i] < 0.98 * accepted, qPrintable(QStringLiteral("%1 %2").arg(r.part[i]).arg(accepted)));    // часть поглощена
+        }
+    }
+
+private:
     void start(const QByteArray &name, const QString &base, bool x, const QByteArray &task)
     {
         const QString kernel = QStandardPaths::findExecutable(x ? "planarrt_x" : "planarrt_h", {QStringLiteral(TMC_KERNEL_DIR)});

@@ -165,8 +165,14 @@ FieldPane::FieldPane(std::shared_ptr<FieldDocument> doc, const ViewSettings &set
     m_view->setScene(&m_scene);
     m_view->setSprites(&m_sprites);
 
-    m_playTimer.setInterval(std::max(10, 1000 / std::max(1, m_s.speed)));
+    m_playTimer.setInterval(playInterval());
     m_playTimer.setTimerType(Qt::PreciseTimer);   // обычный таймер Windows шагает по 15,6 мс
+    m_waveTimer.setInterval(40);
+    m_waveTimer.setTimerType(Qt::PreciseTimer);
+    connect(&m_waveTimer, &QTimer::timeout, this, [this]() {
+        if (m_doc->isWave())
+            advanceWave(0.02);      // период волны — 2 с
+    });
     connect(&m_playTimer, &QTimer::timeout, this, [this]() { stepFrame(1); });
 
     connect(m_doc.get(), &FieldDocument::framesChanged, this, &FieldPane::onFramesChanged);
@@ -313,13 +319,43 @@ void FieldPane::setPlaying(bool on)
         m_playTimer.start();
     else
         m_playTimer.stop();
+    if (on && m_doc->isVariants())
+        m_waveTimer.start();
+    else
+        m_waveTimer.stop();
     Q_EMIT stateChanged();
+}
+
+int FieldPane::playInterval() const
+{
+    return m_doc->isVariants() ? m_hold * 1000 : std::max(10, 1000 / std::max(1, m_s.speed));
+}
+
+void FieldPane::setHold(int seconds)
+{
+    m_hold = std::clamp(seconds, 1, 600);
+    m_playTimer.setInterval(playInterval());
+}
+
+void FieldPane::setWave(bool on)
+{
+    m_accValid = false;
+    m_doc->setWave(on);
+}
+
+void FieldPane::advanceWave(double turns)
+{
+    m_doc->advance(turns);
+    updateFieldValues();
+    if (m_s.probe || m_lineShown)
+        updateGeometry();
+    m_view->update();
 }
 
 void FieldPane::setSpeed(int fps)
 {
     m_s.speed = std::clamp(fps, 1, 60);
-    m_playTimer.setInterval(std::max(10, 1000 / m_s.speed));
+    m_playTimer.setInterval(playInterval());
     m_s.save();
 }
 
@@ -1294,7 +1330,7 @@ void FieldPane::updateHud(bool infoOnly)
                 grid += uiText("  ·  окно %1×%2", "  ·  window %1×%2").arg(m_scene.nX).arg(m_scene.nY);
             add(grid, theme::textMute());
             if (m_doc->frameCount() > 1)
-                add(uiText("такт %1 из %2", "frame %1 of %2").arg(m_frame + 1).arg(m_doc->frameCount()), theme::accent());
+                add((m_doc->isVariants() ? uiText("вариант %1 из %2", "variant %1 of %2") : uiText("такт %1 из %2", "frame %1 of %2")).arg(m_frame + 1).arg(m_doc->frameCount()), theme::accent());
             if (!m_doc->frameNote(m_frame).isEmpty())
                 add(m_doc->frameNote(m_frame), theme::text());
             if (const QString note = plasmaNote(); !note.isEmpty())
@@ -1568,7 +1604,7 @@ void FieldPane::applySettings(const ViewSettings &s)
     m_s = s;
     if (zoneChanged)
         m_accValid = false;
-    m_playTimer.setInterval(std::max(10, 1000 / std::max(1, m_s.speed)));
+    m_playTimer.setInterval(playInterval());
     settingsChanged(true);
 }
 

@@ -232,6 +232,30 @@ private slots:
         QVERIFY(m && m->document()->isVariants());
         QCOMPARE(m->frameCount(), 3);
         QCOMPARE(m->frame(), 0);
+        QVERIFY(m->playing() && m->hold() == 12);
+        m->setPlaying(false);
+        // Бегущая волна: |E(t)| не больше амплитуды, через полпериода знак обратный, волна уходит от входа 1.
+        QVERIFY(m->document()->isWave());
+        const auto e = [&]() { return m->document()->frame(0)->values; };
+        const std::vector<float> e0 = e();
+        m->advanceWave(0.05);
+        const std::vector<float> e1 = e();
+        m->advanceWave(0.45);
+        const std::vector<float> e2 = e();
+        m->setWave(false);
+        const std::vector<float> a = e();
+        const int nX = m->document()->nX(), mid = m->document()->nY() / 2 * nX;
+        double worst = 0, over = 0, right = 0, left = 0;
+        for (size_t k = 0; k < a.size(); ++k) {
+            worst = std::max(worst, double(std::fabs(e0[k] + e2[k])));
+            over = std::max(over, double(std::fabs(e0[k]) - a[k]));
+        }
+        for (int x = nX - 40; x < nX - 5; ++x) {    // за плазмой волна только проходящая
+            right += std::fabs(e1[size_t(mid + x)] - e0[size_t(mid + x - 3)]);
+            left += std::fabs(e1[size_t(mid + x)] - e0[size_t(mid + x + 3)]);
+        }
+        QVERIFY2(worst < 1e-3 * m->fieldZMax() && over < 1e-3 * m->fieldZMax(), qPrintable(QStringLiteral("%1 %2").arg(worst).arg(over)));
+        QVERIFY2(right < 0.7 * left, qPrintable(QStringLiteral("%1 %2").arg(right).arg(left)));
         p->settings().save();
         m->toggle(m->settings().field.line);
         QVERIFY(ViewSettings::load().field.dim3d == p->settings().field.dim3d);    // свой вид серии обычным окнам не передан
@@ -253,6 +277,10 @@ private slots:
         const QString gif = m_dir.filePath(QStringLiteral("gate.gif"));
         QVERIFY2(m_w->exportFrames(m, {0, 1, 2}, gif, true, 2, 700, &error, nullptr), qPrintable(error));
         QVERIFY(QFileInfo(gif).size() > 1000);
+        const qint64 still = QFileInfo(gif).size();
+        m->setWave(true);
+        QVERIFY2(m_w->exportFrames(m, {0, 1, 2}, gif, true, 10, 700, &error, nullptr), qPrintable(error));
+        QVERIFY(QFileInfo(gif).size() > 10 * still);
         if (const QByteArray dir = qgetenv("TMC_SHOTS"); !dir.isEmpty()) {
             QFile::remove(QString::fromLocal8Bit(dir) + QStringLiteral("/fv_series.gif"));
             QFile::copy(gif, QString::fromLocal8Bit(dir) + QStringLiteral("/fv_series.gif"));

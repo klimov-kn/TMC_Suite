@@ -93,6 +93,10 @@ public:
     /// @brief Возвращает оборот фазы, если он известен документу.
     /// @return 360 или 2*pi; 0 — определяется по размаху показанных значений.
     virtual bool isVariants() const { return false; }        // такты — варианты серии, а не время
+    virtual bool hasWave() const { return false; }           // есть фаза поля: можно показать волну во времени
+    virtual bool isWave() const { return false; }
+    virtual void setWave(bool on) { Q_UNUSED(on) }
+    virtual void advance(double turns) { Q_UNUSED(turns) }   // сдвиг волны во времени, в периодах
     virtual void select(int i) { Q_UNUSED(i) }               // окно перешло к такту i
     virtual QString valueName() const { return QString(); }   // величина и единица; пусто — поле E файла
     virtual double knownTurn() const { return 0; }
