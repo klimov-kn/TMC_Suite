@@ -96,23 +96,18 @@ QPixmap swatch(const QColor &c)
 }
 
 /// @brief Рисует образец шкалы слева направо (от минимума к максимуму).
-/// @param[in] k       шкала (не `Auto`)
-/// @param[in] custom  20 цветов для `Custom`
-/// @param[in] smooth  `false` — 20 ступеней
+/// @param[in] l       настройки слоя
+/// @param[in] k       действующая шкала (не `Auto`)
 /// @param[in] w       ширина, точек
 /// @param[in] h       высота, точек
 /// @return Картинка образца.
-QPixmap scalePreview(ScaleKind k, const Colors20 &custom, bool smooth, int w = 220, int h = 18)
+QPixmap scalePreview(const LayerSettings &l, ScaleKind k, int w = 220, int h = 18)
 {
     QPixmap pm(w, h);
     pm.fill(Qt::transparent);
     QPainter p(&pm);
-    for (int x = 0; x < w; ++x) {
-        double t = double(x) / (w - 1);
-        if (!smooth)
-            t = std::min(std::floor(t * 19.0), 19.0) / 19.0;
-        p.fillRect(QRectF(x, 0, 1, h), scaleColor(k, t, custom));
-    }
+    for (int x = 0; x < w; ++x)
+        p.fillRect(QRectF(x, 0, 1, h), l.colorAt(k, double(x) / (w - 1)));
     p.setPen(QPen(theme::line(), 1));
     p.setBrush(Qt::NoBrush);
     p.drawRect(QRectF(0.5, 0.5, w - 1, h - 1));
@@ -334,12 +329,15 @@ QWidget *ParametersDialog::buildLayer(bool field)
     auto *col = new QGroupBox(QStringLiteral("Цвет (Color)"));
     auto *cl = new QGridLayout(col);
     u.scale = new QComboBox;
-    u.scale->addItem(field ? QStringLiteral("Авто: «Волна» или «Свечение»") : QStringLiteral("Авто («Свечение»)"), int(ScaleKind::Auto));
-    u.scale->addItem(QStringLiteral("«Волна» (−max … 0 … +max)"), int(ScaleKind::Wave));
-    u.scale->addItem(QStringLiteral("«Свечение» (0 … max)"), int(ScaleKind::Glow));
-    u.scale->addItem(QStringLiteral("Сине-зелёно-красная"), int(ScaleKind::Rainbow));
-    u.scale->addItem(QStringLiteral("20 цветов уровней (свои)"), int(ScaleKind::Custom));
-    u.smooth = new QCheckBox(QStringLiteral("Плавно, 256 уровней (иначе 20)"));
+    u.scale->addItem(field ? QStringLiteral("Авто: «Волна» или «Свечение»") : QStringLiteral("Авто («Свечение»)"), QStringLiteral("auto"));
+    u.scale->addItem(QStringLiteral("«Волна» (−max … 0 … +max)"), QStringLiteral("tamic-wave"));
+    u.scale->addItem(QStringLiteral("«Свечение» (0 … max)"), QStringLiteral("tamic-glow"));
+    u.scale->addItem(QStringLiteral("Сине-зелёно-красная"), QStringLiteral("cst"));
+    u.scale->addItem(QStringLiteral("20 цветов уровней (свои)"), QStringLiteral("levels20"));
+    for (const colorscale::Scale &s : colorscale::scales(colorscale::Magnitude | colorscale::Signed))
+        if (u.scale->findData(s.id) < 0)
+            u.scale->addItem(s.name, s.id);
+    u.smooth = new QCheckBox(QStringLiteral("Плавно, 256 уровней (иначе ступени)"));
     u.preview = new QLabel;
     auto *levels = new QPushButton(QStringLiteral("Цвета уровней… (Set color)"));
     auto *def = new QPushButton(QStringLiteral("По умолчанию (Default)"));
@@ -348,6 +346,15 @@ QWidget *ParametersDialog::buildLayer(bool field)
     cl->addWidget(u.smooth, 2, 0, 1, 2);
     cl->addWidget(levels, 3, 0);
     cl->addWidget(def, 3, 1);
+    connect(u.scale, &QComboBox::activated, this, [this, field]() {
+        // У шкалы «как в HFSS» обычный вид — ступени.
+        LayerSettings &ls = field ? static_cast<LayerSettings &>(m_s.field) : static_cast<LayerSettings &>(m_s.eps);
+        LayerUi &uu = m_l[field ? 1 : 0];
+        const int n = colorscale::find(uu.scale->currentData().toString(), QString()).levels;
+        ls.levels = n > 1 ? n : 20;
+        uu.smooth->setChecked(n < 2);
+        refreshSwatches();
+    });
     connect(u.scale, &QComboBox::currentIndexChanged, this, &ParametersDialog::refreshSwatches);
     connect(u.smooth, &QCheckBox::toggled, this, &ParametersDialog::refreshSwatches);
     connect(levels, &QPushButton::clicked, this, [this, field]() {
@@ -356,7 +363,7 @@ QWidget *ParametersDialog::buildLayer(bool field)
         if (dlg.exec() == QDialog::Accepted) {
             ls.custom = dlg.colors();
             LayerUi &uu = m_l[field ? 1 : 0];
-            uu.scale->setCurrentIndex(uu.scale->findData(int(ScaleKind::Custom)));
+            uu.scale->setCurrentIndex(uu.scale->findData(QStringLiteral("levels20")));
             refreshSwatches();
         }
     });
@@ -364,8 +371,10 @@ QWidget *ParametersDialog::buildLayer(bool field)
         LayerSettings &ls = field ? static_cast<LayerSettings &>(m_s.field) : static_cast<LayerSettings &>(m_s.eps);
         ls.custom = field ? classicFieldColors() : classicEpsColors();
         LayerUi &uu = m_l[field ? 1 : 0];
-        uu.scale->setCurrentIndex(uu.scale->findData(int(field ? ScaleKind::Auto : ScaleKind::Glow)));
+        uu.scale->setCurrentIndex(uu.scale->findData(field ? QStringLiteral("auto") : QStringLiteral("tamic-glow")));
         uu.smooth->setChecked(true);
+        ls.levels = 20;
+        ls.reversed = false;
         refreshSwatches();
     });
     g->addWidget(col, 0, 1);
@@ -456,7 +465,7 @@ void ParametersDialog::load()
         setNum(u.zMax, k ? m_ctx.fieldZMax : m_ctx.epsZMax);
         u.zSize->setChecked(l.drawZSize);
         u.smooth->setChecked(l.smooth);
-        u.scale->setCurrentIndex(std::max(0, u.scale->findData(int(l.scale))));
+        u.scale->setCurrentIndex(std::max(0, u.scale->findData(l.scaleId())));
     }
     m_l[1].modulus->setChecked(m_s.field.modulus);
     m_l[1].perFrame->setChecked(m_s.field.zPerFrame);
@@ -518,7 +527,7 @@ void ParametersDialog::store()
             std::swap(l.zMin, l.zMax);
         l.drawZSize = u.zSize->isChecked();
         l.smooth = u.smooth->isChecked();
-        l.scale = ScaleKind(u.scale->currentData().toInt());
+        l.setScaleId(u.scale->currentData().toString());
     }
     m_s.field.modulus = m_l[1].modulus->isChecked();
     m_s.field.zPerFrame = m_l[1].perFrame->isChecked();
@@ -562,11 +571,10 @@ void ParametersDialog::refreshSwatches()
     m_axesSample->setPixmap(pm);
     for (int k = 0; k < 2; ++k) {
         LayerUi &u = m_l[k];
-        const LayerSettings &l = k ? static_cast<const LayerSettings &>(m_s.field) : static_cast<const LayerSettings &>(m_s.eps);
-        ScaleKind sk = ScaleKind(u.scale->currentData().toInt());
-        if (sk == ScaleKind::Auto)
-            sk = k ? ScaleKind::Wave : ScaleKind::Glow;
-        u.preview->setPixmap(scalePreview(sk, l.custom, u.smooth->isChecked()));
+        LayerSettings l = k ? static_cast<const LayerSettings &>(m_s.field) : static_cast<const LayerSettings &>(m_s.eps);
+        l.setScaleId(u.scale->currentData().toString());
+        l.smooth = u.smooth->isChecked();
+        u.preview->setPixmap(scalePreview(l, l.scale != ScaleKind::Auto ? l.scale : k ? ScaleKind::Wave : ScaleKind::Glow));
     }
 }
 

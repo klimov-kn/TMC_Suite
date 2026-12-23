@@ -153,7 +153,8 @@ Q_SIGNALS:
     /// @param factor  множитель масштаба, 1,0015 в степени угла поворота колеса (1/8 градуса)
     void zoomRequested(double factor);
     /// @brief Сигнал: двойной щелчок левой кнопкой (перечитать файл и пределы Z).
-    void doubleClicked();
+    /// @param at  точка окна, логические пиксели
+    void doubleClicked(const QPointF &at);
     /// @brief Сигнал: щелчок правой кнопкой без перетаскивания (окно «Параметры»).
     /// @param globalPos  точка щелчка, экранные координаты
     void rightClicked(const QPoint &globalPos);

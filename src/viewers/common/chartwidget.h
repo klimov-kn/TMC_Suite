@@ -156,7 +156,7 @@ public:
     void openSettings();
     /// @brief Меню правой кнопки.
     /// @param[in] at  точка виджета
-    QMenu *createMenu(const QPointF &at);
+    virtual QMenu *createMenu(const QPointF &at);
 
 signals:
     /// Изменились маркеры или их отсчёты.

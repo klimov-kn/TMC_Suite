@@ -225,6 +225,12 @@ private:
     void pageSetup();
     /// @brief Команда «Параметры…»: окно настроек вида для активного окна документа.
     void showParameters();
+    /// @brief Открывает окно «Свойства шкалы».
+    /// @param[in] p      окно поля
+    /// @param[in] field  `true` — шкала поля, `false` — слоя среды
+    void openScale(FieldPane *p, bool field);
+    /// @brief Меню правой кнопки на шкале: список шкал и «Свойства шкалы…».
+    void scaleMenu(FieldPane *p, bool field, const QPoint &at);
     /// @brief Команда «Новое окно»: ещё одно окно того же документа с его настройками.
     void newWindow();
     /// @brief Команда «О программе»: общее окно пакета или собственное окно FieldView.

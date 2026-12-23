@@ -10,10 +10,12 @@
 #include "palette.h"
 #include "kernellink.h"
 #include "mainwindow.h"
+#include "colorscaledialog.h"
 #include "startup.h"
 #include "i18n/tmci18n.h"
 
 #include <QAction>
+#include <QCheckBox>
 #include <QDoubleSpinBox>
 #include <QMdiSubWindow>
 #include <QMenuBar>
@@ -22,6 +24,8 @@
 #include <QMenu>
 #include <QRegularExpression>
 #include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
 #include <QSettings>
 #include <QToolBar>
 #include <QTemporaryDir>
@@ -302,6 +306,81 @@ private slots:
         m_w->action("ID_FIELD_SCALE_RAINBOW")->trigger();
         QCOMPARE(p->fieldZMin(), 0.0);
         QCOMPARE(p->fieldZMax(), 40.0);
+    }
+
+    /// @brief Шкала общего списка: двойной щелчок по полосе, выбор меняет поле сразу, пределы, запоминание, отмена.
+    void scaleProperties()
+    {
+        FieldPane *p = open("wave.ex");
+        const QRectF bar = p->scaleRect(true);
+        QVERIFY(bar.isValid());
+        const QVector<QColor> before = middleRow(p);
+        QTest::mouseDClick(p->view(), Qt::LeftButton, Qt::NoModifier, bar.center().toPoint());
+        auto *d = m_w->findChild<ColorScaleDialog *>();
+        QVERIFY(d && d->isVisible());
+        auto *list = d->findChild<QListWidget *>("scales");
+        const auto choose = [list](const QString &id) {
+            for (int i = 0; i < list->count(); ++i)
+                if (list->item(i)->data(Qt::UserRole).toString() == id)
+                    list->setCurrentRow(i);
+        };
+        choose("hfss");
+        QCOMPARE(p->settings().field.scale, ScaleKind::Named);
+        QCOMPARE(p->settings().field.levels, 16);
+        QVERIFY(!p->settings().field.smooth);
+        QSet<QRgb> colors;
+        for (int i = 0; i <= 1000; ++i)
+            colors << p->fieldColor(i / 1000.0).rgb();
+        QCOMPARE(colors.size(), 16);
+        // Картинка — из цветов самой шкалы.
+        int own = 0;
+        const QVector<QColor> row = middleRow(p);
+        for (const QColor &c : row)
+            for (const QRgb k : colors)
+                if (distance(c, QColor(k)) <= 3) {
+                    ++own;
+                    break;
+                }
+        QVERIFY2(own > row.size() * 8 / 10, qPrintable(QStringLiteral("%1 / %2").arg(own).arg(row.size())));
+        choose("bwr");
+        QCOMPARE(p->fieldZMin(), -p->fieldZMax());      // ноль — середина шкалы
+        d->findChild<QCheckBox *>("automatic")->click();
+        auto *hi = d->findChild<QLineEdit *>("hi");
+        hi->setText("0.5");
+        Q_EMIT hi->editingFinished();
+        QCOMPARE(p->fieldZMax(), 0.5);
+        const ViewSettings saved = ViewSettings::load();
+        QCOMPARE(saved.field.named, QString("bwr"));
+        QCOMPARE(saved.field.zMax, 0.5);
+        d->reject();
+        QCOMPARE(p->settings().field.scale, ScaleKind::Auto);
+        QVERIFY(p->settings().field.zAuto && p->settings().field.smooth);
+        QCOMPARE(middleRow(p), before);
+        QTRY_VERIFY(!m_w->findChild<ColorScaleDialog *>());
+    }
+
+    /// @brief Файл фазы: шкала фазы включает циклический показ, обычная — выключает.
+    void phaseScale()
+    {
+        FieldPane *p = open("edge.FAZ");
+        Q_EMIT p->scaleRequested(true, false, QPoint());
+        auto *d = m_w->findChild<ColorScaleDialog *>();
+        QVERIFY(d);
+        auto *list = d->findChild<QListWidget *>("scales");
+        const auto choose = [list](const QString &id) {
+            for (int i = 0; i < list->count(); ++i)
+                if (list->item(i)->data(Qt::UserRole).toString() == id)
+                    list->setCurrentRow(i);
+        };
+        choose("phase-gbwr");
+        QVERIFY(p->phaseShown());
+        for (const QColor &c : middleRow(p))    // +179 и -179 градусов — почти один цвет
+            QVERIFY2(c.green() > 200 && c.red() < 40 && c.blue() < 40, qPrintable(c.name()));
+        QCOMPARE(ViewSettings::load().field.phase.id, QString("phase-gbwr"));
+        choose("cst");
+        QVERIFY(!p->phaseShown());
+        d->reject();
+        QTRY_VERIFY(!m_w->findChild<ColorScaleDialog *>());
     }
 
     /// @brief Полный экран: видно только поле; выход возвращает панели, и закрытие в этом режиме их не теряет.

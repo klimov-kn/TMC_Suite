@@ -3,15 +3,18 @@
 /// @brief Реализация `mapwidget.h`.
 #include "mapwidget.h"
 
+#include <QApplication>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QSettings>
 #include <QWheelEvent>
 
 #include <algorithm>
 #include <cmath>
 
+#include "colorscaledialog.h"
 #include "i18n/tmci18n.h"
-#include "spectrogramwindow.h"
 
 namespace {
 
@@ -34,17 +37,25 @@ QString tickText(double v)
     return QString::number(std::fabs(v) < 1e-300 ? 0.0 : v, 'g', 5);
 }
 
-/// Шкала со знаком: синий — серый — оранжевый; ноль светлее фона, чтобы поверхность была видна.
-QRgb signedColor(double x)
+constexpr int kColors = 1024;
+
+/// Шкала по умолчанию.
+colorscale::Choice standard(colorscale::Use use)
 {
-    static const QColor stops[] = {QColor(0x8f, 0xe3, 0xff), QColor(0x1f, 0x7b, 0xe0), QColor(0x3a, 0x47, 0x60),
-                                   QColor(0xe8, 0x6a, 0x1c), QColor(0xff, 0xe0, 0x7a)};
-    x = std::clamp(x, 0.0, 1.0) * 4;
-    const int i = std::min(int(x), 3);
-    const double w = x - i;
-    const QColor &a = stops[i], &b = stops[i + 1];
-    return qRgb(int(a.red() + w * (b.red() - a.red())), int(a.green() + w * (b.green() - a.green())),
-                int(a.blue() + w * (b.blue() - a.blue())));
+    return {use == colorscale::Phase ? QStringLiteral("tamic-phase") : use == colorscale::Signed ? QStringLiteral("tamic-signed") : QStringLiteral("tamic-warm"),
+            false, 0};
+}
+
+QString choiceKey(colorscale::Use use)
+{
+    return use == colorscale::Phase ? QStringLiteral("Charts/Phase") : use == colorscale::Signed ? QStringLiteral("Charts/Signed") : QStringLiteral("Charts/Magnitude");
+}
+
+/// Прочитанные выборы: рисование не должно обращаться к диску.
+QMap<int, colorscale::Choice> &choices()
+{
+    static QMap<int, colorscale::Choice> c;
+    return c;
 }
 
 } // namespace
@@ -63,29 +74,128 @@ void MapWidget::setData(const tmcsens::Grid &g, Scale scale, double depth, doubl
     m_scale = scale;
     m_depth = std::max(1.0, depth);
     m_top = 0;
-    m_image = QImage();
     for (const float v : g.v)
         if (std::isfinite(v))
             m_top = std::max(m_top, double(std::fabs(v)));
     if (scale == Scale::Levels)
         m_top = top;
+    else if (scale == Scale::Cyclic)
+        m_top = m_depth;
     // Поверхность не чаще точек экрана: иначе ячейки мельче пикселя и рисование впустую.
     m_coarse = tmcsens::shrink(g, 120, 240, scale == Scale::Levels);
-    if (g.nx > 1 && g.ny > 1) {
-        m_image = QImage(g.nx, g.ny, QImage::Format_ARGB32);
-        for (int j = 0; j < g.ny; ++j) {
-            QRgb *row = reinterpret_cast<QRgb *>(m_image.scanLine(g.ny - 1 - j));
-            for (int i = 0; i < g.nx; ++i)
-                row[i] = std::isnan(g.at(i, j)) ? 0 : color(g.at(i, j));    // без значения — прозрачно: виден фон
-        }
-    }
+    colorize();
     if (!same || !m_zoomed)
         resetRange();
     dataChanged();
 }
 
+void MapWidget::colorize()
+{
+    const colorscale::Choice c = choice(use());
+    const colorscale::Scale s = colorscale::find(c.id, standard(use()).id);
+    m_colors.resize(kColors + 1);
+    for (int i = 0; i <= kColors; ++i)
+        m_colors[size_t(i)] = colorscale::colorAt(s, c, double(i) / kColors).rgb();
+    const tmcsens::Grid &g = m_grid;
+    m_image = QImage();
+    if (g.nx < 2 || g.ny < 2)
+        return;
+    m_image = QImage(g.nx, g.ny, QImage::Format_ARGB32);
+    for (int j = 0; j < g.ny; ++j) {
+        QRgb *row = reinterpret_cast<QRgb *>(m_image.scanLine(g.ny - 1 - j));
+        for (int i = 0; i < g.nx; ++i)
+            row[i] = std::isnan(g.at(i, j)) ? 0 : color(g.at(i, j));    // без значения — прозрачно: виден фон
+    }
+}
+
+colorscale::Use MapWidget::use() const
+{
+    return m_scale == Scale::Cyclic ? colorscale::Phase : m_scale == Scale::Signed ? colorscale::Signed : colorscale::Magnitude;
+}
+
+colorscale::Choice MapWidget::choice(colorscale::Use use)
+{
+    if (!choices().contains(use)) {
+        QSettings ini(colorscale::storagePath(), QSettings::IniFormat);
+        choices().insert(use, colorscale::fromText(ini.value(choiceKey(use)).toString(), standard(use)));
+    }
+    return choices().value(use);
+}
+
+void MapWidget::setChoice(colorscale::Use use, const colorscale::Choice &c)
+{
+    choices().insert(use, c);
+    QSettings ini(colorscale::storagePath(), QSettings::IniFormat);
+    ini.setValue(choiceKey(use), colorscale::toText(c));
+    for (QWidget *w : QApplication::allWidgets())
+        if (auto *m = qobject_cast<MapWidget *>(w); m && m->use() == use) {
+            m->colorize();
+            m->update();
+        }
+}
+
+void MapWidget::setColorLimits(double lo, double hi)
+{
+    m_fixed = lo < hi;
+    m_lo = lo;
+    m_hi = hi;
+    colorize();
+    update();
+}
+
+void MapWidget::openScale()
+{
+    ColorScaleSetup setup;
+    setup.title = m_v;
+    setup.uses = use();
+    setup.standard = standard(use());
+    setup.limits = m_scale != Scale::Cyclic;
+    ColorScaleState state;
+    state.choice = choice(use());
+    state.automatic = !m_fixed;
+    state.lo = bottom();
+    state.hi = top();
+    ColorScaleDialog::openFor(setup, state, [this, kind = use()](const ColorScaleState &s) {
+        if (choice(kind) != s.choice)
+            setChoice(kind, s.choice);
+        else
+            colorize();     // у своей шкалы могли измениться цвета
+        setColorLimits(s.automatic ? 0 : s.lo, s.automatic ? 0 : s.hi);
+    }, this);
+}
+
+QMenu *MapWidget::createMenu(const QPointF &at)
+{
+    const bool here = scaleRect().contains(at);
+    QMenu *menu = here ? new QMenu(this) : ChartWidget::createMenu(at);
+    auto *open = new QAction(tmci18n::tr("Свойства цветовой шкалы…", "Color scale properties..."), menu);
+    open->setObjectName(QStringLiteral("scaleProperties"));
+    connect(open, &QAction::triggered, this, [this]() { openScale(); });
+    if (!here) {
+        QAction *before = nullptr;
+        for (QAction *a : menu->actions())
+            if (a->objectName() == QStringLiteral("chartSettings"))
+                before = a;
+        menu->insertAction(before, open);
+        return menu;
+    }
+    menu->addAction(open);
+    menu->addSeparator();
+    const colorscale::Use kind = use();
+    for (const colorscale::Scale &s : colorscale::scales(kind)) {
+        QAction *a = menu->addAction(scaleIcon(s), s.name);
+        a->setObjectName(QStringLiteral("scale:") + s.id);
+        a->setCheckable(true);
+        a->setChecked(s.id == choice(kind).id);
+        connect(a, &QAction::triggered, this, [kind, s]() { setChoice(kind, {s.id, false, s.levels}); });
+    }
+    return menu;
+}
+
 void MapWidget::setAxisNames(const QString &x, const QString &y, const QString &v)
 {
+    if (v != m_v)
+        m_fixed = false;    // пределы относились к другой величине
     m_x = x;
     m_y = y;
     m_v = v;
@@ -107,16 +217,15 @@ void MapWidget::setView(double azimuth, double elevation)
 
 double MapWidget::place(double v) const
 {
-    if (m_scale == Scale::Levels)
-        return std::isfinite(v) ? std::clamp(1 + (v - m_top) / m_depth, 0.0, 1.0) : 0;
-    if (!(m_top > 0) || !std::isfinite(v))
+    const double lo = bottom(), hi = top();
+    if (!(hi > lo) || !std::isfinite(v))
         return m_scale == Scale::Signed ? 0.5 : 0;
-    return std::clamp(m_scale == Scale::Signed ? 0.5 + 0.5 * v / m_top : v / m_top, 0.0, 1.0);
+    return std::clamp((v - lo) / (hi - lo), 0.0, 1.0);
 }
 
 QRgb MapWidget::color(double v) const
 {
-    return m_scale == Scale::Signed ? signedColor(place(v)) : levelColor(place(v));
+    return m_colors.empty() ? 0 : m_colors[size_t(std::lround(place(v) * kColors))];
 }
 
 QString MapWidget::dataAsText() const
@@ -140,10 +249,19 @@ QRectF MapWidget::plotRect() const
     return QRectF(side, 2 * line, width() - 2 * side - 40, height() - (5 + markerRows()) * line);
 }
 
+QRectF MapWidget::scaleRect() const
+{
+    const QRectF r = plotRect();
+    if (m_grid.nx < 2 || m_grid.ny < 2 || !(top() > bottom()))
+        return QRectF();
+    const double left = width() - fontMetrics().horizontalAdvance(QStringLiteral("-0.0000e-00")) - 28;
+    return QRectF(left, r.top() - 4, width() - left, r.height() + 8);
+}
+
 void MapWidget::drawScale(QPainter &p, const QRectF &r) const
 {
     const int line = fontMetrics().height();
-    const double lo = bottom(), hi = m_top;
+    const double lo = bottom(), hi = top();
     if (!(hi > lo))
         return;
     const QRectF bar(width() - fontMetrics().horizontalAdvance(QStringLiteral("-0.0000e-00")) - 22, r.top(), 14, r.height());
@@ -152,7 +270,9 @@ void MapWidget::drawScale(QPainter &p, const QRectF &r) const
     p.setBrush(Qt::NoBrush);
     p.setPen(chartLook().axes);
     p.drawRect(bar);
-    for (const double t : ticks(lo, hi, int(bar.height() / 45))) {
+    // Фаза — через четверть оборота.
+    const std::vector<double> marks = m_scale == Scale::Cyclic ? std::vector<double>{lo, lo / 2, 0, hi / 2, hi} : ticks(lo, hi, int(bar.height() / 45));
+    for (const double t : marks) {
         const double y = bar.bottom() - (t - lo) / (hi - lo) * bar.height();
         p.drawLine(QPointF(bar.right(), y), QPointF(bar.right() + 4, y));
         p.drawText(QRectF(bar.right() + 6, y - line / 2.0, width() - bar.right() - 6, line), Qt::AlignLeft | Qt::AlignVCenter, tickText(t));
@@ -323,7 +443,7 @@ void MapWidget::drawSurface(QPainter &p)
 
     // Дно и две дальние стенки с делениями.
     const double gx1 = g.x0 + (g.nx - 1) * g.dx, gy1 = g.y0 + (g.ny - 1) * g.dy;
-    const double lo = bottom(), hi = m_top;
+    const double lo = bottom(), hi = top();
     const auto inUnits = [](double from, double to, double k) {
         std::vector<double> t = ticks(from * k, to * k, 8);
         for (double &v : t)
@@ -437,6 +557,8 @@ void MapWidget::mousePressEvent(QMouseEvent *e)
 {
     m_pressed = e->position();
     int i = 0, j = 0;
+    if (scaleRect().contains(e->position()) && e->button() == Qt::LeftButton)
+        return;
     if (!pressed(e) && e->button() == Qt::LeftButton && cell(e->position(), &i, &j))
         emit picked(m_grid.x0 + i * m_grid.dx, m_grid.y0 + j * m_grid.dy);
 }
@@ -445,6 +567,12 @@ void MapWidget::mouseMoveEvent(QMouseEvent *e)
 {
     int i = 0, j = 0;
     moved(e);
+    const bool scale = !e->buttons() && scaleRect().contains(e->position());
+    setCursor(scale ? Qt::PointingHandCursor : Qt::ArrowCursor);
+    setToolTip(scale ? tmci18n::tr("Двойной щелчок — свойства шкалы, правая кнопка — список шкал",
+                                   "Double-click for scale properties, right-click for the list of scales") : QString());
+    if (e->buttons() && scaleRect().contains(m_pressed))
+        return;
     if (m_surface && (e->buttons() & Qt::LeftButton)) {
         const QPointF d = e->position() - m_pressed;
         m_pressed = e->position();
@@ -456,6 +584,11 @@ void MapWidget::mouseMoveEvent(QMouseEvent *e)
 
 void MapWidget::mouseDoubleClickEvent(QMouseEvent *e)
 {
+    if (scaleRect().contains(e->position())) {
+        if (e->button() == Qt::LeftButton)
+            openScale();
+        return;
+    }
     if (!m_surface) {
         ChartWidget::mouseDoubleClickEvent(e);
         return;

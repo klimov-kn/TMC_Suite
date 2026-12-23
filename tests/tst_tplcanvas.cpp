@@ -5,15 +5,19 @@
 #include <QCheckBox>
 #include <QDoubleSpinBox>
 #include <QLabel>
+#include <QListWidget>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 
 #include <cmath>
 
+#include "colorscaledialog.h"
 #include "geometryview.h"
 #include "lang.h"
 #include "placement.h"
 #include "portdialog.h"
 #include "propertypanel.h"
+#include "settings.h"
 #include "signalpreview.h"
 
 using namespace tpl;
@@ -44,6 +48,8 @@ class TstTplCanvas : public QObject
 private slots:
     void initTestCase()
     {
+        static QTemporaryDir ini;   // настройки проверок не смешиваются с настройками программы
+        qputenv("APPDATA", ini.path().toLocal8Bit());
         QStandardPaths::setTestModeEnabled(true);
         QCoreApplication::setOrganizationName(QStringLiteral("TMC_Test"));
         QCoreApplication::setApplicationName(QStringLiteral("tst_tplcanvas"));
@@ -83,6 +89,57 @@ private slots:
     {
         delete m_view;
         delete m_panel;
+    }
+
+    /// @brief Шкала профиля eps: двойной щелчок по полосе — «Свойства», цвета рисунка меняются сразу, отмена возвращает.
+    void scaleProperties()
+    {
+        QCOMPARE(settings::values().scale.id, QString("viridis"));
+        Shape s = m_p.shapes.first();
+        s.id = 2;
+        s.xMin = 20;
+        s.xMax = 180;
+        s.yMin = 40;
+        s.yMax = 140;
+        s.epsProfile.enabled = true;
+        s.epsProfile.formula = QStringLiteral("2+x/100");
+        m_p.shapes << s;
+        m_view->setProject(&m_p);
+        m_view->zoomToFit();
+        const QImage before = m_view->viewport()->grab().toImage();
+        QVERIFY(m_view->scaleRect().isValid());
+        QTest::mouseDClick(m_view->viewport(), Qt::LeftButton, Qt::NoModifier, m_view->scaleRect().center());
+        auto *d = m_view->findChild<ColorScaleDialog *>();
+        QVERIFY(d && d->isVisible());
+        auto *list = d->findChild<QListWidget *>("scales");
+        for (int i = 0; i < list->count(); ++i)
+            if (list->item(i)->data(Qt::UserRole).toString() == "cst")
+                list->setCurrentRow(i);
+        QCOMPARE(settings::values().scale.id, QString("cst"));
+        const QImage after = m_view->viewport()->grab().toImage();
+        int changed = 0;
+        for (int y = 0; y < after.height(); y += 4)
+            for (int x = 0; x < after.width() - m_view->scaleRect().width() - 40; x += 4)
+                changed += after.pixel(x, y) != before.pixel(x, y);
+        QVERIFY2(changed > 1000, qPrintable(QString::number(changed)));     // перекрасился профиль, а не только полоса
+        d->reject();
+        QCOMPARE(settings::values().scale.id, QString("viridis"));
+        QCOMPARE(m_view->viewport()->grab().toImage(), before);
+
+        // Второй профиль с большими eps: цвета обоих — по общим подписям полосы.
+        const auto at = [this](double x, double y) {
+            const QImage img = m_view->viewport()->grab().toImage();
+            return img.pixelColor(m_view->mapFromScene(QPointF(x, y)));
+        };
+        const QColor high = at(103, 57);        // середина первого профиля — середина размаха
+        s.id = 3;
+        s.yMin = 26;
+        s.yMax = 36;
+        s.epsProfile.formula = QStringLiteral("20");
+        m_p.shapes << s;
+        m_view->setProject(&m_p);
+        QVERIFY(at(103, 31).red() > 180 && at(103, 31).green() > 160);      // 20 — верх шкалы, жёлтый
+        QVERIFY(at(103, 57).lightness() < high.lightness());                // 2 — теперь почти низ
     }
 
     void pointSensor()

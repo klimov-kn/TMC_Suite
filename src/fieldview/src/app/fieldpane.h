@@ -179,6 +179,14 @@ public:
     /// в .tt выбранная N/Y/B показывается как ε — и подписи тоже «ε» (Н-35).
     /// @return 0 — eps, 1 — N, 2 — Y, 3 — B.
     int effectiveEpsType() const;
+    /// @brief Цвет слоя поля.
+    /// @param[in] t  место на шкале, 0 — низ, 1 — верх
+    QColor fieldColor(double t) const;
+    /// @brief Место цветовой шкалы на рисунке, логические пиксели; пусто — шкалы нет.
+    /// @param[in] field  `true` — шкала поля, `false` — слоя среды
+    QRectF scaleRect(bool field) const;
+    /// @brief Показана циклическая шкала фазы.
+    bool phaseShown() const { return m_phasePeriod > 0; }
     /// @brief Имя показанной величины среды с единицей.
     QString mediumName() const;
     /// @brief Плазма одной строкой: плазменная частота и линия отсечки; пусто — плазмы нет.
@@ -273,6 +281,11 @@ Q_SIGNALS:
     /// @brief Сигнал: просьба открыть окно «Параметры» (щелчок правой кнопкой по виду).
     /// @param globalPos  точка щелчка, экранные координаты
     void requestParameters(const QPoint &globalPos);
+    /// @brief Сигнал: щёлкнули по цветовой шкале на рисунке.
+    /// @param field      `true` — шкала поля, `false` — слоя среды
+    /// @param menu       `true` — правая кнопка: меню; `false` — двойной щелчок: окно «Свойства шкалы»
+    /// @param globalPos  место меню, экранные координаты
+    void scaleRequested(bool field, bool menu, const QPoint &globalPos);
 
 protected:
     /// @brief Перерисовывает сведения, шкалы и надписи под новый размер.

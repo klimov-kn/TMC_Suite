@@ -18,11 +18,6 @@ QT_BEGIN_NAMESPACE
 class QSpinBox;
 QT_END_NAMESPACE
 
-/// @brief Цвет шкалы уровней: от тёмно-фиолетового к светло-жёлтому (палитра типа «inferno»).
-/// @param[in] x  место на шкале, 0…1
-/// @return Цвет.
-QRgb levelColor(double x);
-
 /// @brief Настройки спектрограммы; хранит их программа.
 struct SpectrogramSettings
 {

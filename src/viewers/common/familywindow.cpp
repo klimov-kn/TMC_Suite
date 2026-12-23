@@ -340,7 +340,7 @@ void FamilyWindow::showMapOf(const std::vector<Line> &all)
     if (m_settings.quantity == 0)
         m_mapView->setData(g, MapWidget::Scale::Levels, std::clamp(std::ceil((hi - lo) / 5) * 5, 5.0, kDeepest), hi);
     else
-        m_mapView->setData(g, m_settings.quantity == 1 ? MapWidget::Scale::Positive : MapWidget::Scale::Signed, 0);
+        m_mapView->setData(g, m_settings.quantity == 1 ? MapWidget::Scale::Positive : MapWidget::Scale::Cyclic, 180);
     setNote(g.nx ? text2("Между рассчитанными значениями параметра — линейный переход: настоящий ход виден только при частом шаге серии.",
                          "Between the calculated values of the parameter the map is interpolated linearly; only a fine series shows the real behavior.")
                  : text2("Для карты нужны файлы с несколькими общими частотами.", "The map needs files with several common frequencies."));

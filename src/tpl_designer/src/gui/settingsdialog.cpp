@@ -51,10 +51,12 @@ SettingsDialog::SettingsDialog(QWidget *parent)
 
     auto *palRow = new QVBoxLayout;
     palRow->setSpacing(6);
-    palRow->addWidget(new QLabel(tpl::tr("Палитра", "Palette"), epsBox));
+    palRow->addWidget(new QLabel(tpl::tr("Цветовая шкала", "Color scale"), epsBox));
     m_palette = new QComboBox(epsBox);
-    for (int i = 0; i <= int(settings::Palette::Gray); ++i)
-        m_palette->addItem(settings::paletteName(settings::Palette(i)));
+    for (const colorscale::Scale &s : colorscale::scales(colorscale::Magnitude))
+        m_palette->addItem(s.name, s.id);
+    m_palette->setToolTip(tpl::tr("Своя шкала, ступени и обратный порядок — двойной щелчок по шкале на чертеже",
+                                  "Own scale, bands and reversed colors: double-click the scale on the drawing"));
     palRow->addWidget(m_palette);
 
     // Полоска-образец: выбирать палитру по названию бессмысленно, её надо видеть.
@@ -118,7 +120,7 @@ void SettingsDialog::pull()
     m_epsGradient->setChecked(v.epsGradient);
     m_epsColorBar->setChecked(v.epsColorBar);
     m_epsTooltip->setChecked(v.epsTooltip);
-    m_palette->setCurrentIndex(int(v.palette));
+    m_palette->setCurrentIndex(std::max(0, m_palette->findData(v.scale.id)));
     m_grid->setChecked(v.gridVisible);
     m_snap->setChecked(v.snapEnabled);
     m_dimensions->setChecked(v.showDimensions);
@@ -136,7 +138,9 @@ void SettingsDialog::push()
     v.epsGradient = m_epsGradient->isChecked();
     v.epsColorBar = m_epsColorBar->isChecked();
     v.epsTooltip = m_epsTooltip->isChecked();
-    v.palette = settings::Palette(m_palette->currentIndex());
+    v.scale = settings::values().scale;
+    if (const QString id = m_palette->currentData().toString(); id != v.scale.id)
+        v.scale = {id, false, colorscale::find(id, QString()).levels};
     v.gridVisible = m_grid->isChecked();
     v.snapEnabled = m_snap->isChecked();
     v.showDimensions = m_dimensions->isChecked();
@@ -149,9 +153,6 @@ void SettingsDialog::push()
 
 void SettingsDialog::updatePreview()
 {
-    const auto p = settings::Palette(m_palette->currentIndex());
-    QImage img(256, 1, QImage::Format_RGB32);
-    for (int x = 0; x < img.width(); ++x)
-        img.setPixelColor(x, 0, settings::paletteColor(p, double(x) / (img.width() - 1)));
-    m_preview->setPixmap(QPixmap::fromImage(img));
+    const colorscale::Choice c = settings::values().scale;
+    m_preview->setPixmap(QPixmap::fromImage(colorscale::strip(colorscale::find(c.id, settings::standardScale().id), c, 256)));
 }

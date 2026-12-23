@@ -55,6 +55,10 @@ target_link_libraries(fieldview_app PUBLIC
 if(TARGET tmc_gui_common)
     target_link_libraries(fieldview_app PUBLIC tmc_gui_common tmc_kernel_link)
     target_compile_definitions(fieldview_app PUBLIC TMC_FV_COMMON_ABOUT)
+else()
+    # Отдельная сборка: из общего слоя нужны только цветовые шкалы.
+    target_sources(fieldview_app PRIVATE ../gui_common/colorscale.cpp ../gui_common/i18n/tmci18n.cpp)
+    target_include_directories(fieldview_app PUBLIC ../gui_common)
 endif()
 # Окна с графиками («Профиль вдоль линии», «Сигнал в точке») построены на общем окне вьюверов;
 # при отдельной сборке FieldView его нет, и этих двух команд в меню тоже нет.

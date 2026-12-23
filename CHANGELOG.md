@@ -19,6 +19,11 @@
 
 ### Добавлено
 
+- **Цветовые шкалы во всех окнах со шкалой** (FieldView, спектрограмма, карты «время — угол», «частота — угол», карта серии,
+  профиль eps и N в TPL Designer): двойной щелчок по полосе или правая кнопка → «Свойства шкалы…». Готовые шкалы — как в
+  HFSS, как в CST, Jet, Viridis, прежние шкалы пакета и другие, для фазы — свои, у которых −180° и +180° одного цвета.
+  Можно составить свою шкалу: добавить, сдвинуть, убрать и перекрасить цвета; она видна во всех программах. Настраиваются
+  ступени, обратный порядок и пределы. Выбор сразу меняет и полосу, и рисунок и запоминается; прежние шкалы — по умолчанию.
 - **Плавный импульс (TPL Designer, окно входа):** задаются амплитуда, длительность от начала до конца и задержка. Импульс
   начинается с нуля, в середине доходит ровно до заданной амплитуды и кончается ровно через заданную длительность. Есть
   без несущей («Файлом сигнала» → «Плавный импульс») и с несущей («Формулой ядра» → «Плавный импульс»).
@@ -232,6 +237,8 @@
 
 ### Исправлено
 
+- **TPL Designer:** при нескольких профилях eps или N цвета каждого теперь соответствуют общим подписям у полосы; длинные
+  подписи полосы не обрезаются.
 - **TPL Designer:** имена файлов вариантов с общим началом тега (`slab_N1e17`, `slab_N2e17`) читались как `slab_N` + `1e17`, и после
   сохранения менялись. Теперь тег отделяется по «_».
 - **TPL Designer:** варианты, которые отличаются только формулой профиля N, B или потерь, при открытии задания сливались в один.
@@ -288,6 +295,12 @@ kernels' computational code, the formulas and the existing file formats have not
 
 **Added**
 
+- **Color scales in every window with a scale** (FieldView, spectrogram, time-angle and frequency-angle maps, the series
+  map, the eps and N profile in TPL Designer): double-click the bar, or right-click it and choose the scale properties.
+  Ready scales: HFSS style, CST style, Jet, Viridis, the previous scales of the package and others; phase has its own, with
+  the same color at -180° and +180°. You can make your own scale - add, move, remove and recolor its colors; every program
+  sees it. Bands, reversed order and limits are adjustable. The choice changes the bar and the picture at once and is
+  remembered; the previous scales stay the default.
 - **Smooth pulse (TPL Designer, port window):** set by its amplitude, duration from start to end and delay. The pulse starts
   from zero, reaches exactly the given amplitude in the middle and ends exactly after the given duration; with or without a
   carrier.
@@ -382,6 +395,8 @@ kernels' computational code, the formulas and the existing file formats have not
 
 **Fixed**
 
+- **TPL Designer:** with several eps or N profiles, the colors of each now match the common labels of the bar; long labels
+  are no longer cut.
 - **FieldView:** contrast and narrow manual limits cut off the top and bottom of the wave. Now they change only the color, and the
   relief always shows the whole wave.
 - **TPL Designer:** a task whose steps differ in the port signals (`<name>_steps.tpl`) opens completely: every step has its own

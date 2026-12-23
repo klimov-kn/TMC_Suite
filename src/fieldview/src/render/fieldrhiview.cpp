@@ -664,7 +664,7 @@ void FieldRhiView::mouseReleaseEvent(QMouseEvent *e)
 void FieldRhiView::mouseDoubleClickEvent(QMouseEvent *e)
 {
     if (e->button() == Qt::LeftButton)
-        Q_EMIT doubleClicked();
+        Q_EMIT doubleClicked(e->position());
 }
 
 void FieldRhiView::wheelEvent(QWheelEvent *e)

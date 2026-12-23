@@ -16,6 +16,7 @@
 /// @see https://www.tamic.ru/docs/code/fieldview.html#settings
 #pragma once
 
+#include "colorscale.h"
 #include "palette.h"
 
 #include <QColor>
@@ -46,8 +47,27 @@ struct LayerSettings
     ScaleKind scale = ScaleKind::Auto;
     /// Плавная шкала (256 уровней); `false` — 20 ступеней.
     bool smooth = true;       // bHightColorRezolution («256 уровней»)
+    /// Число ступеней при `smooth` = `false`.
+    int levels = 20;
+    /// Минимум и максимум поменялись цветами.
+    bool reversed = false;
+    /// Имя шкалы общего списка пакета для `ScaleKind::Named`.
+    QString named;
     /// Двадцать цветов уровней пользователя (шкала `Custom`).
     Colors20 custom;          // pscSurfaceColor
+
+    /// @brief Имя выбранной шкалы для списков: `auto`, `levels20` или имя из общего списка пакета.
+    QString scaleId() const;
+    /// @brief Выбирает шкалу по имени из `scaleId()`.
+    void setScaleId(const QString &id);
+    /// @brief Цвет слоя с учётом ступеней и направления.
+    /// @param[in] shown  действующая шкала (не `Auto`)
+    /// @param[in] t      место, 0 — низ, 1 — верх
+    QColor colorAt(ScaleKind shown, double t) const;
+    /// @brief Ступени делает видеокарта (20 ступеней — как в прежних версиях), а не картинка шкалы.
+    bool gpuLevels() const { return !smooth && levels == 20; }
+    /// @brief Картинка шкалы 256 x 1 для видеокарты; ступени — только если их не делает видеокарта.
+    QImage image(ScaleKind shown) const;
 };
 
 /// @brief Настройки слоя поля.
@@ -63,8 +83,14 @@ struct FieldLayerSettings : LayerSettings
     double gain = 1.0;        // новое: контраст — авто-пределы делятся на gain (как в мобильной версии)
     /// Файл фазы `.FAZ`: циклическая шкала +-180° вместо шкалы слоя; на другие файлы не действует.
     bool phaseCyclic = false;
+    /// Циклическая шкала фазы.
+    colorscale::Choice phase{QStringLiteral("tamic-phase"), false, 0};
     /// Единицы фазы в файле: 0 — определить по размаху, 1 — градусы, 2 — радианы.
     int phaseUnits = 0;
+    /// @brief Цвет циклической шкалы фазы; ступени — как у слоя.
+    QColor phaseColor(double t) const;
+    /// @brief Картинка циклической шкалы 256 x 1.
+    QImage phaseImage() const;
 };
 
 /// @brief Настройки слоя eps (и сеток плазмы).

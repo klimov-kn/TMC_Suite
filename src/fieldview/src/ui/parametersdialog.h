@@ -169,7 +169,7 @@ private:
         /// Поля min и max.
         QLineEdit *zMin, *zMax;
         ///@}
-        /// Выбор шкалы (данные элемента — `ScaleKind`).
+        /// Выбор шкалы (данные элемента — `LayerSettings::scaleId()`).
         QComboBox *scale;
         /// Образец шкалы.
         QLabel *preview;

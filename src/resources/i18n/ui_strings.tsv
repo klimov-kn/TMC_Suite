@@ -942,7 +942,7 @@ Auto (“Glow”)	Авто («Свечение»)	fieldview_rhi/ui/parametersdia
 “Wave” (−max … 0 … +max)	«Волна» (−max … 0 … +max)	fieldview_rhi/ui/parametersdialog.cpp
 “Glow” (0 … max)	«Свечение» (0 … max)	fieldview_rhi/ui/parametersdialog.cpp
 20 Level Colors (Custom)	20 цветов уровней (свои)	fieldview_rhi/ui/parametersdialog.cpp
-Smooth, 256 Levels (Otherwise 20)	Плавно, 256 уровней (иначе 20)	fieldview_rhi/ui/parametersdialog.cpp
+Smooth, 256 Levels (Otherwise in Bands)	Плавно, 256 уровней (иначе ступени)	fieldview_rhi/ui/parametersdialog.cpp
 Level Colors… (Set color)	Цвета уровней… (Set color)	fieldview_rhi/ui/parametersdialog.cpp
 Reset (Default)	По умолчанию (Default)	fieldview_rhi/ui/parametersdialog.cpp
 Z Axis Limits (Z axies)	Пределы по оси Z (Z axies)	fieldview_rhi/ui/parametersdialog.cpp
@@ -1276,3 +1276,5 @@ The Series Shows	Серия показывает	fieldview_rhi/ui/mainwindow.cpp
 Series: show the motion of the wave, not the amplitude; .FAZ files are needed next to the .AMP files	Серия: показывать движение волны, а не амплитуду; рядом с файлами .AMP нужны файлы .FAZ	fieldview_rhi/ui/mainwindow.cpp
 per variant, s	на вариант, с	fieldview_rhi/ui/mainwindow.cpp
 How many seconds to show each variant of the series	Сколько секунд показывать каждый вариант серии	fieldview_rhi/ui/mainwindow.cpp
+Scale properties...	Свойства шкалы…	fieldview_rhi/ui/mainwindow.cpp
+Scale type, your own scale, bands and limits; the same as a double click on the scale in the picture	Вид шкалы, своя шкала, ступени и пределы; то же — двойной щелчок по шкале на рисунке	fieldview_rhi/ui/mainwindow.cpp

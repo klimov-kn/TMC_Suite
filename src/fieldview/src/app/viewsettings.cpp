@@ -10,6 +10,7 @@
 #include <QSettings>
 #include <QStringList>
 
+#include <algorithm>
 #include <cmath>
 
 namespace fieldview {
@@ -46,20 +47,21 @@ void colorsFromString(const QString &s, Colors20 *c)
     }
 }
 
-/// @brief Записывает общие настройки слоя строкой из 10 чисел.
+/// @brief Записывает общие настройки слоя строкой из 13 слов.
 /// @param[in] l  настройки слоя
-/// @return «surface line dim3d blend zAuto zMin zMax drawZSize scale smooth».
+/// @return «surface line dim3d blend zAuto zMin zMax drawZSize scale smooth levels reversed named».
 QString layerToString(const LayerSettings &l)
 {
     return QStringLiteral("%1 %2 %3 %4 %5 %6 %7 %8 %9 %10")
         .arg(int(l.surface)).arg(int(l.line)).arg(int(l.dim3d)).arg(l.blend).arg(int(l.zAuto))
         .arg(QString::number(l.zMin, 'g', 17), QString::number(l.zMax, 'g', 17))
-        .arg(int(l.drawZSize)).arg(int(l.scale)).arg(int(l.smooth));
+        .arg(int(l.drawZSize)).arg(int(l.scale)).arg(int(l.smooth))
+        + QStringLiteral(" %1 %2 %3").arg(l.levels).arg(int(l.reversed)).arg(l.named.isEmpty() ? QStringLiteral("-") : l.named);
 }
 
 /// @brief Читает общие настройки слоя из строки (меньше 10 слов — ничего не меняет).
 ///
-/// Непрозрачность обрезается до 0 … 100, шкала — до 0 … 4; нечисловые пределы
+/// Непрозрачность обрезается до 0 … 100, шкала — до 0 … 5; нечисловые пределы
 /// включают автоматические пределы.
 /// @param[in]     s  строка
 /// @param[in,out] l  настройки слоя
@@ -84,11 +86,88 @@ void layerFromString(const QString &s, LayerSettings *l)
         l->zAuto = true;
     }
     l->drawZSize = p[7].toInt();
-    l->scale = ScaleKind(qBound(0, p[8].toInt(), 4));
+    l->scale = ScaleKind(qBound(0, p[8].toInt(), 5));
     l->smooth = p[9].toInt();
+    if (p.size() > 12) {
+        l->levels = qBound(2, p[10].toInt(), 64);
+        l->reversed = p[11].toInt();
+        l->named = p[12] == QStringLiteral("-") ? QString() : p[12];
+    }
+    if (l->scale == ScaleKind::Named && l->named.isEmpty())
+        l->scale = ScaleKind::Auto;
+}
+
+/// Готовые шкалы FieldView под их именами в общем списке пакета.
+const std::pair<ScaleKind, QLatin1String> kKinds[] = {
+    {ScaleKind::Auto, QLatin1String("auto")}, {ScaleKind::Wave, QLatin1String("tamic-wave")}, {ScaleKind::Glow, QLatin1String("tamic-glow")},
+    {ScaleKind::Custom, QLatin1String("levels20")}, {ScaleKind::Rainbow, QLatin1String("cst")}};
+
+/// Место после деления на ступени.
+double stepped(double t, int levels)
+{
+    if (levels == 20)   // как считает видеокарта и считали прежние версии
+        return std::min(std::floor(t * 19.0), 19.0) / 19.0;
+    return std::min(std::floor(t * levels), levels - 1.0) / (levels - 1.0);
 }
 
 } // namespace
+
+QString LayerSettings::scaleId() const
+{
+    for (const auto &[kind, id] : kKinds)
+        if (kind == scale)
+            return id;
+    return named;
+}
+
+void LayerSettings::setScaleId(const QString &id)
+{
+    for (const auto &[kind, name] : kKinds)
+        if (name == id) {
+            scale = kind;
+            return;
+        }
+    scale = ScaleKind::Named;
+    named = id;
+}
+
+QColor LayerSettings::colorAt(ScaleKind shown, double t) const
+{
+    t = std::clamp(t, 0.0, 1.0);
+    if (!smooth)
+        t = stepped(t, levels);
+    if (reversed)
+        t = 1 - t;
+    return shown == ScaleKind::Named ? colorscale::colorAt(colorscale::find(named, QStringLiteral("cst")), t) : scaleColor(shown, t, custom);
+}
+
+QImage LayerSettings::image(ScaleKind shown) const
+{
+    LayerSettings plain = *this;
+    plain.smooth = smooth || gpuLevels();
+    QImage img(256, 1, QImage::Format_RGBA8888);
+    for (int x = 0; x < 256; ++x)
+        img.setPixelColor(x, 0, plain.colorAt(shown, x / 255.0));
+    return img;
+}
+
+QColor FieldLayerSettings::phaseColor(double t) const
+{
+    t -= std::floor(t);
+    colorscale::Choice c = phase;
+    c.levels = smooth ? 0 : levels;
+    return colorscale::colorAt(colorscale::find(phase.id, QStringLiteral("tamic-phase")), c, t);
+}
+
+QImage FieldLayerSettings::phaseImage() const
+{
+    FieldLayerSettings plain = *this;
+    plain.smooth = smooth || gpuLevels();
+    QImage img(256, 1, QImage::Format_RGBA8888);
+    for (int x = 0; x < 256; ++x)
+        img.setPixelColor(x, 0, plain.phaseColor(x == 255 ? 0.0 : x / 255.0));
+    return img;
+}
 
 ViewSettings ViewSettings::defaults()
 {
@@ -126,6 +205,7 @@ ViewSettings ViewSettings::load()
     v.field.heightScale = qBound(0.05, s.value(QStringLiteral("TMC_GraphOutFld_HeightScale"), 1.0).toDouble(), 10.0);
     v.field.gain = qBound(1.0, s.value(QStringLiteral("TMC_GraphOutFld_Gain"), 1.0).toDouble(), 100.0);
     v.field.phaseCyclic = s.value(QStringLiteral("TMC_GraphOutFld_PhaseCyclic"), false).toBool();
+    v.field.phase = colorscale::fromText(s.value(QStringLiteral("TMC_GraphOutFld_PhaseScale")).toString(), v.field.phase);
     v.field.phaseUnits = qBound(0, s.value(QStringLiteral("TMC_GraphOutFld_PhaseUnits"), 0).toInt(), 2);
     colorsFromString(s.value(QStringLiteral("TMC_GraphOutFld_ColorZField")).toString(), &v.field.custom);
     layerFromString(s.value(QStringLiteral("TMC_GraphOutFld_EpsParam")).toString(), &v.eps);
@@ -211,6 +291,7 @@ void ViewSettings::save() const
     s.setValue(QStringLiteral("TMC_GraphOutFld_Gain"), field.gain);
     s.setValue(QStringLiteral("TMC_GraphOutFld_PhaseCyclic"), field.phaseCyclic);
     s.setValue(QStringLiteral("TMC_GraphOutFld_PhaseUnits"), field.phaseUnits);
+    s.setValue(QStringLiteral("TMC_GraphOutFld_PhaseScale"), colorscale::toText(field.phase));
     s.setValue(QStringLiteral("TMC_GraphOutFld_ColorZField"), colorsToString(field.custom));
     s.setValue(QStringLiteral("TMC_GraphOutFld_EpsParam"), layerToString(eps));
     s.setValue(QStringLiteral("TMC_GraphOutFld_EpsType"), eps.type);

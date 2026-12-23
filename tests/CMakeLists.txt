@@ -29,6 +29,7 @@ endfunction()
 
 tmc_add_test(tst_phasetools FILES tst_phasetools.cpp LIBS tmc_viewer_math Qt6::Core)
 tmc_add_test(tst_plotwidget FILES tst_plotwidget.cpp LIBS tmc_viewer_ui)
+tmc_add_test(tst_colorscale FILES tst_colorscale.cpp LIBS tmc_viewer_ui)
 tmc_add_test(tst_smithtools FILES tst_smithtools.cpp LIBS tmc_viewer_math Qt6::Core)
 tmc_add_test(tst_matchtools FILES tst_matchtools.cpp LIBS tmc_viewer_math Qt6::Core)
 tmc_add_test(tst_twoport FILES tst_twoport.cpp LIBS tmc_viewer_math Qt6::Core)

@@ -156,19 +156,6 @@ double upperFrequency(const tmcspec::Part &p, const QDoubleSpinBox *limit)
 
 } // namespace
 
-QRgb levelColor(double x)
-{
-    static const QColor stops[] = {QColor(0x00, 0x00, 0x04), QColor(0x42, 0x0a, 0x68), QColor(0x93, 0x26, 0x67),
-                                   QColor(0xdd, 0x51, 0x3a), QColor(0xfc, 0xa5, 0x0a), QColor(0xfc, 0xff, 0xa4)};
-    constexpr int last = int(sizeof(stops) / sizeof(stops[0])) - 1;
-    x = std::clamp(x, 0.0, 1.0) * last;
-    const int i = std::min(int(x), last - 1);
-    const double w = x - i;
-    const QColor &a = stops[i], &b = stops[i + 1];
-    return qRgb(int(a.red() + w * (b.red() - a.red())), int(a.green() + w * (b.green() - a.green())),
-                int(a.blue() + w * (b.blue() - a.blue())));
-}
-
 // --- картина ---
 
 SpectrogramWidget::SpectrogramWidget(QWidget *parent)

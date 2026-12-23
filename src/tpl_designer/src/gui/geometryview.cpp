@@ -10,6 +10,7 @@
 #include "placement.h"
 #include "settings.h"
 #include "dtheme.h"
+#include "colorscaledialog.h"
 
 #include <QContextMenuEvent>
 #include <QFontMetrics>
@@ -1138,8 +1139,8 @@ void GeometryView::drawShape(QPainter *p, const tpl::Shape &s) const
     // именно в этом.
     if (gradient) {
         if (const EpsField *field = epsField(s)) {
-            const QRectF &b = field->bounds;
-            const QImage &img = field->image;
+            const QRectF b = field->bounds;
+            const QImage &img = epsImage(s);
             p->save();
             p->setClipPath(shapePath(s));
             // Ось Y сцены смотрит ВВЕРХ, а строки изображения идут сверху вниз.
@@ -1456,27 +1457,56 @@ const GeometryView::EpsField *GeometryView::epsField(const tpl::Shape &s) const
 
     f.lo = lo;
     f.hi = hi;
-    f.image = QImage(w, h, QImage::Format_ARGB32_Premultiplied);
+    f.size = QSize(w, h);
+    f.values.resize(w * h);
+    for (int k = 0; k < w * h; ++k)
+        f.values[k] = ok[k] ? raw[k] : std::numeric_limits<double>::quiet_NaN();
+    f.valid = true;
+    return &f;
+}
+
+bool GeometryView::epsRange(bool density, double *lo, double *hi) const
+{
+    bool any = false;
+    for (const tpl::Shape &s : m_project->shapes) {
+        const EpsField *f = epsField(s);
+        if (!f || f->density != density)
+            continue;
+        *lo = any ? std::min(*lo, f->lo) : f->lo;
+        *hi = any ? std::max(*hi, f->hi) : f->hi;
+        any = true;
+    }
+    return any;
+}
+
+const QImage &GeometryView::epsImage(const tpl::Shape &s) const
+{
+    double lo = 0.0, hi = 0.0;
+    epsRange(!s.hasEpsProfile(), &lo, &hi);
+    EpsField &f = m_epsCache[s.id];     // после epsRange: он мог дополнить таблицу и сдвинуть записи
+    const colorscale::Choice pick = settings::values().scale;
+    const QString colors = colorscale::toText(pick) + QString::asprintf("|%.17g|%.17g", lo, hi);
+    if (f.colors == colors && !f.image.isNull())
+        return f.image;
+    f.colors = colors;
+    f.image = QImage(f.size, QImage::Format_ARGB32_Premultiplied);
     f.image.fill(Qt::transparent);
 
-    // Постоянное поле (формула без координат) — законный случай: тогда шкала выродится
-    // в точку, а вся область должна получить один цвет, а не случайный из-за деления
-    // на нулевой размах.
+    // Постоянное поле (формула без координат) — законный случай: вся область получает
+    // один цвет, а не случайный из-за деления на нулевой размах.
     const double span = hi - lo;
-    const settings::Palette pal = settings::values().palette;
-    for (int j = 0; j < h; ++j) {
-        for (int i = 0; i < w; ++i) {
-            const int k = j * w + i;
-            if (!ok[k])
+    const QImage strip = colorscale::strip(colorscale::find(pick.id, settings::standardScale().id), pick, 1024);
+    for (int j = 0; j < f.size.height(); ++j)
+        for (int i = 0; i < f.size.width(); ++i) {
+            const double v = f.values[j * f.size.width() + i];
+            if (std::isnan(v))
                 continue;
-            const double t = (span > 1e-12) ? (raw[k] - lo) / span : 0.5;
-            QColor c = settings::paletteColor(pal, t);
+            const double t = span > 1e-12 ? (v - lo) / span : 0.5;
+            QColor c = strip.pixelColor(int(std::lround(t * 1023)), 0);
             c.setAlpha(190); // сквозь заливку должна просвечивать сетка
             f.image.setPixelColor(i, j, c);
         }
-    }
-    f.valid = true;
-    return &f;
+    return f.image;
 }
 
 std::optional<double> GeometryView::epsAt(const QPointF &mm, QString *shapeName, bool *density) const
@@ -1508,8 +1538,27 @@ std::optional<double> GeometryView::epsAt(const QPointF &mm, QString *shapeName,
     return std::nullopt;
 }
 
+void GeometryView::openScale()
+{
+    ColorScaleSetup setup;
+    setup.title = tpl::tr("профиль eps и N", "eps and N profile");
+    setup.uses = colorscale::Magnitude;
+    setup.standard = settings::standardScale();
+    setup.limits = false;   // пределы — размах профиля
+    ColorScaleState state;
+    state.choice = settings::values().scale;
+    ColorScaleDialog::openFor(setup, state, [this](const ColorScaleState &s) {
+        settings::Values v = settings::values();
+        v.scale = s.choice;
+        settings::setValues(v);
+        m_epsCache.clear();     // у своей шкалы могли измениться сами цвета
+        viewport()->update();
+    }, this);
+}
+
 void GeometryView::drawEpsColorBar(QPainter *p) const
 {
+    m_scaleRect = QRect();
     if (!m_project || !settings::values().epsColorBar)
         return;
 
@@ -1519,17 +1568,8 @@ void GeometryView::drawEpsColorBar(QPainter *p) const
     for (const tpl::Shape &s : m_project->shapes)
         if (const EpsField *f = epsField(s))
             density &= f->density;
-    bool any = false;
     double lo = 0.0, hi = 0.0;
-    for (const tpl::Shape &s : m_project->shapes) {
-        const EpsField *f = epsField(s);
-        if (!f || f->density != density)
-            continue;
-        lo = any ? std::min(lo, f->lo) : f->lo;
-        hi = any ? std::max(hi, f->hi) : f->hi;
-        any = true;
-    }
-    if (!any)
+    if (!epsRange(density, &lo, &hi))
         return;
 
     p->save();
@@ -1543,7 +1583,11 @@ void GeometryView::drawEpsColorBar(QPainter *p) const
     const int vw = viewport()->width();
     const int vh = viewport()->height();
     const int barW = 16;
-    const int labelW = std::max(fm.horizontalAdvance(QStringLiteral("00.000")), 44);
+    constexpr int ticks = 5;    // меньше — не видно формы профиля, больше — подписи слипаются
+    const auto label = [&](int i) { return QString::asprintf("%.3g", lo + (hi - lo) * i / (ticks - 1)); };
+    int labelW = 44;
+    for (int i = 0; i < ticks; ++i)
+        labelW = std::max(labelW, fm.horizontalAdvance(label(i)) + 2);
     const int right = vw - 12;
     const int top = int(kRulerPx) + 26;
     const int bottom = vh - 26;
@@ -1561,10 +1605,12 @@ void GeometryView::drawEpsColorBar(QPainter *p) const
                        8, 8);
 
     // Сама полоса: сверху максимум, снизу минимум — как просили и как принято.
-    const settings::Palette pal = settings::values().palette;
+    const colorscale::Choice pick = settings::values().scale;
+    const colorscale::Scale scale = colorscale::find(pick.id, settings::standardScale().id);
+    m_scaleRect = QRect(bar.left() - 8, bar.top() - 22, barW + labelW + 14, bar.height() + 34);
     for (int y = 0; y < bar.height(); ++y) {
         const double t = 1.0 - double(y) / std::max(1, bar.height() - 1);
-        p->setPen(settings::paletteColor(pal, t));
+        p->setPen(colorscale::colorAt(scale, pick, t));
         p->drawLine(bar.left(), bar.top() + y, bar.right(), bar.top() + y);
     }
     p->setPen(QPen(dtheme::line(), 1.0));
@@ -1575,15 +1621,12 @@ void GeometryView::drawEpsColorBar(QPainter *p) const
     p->drawText(QRect(bar.left() - 8, bar.top() - 20, barW + labelW + 14, 16),
                 Qt::AlignCenter, density ? tpl::tr("N, м^-3", "N, m^-3") : QStringLiteral("eps"));
 
-    // Пять делений: меньше — не видно формы профиля, больше — подписи слипаются.
-    const int ticks = 5;
     p->setPen(dtheme::text());
     for (int i = 0; i < ticks; ++i) {
         const double t = double(i) / (ticks - 1);
         const int y = bar.bottom() - int(t * (bar.height() - 1));
-        const double value = lo + (hi - lo) * t;
         p->drawText(QRect(bar.right() + 5, y - fm.height() / 2, labelW, fm.height()),
-                    Qt::AlignLeft | Qt::AlignVCenter, QString::asprintf("%.3g", value));
+                    Qt::AlignLeft | Qt::AlignVCenter, label(i));
     }
     p->restore();
 }
@@ -2075,6 +2118,10 @@ void GeometryView::mousePressEvent(QMouseEvent *e)
     }
     setFocus();
     m_shiftHeld = e->modifiers() & Qt::ShiftModifier;
+    if (m_chain.isEmpty() && m_scaleRect.contains(e->pos())) { // щелчок по шкале не рисует и не снимает выделение
+        e->accept();
+        return;
+    }
 
     // ⚠️ Ctrl+ЛКМ раньше сдвигал холст, теперь набирает выделение (решение 2026-09-06).
     //
@@ -2538,6 +2585,11 @@ void GeometryView::mouseDoubleClickEvent(QMouseEvent *e)
         e->accept();
         return;
     }
+    if (m_scaleRect.contains(e->pos())) {
+        openScale();
+        e->accept();
+        return;
+    }
     if (m_tool == Tool::Select) {
         const Selection s = pick(e->pos());
         if (!s.isEmpty()) {
@@ -2599,6 +2651,12 @@ void GeometryView::contextMenuEvent(QContextMenuEvent *e)
     }
     if (!m_chain.isEmpty())
         return; // правая кнопка сейчас завершает ломаную
+    if (m_scaleRect.contains(e->pos())) {
+        QMenu menu(this);
+        menu.addAction(tpl::tr("Свойства шкалы…", "Scale properties..."), this, [this] { openScale(); });
+        menu.exec(e->globalPos());
+        return;
+    }
 
     const Selection s = pick(e->pos());
 

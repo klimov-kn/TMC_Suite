@@ -7,6 +7,7 @@
 #include "mainwindow.h"
 #ifdef TMC_FV_COMMON_ABOUT
 #include "aboutbox.h"
+#include "colorscaledialog.h"
 #include "i18n/tmci18n.h"
 #endif
 #include "differencedocument.h"
@@ -416,6 +417,10 @@ void MainWindow::buildActions()
             },
             [i](FieldPane *p) { return int(p->settings().field.scale) == i; });
     }
+    for (const bool field : {true, false})
+        cmd(field ? QStringLiteral("ID_FIELD_SCALE_PROPERTIES") : QStringLiteral("ID_EPS_SCALE_PROPERTIES"), QStringLiteral("Свойства шкалы…"),
+            QStringLiteral("Вид шкалы, своя шкала, ступени и пределы; то же — двойной щелчок по шкале на рисунке"), {},
+            [this, field](FieldPane *p) { openScale(p, field); });
     cmd(QStringLiteral("ID_FIELD_SMOOTH"), QStringLiteral("Плавная шкала (256 уровней)"),
         QStringLiteral("Плавная шкала или 20 уровней цвета (256 Resolution)"), {},
         [](FieldPane *p) { p->toggle(p->settings().field.smooth); }, [](FieldPane *p) { return p->settings().field.smooth; });
@@ -607,6 +612,7 @@ void MainWindow::buildMenus()
     eps->addAction(A("ID_FLAGDRAWSURFACEEPS"));
     eps->addAction(A("ID_DIMENSION23SWITCHEPS"));
     eps->addAction(A("ID_VIEW_EPS_SIZE"));
+    eps->addAction(A("ID_EPS_SCALE_PROPERTIES"));
     QMenu *et = eps->addMenu(QStringLiteral("Величина (Type)"));
     auto *etg = new QActionGroup(this);
     for (const char *id : {"ID_EPS_TYPE_EPS", "ID_EPS_TYPE_WAVE", "ID_EPS_TYPE_N", "ID_EPS_TYPE_RATIO", "ID_EPS_TYPE_B", "ID_EPS_TYPE_SIGMA", "ID_EPS_TYPE_Y"}) {
@@ -637,6 +643,8 @@ void MainWindow::buildMenus()
     fld->addSeparator();
     QMenu *sc = fld->addMenu(QStringLiteral("Цветовая шкала"));
     auto *scg = new QActionGroup(this);
+    sc->addAction(A("ID_FIELD_SCALE_PROPERTIES"));
+    sc->addSeparator();
     for (const char *id : {"ID_FIELD_SCALE_AUTO", "ID_FIELD_SCALE_WAVE", "ID_FIELD_SCALE_GLOW", "ID_FIELD_SCALE_RAINBOW", "ID_FIELD_SCALE_CUSTOM"}) {
         sc->addAction(A(id));
         scg->addAction(A(id));
@@ -925,6 +933,12 @@ void MainWindow::connectPane(FieldPane *pane)
         updateStatus();
     });
     connect(pane, &FieldPane::requestParameters, this, [this](const QPoint &) { showParameters(); });
+    connect(pane, &FieldPane::scaleRequested, this, [this, pane](bool field, bool menu, const QPoint &at) {
+        if (menu)
+            scaleMenu(pane, field, at);
+        else
+            openScale(pane, field);
+    });
     connect(pane->view(), &FieldRhiView::frameRendered, this, [this]() {
         static qint64 last = 0;
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
@@ -933,6 +947,111 @@ void MainWindow::connectPane(FieldPane *pane)
             updateStatus();
         }
     });
+}
+
+namespace {
+
+/// Шкалы, подходящие показанной величине.
+int scaleUses(const FieldPane *p, bool field)
+{
+    return colorscale::Magnitude | colorscale::Signed | (field && p->isPhaseFile() ? int(colorscale::Phase) : 0);
+}
+
+/// @brief Ставит выбор в настройки слоя; шкала фазы включает циклический показ.
+void applyChoice(ViewSettings *s, const FieldPane *p, bool field, const colorscale::Choice &c)
+{
+    LayerSettings &l = field ? static_cast<LayerSettings &>(s->field) : static_cast<LayerSettings &>(s->eps);
+    l.smooth = c.levels < 2;
+    l.levels = c.levels < 2 ? 20 : c.levels;
+    const bool phase = field && p->isPhaseFile() && (colorscale::find(c.id, QString()).uses & colorscale::Phase);
+    if (field && p->isPhaseFile())
+        s->field.phaseCyclic = phase;
+    if (phase) {
+        s->field.phase = c;
+        return;
+    }
+    l.reversed = c.reversed;
+    l.setScaleId(c.id);
+}
+
+} // namespace
+
+void MainWindow::openScale(FieldPane *p, bool field)
+{
+#ifdef TMC_FV_COMMON_ABOUT
+    const ViewSettings &now = p->settings();
+    const LayerSettings &l = field ? static_cast<const LayerSettings &>(now.field) : static_cast<const LayerSettings &>(now.eps);
+    ColorScaleSetup setup;
+    setup.title = field ? p->valueName().isEmpty() ? uiText("поле", "field") : p->valueName() : p->mediumName();
+    setup.uses = scaleUses(p, field);
+    setup.standard.id = field ? QStringLiteral("auto") : QStringLiteral("tamic-glow");
+    const auto own = [&l](const QString &id, const QString &name, ScaleKind kind) {
+        colorscale::Scale s;
+        s.id = id;
+        s.name = name;
+        s.uses = colorscale::Magnitude | colorscale::Signed;
+        for (int i = 0; i < 20; ++i)
+            s.stops << colorscale::Stop{i / 19.0, scaleColor(kind, i / 19.0, l.custom)};
+        return s;
+    };
+    setup.first << own(QStringLiteral("auto"), field ? uiText("Авто: «Волна» или «Свечение»", "Auto: Wave or Glow") : uiText("Авто («Свечение»)", "Auto (Glow)"),
+                       field && p->fieldZMin() < 0 ? ScaleKind::Wave : ScaleKind::Glow)
+                << own(QStringLiteral("levels20"), uiText("20 цветов уровней (FieldView)", "20 level colors (FieldView)"), ScaleKind::Custom);
+    ColorScaleState state;
+    state.choice = {l.scaleId(), l.reversed, l.smooth ? 0 : l.levels};
+    if (field && p->phaseShown())
+        state.choice = {now.field.phase.id, now.field.phase.reversed, l.smooth ? 0 : l.levels};
+    const bool modulus = field && now.field.modulus;
+    state.automatic = l.zAuto;
+    state.lo = modulus ? 0 : field ? p->fieldZMin() : p->epsZMin();
+    state.hi = field ? p->fieldZMax() : p->epsZMax();
+    setup.limits = !(field && p->phaseShown());
+    ColorScaleDialog::openFor(setup, state, [p = QPointer<FieldPane>(p), field, modulus](const ColorScaleState &c) {
+        if (!p)
+            return;
+        ViewSettings s = p->settings();
+        applyChoice(&s, p, field, c.choice);
+        LayerSettings &to = field ? static_cast<LayerSettings &>(s.field) : static_cast<LayerSettings &>(s.eps);
+        to.zAuto = c.automatic;
+        if (!c.automatic) {
+            to.zMin = modulus ? -c.hi : c.lo;
+            to.zMax = c.hi;
+        }
+        p->applySettings(s);
+    }, this);
+#else
+    Q_UNUSED(field)
+    p->requestParameters(QPoint());
+#endif
+}
+
+void MainWindow::scaleMenu(FieldPane *p, bool field, const QPoint &at)
+{
+    auto *menu = new QMenu(this);
+    menu->setObjectName(QStringLiteral("scaleMenu"));
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    menu->addAction(uiText("Свойства шкалы…", "Scale properties..."), this, [this, p, field]() { openScale(p, field); });
+    menu->addSeparator();
+    const LayerSettings &l = field ? static_cast<const LayerSettings &>(p->settings().field) : static_cast<const LayerSettings &>(p->settings().eps);
+    const QString now = field && p->phaseShown() ? p->settings().field.phase.id : l.scaleId();
+    const auto add = [&](const QString &id, const QString &name, int levels, const QIcon &icon) {
+        QAction *a = menu->addAction(icon, name, p, [p, field, id, levels]() {
+            ViewSettings s = p->settings();
+            applyChoice(&s, p, field, {id, false, levels});
+            p->applySettings(s);
+        });
+        a->setCheckable(true);
+        a->setChecked(id == now);
+    };
+    add(QStringLiteral("auto"), uiText("Авто", "Auto"), 0, QIcon());
+#ifdef TMC_FV_COMMON_ABOUT
+    for (const colorscale::Scale &s : colorscale::scales(scaleUses(p, field)))
+        add(s.id, s.name, s.levels, scaleIcon(s));
+#else
+    for (const colorscale::Scale &s : colorscale::scales(scaleUses(p, field)))
+        add(s.id, s.name, s.levels, QIcon());
+#endif
+    menu->popup(at);
 }
 
 void MainWindow::updateActions()

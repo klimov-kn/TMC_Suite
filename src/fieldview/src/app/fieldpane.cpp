@@ -209,11 +209,23 @@ FieldPane::FieldPane(std::shared_ptr<FieldDocument> doc, const ViewSettings &set
         m_s.camera.zoom = std::clamp(m_s.camera.zoom * f, 0.05, 50.0);
         settingsChanged(false);
     });
-    connect(m_view, &FieldRhiView::doubleClicked, this, [this]() {
+    connect(m_view, &FieldRhiView::doubleClicked, this, [this](const QPointF &at) {
+        for (const bool field : {true, false})
+            if (scaleRect(field).contains(at)) {
+                Q_EMIT scaleRequested(field, false, QPoint());
+                return;
+            }
         resetZRange();
         reread();
     });
-    connect(m_view, &FieldRhiView::rightClicked, this, &FieldPane::requestParameters);
+    connect(m_view, &FieldRhiView::rightClicked, this, [this](const QPoint &global) {
+        for (const bool field : {true, false})
+            if (scaleRect(field).contains(m_view->mapFromGlobal(global))) {
+                Q_EMIT scaleRequested(field, true, global);
+                return;
+            }
+        Q_EMIT requestParameters(global);
+    });
     connect(m_view, &FieldRhiView::probeRequested, this, [this](const QPointF &px) {
         QVector3D p;
         if (!m_view->pickGround(px, &p) || m_kx <= 0 || m_ky <= 0)
@@ -586,15 +598,15 @@ void FieldPane::updateFieldRange()
     // Шкала: «Авто» — «Волна» для знакопеременных, «Свечение» для неотрицательных.
     // Пределы Z: ручные — как заданы (в режиме «Модуль» — симметрично); автоматические:
     // «Модуль» и «Волна» — +-max|v| / gain, «Свечение» — от min(0, vmin) / gain до vmax / gain,
-    // сине-зелёно-красная — как «Волна» для знакопеременных (ноль — зелёный) и как «Свечение» для неотрицательных,
+    // сине-зелёно-красная и шкалы общего списка — как «Волна» для знакопеременных (ноль — середина) и как «Свечение» для неотрицательных,
     // 20 цветов — от vmin / gain до vmax / gain. Вырожденный диапазон расширяется на
     // +-max(1e-6 * |z|, FLT_MIN).
     ScaleKind eff = fs.scale;
     if (fs.modulus)
-        eff = fs.scale == ScaleKind::Custom || fs.scale == ScaleKind::Rainbow ? fs.scale : ScaleKind::Glow;
+        eff = fs.scale == ScaleKind::Custom || fs.scale == ScaleKind::Rainbow || fs.scale == ScaleKind::Named ? fs.scale : ScaleKind::Glow;
     else if (eff == ScaleKind::Auto)
         eff = (have && s.min >= 0.0) ? ScaleKind::Glow : ScaleKind::Wave;
-    const bool rainbow = eff == ScaleKind::Rainbow;
+    const bool rainbow = eff == ScaleKind::Rainbow || eff == ScaleKind::Named;
     const bool symmetric = eff == ScaleKind::Wave || (rainbow && have && s.min < 0.0);
     double zmin, zmax;
     const double g = std::max(1.0, fs.gain);   // контраст (новое), только для авто-пределов
@@ -666,7 +678,7 @@ void FieldPane::updateFieldRange()
     L.hk = float(2.0 / (m_hMax - m_hMin));
     L.hoff = float(-2.0 * m_hMin / (m_hMax - m_hMin) - 1.0);
     L.colorMode = m_phasePeriod > 0 ? 2 : fs.modulus ? 1 : 0;
-    L.levels = fs.smooth ? 0 : 20;
+    L.levels = fs.gpuLevels() ? 20 : 0;
     L.surface = fs.surface;
     L.line = fs.line;
     L.dim3d = fs.dim3d;
@@ -675,7 +687,7 @@ void FieldPane::updateFieldRange()
     // Каркас поверх заливки: в рельефе — линии сетки графиков, на плоской карте — тоньше.
     L.wireColor = fs.dim3d ? withAlpha(theme::line().lighter(125), 0.9) : withAlpha(theme::line().lighter(150), 0.45);
     L.zLift2D = 0.0f;
-    const QImage pal = m_phasePeriod > 0 ? cyclicImage(256) : scaleImage(eff, fs.custom, 256);
+    const QImage pal = m_phasePeriod > 0 ? fs.phaseImage() : fs.image(eff);
     if (pal != L.palette || eff != m_fieldScale) {
         L.palette = pal;
         ++L.paletteVersion;
@@ -807,12 +819,12 @@ void FieldPane::updateEps()
     L.hk = L.k;
     L.hoff = L.off;
     L.colorMode = 0;                              // SetColor_Eps: 10 + z·10
-    L.levels = es.smooth ? 0 : 20;
+    L.levels = es.gpuLevels() ? 20 : 0;
     L.heightScale = 1.0f;
     L.wireColor = withAlpha(theme::textDim(), 0.55);
     L.zLift2D = 0.002f;                           // поверх плоского поля (рисуется после него)
     const ScaleKind eff = es.scale == ScaleKind::Auto ? ScaleKind::Glow : es.scale;
-    const QImage pal = scaleImage(eff, es.custom, 256);
+    const QImage pal = es.image(eff);
     if (pal != L.palette || eff != m_epsScale) {
         L.palette = pal;
         ++L.paletteVersion;
@@ -1398,8 +1410,8 @@ void FieldPane::updateHud(bool infoOnly)
     }
     // --- Шкалы (справа).
     // Шкала справа: полоса цветов (сверху — максимум), подписи max, середины и min.
-    const auto scaleSprite = [&](Sprite &sp, bool show, ScaleKind kind, const Colors20 &custom, int levels,
-                                 bool modulus, double lo, double hi, const QString &unit, double rightEdge, bool cyclic) {
+    const auto scaleSprite = [&](Sprite &sp, bool show, const std::function<QColor(double)> &color,
+                                 bool modulus, double lo, double hi, const QString &unit, double rightEdge) {
         sp.visible = false;
         if (!show)
             return 0.0;
@@ -1425,11 +1437,7 @@ void FieldPane::updateHud(bool infoOnly)
         const int steps = int(std::ceil(bar.height() * dpr));
         p.setPen(Qt::NoPen);
         for (int k = 0; k < steps; ++k) {
-            double t = 1.0 - (k + 0.5) / steps;   // сверху — максимум
-            if (levels > 1)
-                t = cyclic ? (std::floor(t * levels) + 0.5) / levels
-                           : std::min(std::floor(t * (levels - 1)), double(levels - 1)) / (levels - 1);
-            p.setBrush(cyclic ? cyclicColor(t) : scaleColor(kind, t, custom));
+            p.setBrush(color(1.0 - (k + 0.5) / steps));   // сверху — максимум
             p.drawRect(QRectF(bar.left(), bar.top() + k / dpr, bar.width(), 1.0 / dpr + 0.01));
         }
         p.setBrush(Qt::NoBrush);
@@ -1451,13 +1459,13 @@ void FieldPane::updateHud(bool infoOnly)
         return sz.width();
     };
     const bool fieldShown = m_scene.field.visible && m_current;
-    const double w1 = scaleSprite(m_sprites[2], fieldShown, m_fieldScale, m_s.field.custom, m_scene.field.levels,
+    const double w1 = scaleSprite(m_sprites[2], fieldShown, [this](double t) { return fieldColor(t); },
                                   m_s.field.modulus && m_phasePeriod == 0, m_zMin, m_zMax,
                                   m_phasePeriod > 0 || !m_doc->valueName().isEmpty() ? valueName()
                                   : (m_s.field.modulus ? QStringLiteral("|%1E|") : QStringLiteral("%1E"))
-                                        .arg(m_doc->isDifference() ? QStringLiteral("Δ") : QString()), W - 12, m_phasePeriod > 0);
-    scaleSprite(m_sprites[3], m_scene.eps.visible, m_epsScale, m_s.eps.custom, m_scene.eps.levels, false, m_eMin,
-                m_eMax, mediumName(), W - 12 - (w1 > 0 ? w1 + 8 : 0), false);
+                                        .arg(m_doc->isDifference() ? QStringLiteral("Δ") : QString()), W - 12);
+    scaleSprite(m_sprites[3], m_scene.eps.visible, [this](double t) { return m_s.eps.colorAt(m_epsScale, t); }, false, m_eMin,
+                m_eMax, mediumName(), W - 12 - (w1 > 0 ? w1 + 8 : 0));
 
     // --- Ошибка (как OnDraw: «Error : …»).
     {
@@ -1549,6 +1557,17 @@ void FieldPane::updateStatus()
     Q_EMIT statusChanged();
 }
 
+QColor FieldPane::fieldColor(double t) const
+{
+    return m_phasePeriod > 0 ? m_s.field.phaseColor(t) : m_s.field.colorAt(m_fieldScale, t);
+}
+
+QRectF FieldPane::scaleRect(bool field) const
+{
+    const Sprite &s = m_sprites[field ? 2 : 3];
+    return s.visible ? s.rect : QRectF();
+}
+
 std::vector<LevelInfo> FieldPane::fieldLevels() const
 {
     // «Value for color level»: значение, с которого начинается каждый из 20 уровней цвета.
@@ -1556,7 +1575,7 @@ std::vector<LevelInfo> FieldPane::fieldLevels() const
     for (int i = 0; i < 20; ++i) {
         const double t = i / 19.0;
         LevelInfo l;
-        l.color = m_phasePeriod > 0 ? cyclicColor(t) : scaleColor(m_fieldScale, t, m_s.field.custom);
+        l.color = fieldColor(t);
         l.value = m_s.field.modulus && m_phasePeriod == 0 ? t * m_zMax : m_zMin + t * (m_zMax - m_zMin);
         out.push_back(l);
     }
@@ -1602,7 +1621,7 @@ void FieldPane::applySettings(const ViewSettings &s)
                              || s.place.xMin != m_s.place.xMin || s.place.xMax != m_s.place.xMax
                              || s.place.yMin != m_s.place.yMin || s.place.yMax != m_s.place.yMax
                              || s.field.modulus != m_s.field.modulus || s.field.zAuto != m_s.field.zAuto
-                             || s.field.scale != m_s.field.scale;
+                             || s.field.scale != m_s.field.scale || s.field.named != m_s.field.named;
     m_s = s;
     if (zoneChanged)
         m_accValid = false;
