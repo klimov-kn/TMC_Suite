@@ -16,6 +16,7 @@ class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
 class QFormLayout;
+class QGridLayout;
 class QLabel;
 class QLineEdit;
 class QPushButton;
@@ -78,7 +79,14 @@ signals:
     /// «соединить», «дублировать» и «удалить» — одного рода команды над выделенным.
     void mergeRequested();
 
+public:
+    /// @brief Подстраивает вид под доступную ширину: в узкой панели подписи стоят над полями, кнопки — по две.
+    /// @param width  ширина места под панель, точки.
+    void fitWidth(int width);
+
 private:
+    /// @brief Ставит кнопки по столько в ряд.
+    void placeButtons(int inRow);
     /// @brief Создаёт все строки формы (видимость решает `updateDerived`) и связывает поля с `pushToProject`.
     void build();
     /// @brief Переносит значения выделенного объекта из проекта в поля.
@@ -128,6 +136,10 @@ private:
     QLabel *m_kindHint = nullptr;
     /// Форма со строками свойств.
     QFormLayout *m_form = nullptr;
+    /// Кнопки под полями: в ряд или по две.
+    QGridLayout *m_buttons = nullptr;
+    /// Включён узкий вид.
+    bool m_narrow = false;
 
     /// Название фигуры или порта.
     QLineEdit *m_name = nullptr;

@@ -32,6 +32,9 @@
   - TMCROS, TMCGROUT, TMC_DN: главный график (меню View) и любое отдельное окно графика (кнопка внизу окна, F11 или правый
     щелчок по графику).
   - FieldView: в полном экране в углу есть кнопки тактов, значения в точке, профиля вдоль линии, сигнала в точке и параметров.
+- **TPL Designer, «Геометрия»:** граница между чертежом и панелью свойств ходит свободно (раньше — на несколько миллиметров),
+  выбранная ширина запоминается. В узкой панели подписи стоят над полями, кнопки — по две. Подсказка под чертежом видна
+  целиком, координаты курсора — под ней.
 - **Цветовые шкалы во всех окнах со шкалой** (FieldView, спектрограмма, карты «время — угол», «частота — угол», карта серии,
   профиль eps и N в TPL Designer): двойной щелчок по полосе или правая кнопка → «Свойства шкалы…». Готовые шкалы — как в
   HFSS, как в CST, Jet, Viridis, прежние шкалы пакета и другие, для фазы — свои, у которых −180° и +180° одного цвета.
@@ -323,6 +326,9 @@ kernels' computational code, the formulas and the existing file formats have not
   - TMCROS, TMCGROUT, TMC_DN: the main chart (View menu) and any separate chart window (button at the bottom, F11 or
     right-click on the chart).
   - FieldView: the corner has buttons for time steps, value at a point, profile along a line, signal at a point and parameters.
+- **TPL Designer, Geometry:** the border between the drawing and the property panel moves freely (before, only a few
+  millimeters), and the chosen width is remembered. In a narrow panel the labels stand above the fields and the buttons go two
+  in a row. The hint under the drawing is fully visible, with the cursor coordinates below it.
 - **Color scales in every window with a scale** (FieldView, spectrogram, time-angle and frequency-angle maps, the series
   map, the eps and N profile in TPL Designer): double-click the bar, or right-click it and choose the scale properties.
   Ready scales: HFSS style, CST style, Jet, Viridis, the previous scales of the package and others; phase has its own, with

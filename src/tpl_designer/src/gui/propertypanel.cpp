@@ -15,6 +15,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -86,6 +87,30 @@ PropertyPanel::PropertyPanel(QWidget *parent)
 {
     build();
     showSelection({});
+}
+
+void PropertyPanel::placeButtons(int inRow)
+{
+    int i = 0;
+    for (QPushButton *b : {m_full, m_merge, m_dup, m_del}) {
+        m_buttons->addWidget(b, i / inRow, i % inRow);
+        ++i;
+    }
+}
+
+void PropertyPanel::fitWidth(int width)
+{
+    // Порог — четыре кнопки в ряд: в такой ширине помещаются и подписи слева от полей.
+    int row = layout()->contentsMargins().left() + layout()->contentsMargins().right() + 3 * m_buttons->spacing();
+    for (const QPushButton *b : {m_full, m_merge, m_dup, m_del})
+        row += b->sizeHint().width();
+    const bool narrow = width < row;
+    if (narrow == m_narrow)
+        return;
+    m_narrow = narrow;
+    m_form->setRowWrapPolicy(narrow ? QFormLayout::WrapAllRows : QFormLayout::WrapLongRows);
+    m_form->setLabelAlignment((narrow ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter);
+    placeButtons(narrow ? 2 : 4);
 }
 
 void PropertyPanel::build()
@@ -385,24 +410,23 @@ void PropertyPanel::build()
     m_filletR = mmSpin();
     m_filletR->setRange(0.0, 100000);
     m_filletR->setValue(5.0);
+    m_filletR->setMinimumWidth(90);     // просит место под сто метров; в узкой панели хватает и этого
     m_fillet = new QPushButton(tpl::tr("Скруглить", "Round off"));
     fl->addWidget(m_filletR, 1);
     fl->addWidget(m_fillet);
     m_form->addRow(tpl::tr("Радиус скругления:", "Rounding radius:"), filletRow);
 
     auto *buttons = new QWidget;
-    auto *bl = new QHBoxLayout(buttons);
-    bl->setContentsMargins(0, 0, 0, 0);
+    m_buttons = new QGridLayout(buttons);
+    m_buttons->setContentsMargins(0, 0, 0, 0);
+    m_buttons->setSpacing(6);
     m_full = new QPushButton(tpl::tr("Все свойства...", "All properties..."));
     m_merge = new QPushButton(tpl::tr("Соединить", "Join"));
     m_merge->setObjectName(QStringLiteral("mergeShapes"));
     m_merge->setEnabled(false);
     m_dup = new QPushButton(tpl::tr("Дублировать", "Duplicate"));
     m_del = new QPushButton(tpl::tr("Удалить", "Delete"));
-    bl->addWidget(m_full);
-    bl->addWidget(m_merge);
-    bl->addWidget(m_dup);
-    bl->addWidget(m_del);
+    placeButtons(4);
     root->addWidget(buttons);
     root->addStretch();
 

@@ -6,12 +6,14 @@
 #include <QDoubleSpinBox>
 #include <QLabel>
 #include <QListWidget>
+#include <QPushButton>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 
 #include <cmath>
 
 #include "colorscaledialog.h"
+#include "dtheme.h"
 #include "geometryview.h"
 #include "lang.h"
 #include "placement.h"
@@ -19,6 +21,7 @@
 #include "propertypanel.h"
 #include "settings.h"
 #include "signalpreview.h"
+#include "theme.h"
 
 using namespace tpl;
 
@@ -85,8 +88,64 @@ private slots:
         QCoreApplication::processEvents();
     }
 
+    /// @brief Узкая панель свойств: поля и кнопки помещаются в наименьшую ширину; в широкой вид прежний.
+    void narrowPanel_data()
+    {
+        QTest::addColumn<bool>("english");
+        QTest::newRow("ru") << false;
+        QTest::newRow("en") << true;
+    }
+    void narrowPanel()
+    {
+        QFETCH(bool, english);
+        setEnglish(english);
+        m_p.kernel = Kernel::X;
+        Shape plasma = m_p.shapes.first();
+        plasma.id = 2;
+        plasma.material = Material::Dielectric;
+        plasma.plasma.hasN = plasma.plasma.hasB = plasma.plasma.hasY = plasma.plasma.hasNu = true;
+        m_p.shapes << plasma;
+        Shape thin = m_p.shapes.first();        // стенка в одну ячейку: замечание и кнопка исправления
+        thin.id = 5;
+        thin.yMax = thin.yMin + 1;
+        m_p.shapes << thin;
+        Port port;
+        port.id = 3;
+        port.active = true;
+        m_p.ports << port;
+        Sensor sensor;
+        sensor.id = kSensorIdBase + 1;
+        m_p.sensors << sensor;
+        const QString plain = qApp->styleSheet();
+        theme::uiFontFamily();
+        qApp->setStyleSheet(dtheme::styleSheet());           // отступы и шрифт — как в программе
+        const auto back = qScopeGuard([&] { qApp->setStyleSheet(plain); });
+        PropertyPanel panel;
+        panel.setProject(&m_p);
+        panel.show();
+        constexpr int place = 312;      // 340 без отступа и полосы прокрутки
+        int wide = 0;
+        for (const Selection &s : {Selection{}, Selection{Selection::ShapeBody, 1, -1}, Selection{Selection::ShapeEdge, 1, 0},
+                                   Selection{Selection::ShapeBody, 2, -1}, Selection{Selection::ShapeBody, 5, -1}, Selection{Selection::PortBody, 3, -1},
+                                   Selection{Selection::SensorBody, sensor.id, -1}}) {
+            panel.showSelection(s);
+            panel.fitWidth(2000);
+            const auto *buttons = panel.findChild<QPushButton *>("mergeShapes")->parentWidget();
+            wide = buttons->sizeHint().height();
+            panel.fitWidth(place);
+            QCoreApplication::processEvents();
+            QVERIFY2(panel.minimumSizeHint().width() <= place,
+                     qPrintable(QString("вид %1: %2").arg(int(s.kind)).arg(panel.minimumSizeHint().width())));
+            QVERIFY(buttons->sizeHint().height() > wide * 3 / 2);
+            panel.fitWidth(2000);
+            QCOMPARE(buttons->sizeHint().height(), wide);
+        }
+        setEnglish(false);
+    }
+
     void cleanup()
     {
+        setEnglish(false);
         delete m_view;
         delete m_panel;
     }

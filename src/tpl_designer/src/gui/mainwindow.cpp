@@ -51,6 +51,7 @@
 #include <QFileInfo>
 #include <QFileDialog>
 #include <QFormLayout>
+#include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QIcon>
@@ -66,6 +67,7 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollArea>
+#include <QSettings>
 #include <QShortcut>
 #include <QSignalBlocker>
 #include <QScrollBar>
@@ -746,7 +748,8 @@ QWidget *MainWindow::buildGeometryPage()
 
     auto *split = new QSplitter(Qt::Horizontal);
     split->setChildrenCollapsible(false);
-    split->setHandleWidth(6);
+    split->setHandleWidth(8);
+    split->setObjectName(QStringLiteral("geometrySplitter"));
 
     auto *canvasBox = new QWidget;
     auto *cl = new QVBoxLayout(canvasBox);
@@ -780,25 +783,28 @@ QWidget *MainWindow::buildGeometryPage()
     // а ширина у неё разная — панель справа то шире, то уже. 56 px хватало ровно на
     // три, и последняя строка обрезалась краем.
     status->setFixedHeight(68);
-    auto *sl = new QHBoxLayout(status);
+    auto *sl = new QGridLayout(status);
     sl->setContentsMargins(0, 0, 0, 0);
+    sl->setSpacing(0);
     m_hint = new QLabel;
     m_hint->setProperty("mute", true);
     m_hint->setWordWrap(true);
     // Ignored по горизонтали: подсказка подстраивается под доступную ширину и
     // никогда не расталкивает соседей своим текстом.
-    m_hint->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
-    m_hint->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    m_hint->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+    m_hint->setAlignment(Qt::AlignLeft | Qt::AlignTop);
     m_cursor = new QLabel;
     m_cursor->setProperty("dim", true);
     m_cursor->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     // Ширина фиксированная: иначе подпись координат растёт под курсором и
     // расталкивает соседние панели.
     m_cursor->setFixedWidth(210);
-    sl->addWidget(m_hint, 1);
-    sl->addWidget(m_cursor);
+    // Координаты — под подсказкой: рядом с ними в узком чертеже ей не оставалось места.
+    sl->addWidget(m_hint, 0, 0);
+    sl->addWidget(m_cursor, 1, 0, Qt::AlignRight);
+    sl->setRowStretch(0, 1);
     cl->addWidget(status);
-    canvasBox->setMinimumWidth(320);
+    canvasBox->setMinimumWidth(260);
     split->addWidget(canvasBox);
 
     auto *rightBox = new QWidget;
@@ -832,31 +838,43 @@ QWidget *MainWindow::buildGeometryPage()
     connect(delInList, &QShortcut::activated, this, [this] { m_view->deleteSelected(); });
 
     m_panel = new PropertyPanel;
-    auto *panelScroll = new QScrollArea;
+    // Панель узнаёт ширину места, а не свою: своя не бывает меньше того, что просят поля.
+    struct Scroll : QScrollArea {
+        PropertyPanel *panel = nullptr;
+        void resizeEvent(QResizeEvent *e) override
+        {
+            QScrollArea::resizeEvent(e);
+            panel->fitWidth(viewport()->width());
+        }
+    };
+    auto *panelScroll = new Scroll;
+    panelScroll->panel = m_panel;
     panelScroll->setWidgetResizable(true);
     panelScroll->setFrameShape(QFrame::NoFrame);
     panelScroll->setWidget(m_panel);
-    panelScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     rl->addWidget(panelScroll, 1);
 
     // ⚠️ Ширину правой панели считаем от того, что она РЕАЛЬНО просит при текущем
     // шрифте, а не магическим числом (было 300…460 и 340 в setSizes).
     //
     // Числа подбирались под Segoe UI, и на Linux, где системный шрифт заметно шире,
-    // ряд кнопок «Все свойства… | Дублировать | Удалить» в 340 px не влезал: у
-    // прокрутки выключен горизонтальный ползунок, поэтому кнопка «Удалить» просто
-    // обрезалась краем окна. Спросить у панели её собственный sizeHint — и ширина
+    // ряд кнопок «Все свойства… | Дублировать | Удалить» в 340 px не влезал. Спросить у панели её собственный sizeHint — и ширина
     // окажется верной на любом шрифте любой системы.
     const int wantRight = std::max(300, m_panel->sizeHint().width()
                                             + panelScroll->verticalScrollBar()->sizeHint().width()
                                             + 18);
-    rightBox->setMinimumWidth(wantRight);
-    rightBox->setMaximumWidth(std::max(500, wantRight + 40));
+    // Это только начальная ширина: разделитель ходит свободно, пока чертежу и панели хватает места,
+    // узкая панель ставит подписи над полями. Выбранная ширина запоминается.
+    constexpr int leastRight = 340;
+    rightBox->setMinimumWidth(leastRight);
     split->addWidget(rightBox);
+    const QString widthKey = QStringLiteral("view/propertyPanelWidth");
+    const int startRight = std::max(leastRight, QSettings().value(widthKey, wantRight).toInt());
+    connect(split, &QSplitter::splitterMoved, this, [split, widthKey] { QSettings().setValue(widthKey, split->sizes().value(1)); });
 
     split->setStretchFactor(0, 1);
     split->setStretchFactor(1, 0);
-    split->setSizes({900, wantRight});
+    split->setSizes({900, startRight});
     body->addWidget(split, 1);
     l->addLayout(body, 1);
 
