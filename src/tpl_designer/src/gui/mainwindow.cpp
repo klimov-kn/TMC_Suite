@@ -311,6 +311,7 @@ MainWindow::MainWindow(QWidget *parent)
                              "frequencies"));
     connect(calc, &QPushButton::clicked, this, [this] {
         CalculatorDialog dlg(this);
+        dlg.setTask(m_project.delta, m_project.freqs);
         dlg.exec();
     });
     left->addWidget(calc);

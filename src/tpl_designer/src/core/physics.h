@@ -8,6 +8,7 @@
 #pragma once
 
 #include <cmath>
+#include <complex>
 
 /// Формулы среды и волновода — одни и те же для валидатора и для калькулятора в GUI.
 ///
@@ -139,6 +140,119 @@ inline double cutoffH10(double aMm, double eps = 1.0)
 inline double cutoffH20(double aMm, double eps = 1.0)
 {
     return 2.0 * cutoffH10(aMm, eps);
+}
+
+/// Электрическая постоянная, Ф/м.
+constexpr double kEps0 = 8.8541878128e-12;
+
+/// 2*pi.
+constexpr double kTwoPi = 6.283185307179586;
+
+/// Квадрат показателя преломления X-волны холодной плазмы СО столкновениями.
+///
+/// n^2 = 1 - X (U - X) / (U (U - X) - Y^2), X = (fp/f)^2, Y = fce/f, U = 1 - jZ, Z = nu/(2 pi f)
+/// (формула Эпплтона — Хартри для волны поперёк B с E поперёк B). Временной множитель exp(+j w t):
+/// у поглощающей среды мнимая часть отрицательная. Без поля B это модель Друде: 1 - X/U.
+/// @brief Вычисляет комплексное n^2 X-волны с частотой столкновений.
+/// @param[in] fpGHz   плазменная частота, ГГц.
+/// @param[in] fceGHz  циклотронная частота, ГГц.
+/// @param[in] nu      частота столкновений электронов, 1/с.
+/// @param[in] fGHz    частота волны, ГГц (> 0).
+/// @return n^2; бесконечность — ровно верхний гибридный резонанс без столкновений.
+/// @see https://www.tamic.ru/docs/theory/plasma.html#cutoffs
+inline std::complex<double> xModeEpsilon(double fpGHz, double fceGHz, double nu, double fGHz)
+{
+    using C = std::complex<double>;
+    if (!(fGHz > 0.0) || !(fpGHz > 0.0))
+        return C(1.0, 0.0);
+    const double x = (fpGHz / fGHz) * (fpGHz / fGHz);
+    const double y = fceGHz / fGHz;
+    const C u(1.0, -nu / (kTwoPi * fGHz * 1e9));
+    if (y == 0.0)
+        return 1.0 - x / u;
+    const C den = u * (u - x) - y * y;
+    if (std::abs(den) == 0.0)
+        return C(HUGE_VAL, 0.0);
+    return 1.0 - x * (u - x) / den;
+}
+
+/// Чем заменить столкновения в задании: ядро X считает плазму без столкновений, а потери
+/// вводит проводимостью sigma (блоки `*_STAT_S`), одинаковой на всех частотах.
+/// @brief Концентрация и проводимость, равносильные плазме со столкновениями на одной частоте.
+struct CollisionLoss {
+    double n = 0.0;     ///< концентрация для блока `*_STAT_N`, м^-3
+    double sigma = 0.0; ///< проводимость для блока `*_STAT_S`, См/м
+};
+
+/// @brief Пересчитывает частоту столкновений в N и sigma для задания (модель Друде).
+///
+/// eps = 1 - wp^2/(w^2 + nu^2) - j (nu/w) wp^2/(w^2 + nu^2), поэтому
+/// N' = N w^2/(w^2 + nu^2), sigma = eps0 wp^2 nu/(w^2 + nu^2).
+/// ⚠️ Точно без поля B и только на частоте `fGHz`: у ядра sigma и N' от частоты не зависят.
+/// С полем B — приближение: столкновения входят в тензор плазмы, а не добавляются к нему.
+/// @param[in] n     концентрация электронов, м^-3.
+/// @param[in] nu    частота столкновений, 1/с.
+/// @param[in] fGHz  рабочая частота, ГГц (> 0).
+/// @return N' и sigma; при `nu <= 0` или `n <= 0` — исходная N и нулевая sigma.
+inline CollisionLoss collisionLoss(double n, double nu, double fGHz)
+{
+    CollisionLoss r;
+    r.n = n;
+    if (!(nu > 0.0) || !(n > 0.0) || !(fGHz > 0.0))
+        return r;
+    const double w = kTwoPi * fGHz * 1e9;
+    const double wp = kTwoPi * plasmaFreqGHz(n) * 1e9;
+    const double d = w * w + nu * nu;
+    r.n = n * w * w / d;
+    r.sigma = kEps0 * wp * wp * nu / d;
+    return r;
+}
+
+/// @brief Обратный пересчёт: частота столкновений по N и sigma задания на частоте `fGHz`.
+///
+/// Из формул `collisionLoss`: nu/w = sigma w / (eps0 wp'^2), где wp' — по N' задания.
+/// @param[in] nTask  концентрация из задания N', м^-3.
+/// @param[in] sigma  проводимость из задания, См/м.
+/// @param[in] fGHz   рабочая частота, ГГц.
+/// @return nu, 1/с; 0 — потерь или плазмы нет.
+inline double collisionFreq(double nTask, double sigma, double fGHz)
+{
+    if (!(nTask > 0.0) || !(sigma > 0.0) || !(fGHz > 0.0))
+        return 0.0;
+    const double w = kTwoPi * fGHz * 1e9;
+    const double wp = kTwoPi * plasmaFreqGHz(nTask) * 1e9;
+    return sigma * w * w / (kEps0 * wp * wp);
+}
+
+/// @brief Тангенс угла потерь диэлектрика по проводимости: tg d = sigma / (w eps0 eps).
+/// @param[in] sigma  проводимость, См/м.
+/// @param[in] eps    относительная проницаемость (> 0).
+/// @param[in] fGHz   частота, ГГц (> 0).
+/// @return tg d; 0 при неверных аргументах.
+inline double lossTangent(double sigma, double eps, double fGHz)
+{
+    return eps > 0.0 && fGHz > 0.0 ? sigma / (kTwoPi * fGHz * 1e9 * kEps0 * eps) : 0.0;
+}
+
+/// @brief Проводимость, дающая заданный tg d на частоте `fGHz`: sigma = w eps0 eps tg d.
+///
+/// ⚠️ У ядра sigma постоянна по частоте, поэтому tg d на свипе убывает как 1/f.
+/// @param[in] tanD  тангенс угла потерь.
+/// @param[in] eps   относительная проницаемость (> 0).
+/// @param[in] fGHz  частота, ГГц.
+/// @return sigma, См/м.
+inline double sigmaForLossTangent(double tanD, double eps, double fGHz)
+{
+    return eps > 0.0 && fGHz > 0.0 ? tanD * kTwoPi * fGHz * 1e9 * kEps0 * eps : 0.0;
+}
+
+/// @brief Затухание плоской волны в среде: 8.686 * k0 * |Im n|.
+/// @param[in] eps   комплексная проницаемость (Im <= 0).
+/// @param[in] fGHz  частота, ГГц.
+/// @return Затухание, дБ/мм.
+inline double attenuationDbPerMm(std::complex<double> eps, double fGHz)
+{
+    return 8.685889638 * kTwoPi * fGHz / kLightSpeed * std::fabs(std::sqrt(eps).imag());
 }
 
 } // namespace tpl

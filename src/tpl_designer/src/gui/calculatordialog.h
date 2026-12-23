@@ -8,12 +8,14 @@
 #pragma once
 
 #include <QDialog>
+#include <QVector>
 
 QT_BEGIN_NAMESPACE
 class QDoubleSpinBox;
 class QLabel;
 class QLineEdit;
 QT_END_NAMESPACE
+class PlasmaBandStrip;
 
 /// Калькулятор среды и волновода.
 ///
@@ -39,6 +41,13 @@ public:
     /// @param[in] parent  родительское окно (владелец диалога), может быть `nullptr`.
     explicit CalculatorDialog(QWidget *parent = nullptr);
 
+    /// @brief Подставляет в поля данные открытого задания: шаг сетки и полосу частот.
+    ///
+    /// Рабочей становится середина полосы. Само задание окно не меняет.
+    /// @param[in] deltaMm  шаг сетки DELTA, мм (> 0).
+    /// @param[in] freqs    частоты шагов, ГГц; пусто — поля частот остаются прежними.
+    void setTask(double deltaMm, const QVector<double> &freqs);
+
 private:
     /// @brief Пересчитывает пару «ширина волновода — отсечки H10/H20».
     ///
@@ -52,6 +61,9 @@ private:
     /// Входные поля — проницаемость eps (может быть <= 0, тогда выводится предупреждение
     /// о запредельной среде) и частота (ГГц); длины волн выводятся в мм.
     void recalcDielectric();
+    /// @brief Пересчитывает пару «tg d — проводимость sigma» диэлектрика на частоте поля «На частоте».
+    /// @param[in] fromTan  true — исходное tg d, false — sigma.
+    void recalcLoss(bool fromTan);
     /// @brief Пересчитывает пару «концентрация N, поле B — частоты f_p, f_ce» и отсечки X-моды.
     ///
     /// Отсечки `f_L`, `f_R` и верхний гибридный резонанс считает `tpl::plasmaBands` —
@@ -84,6 +96,10 @@ private:
     QDoubleSpinBox *m_eps = nullptr;
     /// Частота для расчёта длины волны, ГГц.
     QDoubleSpinBox *m_freq = nullptr;
+    /// Тангенс угла потерь tg d на частоте `m_freq`.
+    QDoubleSpinBox *m_tanD = nullptr;
+    /// Проводимость sigma, См/м (для блока `*_STAT_S`).
+    QDoubleSpinBox *m_sigma = nullptr;
     /// Итог по диэлектрику: добавка eps-1 для задания, длины волн в вакууме и в среде, мм.
     QLabel *m_epsOut = nullptr;
 
@@ -96,6 +112,18 @@ private:
     QDoubleSpinBox *m_b = nullptr;
     /// Циклотронная частота f_ce, ГГц.
     QDoubleSpinBox *m_fce = nullptr;
-    /// Итог по плазме: отсечки X-моды f_L, f_R, верхний гибридный резонанс, f_p, ГГц.
+    /// Частота столкновений электронов, 1/с, текстом; 0 — без столкновений.
+    QLineEdit *m_nu = nullptr;
+    /// Рабочая частота, ГГц: на ней считаются eps, длина волны и замена столкновений.
+    QDoubleSpinBox *m_plasmaFreq = nullptr;
+    /// Шаг сетки DELTA, мм: по нему — число шагов на длину волны в плазме.
+    QDoubleSpinBox *m_delta = nullptr;
+    /// Начало полосы частот, ГГц.
+    QDoubleSpinBox *m_bandLo = nullptr;
+    /// Конец полосы частот, ГГц.
+    QDoubleSpinBox *m_bandHi = nullptr;
+    /// Полоса с зонами «проходит / не проходит / резонанс».
+    PlasmaBandStrip *m_strip = nullptr;
+    /// Итог по плазме: отсечки, eps на рабочей частоте, длина волны, N и sigma для задания.
     QLabel *m_plasmaOut = nullptr;
 };

@@ -53,6 +53,13 @@ tmc_add_test(tst_tplcanvas FILES tst_tplcanvas.cpp ${TPL_GUI}/geometryview.cpp $
     ${TPL_GUI}/epstabledialog.cpp ${TPL_GUI}/settings.cpp ${TPL_GUI}/dtheme.cpp ${TPL_GUI}/signalpreview.cpp
     ${TPL_GUI}/signalgallery.cpp ${TPL_GUI}/portdialog.cpp ${TPL_GUI}/spinkeep.h LIBS tpl_core tmc_ui_base tmc_compute Qt6::Widgets)
 target_include_directories(tst_tplcanvas PRIVATE ${TPL_GUI})
+# Плазма: столкновения, eps X-волны, tg d, калькулятор среды.
+tmc_add_test(tst_plasma FILES tst_plasma.cpp ${TPL_GUI}/calculatordialog.cpp ${TPL_GUI}/plasmabandstrip.cpp
+    ${TPL_GUI}/dtheme.cpp LIBS tpl_core tmc_ui_base Qt6::Widgets)
+target_include_directories(tst_plasma PRIVATE ${TPL_GUI})
+# Эталон «слоистый слой» и сверка с ядрами H и X, собранными build_win.sh.
+tmc_add_test(tst_slab PRELUDE FILES tst_slab.cpp LIBS tmcgrout_gui)
+target_compile_definitions(tst_slab PRIVATE TMC_KERNEL_DIR="${CMAKE_SOURCE_DIR}/dist/win64/bin")
 # Сложение импульсов нескольких входов в точке: расчёт задержек и окно.
 tmc_add_test(tst_focus FILES tst_focus.cpp ${TPL_GUI}/focuswindow.cpp ${TPL_GUI}/kernelrun.cpp
     LIBS tpl_core tmc_viewer_ui tmc_kernel_link Qt6::Widgets)
