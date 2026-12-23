@@ -19,6 +19,10 @@
 
 ### Добавлено
 
+- **Полярная диаграмма направленности (TMC_DN, дуга датчиков в TMCROS):** 0° — вверху, задние лепестки — внизу. На выбор:
+  0° вверху, главный лепесток вверху или 0° справа, как раньше; углы — против часовой стрелки или по часовой. На кольце
+  заданного уровня (−3, −10 дБ или любой другой) отмечены все пересечения с диаграммой, у главного лепестка выделена дуга и
+  подписана его ширина.
 - **Цветовые шкалы во всех окнах со шкалой** (FieldView, спектрограмма, карты «время — угол», «частота — угол», карта серии,
   профиль eps и N в TPL Designer): двойной щелчок по полосе или правая кнопка → «Свойства шкалы…». Готовые шкалы — как в
   HFSS, как в CST, Jet, Viridis, прежние шкалы пакета и другие, для фазы — свои, у которых −180° и +180° одного цвета.
@@ -237,6 +241,7 @@
 
 ### Исправлено
 
+- **TMCROS, TMCGROUT, TMC_DN:** цвета кривых с 6-й по 16-ю различимы на тёмном фоне; 6-я и 8-я были одного цвета.
 - **TPL Designer:** при нескольких профилях eps или N цвета каждого теперь соответствуют общим подписям у полосы; длинные
   подписи полосы не обрезаются.
 - **TPL Designer:** имена файлов вариантов с общим началом тега (`slab_N1e17`, `slab_N2e17`) читались как `slab_N` + `1e17`, и после
@@ -295,6 +300,10 @@ kernels' computational code, the formulas and the existing file formats have not
 
 **Added**
 
+- **Polar pattern (TMC_DN, sensor arc in TMCROS):** 0° is at the top and the back lobes are at the bottom. A choice of 0° at
+  the top, the main lobe at the top, or 0° on the right as before; angles run counterclockwise or clockwise. On the ring of
+  the given level (-3, -10 dB or any other) all crossings with the pattern are marked; the main lobe has its arc highlighted
+  and its width written next to it.
 - **Color scales in every window with a scale** (FieldView, spectrogram, time-angle and frequency-angle maps, the series
   map, the eps and N profile in TPL Designer): double-click the bar, or right-click it and choose the scale properties.
   Ready scales: HFSS style, CST style, Jet, Viridis, the previous scales of the package and others; phase has its own, with
@@ -395,6 +404,7 @@ kernels' computational code, the formulas and the existing file formats have not
 
 **Fixed**
 
+- **TMCROS, TMCGROUT, TMC_DN:** curves 6 to 16 have distinct colors on the dark background; the 6th and the 8th were the same.
 - **TPL Designer:** with several eps or N profiles, the colors of each now match the common labels of the bar; long labels
   are no longer cut.
 - **FieldView:** contrast and narrow manual limits cut off the top and bottom of the wave. Now they change only the color, and the

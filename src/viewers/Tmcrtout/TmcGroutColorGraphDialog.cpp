@@ -801,7 +801,7 @@ void CTmcGroutColorGraphDialog::SetDefault()
 					sGrDoc[i].piPoint[9].nX = -TMC_GROUT_POINT_TYPE_X/2;
 					sGrDoc[i].piPoint[9].nY =  0;
 			break;
-		case  5:	sGrDoc[i].LineColor = RGB( 0, 0, 128);
+		case  5:	sGrDoc[i].LineColor = RGB( 79, 125, 255);
 					sGrDoc[i].piPoint[0].nX = -TMC_GROUT_POINT_TYPE_X/2;
 					sGrDoc[i].piPoint[0].nY =  0;
 					sGrDoc[i].piPoint[1].nX =  TMC_GROUT_POINT_TYPE_X/2;
@@ -823,7 +823,7 @@ void CTmcGroutColorGraphDialog::SetDefault()
 					sGrDoc[i].piPoint[9].nX =  0;
 					sGrDoc[i].piPoint[9].nY =  TMC_GROUT_POINT_TYPE_Y/2;
 			break;
-		case  6:	sGrDoc[i].LineColor = RGB( 0, 128, 0);
+		case  6:	sGrDoc[i].LineColor = RGB( 255, 122, 69);
 					sGrDoc[i].piPoint[0].nX =  0;
 					sGrDoc[i].piPoint[0].nY = -TMC_GROUT_POINT_TYPE_Y/2;
 					sGrDoc[i].piPoint[1].nX = -TMC_GROUT_POINT_TYPE_X/2;
@@ -845,7 +845,7 @@ void CTmcGroutColorGraphDialog::SetDefault()
 					sGrDoc[i].piPoint[9].nX =  0;
 					sGrDoc[i].piPoint[9].nY = -TMC_GROUT_POINT_TYPE_Y/2;
 			break;
-		case  7:	sGrDoc[i].LineColor = RGB( 0, 128, 128);
+		case  7:	sGrDoc[i].LineColor = RGB( 232, 95, 184);
 					sGrDoc[i].piPoint[0].nX =  0;
 					sGrDoc[i].piPoint[0].nY = -TMC_GROUT_POINT_TYPE_Y/2;
 					sGrDoc[i].piPoint[1].nX =  TMC_GROUT_POINT_TYPE_X/2;
@@ -867,7 +867,7 @@ void CTmcGroutColorGraphDialog::SetDefault()
 					sGrDoc[i].piPoint[9].nX =  0;
 					sGrDoc[i].piPoint[9].nY = -TMC_GROUT_POINT_TYPE_Y/2;
 			break;
-		case  8:	sGrDoc[i].LineColor = RGB( 128, 20, 0);
+		case  8:	sGrDoc[i].LineColor = RGB( 168, 224, 58);
 					sGrDoc[i].piPoint[0].nX =  0;
 					sGrDoc[i].piPoint[0].nY =  TMC_GROUT_POINT_TYPE_Y/2;
 					sGrDoc[i].piPoint[1].nX = -TMC_GROUT_POINT_TYPE_X/2;
@@ -889,7 +889,7 @@ void CTmcGroutColorGraphDialog::SetDefault()
 					sGrDoc[i].piPoint[9].nX =  0;
 					sGrDoc[i].piPoint[9].nY =  TMC_GROUT_POINT_TYPE_Y/2;
 			break;
-		case  9:	sGrDoc[i].LineColor = RGB( 128, 0, 128);
+		case  9:	sGrDoc[i].LineColor = RGB( 199, 212, 230);
 					sGrDoc[i].piPoint[0].nX =  0;
 					sGrDoc[i].piPoint[0].nY =  TMC_GROUT_POINT_TYPE_Y/2;
 					sGrDoc[i].piPoint[1].nX =  TMC_GROUT_POINT_TYPE_X/2;
@@ -911,7 +911,7 @@ void CTmcGroutColorGraphDialog::SetDefault()
 					sGrDoc[i].piPoint[9].nX =  0;
 					sGrDoc[i].piPoint[9].nY =  TMC_GROUT_POINT_TYPE_Y/2;
 			break;
-		case 10:	sGrDoc[i].LineColor = RGB( 128, 128, 0);
+		case 10:	sGrDoc[i].LineColor = RGB( 224, 49, 80);
 					sGrDoc[i].piPoint[0].nX = -TMC_GROUT_POINT_TYPE_X/2;
 					sGrDoc[i].piPoint[0].nY = -TMC_GROUT_POINT_TYPE_Y/2;
 					sGrDoc[i].piPoint[1].nX = -TMC_GROUT_POINT_TYPE_X/2;
@@ -933,7 +933,7 @@ void CTmcGroutColorGraphDialog::SetDefault()
 					sGrDoc[i].piPoint[9].nX = -TMC_GROUT_POINT_TYPE_X/2;
 					sGrDoc[i].piPoint[9].nY = -TMC_GROUT_POINT_TYPE_Y/2;
 			break;
-		case 11:	sGrDoc[i].LineColor = RGB( 128, 128, 128);
+		case 11:	sGrDoc[i].LineColor = RGB( 26, 154, 131);
 					sGrDoc[i].piPoint[0].nX =  TMC_GROUT_POINT_TYPE_X/2;
 					sGrDoc[i].piPoint[0].nY = -TMC_GROUT_POINT_TYPE_Y/2;
 					sGrDoc[i].piPoint[1].nX =  TMC_GROUT_POINT_TYPE_X/2;
@@ -955,7 +955,7 @@ void CTmcGroutColorGraphDialog::SetDefault()
 					sGrDoc[i].piPoint[9].nX =  TMC_GROUT_POINT_TYPE_X/2;
 					sGrDoc[i].piPoint[9].nY = -TMC_GROUT_POINT_TYPE_Y/2;
 			break;
-		case 12:	sGrDoc[i].LineColor = RGB( 0, 0, 192);
+		case 12:	sGrDoc[i].LineColor = RGB( 201, 160, 62);
 					sGrDoc[i].piPoint[0].nX = -TMC_GROUT_POINT_TYPE_X/4;
 					sGrDoc[i].piPoint[0].nY = -TMC_GROUT_POINT_TYPE_Y/4;
 					sGrDoc[i].piPoint[1].nX = -TMC_GROUT_POINT_TYPE_X/4;
@@ -977,7 +977,7 @@ void CTmcGroutColorGraphDialog::SetDefault()
 					sGrDoc[i].piPoint[9].nX = -TMC_GROUT_POINT_TYPE_X/4;
 					sGrDoc[i].piPoint[9].nY = -TMC_GROUT_POINT_TYPE_Y/4;
 			break;
-		case 13:	sGrDoc[i].LineColor = RGB( 0, 192, 0);
+		case 13:	sGrDoc[i].LineColor = RGB( 122, 85, 214);
 					sGrDoc[i].piPoint[0].nX = -TMC_GROUT_POINT_TYPE_X/4;
 					sGrDoc[i].piPoint[0].nY =  0;
 					sGrDoc[i].piPoint[1].nX =  0;
@@ -999,7 +999,7 @@ void CTmcGroutColorGraphDialog::SetDefault()
 					sGrDoc[i].piPoint[9].nX = -TMC_GROUT_POINT_TYPE_X/4;
 					sGrDoc[i].piPoint[9].nY =  0;
 			break;
-		case 14:	sGrDoc[i].LineColor = RGB( 0, 192, 192);
+		case 14:	sGrDoc[i].LineColor = RGB( 120, 144, 180);
 					sGrDoc[i].piPoint[0].nX = -TMC_GROUT_POINT_TYPE_X/4;
 					sGrDoc[i].piPoint[0].nY = -TMC_GROUT_POINT_TYPE_Y/4;
 					sGrDoc[i].piPoint[1].nX =  0;
@@ -1021,7 +1021,7 @@ void CTmcGroutColorGraphDialog::SetDefault()
 					sGrDoc[i].piPoint[9].nX = -TMC_GROUT_POINT_TYPE_X/4;
 					sGrDoc[i].piPoint[9].nY = -TMC_GROUT_POINT_TYPE_Y/4;
 			break;
-		case 15:	sGrDoc[i].LineColor = RGB( 192, 192, 0);
+		case 15:	sGrDoc[i].LineColor = RGB( 160, 110, 80);
 					sGrDoc[i].piPoint[0].nX =  0;
 					sGrDoc[i].piPoint[0].nY =  TMC_GROUT_POINT_TYPE_Y/4;
 					sGrDoc[i].piPoint[1].nX =  TMC_GROUT_POINT_TYPE_X/4;

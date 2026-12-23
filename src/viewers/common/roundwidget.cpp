@@ -190,6 +190,7 @@ void RoundWidget::paintAll(QPainter &p, const QRectF &area, bool paper) const
     p.setRenderHint(QPainter::Antialiasing);
     paintGrid(p, canvas);
     paintCurves(p, canvas);
+    paintOver(p, canvas);
     p.restore();
 
     // Легенда. Длинное имя сокращается, лишние строки заменяет их число.

@@ -151,6 +151,8 @@ protected:
     /// @param[in,out] p  кисть; область рисования ограничена местом диаграммы
     /// @param[in]     c  место и краски
     virtual void paintGrid(QPainter &p, const Canvas &c) const = 0;
+    /// @brief Рисует отметки поверх кривых.
+    virtual void paintOver(QPainter &, const Canvas &) const {}
     /// @brief Самая длинная подпись снаружи окружности: под неё оставляется место.
     /// @return Текст.
     virtual QString rimLabel() const = 0;

@@ -15,6 +15,7 @@
 #include "roundwindow.h"
 
 QT_BEGIN_NAMESPACE
+class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
 QT_END_NAMESPACE
@@ -28,6 +29,10 @@ struct PolarSettings
     double range = 40;
     /// Уровень, по которому измеряется ширина луча, дБ.
     double level = -3;
+    /// Что смотрит вверх: 0 — угол 0°, 1 — главный лепесток первой кривой, 2 — угол 90° (0° справа, как ось X).
+    int up = 0;
+    /// Углы растут по часовой стрелке.
+    bool clockwise = false;
 };
 
 /// @brief Окно «Полярная диаграмма».
@@ -65,6 +70,8 @@ private:
     void settingsChanged();
     /// @brief Передаёт настройки диаграмме.
     void applySettings();
+    /// @brief Поворачивает диаграмму, как выбрано.
+    void orient();
     /// @brief Заголовки столбцов таблицы маркеров и таблицы данных.
     /// @return Имя, угол, |F|, уровень.
     QStringList headers() const override;
@@ -89,6 +96,10 @@ private:
     QDoubleSpinBox *m_range;
     /// Уровень ширины луча.
     QDoubleSpinBox *m_level;
+    /// Что смотрит вверх.
+    QComboBox *m_up;
+    /// Направление отсчёта углов.
+    QCheckBox *m_clockwise;
     /// Таблица лепестков.
     QTableWidget *m_lobes;
 };

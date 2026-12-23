@@ -90,7 +90,9 @@ QColor themed(COLORREF c, TmcColorRole role, BOOL paper = FALSE)
     if (is(255, 0, 255))   return QColor(0xb0, 0x7c, 0xff);   // accent-2
     if (is(255, 255, 0))   return QColor(0xff, 0xcf, 0x5c);   // accent-3
     if (is(0, 255, 255))   return QColor(0x7f, 0xd8, 0xff);   // голубой
-    if (is(0, 0, 128))     return QColor(0x1a, 0x9a, 0x83);   // тёмный accent
+    if (is(0, 0, 128))     return QColor(0x4f, 0x7d, 0xff);   // 6-я кривая файлов прежних версий
+    if (is(128, 20, 0))    return QColor(0xff, 0x7a, 0x45);   // 9-я кривая
+    if (is(0, 0, 192))     return QColor(0x6a, 0x8c, 0xff);
     if (is(128, 0, 0))     return QColor(0xc2, 0x48, 0x48);
     if (is(0, 128, 0))     return QColor(0x3f, 0xae, 0x68);
     if (is(128, 0, 128))   return QColor(0x7a, 0x55, 0xd6);

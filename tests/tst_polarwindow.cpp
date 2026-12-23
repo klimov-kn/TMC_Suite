@@ -5,6 +5,7 @@
 /// Часть проверок (`tests`).
 #include <QApplication>
 #include <QClipboard>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QLabel>
@@ -102,6 +103,8 @@ private slots:
     void lobes();
     /// @brief Луч на стыке 0°/360°, круговая диаграмма, часть круга, редкая сетка.
     void notes();
+    /// @brief Поворот: 0° вверху, главный лепесток вверху, 0° справа; отметки уровня и ширина — на рисунке.
+    void orientationAndLevel();
     /// @brief Маркер «угол – уровень» ставится щелчком и переживает смену масштаба и данных.
     void markers();
     /// @brief Строка под диаграммой: угол и уровень под указателем.
@@ -215,6 +218,62 @@ void TestPolarWindow::notes()
     QVERIFY(!plain.contains(QStringLiteral("Viewport")) && !plain.contains(QStringLiteral("Область просмотра")));
 }
 
+void TestPolarWindow::orientationAndLevel()
+{
+    QScopedPointer<PolarWindow> w(windowWith({array(0, 10, 30, -180, 180, 1801)}));
+    w->resize(1000, 1000);
+    w->show();
+    QVERIFY(QTest::qWaitForWindowExposed(w.data()));
+    PolarWidget *c = w->chart();
+    const auto near = [](Complex a, Complex b) { return std::abs(a - b) < 2e-3; };
+    QVERIFY(near(c->pointAt(0, 1), Complex(0, 1)));             // 0° — на 12 часов
+    QVERIFY(near(c->pointAt(90, 1), Complex(-1, 0)));
+    auto *up = w->findChild<QComboBox *>(QStringLiteral("up"));
+    auto *clockwise = w->findChild<QCheckBox *>(QStringLiteral("clockwise"));
+    up->setCurrentIndex(1);
+    QVERIFY(near(c->pointAt(30, 1), Complex(0, 1)));            // лепесток вверх, задний — вниз
+    QVERIFY(near(c->pointAt(-150, 1), Complex(0, -1)));
+    clockwise->click();
+    QVERIFY(near(c->pointAt(30, 1), Complex(0, 1)));
+    QVERIFY(near(c->pointAt(120, 1), Complex(1, 0)));
+    up->setCurrentIndex(0);
+    QVERIFY(near(c->pointAt(90, 1), Complex(1, 0)));
+    clockwise->click();
+    up->setCurrentIndex(2);
+    QVERIFY(near(c->pointAt(0, 1), Complex(1, 0)));
+    up->setCurrentIndex(0);
+
+    // Пересечения: у -3 дБ — две границы луча, ниже боковых лепестков — больше; каждое лежит на диаграмме.
+    const auto crossings = [&]() { return c->lobes()[0].crossings; };
+    QCOMPARE(crossings().size(), size_t(2));
+    QCOMPARE(crossings()[0], c->lobes()[0].main[0].low);
+    QCOMPARE(crossings()[1], c->lobes()[0].main[0].high);
+    auto *level = w->findChild<QDoubleSpinBox *>(QStringLiteral("level"));
+    level->setValue(-20);
+    QVERIFY(crossings().size() > 4 && crossings().size() % 2 == 0);
+    for (const double a : crossings()) {
+        Complex sum = 0;
+        for (int k = 0; k < 10; ++k)
+            sum += std::polar(0.1, kPi * k * (std::sin(a * kRad) - 0.5));
+        QVERIFY2(std::fabs(20 * std::log10(std::abs(sum)) + 20) < 0.15 || std::cos(a * kRad) < 0.02, qPrintable(QString::number(a)));
+    }
+    // Точка на рисунке — цветом кривой, в месте пересечения.
+    level->setValue(-3);
+    const QImage image = c->grab().toImage();
+    const double scale = image.width() / double(c->width());
+    for (const double a : crossings()) {
+        const QColor q = image.pixelColor((c->toScreen(c->pointAt(a, std::pow(10.0, -3 / 20.0))) * scale).toPoint());
+        QVERIFY2(q.green() > 200 && q.red() < 80, qPrintable(q.name()));
+    }
+    if (const QString dir = qEnvironmentVariable("TMC_SHOTS"); !dir.isEmpty()) {
+        w->grab().save(dir + QStringLiteral("/polar_one.png"));
+        QScopedPointer<PolarWindow> many(windowWith({array(0, 10, 0, -180, 180, 1801), array(1, 5, 10, -180, 180, 1801), array(2, 3, -20, -180, 180, 1801, false)}));
+        many->resize(1000, 1000);
+        many->findChild<QDoubleSpinBox *>(QStringLiteral("level"))->setValue(-10);
+        many->grab().save(dir + QStringLiteral("/polar_many.png"));
+    }
+}
+
 void TestPolarWindow::markers()
 {
     const PolarPattern f = array(0, 4, 0, -180, 180, 361);
@@ -225,7 +284,7 @@ void TestPolarWindow::markers()
     const auto index = [&](double a) { return size_t(std::lround(a + 180)); };
     const double v = f.value[index(10)];
     QTest::mouseClick(w->chart(), Qt::LeftButton, Qt::NoModifier,
-                      w->chart()->toScreen(std::polar(w->chart()->radiusOf(v), 10 * kRad)).toPoint());
+                      w->chart()->toScreen(w->chart()->pointAt(10, v)).toPoint());
     QCOMPARE(w->chart()->markers().size(), 1);
     QVERIFY(std::fabs(marker(*w, 0, 1).toDouble() - 10) <= 1);
     const double at = marker(*w, 0, 1).toDouble();
@@ -245,6 +304,7 @@ void TestPolarWindow::cursor()
     w->resize(820, 900);
     w->show();
     QVERIFY(QTest::qWaitForWindowExposed(w.data()));
+    w->findChild<QComboBox *>(QStringLiteral("up"))->setCurrentIndex(2);
     const QLabel *text = w->findChild<QLabel *>(QStringLiteral("cursor"));
     emit w->chart()->cursorMoved(0, -0.5);
     QVERIFY2(text->text().contains(QStringLiteral("-90.0°")), qPrintable(text->text()));
@@ -253,8 +313,11 @@ void TestPolarWindow::cursor()
     QCOMPARE(text->text(), QStringLiteral("—"));
     // Сетка 0 … 360°: тот же угол — 270°.
     QScopedPointer<PolarWindow> full(windowWith({array(0, 4, 0, 0, 360, 361)}));
-    emit full->chart()->cursorMoved(0, -0.5);
+    emit full->chart()->cursorMoved(0.5, 0);    // 0° вверху: справа — 270°
     QVERIFY(full->findChild<QLabel *>(QStringLiteral("cursor"))->text().contains(QStringLiteral("270.0°")));
+    full->findChild<QCheckBox *>(QStringLiteral("clockwise"))->click();
+    emit full->chart()->cursorMoved(0.5, 0);
+    QVERIFY(full->findChild<QLabel *>(QStringLiteral("cursor"))->text().contains(QStringLiteral("90.0°")));
 }
 
 void TestPolarWindow::settings()

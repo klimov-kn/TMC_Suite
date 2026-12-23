@@ -44,6 +44,8 @@ private slots:
     /// @brief Окно «Параметры окна»: графики, картинка и данные активного документа.
     void viewportPanel();
     void language();
+    /// @brief Цвета первых 16 кривых различимы между собой и на тёмном фоне.
+    void curveColors();
     /// @brief Маркеры на графике: мышь, клавиши, таблица, прежнее поведение без маркеров.
     void markers();
     /// @brief Фазовая диаграмма трёх излучателей равна аргументу суммы полей; градусы и радианы согласованы.
@@ -657,6 +659,19 @@ void TestTmcDn::writeEcho(const QString &name, double ghz, double gain, double t
     const QString path = m_dir.filePath(name);
     QDir().mkpath(QFileInfo(path).absolutePath());
     probe::writeText(path, text);
+}
+
+void TestTmcDn::curveColors()
+{
+    CTMCGROUTDoc doc;
+    QList<QColor> all{QColor(0x0a, 0x0e, 0x16)};    // фон
+    for (const auto &g : doc.sGrDoc) {
+        const QColor c = TmcPenColor(COLORREF(g.LineColor));
+        for (const QColor &o : all)
+            QVERIFY2(std::max({std::abs(c.red() - o.red()), std::abs(c.green() - o.green()), std::abs(c.blue() - o.blue())}) > 40,
+                     qPrintable(c.name() + QLatin1Char(' ') + o.name()));
+        all << c;
+    }
 }
 
 /// @brief ЭПР входа 0,3 м, дБ·м.

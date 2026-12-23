@@ -628,8 +628,12 @@ void MainWindow::showPolarPattern()
     settings.scale = app->GetProfileInt("Settings", "PolarScale", settings.scale);
     settings.range = atof(app->GetProfileString("Settings", "PolarRange", "40"));
     settings.level = atof(app->GetProfileString("Settings", "PolarLevel", "-3"));
+    settings.up = app->GetProfileInt("Settings", "PolarUp", settings.up);
+    settings.clockwise = app->GetProfileInt("Settings", "PolarClockwise", settings.clockwise) != 0;
     const auto save = [app](const PolarSettings &s) {
         app->WriteProfileInt("Settings", "PolarScale", s.scale);
+        app->WriteProfileInt("Settings", "PolarUp", s.up);
+        app->WriteProfileInt("Settings", "PolarClockwise", s.clockwise);
         app->WriteProfileString("Settings", "PolarRange", QByteArray::number(s.range).constData());
         app->WriteProfileString("Settings", "PolarLevel", QByteArray::number(s.level).constData());
     };

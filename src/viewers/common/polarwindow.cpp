@@ -6,6 +6,7 @@
 /// @see https://www.tamic.ru/docs/code/viewers-common.html#polar
 #include "polarwindow.h"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QHBoxLayout>
@@ -77,6 +78,18 @@ PolarWindow::PolarWindow(const Source &source, const std::function<size_t()> &st
     m_level->setRange(-60, -0.1);
     m_level->setValue(settings.level);
     m_level->setToolTip(QStringLiteral("The beam width is measured at this level; the dashed circle shows it"));
+    m_up = new QComboBox(this);
+    m_up->setObjectName(QStringLiteral("up"));
+    m_up->addItems({tmci18n::tr("0° вверху", "0° at the top"), tmci18n::tr("Главный лепесток вверху", "Main lobe at the top"),
+                    tmci18n::tr("0° справа", "0° on the right")});
+    m_up->setCurrentIndex(std::clamp(settings.up, 0, 2));
+    m_clockwise = new QCheckBox(tmci18n::tr("По часовой стрелке", "Clockwise"), this);
+    m_clockwise->setObjectName(QStringLiteral("clockwise"));
+    m_clockwise->setChecked(settings.clockwise);
+    m_clockwise->setToolTip(tmci18n::tr("Углы растут по часовой стрелке. Без флажка — против, как поворот на чертеже задания",
+                                        "Angles grow clockwise. Without it - counterclockwise, like a rotation on the task drawing"));
+    controls()->addWidget(m_up);
+    controls()->addWidget(m_clockwise);
     controls()->addWidget(m_scale);
     controls()->addWidget(new QLabel(QStringLiteral("Centre, dB below:"), this));
     controls()->addWidget(m_range);
@@ -90,6 +103,8 @@ PolarWindow::PolarWindow(const Source &source, const std::function<size_t()> &st
     applySettings();
     reload();
     connect(m_scale, &QComboBox::currentIndexChanged, this, &PolarWindow::settingsChanged);
+    connect(m_up, &QComboBox::currentIndexChanged, this, &PolarWindow::settingsChanged);
+    connect(m_clockwise, &QCheckBox::toggled, this, &PolarWindow::settingsChanged);
     connect(m_range, &QDoubleSpinBox::valueChanged, this, &PolarWindow::settingsChanged);
     connect(m_level, &QDoubleSpinBox::valueChanged, this, &PolarWindow::settingsChanged);
     connect(m_chart, &RoundWidget::cursorMoved, this, &PolarWindow::showCursor);
@@ -101,6 +116,21 @@ void PolarWindow::applySettings()
     m_range->setEnabled(m_scale->currentIndex() == 1);
     m_chart->setScale(m_scale->currentIndex() == 1, m_range->value());
     m_chart->setLevel(m_level->value());
+    orient();
+}
+
+void PolarWindow::orient()
+{
+    const int up = m_up->currentIndex();
+    double top = 0;     // угол, который смотрит вверх
+    if (up == 1)
+        for (const tmclobe::Report &r : m_chart->lobes())
+            if (!r.main.empty()) {
+                top = r.main.front().angle;
+                break;
+            }
+    const bool clockwise = m_clockwise->isChecked();
+    m_chart->setOrientation(up == 2 ? 0 : 90 + (clockwise ? top : -top), clockwise);
 }
 
 void PolarWindow::settingsChanged()
@@ -108,6 +138,8 @@ void PolarWindow::settingsChanged()
     m_settings.scale = m_scale->currentIndex();
     m_settings.range = m_range->value();
     m_settings.level = m_level->value();
+    m_settings.up = m_up->currentIndex();
+    m_settings.clockwise = m_clockwise->isChecked();
     applySettings();
     fillLobes();
     if (m_save)
@@ -117,6 +149,7 @@ void PolarWindow::settingsChanged()
 void PolarWindow::reload()
 {
     m_chart->setPatterns(m_source());
+    orient();
     fillLobes();
     fillMarkers();
 }
@@ -128,8 +161,9 @@ void PolarWindow::fillLobes()
                         tmci18n::tr("Боковой, дБ", "Side lobe, dB"), tmci18n::tr("Направление бокового, град", "Side lobe direction, deg")};
     QList<QStringList> rows;
     bool partial = false, several = false, uniform = false, coarse = false, cut = false, empty = false;
-    for (const PolarPattern &f : m_chart->patterns()) {
-        const tmclobe::Report r = tmclobe::analyse(f.angle, f.value, m_level->value());
+    for (int k = 0; k < m_chart->patterns().size(); ++k) {
+        const PolarPattern &f = m_chart->patterns()[k];
+        const tmclobe::Report &r = m_chart->lobes()[size_t(k)];
         QStringList row = {f.name};
         if (r.main.empty()) {
             uniform = uniform || r.uniform;
@@ -165,8 +199,10 @@ void PolarWindow::fillLobes()
     if (rows.isEmpty())
         note << tmci18n::tr("Рассчитанных диаграмм нет.", "There are no calculated patterns.");
     else
-        note << tmci18n::tr("Каждая кривая отнесена к своему максимуму. 0° — ось X, углы против часовой стрелки. Щелчок по кривой ставит маркер.",
-                            "Each curve is normalized to its own maximum. 0° is the X axis, angles run counterclockwise. Click a curve to place a marker.");
+        note << tmci18n::tr("Каждая кривая отнесена к своему максимуму. 0° — ось X задания. Точки на штриховом кольце — пересечения с уровнем, "
+                            "число рядом — ширина главного лепестка. Щелчок по кривой ставит маркер.",
+                            "Each curve is normalized to its own maximum. 0° is the X axis of the task. The dots on the dashed ring are the "
+                            "crossings with the level, the number next to it is the main lobe width. Click a curve to place a marker.");
     if (several)
         note << tmci18n::tr("Главных лепестков несколько: их уровни равны.", "There are several main lobes of equal level.");
     if (uniform)
@@ -208,11 +244,7 @@ void PolarWindow::showCursor(double re, double im)
         setCursorText(QStringLiteral("—"));
         return;
     }
-    double angle = std::atan2(im, re) * 180 / 3.14159265358979323846;
-    const QList<PolarPattern> &all = m_chart->patterns();
-    const bool below = std::any_of(all.begin(), all.end(), [](const PolarPattern &f) { return !f.angle.empty() && f.angle.front() < -1e-9; });
-    if (!below && angle < 0)
-        angle += 360;
+    const double angle = m_chart->angleAt(RoundWidget::Complex(re, im));
     const double value = m_chart->valueOf(radius);
     setCursorText(tmci18n::tr("Угол", "Angle") + QStringLiteral(" = ") + QString::number(angle, 'f', 1) + QStringLiteral("°;  |F| = ")
                   + numberText(value, 4) + QStringLiteral(";  ") + levelText(decibels(value), 4) + tmci18n::tr(" дБ", " dB"));

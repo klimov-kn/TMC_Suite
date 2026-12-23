@@ -12,6 +12,7 @@
 #include <cmath>
 #include <utility>
 
+#include "i18n/tmci18n.h"
 #include "theme.h"
 
 namespace {
@@ -35,6 +36,7 @@ double roundStep(double least)
 void PolarWidget::setPatterns(const QList<PolarPattern> &patterns)
 {
     m_patterns = patterns;
+    findLobes();
     rebuild();
 }
 
@@ -54,7 +56,16 @@ void PolarWidget::setRim(double rim)
 void PolarWidget::setLevel(double db)
 {
     m_level = db;
+    findLobes();
     update();
+}
+
+void PolarWidget::findLobes()
+{
+    m_lobes.clear();
+    if (m_level < 0)
+        for (const PolarPattern &f : m_patterns)
+            m_lobes.push_back(tmclobe::analyse(f.angle, f.value, m_level));
 }
 
 void PolarWidget::setOrientation(double zero, bool clockwise)
@@ -171,7 +182,70 @@ void PolarWidget::paintGrid(QPainter &p, const Canvas &c) const
         const double r = radiusOf(std::pow(10.0, m_level / 20)) * c.radius;
         p.setPen(QPen(c.paper ? theme::warn().darker(140) : theme::warn(), 1.4, Qt::DashLine));
         p.drawEllipse(zero, r, r);
+        if (r > 2 * line) {
+            const QString text = QString::number(m_level, 'g', 4) + tmci18n::tr(" дБ", " dB");
+            const double w = fm.horizontalAdvance(text) + 6;
+            const QPointF at = c.at(r / c.radius * rimPoint(along + 180));
+            const QRectF box(at.x() - w / 2, at.y() - line / 2, w, line);
+            p.fillRect(box, c.paper ? QColor(Qt::white) : chartLook().back);
+            p.drawText(box, Qt::AlignCenter, text);
+        }
     }
     if (m_backdrop)
         m_backdrop(p, zero, c.radius, c.paper);
+}
+
+void PolarWidget::paintOver(QPainter &p, const Canvas &c) const
+{
+    const double ring = radiusOf(std::pow(10.0, m_level / 20));
+    if (!(m_level < 0) || !(ring > 0))
+        return;
+    const QFontMetricsF fm(p.font(), p.device());
+    const QColor back = c.paper ? QColor(Qt::white) : chartLook().back;
+    QList<QRectF> taken;
+    for (size_t k = 0; k < m_lobes.size(); ++k) {
+        if (curveHidden(int(k)))
+            continue;
+        const QColor color = c.paper ? shownColor(int(k)).darker(150) : shownColor(int(k));
+        const tmclobe::Report &r = m_lobes[k];
+        for (const tmclobe::Lobe &l : r.main) {
+            if (std::isnan(l.low) || std::isnan(l.high) || l.openLow || l.openHigh)
+                continue;
+            // Лучи к границам и дуга между ними.
+            QColor thin = color;
+            thin.setAlphaF(0.6f);
+            p.setPen(QPen(thin, 1, Qt::DotLine));
+            for (const double a : {l.low, l.high})
+                p.drawLine(c.at(0), c.at(ring * rimPoint(a)));
+            QPolygonF arc;
+            for (int i = 0; i <= 60; ++i)
+                arc << c.at(ring * rimPoint(l.low + (l.high - l.low) * i / 60));
+            p.setPen(QPen(color, 2.6));
+            p.drawPolyline(arc);
+
+            // Число — у границы снаружи кольца, на первом свободном месте.
+            const double width = l.high - l.low;
+            const QString text = QString::number(width, 'f', width < 10 ? 2 : 1) + QChar(0x00B0);
+            const double w = fm.horizontalAdvance(text) + 8, h = fm.height();
+            bool placed = false;
+            for (int turn = 0; turn < 48 && !placed; ++turn) {
+                const double aside = 4 + 4 * (turn / 2), angle = turn % 2 ? l.low - aside : l.high + aside;
+                const Complex rim = rimPoint(angle);
+                const QPointF at = c.at((ring + 0.03) * rim) + QPointF(rim.real() * w / 2, -rim.imag() * h / 2);
+                const QRectF box(at.x() - w / 2, at.y() - h / 2, w, h);
+                if (std::any_of(taken.begin(), taken.end(), [&](const QRectF &t) { return t.intersects(box); }))
+                    continue;
+                p.fillRect(box, back);
+                p.setPen(color);
+                p.drawText(box, Qt::AlignCenter, text);
+                taken << box.adjusted(-2, -1, 2, 1);
+                placed = true;
+            }
+        }
+        p.setPen(QPen(back, 1));
+        p.setBrush(color);
+        for (const double a : r.crossings)
+            p.drawEllipse(c.at(ring * rimPoint(a)), 4, 4);
+        p.setBrush(Qt::NoBrush);
+    }
 }

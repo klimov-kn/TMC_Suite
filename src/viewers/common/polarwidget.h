@@ -4,10 +4,11 @@
 /// @brief Полярная диаграмма: линейный масштаб или децибелы, окружность уровня; кривые и маркеры — в `roundwidget.h`.
 ///
 /// Часть модуля «Общие средства вьюверов», библиотека `tmc_viewer_ui`. Угол отсчитывается от оси X
-/// против часовой стрелки, как в файлах `.DAT`: 0° — справа, 90° — сверху. Только поток интерфейса.
+/// против часовой стрелки, как в файлах `.DAT`; где на рисунке 0° — задаёт `setOrientation`. Только поток интерфейса.
 /// @see https://www.tamic.ru/docs/code/viewers-common.html#polar
 #pragma once
 
+#include "lobetools.h"
 #include "roundwidget.h"
 
 #include <functional>
@@ -50,7 +51,7 @@ public:
     /// @param[in] rim  в децибелах — уровень, дБ; в линейном масштабе — значение, больше 0. Значения кривых
     ///                 по-прежнему относятся к внешней окружности
     void setRim(double rim);
-    /// @brief Задаёт штриховую окружность уровня.
+    /// @brief Задаёт штриховую окружность уровня: на ней отмечаются пересечения с диаграммами и ширина главных лепестков.
     /// @param[in] db  уровень, дБ относительно внешней окружности; 0 — окружности нет
     void setLevel(double db);
     /// @brief Отмечает кружками первую и последнюю точки: у кривой по частоте видно направление.
@@ -63,6 +64,13 @@ public:
     /// @param[in] z  точка плоскости
     /// @return Угол, градусы: 0 … 360, а если у кривых есть отрицательные углы, -180 … 180.
     double angleAt(Complex z) const;
+    /// @brief Точка диаграммы.
+    /// @param[in] angle  угол, градусы
+    /// @param[in] value  модуль |F|
+    /// @return Точка плоскости при нынешних масштабе и повороте.
+    Complex pointAt(double angle, double value) const { return radiusOf(value) * rimPoint(angle); }
+    /// @brief Лепестки и пересечения с уровнем, которые показаны на рисунке; порядок — как у диаграмм.
+    const std::vector<tmclobe::Report> &lobes() const { return m_lobes; }
     /// @brief Задаёт рисунок под кривыми, над сеткой.
     /// @param[in] paint  получает кисть, центр диаграммы, радиус внешней окружности в точках и признак печати на
     ///                   белом листе; пусто — рисунка нет
@@ -82,6 +90,8 @@ protected:
     /// @param[in,out] p  кисть
     /// @param[in]     c  место и краски
     void paintGrid(QPainter &p, const Canvas &c) const override;
+    /// @brief Рисует границы главных лепестков, точки пересечения с уровнем и ширину.
+    void paintOver(QPainter &p, const Canvas &c) const override;
     /// @brief Самая длинная подпись угла.
     /// @return Текст.
     QString rimLabel() const override { return QStringLiteral("-150°"); }
@@ -105,6 +115,11 @@ private:
     double m_range = 40;
     /// Величина внешней окружности; NaN — подписи относительные: 0 дБ или 1.
     double m_rim = std::numeric_limits<double>::quiet_NaN();
+    /// @brief Находит лепестки по нынешнему уровню.
+    void findLobes();
+
+    /// Лепестки диаграмм; пусто — уровень не задан.
+    std::vector<tmclobe::Report> m_lobes;
     /// Уровень штриховой окружности, дБ; 0 — нет.
     double m_level = 0;
     /// Подписи углов -180 ... 180 вместо 0 ... 360.

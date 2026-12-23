@@ -139,6 +139,8 @@ ArcWindow::ArcWindow(std::function<QStringList()> files, const ArcSettings &sett
     m_stack = new QStackedWidget(this);
     m_map = new MapWidget(this);
     m_polar = new PolarWidget(this);
+    m_polar->setOrientation(90, false);     // 0° — вверху
+    m_polar->setLevel(-3);
     m_plot = new PlotWidget(this);
     m_plot->setSmallestSpanY(0);
     m_stack->addWidget(m_map);

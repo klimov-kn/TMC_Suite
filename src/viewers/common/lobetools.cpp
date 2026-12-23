@@ -213,6 +213,12 @@ Report analyse(const std::vector<double> &angle, const std::vector<double> &valu
     std::vector<Peak> all = peaks(g, *most);
     std::stable_sort(all.begin(), all.end(), [](const Peak &p, const Peak &q) { return p.value > q.value; });
     const double level = std::pow(10.0, levelDb / 20), first = g.a.front();
+    if (!all.empty())
+        for (long i = 0; g.has(i + 1) && i < g.size(); ++i) {
+            const double at = all.front().value * level;
+            if ((g.y(i) >= at) != (g.y(i + 1) >= at))
+                out.crossings.push_back(g.y(i) >= at ? g.crossing(i, i + 1, at) : g.crossing(i + 1, i, at));
+        }
     std::vector<std::pair<double, double>> taken;   // границы уже найденных главных лепестков
     for (const Peak &p : all) {
         const bool inside = std::any_of(taken.begin(), taken.end(), [&](const std::pair<double, double> &t) {
