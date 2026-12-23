@@ -58,6 +58,8 @@ tmc_add_test(tst_plasma FILES tst_plasma.cpp ${TPL_GUI}/calculatordialog.cpp ${T
     ${TPL_GUI}/profiledialog.cpp ${TPL_GUI}/dtheme.cpp LIBS tpl_core tmc_ui_base Qt6::Widgets)
 target_include_directories(tst_plasma PRIVATE ${TPL_GUI})
 # Эталон «слоистый слой» и сверка с ядрами H и X, собранными build_win.sh.
+tmc_add_test(tst_power PRELUDE FILES tst_power.cpp LIBS tmcgrout_gui)
+target_compile_definitions(tst_power PRIVATE TMC_KERNEL_DIR="${CMAKE_SOURCE_DIR}/dist/win64/bin")
 tmc_add_test(tst_slab PRELUDE FILES tst_slab.cpp LIBS tmcgrout_gui tpl_core)
 target_compile_definitions(tst_slab PRIVATE TMC_KERNEL_DIR="${CMAKE_SOURCE_DIR}/dist/win64/bin")
 # Сложение импульсов нескольких входов в точке: расчёт задержек и окно.

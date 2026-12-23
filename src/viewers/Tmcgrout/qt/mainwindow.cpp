@@ -34,6 +34,8 @@
 #include "faultwindow.h"
 #include "matchwindow.h"
 #include "networkwindow.h"
+#include "balancewindow.h"
+#include "referencewindow.h"
 #include "sensortools.h"
 #include "smithwindow.h"
 #include "TmcPowerBalance.h"
@@ -387,6 +389,8 @@ void MainWindow::createViewportPanel()
     m_viewport->addChart(QStringLiteral("Z, Y, ABCD, non-reciprocity..."), "actionNetwork", [this]() { showNetwork(); });
     m_viewport->addChart(QStringLiteral("Matching analysis..."), "actionMatching", [this]() { showMatching(); });
     m_viewport->addChart(QStringLiteral("Distance to a discontinuity (from S11)..."), "actionFault", [this]() { showFault(); });
+    m_viewport->addChart(QStringLiteral("Power balance and efficiency..."), "actionBalance", [this]() { showBalance(); });
+    m_viewport->addChart(QStringLiteral("Comparison with the exact solution..."), "actionReference", [this]() { showReference(); });
     m_viewport->addChart(QStringLiteral("Phase difference of two curves..."), "actionPhaseDifference", [this]() { showPhaseDifference(); });
     m_viewport->addGraphTools({
         [this]() {
@@ -823,7 +827,8 @@ static std::vector<NetworkFile> networkFiles(const TMC_GR_DOC &doc)
         if (f.freq.empty())
             continue;
         NetworkFile n;
-        n.name = QFileInfo(QString::fromLocal8Bit(name)).fileName();
+        n.path = QString::fromLocal8Bit(name);
+        n.name = QFileInfo(n.path).fileName();
         for (const auto &[input, mode] : f.ports)
             n.ports << QString::number(input) + (mode > 1 ? tmci18n::tr(" (мода %1)", " (mode %1)").arg(mode) : QString());
         for (const double v : f.freq)
@@ -851,6 +856,20 @@ void MainWindow::showNetwork()
     };
     (new NetworkWindow([d]() { return networkFiles(d->doc->grdoc); }, [d]() { return tmcDocStamp(d->doc->grdoc); },
                        settings, save, this))->show();
+}
+
+void MainWindow::showReference()
+{
+    if (TmcDocumentWindow *d = activeDocument())
+        (new ReferenceWindow([d]() { return networkFiles(d->doc->grdoc); }, [d]() { return tmcDocStamp(d->doc->grdoc); },
+                             AfxGetApp()->GetProfileInt("Settings", "ReferenceView", REFERENCE_VIEW_DB),
+                             [](int v) { AfxGetApp()->WriteProfileInt("Settings", "ReferenceView", v); }, this))->show();
+}
+
+void MainWindow::showBalance()
+{
+    if (TmcDocumentWindow *d = activeDocument())
+        (new BalanceWindow([d]() { return networkFiles(d->doc->grdoc); }, [d]() { return tmcDocStamp(d->doc->grdoc); }, this))->show();
 }
 
 void MainWindow::createToolBar()

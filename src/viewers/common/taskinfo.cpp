@@ -60,7 +60,6 @@ double largest(const tpl::Shape &s, double number, const QString &formula)
 }
 
 /// @brief Относится ли файл результатов к заданию; находит вариант геометрии.
-/// @param[in]  o        выходные файлы задания
 /// @param[in]  base     имя файла результатов без хвоста частоты
 /// @param[in]  p        задание
 /// @param[out] variant  номер варианта; -1 — вариантов нет или файл общий
@@ -85,13 +84,14 @@ bool belongs(const tpl::Project &p, const QString &base, int *variant)
     return false;
 }
 
-TaskInfo find(const QString &dataFile)
+} // namespace
+
+TaskFile taskOf(const QString &dataFile)
 {
-    TaskInfo info;
     const QFileInfo file(dataFile);
-    const QString base = QString::fromLocal8Bit(tmclabel::baseName(dataFile.toLocal8Bit().toStdString()).c_str());
+    const QString base = QString::fromStdString(tmclabel::baseName(dataFile.toStdString()));
     if (base.isEmpty())
-        return info;
+        return {};
     for (const QString &folder : {file.absolutePath(), QFileInfo(file.absolutePath()).absolutePath()}) {
         QStringList names = QDir(folder).entryList({QStringLiteral("*.tpl")}, QDir::Files, QDir::Name);
         // Сначала — задание с самым похожим именем.
@@ -116,25 +116,37 @@ TaskInfo find(const QString &dataFile)
             int variant = -1;
             if (!t.ok || !belongs(t.project, base, &variant))
                 continue;
-            info.path = path;
-            info.delta = t.project.delta;
-            const auto top = [](double *to, double v) {
-                if (std::isfinite(v) && !(std::fabs(v) <= std::fabs(*to)))
-                    *to = v;
-            };
-            for (const tpl::Shape &s : t.project.shapes) {
-                if (variant >= 0 && !t.project.variants[variant].isEnabled(s.id))
-                    continue;
-                const tpl::Plasma &pl = s.plasma;
-                if (pl.hasN && pl.nFile.isEmpty())
-                    top(&info.n, largest(s, pl.n, pl.nFormula));
-                if (pl.collides())
-                    top(&info.nu, pl.nu);
-                if (pl.hasB && pl.bFile.isEmpty())
-                    top(&info.b, largest(s, pl.b, pl.bFormula));
-            }
-            return info;
+            return {path, t.project, variant};
         }
+    }
+    return {};
+}
+
+namespace {
+
+/// @brief Выбирает из задания данные для подписи.
+TaskInfo find(const QString &dataFile)
+{
+    TaskInfo info;
+    const TaskFile t = taskOf(dataFile);
+    if (t.path.isEmpty())
+        return info;
+    info.path = t.path;
+    info.delta = t.project.delta;
+    const auto top = [](double *to, double v) {
+        if (std::isfinite(v) && !(std::fabs(v) <= std::fabs(*to)))
+            *to = v;
+    };
+    for (const tpl::Shape &s : t.project.shapes) {
+        if (t.variant >= 0 && !t.project.variants[t.variant].isEnabled(s.id))
+            continue;
+        const tpl::Plasma &pl = s.plasma;
+        if (pl.hasN && pl.nFile.isEmpty())
+            top(&info.n, largest(s, pl.n, pl.nFormula));
+        if (pl.collides())
+            top(&info.nu, pl.nu);
+        if (pl.hasB && pl.bFile.isEmpty())
+            top(&info.b, largest(s, pl.b, pl.bFormula));
     }
     return info;
 }

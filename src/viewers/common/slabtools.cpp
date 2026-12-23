@@ -15,7 +15,7 @@ namespace tmcslab {
 
 Complex layerEps(const Layer &l, double fGHz)
 {
-    Complex e = l.eps;
+    Complex e(l.eps, -l.eps * l.tanD);
     if (l.n > 0)
         e += tpl::xModeEpsilon(tpl::plasmaFreqGHz(l.n), tpl::cyclotronFreqGHz(l.b), l.nu, fGHz) - 1.0;
     if (l.sigma != 0)

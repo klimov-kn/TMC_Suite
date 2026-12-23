@@ -48,6 +48,10 @@ if(TMC_BUILD_GUI)
       curvename.cpp
       axisnames.cpp
       taskinfo.cpp
+      slabtask.cpp
+      radiation.cpp
+      referencewindow.cpp
+      balancewindow.cpp
       mapwidget.cpp
       arcwindow.cpp
       graphmarkers.cpp

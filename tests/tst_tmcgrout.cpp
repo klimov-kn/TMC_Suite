@@ -317,7 +317,7 @@ void TestTmcgrout::viewportPanel()
     probe::setYType(v, TMC_GR_TYPE_WSVR);
     const QString wrong = probe::checkViewport(w, {{"actionSmithChart", "smithWindow"}, {"actionPolarElements", "polarElementWindow"},
                                                    {"actionTwoAxes", "twoAxesWindow"}, {"actionNetwork", "networkWindow"}, {"actionMatching", "matchWindow"},
-                                                   {"actionFault", "faultWindow"}, {"actionPhaseDifference", "phaseDifference"}},
+                                                   {"actionFault", "faultWindow"}, {"actionBalance", "balanceWindow"}, {"actionReference", "referenceWindow"}, {"actionPhaseDifference", "phaseDifference"}},
                                                "IDC_GREDIT_SFILENAME2", m_dir.filePath(QStringLiteral("known.png")));
     QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
 

@@ -105,6 +105,8 @@ private slots:
     void showTwoAxes();
     /// @brief Открывает матрицы Z, Y, ABCD и невзаимность.
     void showNetwork();
+    void showReference();
+    void showBalance();
 
 private:
     /// @brief Наполняет блок графиков окна Viewport: графики в отдельных окнах, картинка и данные, маркеры, вид фазы, флажки.

@@ -9,6 +9,21 @@
 #include <QString>
 
 #include <limits>
+#include <string>
+
+#include "project.h"
+
+/// @brief Задание файла результатов.
+struct TaskFile
+{
+    QString path;           ///< путь к .tpl; пусто — задание не найдено
+    tpl::Project project;   ///< задание
+    int variant = -1;       ///< вариант геометрии, которому принадлежит файл; -1 — вариантов нет
+};
+
+/// @brief Находит и читает задание файла результатов: ищет рядом с файлом и папкой выше.
+/// @param[in] dataFile  путь к файлу результатов
+TaskFile taskOf(const QString &dataFile);
 
 /// @brief Данные задания для подписи кривой.
 struct TaskInfo

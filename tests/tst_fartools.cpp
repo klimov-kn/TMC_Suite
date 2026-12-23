@@ -72,6 +72,18 @@ private slots:
         }
     }
 
+    /// Мощность нитевого источника: 2*|g|^2/(k*Z0) — по контуру и по дальнему полю.
+    void powerOfLineSource()
+    {
+        for (const double freq : {4e9, 8e9}) {
+            const std::string text = contour(freq, 0.15, 0.002, {0.3, -1});
+            const Array a = readArray(text.data(), text.size());
+            const double truth = 2 * 1.09 / (2 * kPi * freq / kC) / TMC_SENSOR_Z0;
+            QVERIFY2(std::fabs(contourPower(a) / truth - 1) < 0.002, qPrintable(QString::number(contourPower(a) / truth)));
+            QVERIFY2(std::fabs(farPower(a, 180) / truth - 1) < 0.01, qPrintable(QString::number(farPower(a, 180) / truth)));
+        }
+    }
+
     void badFiles()
     {
         QVERIFY(!readArray("", 0).valid);

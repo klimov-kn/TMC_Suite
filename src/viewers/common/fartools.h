@@ -56,6 +56,15 @@ Array readArray(const char *data, size_t size);
 /// @param[in] x, y  точка вне контура, м
 Complex fieldAt(const Array &a, double x, double y);
 
+/// @brief Мощность, вышедшая через контур, Вт/м: поток вектора Пойнтинга, средний за период.
+/// @return Число; NaN — шаг контура не определён
+double contourPower(const Array &a);
+
+/// @brief Та же мощность по дальнему полю — интеграл |E|^2 по углам. Служит проверкой `contourPower`.
+/// @param[in] a       излучатели
+/// @param[in] angles  число направлений
+double farPower(const Array &a, int angles);
+
 /// @brief Амплитуда гармоники в окне накопления — тем же суммированием, что у ядра.
 /// @param[in] t, u      сигнал
 /// @param[in] freq      Гц

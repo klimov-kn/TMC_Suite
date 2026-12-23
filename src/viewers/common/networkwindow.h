@@ -18,6 +18,7 @@ QT_END_NAMESPACE
 struct NetworkFile
 {
     QString name;               ///< имя без папки
+    QString path;               ///< полный путь
     QStringList ports;          ///< входы: «1», «2 (мода 3)»
     std::vector<double> freq;   ///< частоты, ГГц
     /// Матрицы по частотам, по строкам; строка — приёмник. NaN — элемент не рассчитан.

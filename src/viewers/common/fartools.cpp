@@ -120,6 +120,40 @@ Complex fieldAt(const Array &a, double x, double y)
     return sum * std::polar(kField, kPi / 4);
 }
 
+double contourPower(const Array &a)
+{
+    // Шаг контура — расстояние между соседними точками одной стороны; медиана не замечает округления координат в файле.
+    Values steps;
+    for (size_t i = 1; i < a.emitters.size(); ++i) {
+        const Emitter &p = a.emitters[i - 1], &q = a.emitters[i];
+        if (p.nx == q.nx && p.ny == q.ny)
+            steps.push_back(std::hypot(q.x - p.x, q.y - p.y));
+    }
+    if (steps.empty())
+        return NAN;
+    std::nth_element(steps.begin(), steps.begin() + long(steps.size() / 2), steps.end());
+    const double delta = steps[steps.size() / 2];
+    double sum = 0;
+    for (const Emitter &e : a.emitters)
+        sum += (e.e * std::conj(e.h)).real();
+    // Поле на контуре: E = e*kField*2*sqrt(lambda)/Delta; поток — Re(E*conj(H))/2 на длине Delta.
+    return sum * 2 * kField * kField * (kC / a.freq) / (delta * TMC_SENSOR_Z0);
+}
+
+double farPower(const Array &a, int angles)
+{
+    const double k = 2 * kPi * a.freq / kC;
+    double sum = 0;
+    for (int i = 0; i < angles; ++i) {
+        const double c = std::cos(2 * kPi * i / angles), s = std::sin(2 * kPi * i / angles);
+        Complex u = 0;
+        for (const Emitter &e : a.emitters)
+            u += (e.e * (c * e.nx + s * e.ny) + e.h) * std::polar(1.0, k * (e.x * c + e.y * s));
+        sum += std::norm(u);
+    }
+    return sum * kField * kField * kPi / angles / TMC_SENSOR_Z0;
+}
+
 Complex tone(const Values &t, const Values &u, double freq, double from, double to)
 {
     if (t.size() < 2 || !(to > from))

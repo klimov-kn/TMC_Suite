@@ -1237,3 +1237,17 @@ Always	Всегда	common/faultwindow.cpp, common/curvename.cpp, tmc_dn/freqmap
 Never	Никогда	common/faultwindow.cpp, common/curvename.cpp, tmc_dn/freqmapwindow.cpp
 Directivity versus frequency...	КНД от частоты…	common/faultwindow.cpp, common/curvename.cpp, tmc_dn/freqmapwindow.cpp
 Directivity	КНД	common/faultwindow.cpp, common/curvename.cpp, tmc_dn/freqmapwindow.cpp
+Comparison with the exact solution (flat layers)	Сравнение с точным решением (плоские слои)	common/referencewindow.cpp
+Comparison with the exact solution...	Сравнение с точным решением…	TMCGROUT
+Power balance and efficiency	Баланс мощности и КПД	common/balancewindow.cpp
+Power balance and efficiency...	Баланс мощности и КПД…	TMCGROUT
+Absorbed power, %	Поглощённая мощность, %	common/referencewindow.cpp
+0 - TEM wave, no cutoff	0 — волна ТЕМ, без отсечки	common/referencewindow.cpp
+Guide width, mm:	Ширина тракта, мм:	common/referencewindow.cpp
+before the layers, mm:	до слоёв, мм:	common/referencewindow.cpp
+after them, mm:	после них, мм:	common/referencewindow.cpp
+Layers from input 1 to input 2:	Слои от входа 1 к входу 2:	common/referencewindow.cpp
+Take from the task	Взять из задания	common/referencewindow.cpp
+Add a layer	Добавить слой	common/referencewindow.cpp
+Remove the layer	Убрать слой	common/referencewindow.cpp
+Excited input:	Возбуждённый вход:	common/balancewindow.cpp
