@@ -140,6 +140,18 @@ private slots:
         m_view->setProject(&m_p);
         QVERIFY(at(103, 31).red() > 180 && at(103, 31).green() > 160);      // 20 — верх шкалы, жёлтый
         QVERIFY(at(103, 57).lightness() < high.lightness());                // 2 — теперь почти низ
+
+        // Вариант серии на том же месте: виден один — верхний, а выбранный в списке закрывает верхний.
+        s.id = 4;
+        s.epsProfile.formula = QStringLiteral("4");
+        m_p.shapes << s;
+        m_view->setProject(&m_p);
+        const QColor top = at(103, 31);         // 4 при размахе 2…4 — верх шкалы
+        QVERIFY2(top.red() > 180 && top.green() > 160, qPrintable(top.name()));
+        m_view->setSelection({Selection::ShapeBody, 3, -1});
+        QVERIFY(at(103, 57).lightness() < high.lightness());        // размах снова до 20
+        m_view->setSelection({});
+        QCOMPARE(at(103, 31), top);
     }
 
     void pointSensor()

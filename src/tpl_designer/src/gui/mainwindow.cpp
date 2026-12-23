@@ -723,6 +723,21 @@ QWidget *MainWindow::buildGeometryPage()
     bar->addAction(tpl::tr("Дублировать", "Duplicate"), this, [this] { m_view->duplicateSelected(); })
         ->setShortcut(QKeySequence(QStringLiteral("Ctrl+D")));
     bar->addAction(tpl::tr("Удалить", "Delete"), this, [this] { m_view->deleteSelected(); });
+
+    // Полный экран: чертёж, кнопки над ним, инструменты и свойства; кнопка — в правом углу, она же возвращает.
+    auto *gap = new QWidget;
+    gap->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    gap->setStyleSheet(QStringLiteral("background: transparent;"));
+    bar->setIconSize(QSize(16, 16));    // высота панели — как без значка
+    bar->addWidget(gap);
+    m_fullAct = bar->addAction(fullScreenIcon(), tpl::tr("Во весь экран", "Full screen"));
+    m_fullAct->setObjectName(QStringLiteral("fullScreenAction"));
+    m_fullAct->setCheckable(true);
+    m_fullAct->setShortcut(QKeySequence(Qt::Key_F11));
+    m_fullAct->setToolTip(tpl::tr("Чертёж во весь экран; выход — F11 или Esc", "The drawing in full screen; leave with F11 or Esc"));
+    if (auto *b = qobject_cast<QToolButton *>(bar->widgetForAction(m_fullAct)))
+        b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    connect(m_fullAct, &QAction::triggered, this, &MainWindow::setDrawingFullScreen);
     l->addWidget(bar);
 
     auto *body = new QHBoxLayout;
@@ -1948,7 +1963,7 @@ void MainWindow::updateDiagnostics()
     // Повторы схлопываем: полсотни одинаковых строк не сообщают больше, чем одна,
     // зато прячут за собой всё остальное.
     for (const QString &e : collapseIssues(d.errors)) {
-        auto *it = new QListWidgetItem(tpl::tr("Ошибка: ", "Error:") + e, m_diag);
+        auto *it = new QListWidgetItem(tpl::tr("Ошибка: ", "Error: ") + e, m_diag);
         it->setForeground(dtheme::danger());
     }
     for (const QString &w : collapseIssues(d.warnings)) {
@@ -1961,6 +1976,27 @@ void MainWindow::updateDiagnostics()
     }
     if (m_generate)
         m_generate->setEnabled(d.ok());
+
+    // Полный экран: панель замечаний скрыта, новое замечание всплывает и гаснет.
+    const QStringList errors = collapseIssues(d.errors), warnings = collapseIssues(d.warnings);
+    if (m_full && m_full->active()) {
+        const bool bad = std::any_of(errors.begin(), errors.end(), [this](const QString &e) { return !m_seenIssues.contains(e); });
+        QStringList fresh;
+        for (const QString &e : bad ? errors : warnings)
+            if (!m_seenIssues.contains(e))
+                fresh << e;
+        if (!fresh.isEmpty()) {
+            const int rest = int(fresh.size()) - 3;
+            fresh = fresh.mid(0, 3);
+            if (rest > 0)
+                fresh << tpl::tr("… и ещё %1", "... and %1 more").arg(rest);
+            showToast(window(), (bad ? tpl::tr("Ошибка: ", "Error: ") : tpl::tr("Внимание: ", "Warning: ")) + fresh.join(QLatin1Char('\n')),
+                      bad ? dtheme::danger() : dtheme::warn(), 6000);
+        } else if (errors.isEmpty()) {
+            showToast(window(), QString(), QColor(), 0);    // исправлено — сообщение больше не нужно
+        }
+    }
+    m_seenIssues = errors + warnings;
 }
 
 void MainWindow::updateMemoryChart()
@@ -2476,6 +2512,32 @@ void MainWindow::redo()
     m_panel->setProject(&m_project);
     m_plan->setProject(&m_project);
     refreshAll();
+}
+
+void MainWindow::setDrawingFullScreen(bool on)
+{
+    if (!m_full) {
+        // Окно верхнего уровня известно только после того, как мастер вставлен в него.
+        m_full = new FullScreen(window(), {});
+        connect(this, &QObject::destroyed, m_full, &QObject::deleteLater);
+        m_full->setBar(false);
+        m_full->setEscape([this] {
+            if (!m_view->drawing())
+                return false;
+            m_view->cancelDrawing();
+            return true;
+        });
+        connect(m_full, &FullScreen::changed, this, [this](bool full) {
+            m_fullAct->setChecked(full);
+            m_fullAct->setText(full ? tpl::tr("Выйти", "Leave") : tpl::tr("Во весь экран", "Full screen"));
+            // Чертёж вписывается в новое место после того, как окно сменило размер.
+            QTimer::singleShot(100, m_view, [this] { m_view->zoomToFit(); });
+        });
+    }
+    if (on)
+        m_full->open(m_stack->widget(1));
+    else
+        m_full->setActive(false);
 }
 
 void MainWindow::updateHistoryButtons()

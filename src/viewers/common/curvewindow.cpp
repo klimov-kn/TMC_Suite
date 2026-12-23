@@ -132,6 +132,7 @@ CurveWindow::CurveWindow(const QString &title, QWidget *parent)
     cursor->setObjectName(QStringLiteral("cursor"));
     bottom->addWidget(cursor, 1);
     m_charts << std::pair([this]() { return m_plot->axisName(ChartWidget::X); }, static_cast<ChartWidget *>(m_plot));
+    bottom->addWidget(fullScreenButton(this));
     bottom->addWidget(chartSettingsButton(this, [this]() {
         QList<std::pair<QString, ChartWidget *>> list;
         for (const auto &[name, chart] : m_charts)

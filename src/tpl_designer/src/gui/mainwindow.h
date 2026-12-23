@@ -8,6 +8,7 @@
 /// @see https://www.tamic.ru/docs/code/tpl-designer.html#gui-wizard
 #pragma once
 
+#include "fullscreen.h"
 #include "geometryview.h"
 #include "meshimport.h"
 #include "project.h"
@@ -256,6 +257,8 @@ private:
     void redo();
     /// @brief Включает кнопки «Отменить» и «Вернуть» по наличию снимков.
     void updateHistoryButtons();
+    /// @brief Показывает страницу «Геометрия» во весь экран или возвращает окно.
+    void setDrawingFullScreen(bool on);
 
     /// Проект в работе — единственное состояние задания.
     tpl::Project m_project;
@@ -365,6 +368,12 @@ private:
     QVector<QToolButton *> m_tools;
     /// Действие «Отменить».
     QAction *m_undoAct = nullptr;
+    /// «Во весь экран» на странице «Геометрия».
+    QAction *m_fullAct = nullptr;
+    /// Полный экран; создаётся при первом включении.
+    QPointer<FullScreen> m_full;
+    /// Показанные раньше замечания: в полном экране всплывают только новые.
+    QStringList m_seenIssues;
     /// Действие «Вернуть».
     QAction *m_redoAct = nullptr;
 

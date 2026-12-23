@@ -25,6 +25,7 @@
 
 #include "colorpicker.h"
 #include "curvewindow.h"
+#include "fullscreen.h"
 #include "i18n/tmci18n.h"
 #include "theme.h"
 
@@ -337,6 +338,19 @@ QPushButton *chartSettingsButton(QWidget *parent, std::function<QList<std::pair<
         for (const auto &[name, chart] : list)
             QObject::connect(menu->addAction(name), &QAction::triggered, chart, [c = chart]() { c->openSettings(); });
         menu->popup(b->mapToGlobal(QPoint(0, 0)) - QPoint(0, menu->sizeHint().height()));
+    });
+    return b;
+}
+
+QPushButton *fullScreenButton(QWidget *parent)
+{
+    QPushButton *b = new QPushButton(fullScreenIcon(), QString(), parent);
+    b->setObjectName(QStringLiteral("fullScreenButton"));
+    b->setAutoDefault(false);
+    b->setToolTip(tmci18n::tr("График во весь экран (F11)", "Chart in full screen (F11)"));
+    QObject::connect(b, &QPushButton::clicked, parent, [parent]() {
+        if (FullScreen *f = FullScreen::of(parent->window()))
+            f->toggle();
     });
     return b;
 }

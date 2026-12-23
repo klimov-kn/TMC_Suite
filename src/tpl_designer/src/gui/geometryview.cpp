@@ -1050,6 +1050,7 @@ void GeometryView::setSelectedIds(const QVector<int> &ids)
 
 void GeometryView::drawBackground(QPainter *p, const QRectF &rect)
 {
+    refreshProfiles();
     p->fillRect(rect, dtheme::bg());
     if (!m_project)
         return;
@@ -1138,7 +1139,7 @@ void GeometryView::drawShape(QPainter *p, const tpl::Shape &s) const
     // холсте видно «здесь диэлектрик», но не видно, где он гуще, — а вся суть профиля
     // именно в этом.
     if (gradient) {
-        if (const EpsField *field = epsField(s)) {
+        if (const EpsField *field = epsField(s); field && !m_covered.contains(s.id)) {
             const QRectF b = field->bounds;
             const QImage &img = epsImage(s);
             p->save();
@@ -1465,25 +1466,48 @@ const GeometryView::EpsField *GeometryView::epsField(const tpl::Shape &s) const
     return &f;
 }
 
-bool GeometryView::epsRange(bool density, double *lo, double *hi) const
+void GeometryView::refreshProfiles() const
 {
-    bool any = false;
+    m_covered.clear();
+    m_profileRange[0] = m_profileRange[1] = QPointF();
+    m_profiles[0] = m_profiles[1] = false;
+    if (!m_project)
+        return;
+    // Варианты задания-серии лежат на одном месте: виден выбранный, иначе верхний.
+    QHash<QString, int> shown;
+    QHash<QString, bool> chosen;
     for (const tpl::Shape &s : m_project->shapes) {
         const EpsField *f = epsField(s);
-        if (!f || f->density != density)
+        if (!f)
             continue;
-        *lo = any ? std::min(*lo, f->lo) : f->lo;
-        *hi = any ? std::max(*hi, f->hi) : f->hi;
-        any = true;
+        const QRectF &b = f->bounds;
+        const QString place = QString::asprintf("%d|%d|%.6g|%.6g|%.6g|%.6g", int(s.kind), int(f->density), b.x(), b.y(), b.width(), b.height());
+        const bool selected = (m_sel.id == s.id && m_sel.kind != Selection::PortBody && m_sel.kind != Selection::SensorBody) || m_multi.contains(s.id);
+        const auto before = shown.constFind(place);
+        if (before != shown.constEnd()) {
+            if (chosen.value(place) && !selected) {
+                m_covered.insert(s.id);
+                continue;
+            }
+            m_covered.insert(before.value());
+        }
+        shown[place] = s.id;
+        chosen[place] = selected;
     }
-    return any;
+    for (const tpl::Shape &s : m_project->shapes) {
+        const EpsField *f = epsField(s);
+        if (!f || m_covered.contains(s.id))
+            continue;
+        QPointF &r = m_profileRange[f->density];
+        r = m_profiles[f->density] ? QPointF(std::min(r.x(), f->lo), std::max(r.y(), f->hi)) : QPointF(f->lo, f->hi);
+        m_profiles[f->density] = true;
+    }
 }
 
 const QImage &GeometryView::epsImage(const tpl::Shape &s) const
 {
-    double lo = 0.0, hi = 0.0;
-    epsRange(!s.hasEpsProfile(), &lo, &hi);
-    EpsField &f = m_epsCache[s.id];     // после epsRange: он мог дополнить таблицу и сдвинуть записи
+    EpsField &f = m_epsCache[s.id];
+    const double lo = m_profileRange[f.density].x(), hi = m_profileRange[f.density].y();
     const colorscale::Choice pick = settings::values().scale;
     const QString colors = colorscale::toText(pick) + QString::asprintf("|%.17g|%.17g", lo, hi);
     if (f.colors == colors && !f.image.isNull())
@@ -1523,7 +1547,7 @@ std::optional<double> GeometryView::epsAt(const QPointF &mm, QString *shapeName,
         // Через кэш: формула уже разобрана для заливки, второй раз разбирать её на
         // каждое движение мыши незачем.
         const EpsField *field = epsField(s);
-        if (!field)
+        if (!field || m_covered.contains(s.id))
             continue;
         const QPointF o = field->origin;
         const auto v = field->prog.evalEps(mm.x() - o.x(), mm.y() - o.y());
@@ -1564,13 +1588,10 @@ void GeometryView::drawEpsColorBar(QPainter *p) const
 
     // Шкала одна: диапазон — объединение профилей одной величины. Если на сцене есть и eps, и N,
     // шкала показывает eps, а N видна в подсказке под курсором.
-    bool density = true;
-    for (const tpl::Shape &s : m_project->shapes)
-        if (const EpsField *f = epsField(s))
-            density &= f->density;
-    double lo = 0.0, hi = 0.0;
-    if (!epsRange(density, &lo, &hi))
+    const bool density = !m_profiles[0];
+    if (!m_profiles[density])
         return;
+    const double lo = m_profileRange[density].x(), hi = m_profileRange[density].y();
 
     p->save();
     p->resetTransform();

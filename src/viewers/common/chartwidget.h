@@ -157,6 +157,8 @@ public:
     /// @brief Меню правой кнопки.
     /// @param[in] at  точка виджета
     virtual QMenu *createMenu(const QPointF &at);
+    /// @brief Показывает график во весь экран или возвращает окно; то же — F11 в окне графика.
+    void toggleFullScreen();
 
 signals:
     /// Изменились маркеры или их отсчёты.
@@ -165,6 +167,8 @@ signals:
     void optionsChanged();
 
 protected:
+    /// @brief Добавляет окну графика клавишу F11.
+    void showEvent(QShowEvent *e) override;
     /// @brief Рисует график на экране.
     void paintEvent(QPaintEvent *) override;
     /// @brief Рисует весь график: фон, оси, кривые, подписи; место — `width()` x `height()`, цвета — `chartLook()`.

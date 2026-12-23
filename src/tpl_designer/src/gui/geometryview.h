@@ -15,6 +15,7 @@
 #include <QHash>
 #include <QImage>
 #include <QPixmap>
+#include <QSet>
 #include <QVector>
 
 #include <optional>
@@ -201,6 +202,8 @@ public:
     /// Бросить незаконченную ломаную / дугу.
     /// @brief Сбрасывает незаконченное рисование, протяжку и перетаскивание.
     void cancelDrawing();
+    /// @brief Идёт рисование: Esc бросает начатое.
+    bool drawing() const { return !m_chain.isEmpty() || m_arcSweep || m_creating; }
 
     /// Сшить несколько линий, дуг и контуров в ОДНУ фигуру.
     ///
@@ -449,8 +452,8 @@ private:
     /// есть хоть один профиль: пустая шкала — это шум.
     /// @param[in] p  рисовальщик (рисует в пикселях окна).
     void drawEpsColorBar(QPainter *p) const;
-    /// @brief Диапазон всех профилей eps (`density` — N); `false` — профилей нет.
-    bool epsRange(bool density, double *lo, double *hi) const;
+    /// @brief Перед рисованием находит видимые профили eps и N и общий диапазон каждой величины.
+    void refreshProfiles() const;
     /// @brief Картинка профиля фигуры в цветах шкалы; поле уже посчитано `epsField`.
     const QImage &epsImage(const tpl::Shape &s) const;
 
@@ -625,6 +628,12 @@ private:
     /// Кэш полей eps по номеру фигуры. mutable: рисование — метод const, а считать
     /// поле по требованию всё равно приходится именно оттуда.
     mutable QHash<int, EpsField> m_epsCache;
+    /// Профили, закрытые другим вариантом того же места.
+    mutable QSet<int> m_covered;
+    /// Диапазон видимых профилей: [0] — eps, [1] — N; x — минимум, y — максимум.
+    mutable QPointF m_profileRange[2];
+    /// Есть ли видимые профили этой величины.
+    mutable bool m_profiles[2] = {false, false};
     /// Место цветовой шкалы профиля, пиксели окна; пусто — шкалы нет.
     mutable QRect m_scaleRect;
 

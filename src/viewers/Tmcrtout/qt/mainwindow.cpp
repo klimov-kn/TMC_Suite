@@ -3,6 +3,7 @@
 ///
 /// Часть модуля «Вьювер TMCROS». Описание методов — в `mainwindow.h`.
 /// @see https://www.tamic.ru/docs/code/tmcros.html#commands
+#include "fullscreen.h"
 #include "aboutbox.h"
 #include "mainwindow.h"
 
@@ -338,6 +339,7 @@ void MainWindow::createMenus()
     statusAction->setCheckable(true);
     statusAction->setChecked(true);
     connect(statusAction, &QAction::toggled, this, [this](bool on) { statusBar()->setVisible(on); });
+    addDocumentFullScreen(this, m_mdi, view);
     view->addAction(statusAction);
 
     QAction *toolbarAction = new QAction(QStringLiteral("&Toolbar"), this);

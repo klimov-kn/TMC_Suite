@@ -62,3 +62,5 @@ private:
 /// @param[in] parent  окно
 /// @param[in] charts  отдаёт графики окна с названиями; если их несколько, кнопка показывает меню
 QPushButton *chartSettingsButton(QWidget *parent, std::function<QList<std::pair<QString, ChartWidget *>>()> charts);
+/// @brief Кнопка «Во весь экран» для окна с графиком; то же — F11.
+QPushButton *fullScreenButton(QWidget *parent);

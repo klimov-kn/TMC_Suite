@@ -8,6 +8,7 @@
 #ifdef TMC_FV_COMMON_ABOUT
 #include "aboutbox.h"
 #include "colorscaledialog.h"
+#include "fullscreen.h"
 #include "i18n/tmci18n.h"
 #endif
 #include "differencedocument.h"
@@ -1347,9 +1348,20 @@ void MainWindow::setFieldFullScreen(bool on)
         m_fullScreenHint->show();
         m_fullScreenHint->raise();
         QTimer::singleShot(3000, m_fullScreenHint, &QWidget::hide);
+#ifdef TMC_FV_COMMON_ABOUT
+        // Меню и панели скрыты: такты, графики и сечения — на полоске в углу.
+        QList<QAction *> actions;
+        for (const char *id : {"ID_ANIM_PREV", "ID_ANIM_PLAY", "ID_ANIM_NEXT", "", "ID_FIELD_VALUE", "ID_FIELD_PROFILE", "ID_FIELD_SIGNAL", "", "ID_VIEW_PARAMETERS"})
+            actions << m_actions.value(QLatin1String(id));
+        auto *bar = new FullScreenBar(this, actions);
+        connect(bar, &FullScreenBar::leave, this, [this]() { setFieldFullScreen(false); }, Qt::QueuedConnection);
+        QTimer::singleShot(0, bar, [bar]() { bar->start(); });
+#endif
     } else {
         m_fullScreen = false;
         m_fullScreenHint->hide();
+        if (QWidget *bar = findChild<QWidget *>(QStringLiteral("fullScreenBar"), Qt::FindDirectChildrenOnly))
+            delete bar;
         menuBar()->setMaximumHeight(QWIDGETSIZE_MAX);
         statusBar()->setVisible(m_normalStatusBar);
         showNormal();

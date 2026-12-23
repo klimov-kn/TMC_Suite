@@ -165,6 +165,7 @@ ArcWindow::ArcWindow(std::function<QStringList()> files, const ArcSettings &sett
         bottom->addWidget(b);
         connect(b, &QPushButton::clicked, this, run);
     };
+    bottom->addWidget(fullScreenButton(this));
     bottom->addWidget(chartSettingsButton(this, [this]() { return QList<std::pair<QString, ChartWidget *>>{{QString(), static_cast<ChartWidget *>(m_stack->currentWidget())}}; }));
     button("copyImage", text2("Копировать рисунок", "Copy image"),
            [this]() { QGuiApplication::clipboard()->setPixmap(m_stack->currentWidget()->grab()); });

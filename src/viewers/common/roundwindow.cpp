@@ -81,7 +81,8 @@ RoundWindow::RoundWindow(const QString &title, RoundWidget *chart, const QString
         bottom->addWidget(b);
     }
     m_all->addWidget(strip);
-    bottom->insertWidget(1, chartSettingsButton(this, [this]() { return QList<std::pair<QString, ChartWidget *>>{{QString(), shown()}}; }));
+    bottom->insertWidget(1, fullScreenButton(this));
+    bottom->insertWidget(2, chartSettingsButton(this, [this]() { return QList<std::pair<QString, ChartWidget *>>{{QString(), shown()}}; }));
     m_roundOnly = {clear, print, m_table};
 
     connect(m_chart, &RoundWidget::markersChanged, this, [this]() { fillMarkers(); });

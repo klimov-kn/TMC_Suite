@@ -23,6 +23,15 @@
   0° вверху, главный лепесток вверху или 0° справа, как раньше; углы — против часовой стрелки или по часовой. На кольце
   заданного уровня (−3, −10 дБ или любой другой) отмечены все пересечения с диаграммой, у главного лепестка выделена дуга и
   подписана его ширина.
+- **Полный экран во всех программах просмотра и TPL Designer:** F11 включает и выключает, Esc возвращает окно, кнопка
+  выхода — в правом верхнем углу (в программах просмотра появляется при движении мыши). После выхода размеры и расположение
+  прежние.
+  - TPL Designer, «Геометрия»: кнопка «Во весь экран». Остаются чертёж, кнопки над ним, инструменты и панель свойств. Новая
+    ошибка или предупреждение всплывает на несколько секунд, после выхода видна на обычном месте. Esc во время рисования
+    сначала бросает начатое.
+  - TMCROS, TMCGROUT, TMC_DN: главный график (меню View) и любое отдельное окно графика (кнопка внизу окна, F11 или правый
+    щелчок по графику).
+  - FieldView: в полном экране в углу есть кнопки тактов, значения в точке, профиля вдоль линии, сигнала в точке и параметров.
 - **Цветовые шкалы во всех окнах со шкалой** (FieldView, спектрограмма, карты «время — угол», «частота — угол», карта серии,
   профиль eps и N в TPL Designer): двойной щелчок по полосе или правая кнопка → «Свойства шкалы…». Готовые шкалы — как в
   HFSS, как в CST, Jet, Viridis, прежние шкалы пакета и другие, для фазы — свои, у которых −180° и +180° одного цвета.
@@ -242,6 +251,8 @@
 ### Исправлено
 
 - **TMCROS, TMCGROUT, TMC_DN:** цвета кривых с 6-й по 16-ю различимы на тёмном фоне; 6-я и 8-я были одного цвета.
+- **TPL Designer:** в задании-серии на чертеже виден один вариант профиля — выбранный в списке, иначе верхний, и полоса
+  подписана по нему; раньше варианты накладывались и профиль мог выглядеть почти чёрным.
 - **TPL Designer:** при нескольких профилях eps или N цвета каждого теперь соответствуют общим подписям у полосы; длинные
   подписи полосы не обрезаются.
 - **TPL Designer:** имена файлов вариантов с общим началом тега (`slab_N1e17`, `slab_N2e17`) читались как `slab_N` + `1e17`, и после
@@ -304,6 +315,14 @@ kernels' computational code, the formulas and the existing file formats have not
   the top, the main lobe at the top, or 0° on the right as before; angles run counterclockwise or clockwise. On the ring of
   the given level (-3, -10 dB or any other) all crossings with the pattern are marked; the main lobe has its arc highlighted
   and its width written next to it.
+- **Full screen in all viewers and TPL Designer:** F11 turns it on and off, Esc returns to the window, the exit button is in the
+  top right corner (in the viewers it appears when the mouse moves). Sizes and layout are restored on exit.
+  - TPL Designer, Geometry: the "Full screen" button. The drawing, the buttons above it, the tools and the property panel stay.
+    A new error or warning pops up for a few seconds and is in its usual place after exit. While drawing, Esc first drops what
+    was started.
+  - TMCROS, TMCGROUT, TMC_DN: the main chart (View menu) and any separate chart window (button at the bottom, F11 or
+    right-click on the chart).
+  - FieldView: the corner has buttons for time steps, value at a point, profile along a line, signal at a point and parameters.
 - **Color scales in every window with a scale** (FieldView, spectrogram, time-angle and frequency-angle maps, the series
   map, the eps and N profile in TPL Designer): double-click the bar, or right-click it and choose the scale properties.
   Ready scales: HFSS style, CST style, Jet, Viridis, the previous scales of the package and others; phase has its own, with
@@ -405,6 +424,8 @@ kernels' computational code, the formulas and the existing file formats have not
 **Fixed**
 
 - **TMCROS, TMCGROUT, TMC_DN:** curves 6 to 16 have distinct colors on the dark background; the 6th and the 8th were the same.
+- **TPL Designer:** for a series task the drawing shows one variant of the profile - the one selected in the list, otherwise the
+  top one - and the bar is labeled for it; before, the variants overlapped and the profile could look almost black.
 - **TPL Designer:** with several eps or N profiles, the colors of each now match the common labels of the bar; long labels
   are no longer cut.
 - **FieldView:** contrast and narrow manual limits cut off the top and bottom of the wave. Now they change only the color, and the

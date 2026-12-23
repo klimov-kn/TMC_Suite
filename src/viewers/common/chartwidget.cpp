@@ -5,6 +5,7 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QDialog>
 #include <QDir>
 #include <QKeyEvent>
 #include <QMenu>
@@ -12,6 +13,7 @@
 #include <QPainter>
 #include <QRegularExpression>
 #include <QSettings>
+#include <QShortcut>
 #include <QStandardPaths>
 
 #include <algorithm>
@@ -20,6 +22,7 @@
 #include "chartsettings.h"
 #include "colorpicker.h"
 #include "curvewindow.h"
+#include "fullscreen.h"
 #include "i18n/tmci18n.h"
 #include "theme.h"
 
@@ -660,6 +663,9 @@ QMenu *ChartWidget::createMenu(const QPointF &at)
     item(menu, "chartSettings", tmci18n::tr("Настройки графика…", "Chart settings..."), [this]() { openSettings(); });
     if (hasAxes())
         item(menu, "wholeChart", tmci18n::tr("Показать целиком (двойной щелчок)", "Show the whole chart (double click)"), [this]() { resetRange(); });
+    if (const FullScreen *f = FullScreen::of(window()))
+        item(menu, "fullScreen", f->active() ? tmci18n::tr("Выйти из полного экрана (F11 или Esc)", "Leave full screen (F11 or Esc)")
+                                             : tmci18n::tr("Во весь экран (F11)", "Full screen (F11)"), [this]() { toggleFullScreen(); });
     menu->addSeparator();
     item(menu, "saveImage", tmci18n::tr("Сохранить рисунок (PNG, SVG, PDF)…", "Save image (PNG, SVG, PDF)..."), [this]() { saveChart(this); });
     item(menu, "copyImage", tmci18n::tr("Копировать рисунок", "Copy image"), [this]() { QApplication::clipboard()->setPixmap(grab()); });
@@ -674,6 +680,34 @@ QString ChartWidget::cursorText(double x, double y) const
         return QString::number(v * factor(a), 'g', digits) + (n.isEmpty() || n == QStringLiteral("1") ? QString() : QLatin1Char(' ') + n);
     };
     return QStringLiteral("X = ") + part(X, x, 7) + QStringLiteral(";  Y = ") + part(Y, y, 6);
+}
+
+void ChartWidget::showEvent(QShowEvent *e)
+{
+    QWidget::showEvent(e);
+    QWidget *w = window();
+    if (!qobject_cast<QDialog *>(w) || FullScreen::of(w))
+        return;
+    // Графиков в окне может быть несколько: на экран идёт тот, на который показывает мышь, иначе — самый большой.
+    auto *full = new FullScreen(w, [w]() -> QWidget * {
+        ChartWidget *best = nullptr;
+        for (ChartWidget *c : w->findChildren<ChartWidget *>()) {
+            if (!c->isVisible())
+                continue;
+            if (c->underMouse())
+                return c;
+            if (!best || c->width() * c->height() > best->width() * best->height())
+                best = c;
+        }
+        return best;
+    });
+    QObject::connect(new QShortcut(QKeySequence(Qt::Key_F11), w), &QShortcut::activated, full, &FullScreen::toggle);
+}
+
+void ChartWidget::toggleFullScreen()
+{
+    if (FullScreen *f = FullScreen::of(window()))
+        f->active() ? f->setActive(false) : f->open(this);
 }
 
 void ChartWidget::openSettings()

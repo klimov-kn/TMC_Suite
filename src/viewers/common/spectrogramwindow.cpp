@@ -245,6 +245,7 @@ SpectrogramWindow::SpectrogramWindow(const SpectrumWindow::Source &source, const
     QLabel *cursor = new QLabel(this);
     cursor->setObjectName(QStringLiteral("cursor"));
     bottom->addWidget(cursor, 1);
+    bottom->addWidget(fullScreenButton(this));
     bottom->addWidget(chartSettingsButton(this, [this]() { return QList<std::pair<QString, ChartWidget *>>{{QString(), m_picture}}; }));
     QPushButton *file = new QPushButton(QStringLiteral("Save image..."), this);
     QPushButton *image = new QPushButton(QStringLiteral("Copy image"), this);
