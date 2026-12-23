@@ -388,10 +388,17 @@ void MainWindow::buildActions()
     cmd(QStringLiteral("ID_FIELD_SERIES"), QStringLiteral("Анимация по параметру с&ерии"),
         QStringLiteral("Поле всех вариантов серии по порядку: как меняется картина с ростом N, B, ν или ε"), {},
         [this](FieldPane *p) { openSeries(p); }, nullptr, [](FieldPane *p) { return p->document()->hasData() && !p->document()->isVariants() && !p->document()->isMaximum() && !p->document()->isDifference(); });
-    cmd(QStringLiteral("ID_SERIES_WAVE"), QStringLiteral("Бегущая &волна в серии"),
+    // Два пункта, а не один с галочкой: повторный выбор «Бегущей волны» не должен её останавливать.
+    cmd(QStringLiteral("ID_SERIES_WAVE"), QStringLiteral("Бегущая &волна"),
         QStringLiteral("Серия: показывать движение волны, а не амплитуду; рядом с файлами .AMP нужны файлы .FAZ"), {},
-        [](FieldPane *p) { p->setWave(!p->document()->isWave()); }, [](FieldPane *p) { return p->document()->isWave(); },
-        [](FieldPane *p) { return p->document()->hasWave(); });
+        [](FieldPane *p) {
+            p->setWave(true);
+            p->setPlaying(true);
+        },
+        [](FieldPane *p) { return p->document()->isWave(); }, [](FieldPane *p) { return p->document()->hasWave(); });
+    cmd(QStringLiteral("ID_SERIES_AMPLITUDE"), QStringLiteral("&Амплитуда (без движения)"),
+        QStringLiteral("Серия: показывать амплитуду поля, волна не движется"), {}, [](FieldPane *p) { p->setWave(false); },
+        [](FieldPane *p) { return p->document()->isVariants() && !p->document()->isWave(); }, [](FieldPane *p) { return p->document()->isVariants(); });
 #endif
     cmd(QStringLiteral("ID_FIELD_MODUL"), QStringLiteral("&Модуль"), QStringLiteral("Поле: показывать модуль |E| (Field → Modul)"),
         {K(Qt::ALT | Qt::Key_M)}, [](FieldPane *p) { p->toggle(p->settings().field.modulus); },
@@ -617,7 +624,12 @@ void MainWindow::buildMenus()
     fld->addAction(A("ID_FIELD_PROFILE"));
     fld->addAction(A("ID_FIELD_SIGNAL"));
     fld->addAction(A("ID_FIELD_SERIES"));
-    fld->addAction(A("ID_SERIES_WAVE"));
+    QMenu *series = fld->addMenu(QStringLiteral("Серия показывает"));
+    auto *seriesGroup = new QActionGroup(this);
+    for (const char *id : {"ID_SERIES_WAVE", "ID_SERIES_AMPLITUDE"}) {
+        series->addAction(A(id));
+        seriesGroup->addAction(A(id));
+    }
 #endif
     fld->addAction(A("ID_FIELD_MAXIMUM"));
     fld->addAction(A("ID_FIELD_LOSS"));

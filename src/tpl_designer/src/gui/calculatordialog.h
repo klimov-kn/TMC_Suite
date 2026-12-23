@@ -49,6 +49,8 @@ public:
     void setTask(double deltaMm, const QVector<double> &freqs);
 
 private:
+    /// @brief Ставит размер окна по содержимому, чтобы все разделы были видны без прокрутки, если хватает экрана.
+    void fitContent();
     /// @brief Пересчитывает пару «ширина волновода — отсечки H10/H20».
     ///
     /// Отсечка H10 `fc10 = c / (2 a sqrt(eps))`, H20 `fc20 = c / (a sqrt(eps))`; по ширине

@@ -91,7 +91,7 @@ PropertyPanel::PropertyPanel(QWidget *parent)
 void PropertyPanel::build()
 {
     auto *root = new QVBoxLayout(this);
-    root->setContentsMargins(0, 0, 0, 0);
+    root->setContentsMargins(10, 6, 14, 10);    // справа — полоса прокрутки
     root->setSpacing(6);
 
     m_title = new QLabel;

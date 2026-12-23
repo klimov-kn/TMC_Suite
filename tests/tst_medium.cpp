@@ -278,6 +278,20 @@ private slots:
         QVERIFY2(m_w->exportFrames(m, {0, 1, 2}, gif, true, 2, 700, &error, nullptr), qPrintable(error));
         QVERIFY(QFileInfo(gif).size() > 1000);
         const qint64 still = QFileInfo(gif).size();
+        // Команды меню: повторный выбор «Бегущей волны» её не останавливает, а на паузе — запускает.
+        QAction *wave = m_w->action("ID_SERIES_WAVE"), *amplitude = m_w->action("ID_SERIES_AMPLITUDE");
+        QVERIFY(amplitude->isChecked() && !wave->isChecked() && !m->playing());
+        for (int k = 0; k < 2; ++k) {
+            wave->trigger();
+            QVERIFY(m->document()->isWave() && m->playing() && wave->isChecked() && !amplitude->isChecked());
+        }
+        const std::vector<float> before = m->document()->frame(m->frame())->values;
+        QTRY_VERIFY(m->document()->frame(m->frame())->values != before);
+        QVERIFY(m->infoLines().join('|').contains(QStringLiteral("travelling wave")));
+        amplitude->trigger();
+        QVERIFY(!m->document()->isWave() && amplitude->isChecked() && !wave->isChecked());
+        QVERIFY(m->infoLines().join('|').contains(QStringLiteral("wave does not move")));
+        m->setPlaying(false);
         m->setWave(true);
         QVERIFY2(m_w->exportFrames(m, {0, 1, 2}, gif, true, 10, 700, &error, nullptr), qPrintable(error));
         QVERIFY(QFileInfo(gif).size() > 10 * still);

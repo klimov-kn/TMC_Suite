@@ -788,7 +788,7 @@ QWidget *MainWindow::buildGeometryPage()
 
     auto *rightBox = new QWidget;
     auto *rl = new QVBoxLayout(rightBox);
-    rl->setContentsMargins(0, 0, 0, 0);
+    rl->setContentsMargins(10, 0, 0, 0);    // подписи не прижаты к разделителю холста
     rl->setSpacing(6);
 
     auto *lt = new QLabel(tpl::tr("Объекты задания", "Task objects"));
@@ -834,9 +834,9 @@ QWidget *MainWindow::buildGeometryPage()
     // окажется верной на любом шрифте любой системы.
     const int wantRight = std::max(300, m_panel->sizeHint().width()
                                             + panelScroll->verticalScrollBar()->sizeHint().width()
-                                            + 8);
+                                            + 18);
     rightBox->setMinimumWidth(wantRight);
-    rightBox->setMaximumWidth(std::max(460, wantRight + 40));
+    rightBox->setMaximumWidth(std::max(500, wantRight + 40));
     split->addWidget(rightBox);
 
     split->setStretchFactor(0, 1);

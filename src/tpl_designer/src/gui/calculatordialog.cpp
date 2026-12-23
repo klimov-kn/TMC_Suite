@@ -20,6 +20,7 @@
 #include <QPushButton>
 #include <QScreen>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -165,9 +166,6 @@ CalculatorDialog::CalculatorDialog(QWidget *parent)
     auto *outer = new QVBoxLayout(this);
     outer->addWidget(scroll, 1);
     outer->addWidget(buttons);
-    // Все разделы видны сразу, если хватает экрана.
-    const QSize want = content->sizeHint() + QSize(60, 80), most = screen()->availableSize() * 0.9;
-    resize(want.boundedTo(most));
 
     // --- связи: каждая пара двусторонняя ---
     connect(m_wgWidth, &QDoubleSpinBox::valueChanged, this, [this] { recalcWaveguide(true); });
@@ -195,6 +193,25 @@ CalculatorDialog::CalculatorDialog(QWidget *parent)
     recalcDielectric();
     recalcPlasma(true);
     dtheme::fitToScreen(this);
+    fitContent();
+}
+
+void CalculatorDialog::fitContent()
+{
+    ensurePolished();
+    auto *scroll = findChild<QScrollArea *>();
+    QWidget *content = scroll->widget();
+    for (QGroupBox *g : content->findChildren<QGroupBox *>())
+        g->layout()->activate();
+    content->layout()->activate();
+    const QRect avail = screen()->availableGeometry();
+    const QSize extra(scroll->verticalScrollBar()->sizeHint().width() + 40, 100);    // поля окна, полоса и кнопка «Закрыть»
+    const int w = std::min(std::max(width(), content->sizeHint().width() + extra.width()), int(avail.width() * 0.9));
+    const int inside = w - extra.width();
+    const int need = std::max({content->sizeHint().height(), content->minimumSizeHint().height(), content->heightForWidth(inside)});
+    const int h = std::min(need + extra.height(), int(avail.height() * 0.92));
+    resize(w, h);
+    move(avail.center().x() - w / 2, std::max(avail.top(), avail.center().y() - h / 2 - 16));
 }
 
 void CalculatorDialog::recalcWaveguide(bool fromWidth)
@@ -380,4 +397,5 @@ void CalculatorDialog::setTask(double deltaMm, const QVector<double> &freqs)
     recalcDielectric();
     recalcLoss(true);
     recalcPlasma(true);
+    fitContent();
 }

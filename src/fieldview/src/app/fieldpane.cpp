@@ -1331,6 +1331,8 @@ void FieldPane::updateHud(bool infoOnly)
             add(grid, theme::textMute());
             if (m_doc->frameCount() > 1)
                 add((m_doc->isVariants() ? uiText("вариант %1 из %2", "variant %1 of %2") : uiText("такт %1 из %2", "frame %1 of %2")).arg(m_frame + 1).arg(m_doc->frameCount()), theme::accent());
+            if (m_doc->hasWave())
+                add(m_doc->isWave() ? uiText("бегущая волна", "travelling wave") : uiText("амплитуда, волна не движется", "amplitude, the wave does not move"), theme::textDim());
             if (!m_doc->frameNote(m_frame).isEmpty())
                 add(m_doc->frameNote(m_frame), theme::text());
             if (const QString note = plasmaNote(); !note.isEmpty())
