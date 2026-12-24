@@ -46,11 +46,9 @@ mkdir -p "$OUT/samples/MULTIFREQ"
 cp -r "$SAMPLES/DEMO" "$OUT/samples/"
 cp "$SAMPLES/MULTIFREQ/README.md" "$SAMPLES"/MULTIFREQ/wg_*.tpl "$SAMPLES/MULTIFREQ/wg_multi.sig"    "$SAMPLES/MULTIFREQ/f_diel_sweep.s" "$OUT/samples/MULTIFREQ/"
 # Графики вьюверов по шагам: задания, готовые результаты, инструкции (страницы собирает tools/graph_samples/build_guide.py).
-cp -r "$SAMPLES/GRAPHS" "$OUT/samples/"
-# Документы вьюверов, пересохранённые при просмотре (масштаб, цвета), — в исходном виде из git.
-( cd "$TMC_ROOT" && git ls-files -m -- samples/GRAPHS | grep -E '\.(tos|soc|dop)$' || true ) | while read -r f; do
-  ( cd "$TMC_ROOT" && git show "HEAD:$f" ) > "$OUT/$f" && echo "из git: $f"
-done
+# Берётся зафиксированное в git: файлы, пересохранённые при просмотре, и рабочие файлы пользователя в поставку не попадают.
+( cd "$TMC_ROOT" && git archive HEAD samples/GRAPHS ) | tar -x -C "$OUT"
+rm -rf "$OUT/samples/GRAPHS/09_FOCUS/old_tem_horns"
 # Без личных путей машины сборки и без служебных файлов вьюверов (Т-35, п. 4).
 python -X utf8 "$HERE/build/sanitize_samples.py" "$OUT/samples" || exit 1
 cd "$OUT"

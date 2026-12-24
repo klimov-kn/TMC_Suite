@@ -14,6 +14,7 @@ import os, re, sys
 
 SERVICE = re.compile(r'(\.\$os|\.\$oc|\.\$op|_temp0|_temp1|\.bak|~\$Prepr\$~\d*)$', re.I)
 TEXT_EXT = ('.t', '.tos', '.toc', '.soc', '.dop')
+LOCAL = re.compile(rb'Python[ _]Project|\\Users\\|scratchpad', re.I)
 COMMENT = re.compile(rb'^(!\s*file name\s*:?\s*)([A-Za-z]:\\[^\r\n]*?)(?=\r?$)', re.I | re.M)
 
 
@@ -68,7 +69,7 @@ def main():
     left = []
     for d, _, files in os.walk(root):
         for f in files:
-            if b'Python Project' in open(os.path.join(d, f), 'rb').read():
+            if LOCAL.search(open(os.path.join(d, f), 'rb').read()):
                 left.append(os.path.join(d, f))
     print('samples: убрано служебных %d, путей заменено %d, осталось с личным путём %d %s'
           % (removed, fixed, len(left), left))
