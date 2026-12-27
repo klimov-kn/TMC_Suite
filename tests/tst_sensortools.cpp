@@ -80,6 +80,7 @@ private slots:
     void bandOfPulse();
     void transferOfDelayLine();
     void instantFrequencyOfChirp();
+    void instantPhaseOfBurst();
     void principalAxis();
     void arcProfileOrder();
     void phaseCentreOfArc();
@@ -245,6 +246,22 @@ void TestSensorTools::instantFrequencyOfChirp()
     const Values f = instantFrequency(u, kDt);
     QVERIFY2(std::fabs(f[2500] / 7.5e9 - 1) < 0.01, qPrintable(QString::number(f[2500])));
     QVERIFY(std::fabs(f[4000] / 9e9 - 1) < 0.01);
+}
+
+void TestSensorTools::instantPhaseOfBurst()
+{
+    // Радиоимпульс 5 ГГц с фазой 40° в своём максимуме: фаза идёт за несущей, вне импульса её нет.
+    const int n = 4000;
+    const double t0 = 2000 * kDt;
+    Values u(n);
+    for (int i = 0; i < n; ++i) {
+        const double t = i * kDt - t0;
+        u[i] = std::exp(-std::pow(t / 0.4e-9, 2)) * std::cos(2 * kPi * 5e9 * t + 40 * kPi / 180);
+    }
+    const Values p = instantPhase(u);
+    QVERIFY(std::isnan(p.front()) && std::isnan(p.back()));
+    for (int i = 1900; i <= 2100; ++i)
+        QVERIFY2(std::fabs(std::remainder(p[i] - 40 - 360 * 5e9 * (i * kDt - t0), 360)) < 0.5, qPrintable(QString::number(p[i])));
 }
 
 void TestSensorTools::principalAxis()

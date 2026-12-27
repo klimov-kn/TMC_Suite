@@ -21,6 +21,9 @@ enum PulsePlot
     PULSE_PLOT_DENSITY,         ///< плотность энергии
     PULSE_PLOT_SHARE,           ///< доля энергии ниже частоты
     PULSE_PLOT_GAIN,            ///< отношение спектров «датчик / вход», дБ
+    PULSE_PLOT_PHASE,           ///< фаза спектра от частоты
+    PULSE_PLOT_TIME_AMPLITUDE,  ///< амплитуда (огибающая) от времени
+    PULSE_PLOT_TIME_PHASE,      ///< фаза от времени
     PULSE_PLOT_COUNT
 };
 
@@ -44,7 +47,7 @@ public:
     /// @param[in] parent    окно программы
     PulseWindow(std::function<QStringList()> files, const PulseSettings &settings,
                 std::function<void(const PulseSettings &)> save, const QString &path, QWidget *parent);
-    /// График сигнала; `plot()` — график от частоты.
+    /// График сигнала; `plot()` — нижний график, величина из списка.
     PlotWidget *timePlot() const { return m_time; }
 
 private:

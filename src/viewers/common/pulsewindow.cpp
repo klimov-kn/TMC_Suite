@@ -109,7 +109,10 @@ PulseWindow::PulseWindow(std::function<QStringList()> files, const PulseSettings
                       text2("Амплитуда от частоты, дБ", "Amplitude against frequency, dB"),
                       text2("Плотность энергии от частоты", "Energy density against frequency"),
                       text2("Доля энергии ниже частоты", "Share of energy below the frequency"),
-                      text2("Отношение спектров «датчик / вход», дБ", "Ratio of spectra sensor / input, dB")});
+                      text2("Отношение спектров «датчик / вход», дБ", "Ratio of spectra sensor / input, dB"),
+                      text2("Фаза от частоты", "Phase against frequency"),
+                      text2("Амплитуда от времени (огибающая)", "Amplitude against time (envelope)"),
+                      text2("Фаза от времени", "Phase against time")});
     m_kind->setCurrentIndex(std::clamp(m_settings.plot, 0, PULSE_PLOT_COUNT - 1));
     m_input = new QCheckBox(text2("Вместе со входом", "With the input"), this);
     m_input->setObjectName(QStringLiteral("input"));
@@ -208,6 +211,7 @@ void PulseWindow::reload()
 void PulseWindow::rebuild(bool keepZoom)
 {
     const int kind = m_kind->currentIndex();
+    const bool inTime = kind == PULSE_PLOT_TIME_AMPLITUDE || kind == PULSE_PLOT_TIME_PHASE;
     const bool gain = kind == PULSE_PLOT_GAIN, relative = m_input->isChecked();
     std::vector<Wave> waves;
     Wave in;
@@ -281,6 +285,17 @@ void PulseWindow::rebuild(bool keepZoom)
         above << s;
         if (gain && w.input)
             return;
+        if (inTime) {
+            const bool phase = kind == PULSE_PLOT_TIME_PHASE;
+            s.right = false;
+            s.y = phase ? tmcsens::instantPhase(w.u) : tmcsens::envelope(w.u);
+            s.jump = phase ? 180 : 0;
+            // Вход и поле — разные величины: вместе они показаны в долях наибольшего.
+            if (!phase && relative && largest(s.y) > 0)
+                s.y = times(s.y, 1 / largest(s.y));
+            below << s;
+            return;
+        }
 
         const tmcsens::Spectrum q = w.input ? inSpectrum : tmcsens::spectrum(w.t0, w.u, w.dt, top, kLines);
         const size_t n = q.value.size();
@@ -315,6 +330,12 @@ void PulseWindow::rebuild(bool keepZoom)
                     sum += (std::norm(q.value[i - 1]) + std::norm(q.value[i])) * q.df;
                 s.y[i] = 100 * sum / whole;
             }
+        } else if (kind == PULSE_PLOT_PHASE) {
+            for (size_t i = 0; i < n; ++i)
+                // Там, где амплитуды почти нет, фаза случайна.
+                if (std::abs(q.value[i]) > 0.01 * peak)
+                    s.y[i] = std::arg(q.value[i]) * 180 / 3.14159265358979323846;
+            s.jump = 180;
         } else {
             const tmcsens::Transfer h = tmcsens::transfer(q, inSpectrum);
             if (h.gain.size() == n)
@@ -386,11 +407,20 @@ void PulseWindow::rebuild(bool keepZoom)
     case PULSE_PLOT_SHARE:
         y = text2("Энергия ниже частоты, %", "Energy below the frequency, %");
         break;
+    case PULSE_PLOT_PHASE:
+        y = text2("Фаза от t = 0, град", "Phase from t = 0, deg");
+        break;
+    case PULSE_PLOT_TIME_AMPLITUDE:
+        y = relative ? text2("Амплитуда в долях наибольшей", "Amplitude relative to its peak") : text2("Амплитуда E, В/м", "Amplitude of E, V/m");
+        break;
+    case PULSE_PLOT_TIME_PHASE:
+        y = text2("Фаза, град (0 — на гребне)", "Phase, deg (0 at the crest)");
+        break;
     default:
         y = text2("E / вход, дБ (В/м на корень из Вт/м)", "E / input, dB (V/m per square root of W/m)");
         break;
     }
-    plot()->setAxisNames(text2("Частота, ГГц", "Frequency, GHz"), y);
+    plot()->setAxisNames(inTime ? text2("Время, нс", "Time, ns") : text2("Частота, ГГц", "Frequency, GHz"), y);
     plot()->setSeries(below, keepZoom);
 
     // Показатели: столбец на кривую.

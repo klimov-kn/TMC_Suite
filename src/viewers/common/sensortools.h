@@ -95,6 +95,11 @@ Values envelope(const Values &u);
 /// @brief Мгновенная частота, Гц; NaN там, где огибающая ниже `relative` от наибольшей.
 Values instantFrequency(const Values &u, double dt, double relative = 0.05);
 
+/// @brief Мгновенная фаза, градусы от -180 до 180; NaN там, где огибающая ниже `relative` от наибольшей.
+///
+/// Это аргумент аналитического сигнала: 0 — на гребне сигнала, за период фаза растёт на 360 градусов.
+Values instantPhase(const Values &u, double relative = 0.05);
+
 /// @brief Накопленный интеграл по времени (метод трапеций).
 Values accumulate(const Values &u, double dt);
 

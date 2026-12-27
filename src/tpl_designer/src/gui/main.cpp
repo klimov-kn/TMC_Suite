@@ -28,6 +28,7 @@
 #include <QMainWindow>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QScreen>
 #include <QPushButton>
 #include <QStackedWidget>
 #include <QTimer>
@@ -235,6 +236,12 @@ int main(int argc, char *argv[])
     // содержимого. Спросив разметку, получаем верный размер на любом шрифте, а на
     // Windows остаются те же 1280x820: там разметке этого хватает.
     shell.resize(shell.minimumSizeHint().expandedTo(QSize(1280, 820 + shell.menuBar()->sizeHint().height())));
+    // Экран меньше (ноутбук с масштабом 125–150 %) — на весь экран: иначе низ окна, а с ним кнопки и плитки
+    // библиотеки, оказывается за краем. 40 — заголовок окна.
+    const QSize room = shell.screen()->availableSize();
+    const bool cramped = shell.width() > room.width() || shell.height() + 40 > room.height();
+    if (cramped)
+        shell.resize(shell.size().boundedTo(room - QSize(0, 40)));
 
     // Задание можно назвать в командной строке: `TplDesigner задание.tpl`.
     //
@@ -252,6 +259,9 @@ int main(int argc, char *argv[])
             root.setCurrentWidget(pg.wizard);
     }
 
-    shell.show();
+    if (cramped)
+        shell.showMaximized();
+    else
+        shell.show();
     return app.exec();
 }

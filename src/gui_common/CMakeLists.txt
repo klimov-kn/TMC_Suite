@@ -50,7 +50,7 @@ target_link_libraries(tmc_gui_common PUBLIC Qt6::Widgets Qt6::PrintSupport tmc_p
 # Новый вид (Windows Qt6-версия): пиктограммы программ (вариант A) и тулбаров
 # (вариант Б, с индикаторами), шрифты Inter и JetBrains Mono — общие ресурсы.
 set(TMC_RES ${CMAKE_SOURCE_DIR}/src/resources)
-file(GLOB_RECURSE TMC_ICON_FILES CONFIGURE_DEPENDS ${TMC_RES}/icons/app/*.svg ${TMC_RES}/icons/toolbar/*.svg ${TMC_RES}/icons/links/*.svg)
+file(GLOB_RECURSE TMC_ICON_FILES CONFIGURE_DEPENDS ${TMC_RES}/icons/app/*.svg ${TMC_RES}/icons/toolbar/*.svg ${TMC_RES}/icons/links/*.svg ${TMC_RES}/icons/ui/*.svg)
 qt_add_resources(tmc_ui_base "tmcicons" PREFIX "/tmcicons" BASE ${TMC_RES}/icons FILES ${TMC_ICON_FILES})
 file(GLOB TMC_FONT_FILES ${TMC_RES}/fonts/*.ttf)
 qt_add_resources(tmc_ui_base "tmcfonts" PREFIX "/tmcfonts" BASE ${TMC_RES}/fonts FILES ${TMC_FONT_FILES})

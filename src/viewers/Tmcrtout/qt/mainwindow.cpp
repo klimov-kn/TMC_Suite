@@ -33,6 +33,7 @@
 #include "curvewindow.h"
 #include "autofit.h"
 #include "liverefresh.h"
+#include "missingnote.h"
 #include "viewpicture.h"
 #include "viewportpanel.h"
 #include "spectrogramwindow.h"
@@ -380,6 +381,12 @@ void MainWindow::createViewportPanel()
 {
     m_viewport = new ViewportPanel(this);
     connect(m_viewport, &ViewportPanel::reported, this, [this](const QString &text) { onStatusText(0, text); });
+    m_viewport->setGraphKinds({{"Сигнал от времени", "Signal against time", "IDC_GRPAR_YSKSV1"},
+                               {"Амплитуда от времени", "Amplitude against time", "IDC_GREDIT_SFILENAME2"},
+                               {"Фаза от времени, градусы", "Phase against time, degrees", "IDC_GREDIT_SFILENAME3"},
+                               {"Фаза от времени, радианы", "Phase against time, radians", "IDC_GREDIT_SFILENAME5"},
+                               {"КСВ от времени", "VSWR against time", "IDC_GREDIT_SFILENAME4"},
+                               {"Ослабление L = −20·lg A от времени, дБ", "Attenuation L = -20 lg A against time, dB", "IDC_GREDIT_SFILENAME6"}});
     m_viewport->addChart(QStringLiteral("Signal spectrum (FFT)..."), "actionSpectrum", [this]() { showSpectrum(); });
     m_viewport->addChart(QStringLiteral("Spectrogram (time - frequency)..."), "actionSpectrogram", [this]() { showSpectrogram(); });
     m_viewport->addChart(QStringLiteral("Resonances from ringing..."), "actionResonances", [this]() { showResonances(); });
@@ -899,6 +906,10 @@ void MainWindow::createDocumentWindow(const QString &path, const QString &title)
 
     // Вид читает документ и готовит графики — тот же порядок, что в MFC.
     d->widget->initialUpdate();
+
+    // Документ хранит только имена файлов: пока задание не посчитано, график пуст — надпись говорит почему.
+    new MissingNote(d->widget->viewport(), path, [d]() { return tmcMissingData(d->doc->grdoc); },
+                    [this](const QString &other) { openDocument(other); });
 
     m_documents.append(d);
     if (m_recent && !path.isEmpty())

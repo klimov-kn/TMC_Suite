@@ -117,6 +117,7 @@ QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QComboBox:disabl
 }
 
 QComboBox::drop-down { border: none; width: 18px; }
+QComboBox::down-arrow { image: url(:/tmcicons/ui/arrow_down.svg); width: 9px; height: 6px; margin-right: 6px; }
 QComboBox QAbstractItemView {
     background: #131a28;
     border: 1px solid #243049;

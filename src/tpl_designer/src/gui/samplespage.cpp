@@ -30,6 +30,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSettings>
+#include <QSignalBlocker>
 #include <QSpinBox>
 #include <QSplitter>
 #include <QStackedWidget>
@@ -363,8 +364,15 @@ SamplesPage::SamplesPage(QWidget *parent)
         if (m_loading || row < 0)
             return;
         m_section = m_sections->item(row)->data(Qt::UserRole).toString();
+        // Поиск идёт по всей библиотеке: с оставшимся в нём словом выбор раздела ничего бы не менял.
+        {
+            const QSignalBlocker quiet(m_search);
+            m_search->clear();
+        }
         rebuildGallery();
     });
+    // Щелчок по уже выбранному разделу номер строки не меняет, а вернуться из поиска к разделу должен.
+    connect(m_sections, &QListWidget::itemClicked, m_search, &QLineEdit::clear);
     connect(m_search, &QLineEdit::textChanged, this, [this] { rebuildGallery(); });
     connect(m_gallery, &QListWidget::currentRowChanged, this, [this](int row) {
         if (m_loading || row < 0)

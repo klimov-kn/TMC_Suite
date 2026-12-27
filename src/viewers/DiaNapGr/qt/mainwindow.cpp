@@ -32,6 +32,7 @@
 #include "windowplacement.h"
 #include "autofit.h"
 #include "liverefresh.h"
+#include "missingnote.h"
 #include "viewpicture.h"
 #include "viewportpanel.h"
 #include "freqmapwindow.h"
@@ -968,6 +969,10 @@ void MainWindow::openDocument(const QString &path, const QString &newTitle)
     // Сам расчёт идёт в отдельном потоке, поверх него показывается окно
     // прогресса (CThreadCalcDirPat); всё это внутри OnInitialUpdate вида.
     d->widget->initialUpdate();
+
+    // Документ хранит только имена файлов: пока задание не посчитано, график пуст — надпись говорит почему.
+    new MissingNote(d->widget->viewport(), path, [d]() { return tmcMissingData(d->doc->grdoc); },
+                    [this](const QString &other) { openDocument(other); });
 
     m_documents.append(d);
     updateMenuForDocument();

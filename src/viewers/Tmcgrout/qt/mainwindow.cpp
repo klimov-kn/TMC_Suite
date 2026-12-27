@@ -44,6 +44,7 @@
 #include "TmcPowerBalance.h"
 #include "autofit.h"
 #include "liverefresh.h"
+#include "missingnote.h"
 #include "viewpicture.h"
 #include "viewportpanel.h"
 
@@ -387,6 +388,11 @@ void MainWindow::createViewportPanel()
 {
     m_viewport = new ViewportPanel(this);
     connect(m_viewport, &ViewportPanel::reported, this, [this](const QString &text) { onStatusText(0, text); });
+    m_viewport->setGraphKinds({{"Амплитуда |S| от частоты", "Amplitude |S| against frequency", "IDC_GREDIT_SFILENAME3"},
+                               {"Ослабление L = −20·lg|S| от частоты, дБ", "Attenuation L = -20 lg|S| against frequency, dB", "IDC_GREDIT_SFILENAME2"},
+                               {"Фаза S от частоты, градусы", "Phase of S against frequency, degrees", "IDC_GREDIT_SFILENAME5"},
+                               {"Фаза S от частоты, радианы", "Phase of S against frequency, radians", "IDC_GREDIT_SFILENAME4"},
+                               {"КСВ от частоты", "VSWR against frequency", "IDC_GRPAR_YSKSV1"}});
     m_viewport->addChart(QStringLiteral("Smith chart..."), "actionSmithChart", [this]() { showSmithChart(); });
     m_viewport->addChart(QStringLiteral("S21 on a polar chart..."), "actionPolarElements", [this]() { showPolarElements(); });
     m_viewport->addChart(QStringLiteral("|S| in dB and phase together..."), "actionTwoAxes", [this]() { showTwoAxes(); });
@@ -1127,6 +1133,10 @@ void MainWindow::createDocumentWindow(const QString &path, const QString &title)
 
     // Вид читает документ и готовит графики — тот же порядок, что в MFC.
     d->widget->initialUpdate();
+
+    // Документ хранит только имена файлов: пока задание не посчитано, график пуст — надпись говорит почему.
+    new MissingNote(d->widget->viewport(), path, [d]() { return tmcMissingData(d->doc->grdoc); },
+                    [this](const QString &other) { openDocument(other); });
 
     m_documents.append(d);
     if (m_recent && !path.isEmpty())

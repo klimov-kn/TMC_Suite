@@ -39,6 +39,7 @@ enum SensorPlot
     SENSOR_PLOT_DELAY,          ///< групповое время
     SENSOR_PLOT_POWER,          ///< мощность через линию
     SENSOR_PLOT_LINE_ENERGY,    ///< энергия через линию
+    SENSOR_PLOT_TIME_PHASE,     ///< фаза E от времени
     SENSOR_PLOT_COUNT
 };
 

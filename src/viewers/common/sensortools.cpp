@@ -344,6 +344,19 @@ Values instantFrequency(const Values &u, double dt, double relative)
     return f;
 }
 
+Values instantPhase(const Values &u, double relative)
+{
+    const std::vector<Complex> a = analytic(u);
+    Values p(a.size(), kNaN);
+    double most = 0;
+    for (const Complex &v : a)
+        most = std::max(most, std::abs(v));
+    for (std::size_t i = 0; i < a.size(); ++i)
+        if (most > 0 && std::abs(a[i]) >= relative * most)
+            p[i] = std::arg(a[i]) * 180 / kPi;
+    return p;
+}
+
 Values accumulate(const Values &u, double dt)
 {
     Values w(u.size(), 0);

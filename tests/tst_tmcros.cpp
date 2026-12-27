@@ -28,6 +28,7 @@
 #include "phasetools.h"
 #include "spectrogramwindow.h"
 #include "arcwindow.h"
+#include "missingnote.h"
 #include "sensorwindow.h"
 #include "spectrumwindow.h"
 #include "tdrwindow.h"
@@ -80,6 +81,8 @@ private slots:
     void spectrumFollowsCalculation();
     /// @brief Затухающее колебание после импульса: спектрограмма и резонанс с известными f и Q (ROADMAP 6.2).
     void ringingResonance();
+    /// @brief Список «График»; надпись, когда файлов с данными нет.
+    void graphKindsAndMissingData();
 
 private:
     /// @brief Записывает файл `.t`: вход 1 — сигнал Up, вход 2 — сигнал Uo.
@@ -230,6 +233,14 @@ void TestTmcros::pulseWindow()
             QVERIFY2(!p->plot()->series().isEmpty() && !p->timePlot()->series().isEmpty(), qPrintable(kind->currentText()));
             QVERIFY(!p->grab().isNull());
         }
+    // Графики от времени — на оси времени; фаза — в пределах 180° и есть только там, где есть сигнал.
+    for (const int i : {int(PULSE_PLOT_TIME_AMPLITUDE), int(PULSE_PLOT_TIME_PHASE)}) {
+        kind->setCurrentIndex(i);
+        QCOMPARE(p->plot()->series().last().x, p->timePlot()->series().last().x);
+        QCOMPARE(p->plot()->axisName(ChartWidget::X), p->timePlot()->axisName(ChartWidget::X));
+    }
+    const std::vector<double> &phase = p->plot()->series().last().y;
+    QVERIFY(std::isnan(phase.back()) && std::any_of(phase.begin(), phase.end(), [](double v) { return v > 170 && v <= 180; }));
     // Доля энергии доходит до 100 %.
     kind->setCurrentIndex(PULSE_PLOT_SHARE);
     QVERIFY(std::fabs(p->plot()->series().last().y.back() - 100) < 0.5);
@@ -904,6 +915,37 @@ void TestTmcros::markersGivePeriod()
     QVERIFY(m->readings(m->graph())[0].valid);
 }
 
+/// Список «График» и надпись о ненайденных данных.
+void TestTmcros::graphKindsAndMissingData()
+{
+    MainWindow w;
+    w.show();
+    w.openDocument(m_doc);
+    QCOMPARE(probe::chooseGraphKind(w, "IDC_GREDIT_SFILENAME2"), int(TMC_GROTS_TYPE_AMPL));
+    QCOMPARE(probe::chooseGraphKind(w, "IDC_GREDIT_SFILENAME3"), int(TMC_GROTS_TYPE_PHAS_G));
+    QCOMPARE(probe::chooseGraphKind(w, "IDC_GRPAR_YSKSV1"), int(TMC_GROTS_TYPE_FULL));
+    MissingNote *note = probe::activeHost(w)->findChild<MissingNote *>();
+    QVERIFY(note && note->isHidden());      // данные есть — надписи нет
+
+    // Данных нет: названы файлы, предложен документ из results; данные появились — надпись ушла.
+    const QString doc = m_dir.filePath(QStringLiteral("later.tos"));
+    probe::writeText(doc, "#TMCGROTS\r\nlater.t A 1 1 1 1 1\r\n");
+    QVERIFY(QDir(m_dir.path()).mkpath(QStringLiteral("results")));
+    const QString ready = m_dir.filePath(QStringLiteral("results/later.tos"));
+    probe::writeText(ready, "#TMCGROTS\r\nlater.t A 1 1 1 1 1\r\n");
+    QVERIFY(QFile::copy(m_dir.filePath(QStringLiteral("line.t")), m_dir.filePath(QStringLiteral("results/later.t"))));
+    w.openDocument(doc);
+    note = probe::activeHost(w)->findChild<MissingNote *>();
+    QVERIFY(note && note->isVisible());
+    QVERIFY2(note->text().contains(QStringLiteral("later.t")) && note->text().contains(QStringLiteral("results/later.tos")), qPrintable(note->text()));
+    QVERIFY(probe::activeHost(w)->viewport()->rect().contains(note->geometry()));
+    emit note->linkActivated(ready);
+    QTRY_VERIFY(probe::activeView(w)->tmcgrwin.psGraph[0].nPoint > 0);
+    QVERIFY(probe::activeHost(w)->findChild<MissingNote *>()->isHidden());
+    QVERIFY(QFile::copy(m_dir.filePath(QStringLiteral("line.t")), m_dir.filePath(QStringLiteral("later.t"))));
+    QTRY_VERIFY_WITH_TIMEOUT(note->isHidden(), 6000);
+}
+
 void TestTmcros::spectrumOfKnownSignal()
 {
     writeSignals("tone.t", 3e9, 3.2e9, 10, -100);
@@ -926,6 +968,22 @@ void TestTmcros::spectrumOfKnownSignal()
     const PlotSeries &a = s->plot()->series()[0];
     QVERIFY(a.x.back() > 3.2 && a.x.back() < 6);
     QVERIFY(*std::min_element(a.y.begin(), a.y.end()) >= -101);
+
+    // Фаза от t = 0: sin(x + 10°) = cos(x - 80°), sin(x - 100°) = cos(x + 170°) — и на части сигнала тоже.
+    QComboBox *view = s->findChild<QComboBox *>(QStringLiteral("view"));
+    view->setCurrentIndex(SPECTRUM_VIEW_PHASE);
+    s->findChild<QDoubleSpinBox *>(QStringLiteral("limit"))->setValue(20);   // вдали от линии боковых лепестков уже нет
+    for (const double start : {0.0, 4.013}) {
+        s->findChild<QDoubleSpinBox *>(QStringLiteral("from"))->setValue(start);
+        const double want[] = {-80, 170};
+        for (int i = 0; i < 2; ++i)
+            QVERIFY2(std::fabs(table->item(i, 7)->text().toDouble() - want[i]) < 2, qPrintable(tableAsText(table)));
+        QCOMPARE(s->plot()->series()[0].jump, 180.0);
+        QVERIFY(std::isnan(s->plot()->series()[0].y.back()));     // амплитуды нет — нет и фазы
+    }
+    s->findChild<QDoubleSpinBox *>(QStringLiteral("from"))->setValue(0);
+    view->setCurrentIndex(SPECTRUM_VIEW_DB);
+    s->findChild<QDoubleSpinBox *>(QStringLiteral("limit"))->setValue(0);
 
     // Участок по маркерам: без них — подсказка, с ними — поля времени.
     QPushButton *between = s->findChild<QPushButton *>(QStringLiteral("betweenMarkers"));

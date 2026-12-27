@@ -22,6 +22,8 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QVBoxLayout>
 
 #include <cfloat>
@@ -50,6 +52,23 @@ QList<ViewportPanel *> g_panels;
 QPointer<ViewportPanel> g_shown;
 /// Оформитель, стоявший до блока: окно «О программе».
 TmcDialogDecorator g_previous = nullptr;
+
+/// Наименьшая видимая высота блока, когда экран мал: рамка с одним рядом кнопок и список графиков.
+constexpr int kLeastHeight = 110;
+
+/// @brief Блок с прокруткой: просит место под всё содержимое, а на маленьком экране соглашается на меньшее.
+class PanelScroll : public QScrollArea
+{
+public:
+    using QScrollArea::QScrollArea;
+    /// @brief Размер содержимого и место под полосу прокрутки.
+    QSize sizeHint() const override
+    {
+        return widget() ? widget()->sizeHint() + QSize(verticalScrollBar()->sizeHint().width() + 2, 2) : QScrollArea::sizeHint();
+    }
+    /// @brief Наименьший размер: ширина — вся, высота — `kLeastHeight`.
+    QSize minimumSizeHint() const override { return {sizeHint().width(), kLeastHeight}; }
+};
 
 /// @brief Оформитель окон слоя MFC: прежний, затем блок графиков.
 /// @param[in] dialog  окно `QDialog*`
@@ -209,6 +228,34 @@ void ViewportPanel::build(QDialog *dialog)
     panel->setObjectName(QStringLiteral("viewportPanel"));
     QVBoxLayout *all = new QVBoxLayout(panel);
     all->setContentsMargins(6, 0, 8, 8);
+    if (!m_kinds.isEmpty()) {
+        QHBoxLayout *first = new QHBoxLayout;
+        QLabel *label = new QLabel(tmci18n::tr("График", "Graph"), panel);
+        QComboBox *list = new QComboBox(panel);
+        list->setObjectName(QStringLiteral("graphKind"));
+        for (const GraphKind &kind : std::as_const(m_kinds)) {
+            const QString radio = QString::fromLatin1(kind.radio);
+            QAbstractButton *b = dialog->findChild<QAbstractButton *>(radio);
+            if (!b)
+                continue;
+            list->addItem(tmci18n::tr(kind.ru, kind.en), radio);
+            const int row = list->count() - 1;
+            if (b->isChecked())
+                list->setCurrentIndex(row);
+            connect(b, &QAbstractButton::toggled, list, [list, row](bool on) {
+                if (on)
+                    list->setCurrentIndex(row);
+            });
+        }
+        connect(list, &QComboBox::activated, dialog, [dialog, list](int row) {
+            if (QAbstractButton *b = dialog->findChild<QAbstractButton *>(list->itemData(row).toString()))
+                b->click();
+        });
+        label->setBuddy(list);
+        first->addWidget(label);
+        first->addWidget(list, 1);
+        all->addLayout(first);
+    }
     all->addWidget(buttons(QStringLiteral("Charts in separate windows"), m_charts, dialog));
     all->addWidget(buttons(QStringLiteral("Image, data, markers"), m_tools, dialog));
 
@@ -266,7 +313,14 @@ void ViewportPanel::build(QDialog *dialog)
     for (int i = 0; i < m_flags.size(); ++i)
         flags->addWidget(boxes.value(m_flags[i]), i / 2, i % 2);
     all->addLayout(flags);
-    dialog->layout()->addWidget(panel);
+    PanelScroll *scroll = new PanelScroll(dialog);
+    scroll->setObjectName(QStringLiteral("viewportScroll"));
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidgetResizable(true);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    scroll->setWidget(panel);
+    dialog->layout()->addWidget(scroll);
 }
 
 void ViewportPanel::decorate(QDialog *dialog)

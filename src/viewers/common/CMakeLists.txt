@@ -58,6 +58,7 @@ if(TMC_BUILD_GUI)
       graphmarkers.cpp
       viewportpanel.cpp
       liverefresh.cpp
+      missingnote.cpp
       autofit.cpp)
   target_link_libraries(tmc_viewer_ui PUBLIC tmc_viewer_math tmc_ui_base tmc_i18n tpl_model Qt6::Widgets Qt6::PrintSupport Qt6::Svg)
   target_compile_options(tmc_viewer_ui PRIVATE -Wall -Wextra)

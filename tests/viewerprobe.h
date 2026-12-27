@@ -11,6 +11,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QClipboard>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -439,6 +440,32 @@ inline bool withViewport(MainWindow &w, const std::function<void(QDialog *)> &us
     const tmcmark::Frame f = host->findChild<GraphMarkers *>()->graph().frame;
     QTest::mouseClick(host->viewport(), Qt::RightButton, Qt::NoModifier, QPoint(int(f.right) - 30, int(f.bottom) - 20));
     return opened;
+}
+
+/// @brief Проверяет список «График» окна «Параметры окна»: выбор в нём меняет величину оси Y.
+/// @param[in] w     показанное главное окно с открытым документом
+/// @param[in] radio имя переключателя этой величины
+/// @return Величина оси Y после OK; -1 — строки нет или переключатель не нажался.
+inline int chooseGraphKind(MainWindow &w, const char *radio)
+{
+    bool ok = false;
+    withViewport(w, [&](QDialog *d) {
+        QComboBox *list = d->findChild<QComboBox *>(QStringLiteral("graphKind"));
+        const int row = list ? list->findData(QString::fromLatin1(radio)) : -1;
+        if (row < 0)
+            return;
+        list->setCurrentIndex(row);
+        emit list->activated(row);
+        ok = d->findChild<QRadioButton *>(QString::fromLatin1(radio))->isChecked();
+        // И обратно: нажатый переключатель меняет список.
+        for (int i = 0; i < list->count(); ++i) {
+            d->findChild<QRadioButton *>(list->itemData(i).toString())->click();
+            ok = ok && list->currentIndex() == i;
+        }
+        d->findChild<QRadioButton *>(QString::fromLatin1(radio))->click();
+        d->findChild<QAbstractButton *>(QStringLiteral("IDOK"))->click();
+    });
+    return ok ? activeView(w)->tmcgrwin.nYType : -1;
 }
 
 /// @brief Проверяет блок графиков в окне «Параметры окна».

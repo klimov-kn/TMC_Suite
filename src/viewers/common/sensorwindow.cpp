@@ -108,7 +108,7 @@ SensorWindow::SensorWindow(std::function<QStringList()> files, const SensorSetti
     m_plotBox->addItems({text2("E(t) — электрическое поле", "E(t) - electric field"),
                          text2("H(t) — магнитное поле", "H(t) - magnetic field"),
                          text2("S(t) — вектор Пойнтинга", "S(t) - Poynting vector"),
-                         text2("Огибающая E", "Envelope of E"),
+                         text2("Амплитуда E от времени (огибающая)", "Amplitude of E against time (envelope)"),
                          text2("Форма импульса рядом со входом", "Pulse shape against the input"),
                          text2("Мгновенная частота", "Instantaneous frequency"),
                          text2("Накопленная энергия", "Accumulated energy"),
@@ -123,7 +123,8 @@ SensorWindow::SensorWindow(std::function<QStringList()> files, const SensorSetti
                          text2("Фаза передаточной функции", "Phase of the transfer function"),
                          text2("Групповое время", "Group delay"),
                          text2("Линия: мощность P(t)", "Line: power P(t)"),
-                         text2("Линия: прошедшая энергия", "Line: energy passed")});
+                         text2("Линия: прошедшая энергия", "Line: energy passed"),
+                         text2("Фаза E от времени", "Phase of E against time")});
     m_plotBox->setMaxVisibleItems(SENSOR_PLOT_COUNT);
     m_components = check("components", text2("Компоненты", "Components"), true);
     m_modulus = check("modulus", text2("Модуль", "Modulus"), false);
@@ -397,6 +398,10 @@ void SensorWindow::rebuild(bool keepZoom)
             yName = text2("Огибающая E, В/м", "Envelope of E, V/m");
             break;
         }
+        case SENSOR_PLOT_TIME_PHASE:
+            add(n, t, tmcsens::instantPhase(r.main), 180);
+            yName = text2("Фаза E, град (0 — на гребне)", "Phase of E, deg (0 at the crest)");
+            break;
         case SENSOR_PLOT_SHAPE: {
             // Импульс датчика сдвинут назад на найденную задержку и приведён к единице.
             const double most = largest(r.main), in = largest(r.input), shift = std::isnan(r.shape.delay) ? 0 : r.shape.delay;

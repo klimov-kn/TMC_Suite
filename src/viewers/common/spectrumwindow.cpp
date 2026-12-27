@@ -71,7 +71,8 @@ SpectrumWindow::SpectrumWindow(const Source &source, const std::function<size_t(
         return b;
     };
     m_view = choice("view", {tmci18n::tr("Амплитуда", "Amplitude"), tmci18n::tr("Амплитуда, дБ", "Amplitude, dB"),
-                             tmci18n::tr("Отношение спектров, дБ", "Spectrum ratio, dB")}, settings.view);
+                             tmci18n::tr("Отношение спектров, дБ", "Spectrum ratio, dB"),
+                             tmci18n::tr("Фаза от частоты, град", "Phase against frequency, deg")}, settings.view);
     m_referenceLabel = new QLabel(QStringLiteral("Divide by:"), this);
     m_reference = choice("reference", {}, 0);
     m_taper = choice("taper", {tmci18n::tr("Без окна", "No window"), tmci18n::tr("Окно Ханна", "Hann window"),
@@ -216,19 +217,27 @@ void SpectrumWindow::rebuild(bool keepZoom)
     Values freq;
     for (int k = 0; k < count; ++k)
         freq.push_back(k * df * 1e-9);
-    std::vector<Values> amplitude;
+    std::vector<Values> amplitude, phases;
+    const bool phase = m_settings.view == SPECTRUM_VIEW_PHASE;
+    // Преобразование отсчитывает фазу от начала участка; здесь она приведена к t = 0.
+    const auto degrees = [](const std::complex<double> &v, double f, double start) {
+        return std::arg(v * std::polar(1.0, -2 * 3.14159265358979323846 * std::fmod(f * start, 1.0))) * 180 / 3.14159265358979323846;
+    };
     double most = 0;
     for (size_t k = 0; k < parts.size(); ++k) {
-        Values a;
+        Values a, p;
         // Выше половины частоты отсчётов спектра нет: там повторяется его нижняя часть.
         const double edge = parts[k].dt > 0 ? 0.5 / parts[k].dt : 0;
         int i = 0;
         for (const std::complex<double> &v : tmcspec::transform(parts[k], taper, 0, df, count)) {
+            if (phase)
+                p.push_back(degrees(v, df * i, parts[k].start));
             a.push_back(df * i++ <= edge ? std::abs(v) : qQNaN());
             if (a.back() > most)
                 most = a.back();
         }
         amplitude.push_back(a);
+        phases.push_back(p);
     }
 
     QList<PlotSeries> series;
@@ -269,6 +278,8 @@ void SpectrumWindow::rebuild(bool keepZoom)
         head = QStringList{tmci18n::tr("Кривая", "Curve"), tmci18n::tr("f максимума, ГГц", "f of maximum, GHz"), tmci18n::tr("Амплитуда", "Amplitude"),
                            tmci18n::tr("дБ", "dB"), tmci18n::tr("Полоса от, ГГц", "Band from, GHz"), tmci18n::tr("до, ГГц", "to, GHz"),
                            tmci18n::tr("ширина, МГц", "width, MHz")};
+        if (phase)
+            head << tmci18n::tr("Фаза на f максимума, град", "Phase at f of maximum, deg");
         for (size_t k = 0; k < parts.size(); ++k) {
             PlotSeries s;
             s.name = m_curves[k].name;
@@ -280,11 +291,25 @@ void SpectrumWindow::rebuild(bool keepZoom)
                 for (double &v : s.y)
                     v = std::max(decibels(v), decibels(most) - kDepthDb);
             const tmcspec::Peak top = tmcspec::highest(amplitude[k], 0, df, m_settings.level);
+            if (phase) {
+                // Там, где амплитуды почти нет, фаза случайна.
+                s.y = phases[k];
+                s.jump = 180;
+                for (size_t i = 0; i < s.y.size(); ++i)
+                    if (!(amplitude[k][i] > 0.01 * top.value))
+                        s.y[i] = qQNaN();
+            }
             series << s;
             rows << QStringList{s.name, numberText(top.freq * 1e-9, 6), numberText(top.value, 5), numberText(decibels(top.value), 5),
                                 numberText(top.low * 1e-9, 6), numberText(top.high * 1e-9, 6), numberText((top.high - top.low) * 1e-6, 5)};
+            if (phase)
+                rows.back() << (std::isfinite(top.freq) ? numberText(degrees(tmcspec::transform(parts[k], taper, top.freq, df, 1).at(0), top.freq, parts[k].start), 5) : QString());
         }
-        note += tmci18n::tr(" Установившаяся синусоида показана своей амплитудой; у импульса высота зависит от длины участка.",
+        if (phase)
+            note += tmci18n::tr(" Фаза отсчитана от t = 0: у cos(2πft) она равна 0. Показана там, где амплитуда больше 1 % наибольшей.",
+                                " The phase is counted from t = 0: it is 0 for cos(2πft). It is shown where the amplitude exceeds 1 % of the peak.");
+        else
+            note += tmci18n::tr(" Установившаяся синусоида показана своей амплитудой; у импульса высота зависит от длины участка.",
                             " A steady sine wave is shown with its amplitude; the height of a pulse depends on the length of the part.");
     }
     if (resampled)

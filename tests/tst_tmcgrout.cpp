@@ -24,6 +24,7 @@
 #include "elementwindows.h"
 #include "faultwindow.h"
 #include "matchwindow.h"
+#include "missingnote.h"
 #include "networkwindow.h"
 #include "viewpicture.h"
 #include "mfcviewwidget.h"
@@ -116,6 +117,8 @@ private slots:
     void fileInLabel();
     /// @brief Главный график в SVG и PDF.
     void mainGraphVector();
+    /// @brief Список «График»; надпись, когда файлов с данными нет.
+    void graphKindsAndMissingData();
 
 private:
     /// @brief Открывает документ и включает вид фазы пунктом меню.
@@ -158,6 +161,37 @@ void TestTmcgrout::initTestCase()
                      "known.s S12 1 1 1 2 1\r\n"
                      "known.s S22 1 2 1 2 1\r\n"
                      "{[*2;1;1;1*known.s]} E21 1 1 1 1 1\r\n");
+}
+
+/// Список «График» и надпись о ненайденных данных.
+void TestTmcgrout::graphKindsAndMissingData()
+{
+    MainWindow w;
+    w.show();
+    w.openDocument(m_doc);
+    QCOMPARE(probe::chooseGraphKind(w, "IDC_GREDIT_SFILENAME3"), int(TMC_GR_TYPE_SM));
+    QCOMPARE(probe::chooseGraphKind(w, "IDC_GREDIT_SFILENAME5"), int(TMC_GR_TYPE_SFD));
+    QCOMPARE(probe::chooseGraphKind(w, "IDC_GREDIT_SFILENAME2"), int(TMC_GR_TYPE_L));
+    MissingNote *note = probe::activeHost(w)->findChild<MissingNote *>();
+    QVERIFY(note && note->isHidden());      // данные есть — надписи нет
+
+    // Данных нет: названы файлы, предложен документ из results; данные появились — надпись ушла.
+    const QString doc = m_dir.filePath(QStringLiteral("later.soc"));
+    probe::writeText(doc, "#TMCGROUT\r\nlater.s A 1 1 1 1 1\r\n");
+    QVERIFY(QDir(m_dir.path()).mkpath(QStringLiteral("results")));
+    const QString ready = m_dir.filePath(QStringLiteral("results/later.soc"));
+    probe::writeText(ready, "#TMCGROUT\r\nlater.s A 1 1 1 1 1\r\n");
+    QVERIFY(QFile::copy(m_dir.filePath(QStringLiteral("known.s")), m_dir.filePath(QStringLiteral("results/later.s"))));
+    w.openDocument(doc);
+    note = probe::activeHost(w)->findChild<MissingNote *>();
+    QVERIFY(note && note->isVisible());
+    QVERIFY2(note->text().contains(QStringLiteral("later.s")) && note->text().contains(QStringLiteral("results/later.soc")), qPrintable(note->text()));
+    QVERIFY(probe::activeHost(w)->viewport()->rect().contains(note->geometry()));
+    emit note->linkActivated(ready);
+    QTRY_VERIFY(probe::activeView(w)->tmcgrwin.psGraph[0].nPoint > 0);
+    QVERIFY(probe::activeHost(w)->findChild<MissingNote *>()->isHidden());
+    QVERIFY(QFile::copy(m_dir.filePath(QStringLiteral("known.s")), m_dir.filePath(QStringLiteral("later.s"))));
+    QTRY_VERIFY_WITH_TIMEOUT(note->isHidden(), 6000);
 }
 
 void TestTmcgrout::markers()

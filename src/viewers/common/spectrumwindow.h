@@ -41,7 +41,9 @@ enum SpectrumView
     /// Модуль спектра в децибелах относительно единичной амплитуды.
     SPECTRUM_VIEW_DB = 1,
     /// Отношение к спектру выбранного сигнала, дБ.
-    SPECTRUM_VIEW_RATIO = 2
+    SPECTRUM_VIEW_RATIO = 2,
+    /// Фаза спектра от t = 0, градусы.
+    SPECTRUM_VIEW_PHASE = 3
 };
 
 /// @brief Настройки окна; хранит их программа.
