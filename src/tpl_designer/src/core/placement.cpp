@@ -10,10 +10,16 @@
 #include "physics.h"
 #include "sigfile.h"
 
+#include <QMap>
+#include <QPoint>
+#include <QSet>
+
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <optional>
 #include <utility>
+#include <vector>
 
 namespace tpl {
 namespace {
@@ -622,6 +628,330 @@ QVector<SensorIssue> sensorIssues(const Project &p, const Sensor &s)
     return bad + note;
 }
 
+namespace {
+
+/// @name Заполнение канала по высоте (ядро X)
+///
+/// Ядро X хранит среду в узле, а поле E, поперечное волне, — в связях между узлами. Пока границы
+/// сред идут поперёк волны от стенки до стенки, это одно и то же. Если граница идёт вдоль волны
+/// (вставка на часть высоты, круглый стержень), ответ неверен: при вставке на половину высоты ядро
+/// дало |S11| = 0,297 вместо 0,016 (ISSUES.md, AN-5). Проверка ищет такие границы на сетке.
+///@{
+
+/// Влияет ли фигура на среду ядра X.
+bool isMedium(const Shape &s)
+{
+    if (s.isContour() || s.isMoving())
+        return false;
+    if (s.plasma.any())
+        return true;
+    return s.material == Material::Dielectric
+           && (s.eps != 1.0 || hasEpsTable(s) || s.hasEpsProfile() || hasLossTangent(s));
+}
+
+/// Меняется ли формула среды вдоль x или вдоль y.
+/// @param[in] formula  формула от координат, отсчитанных от `origin`
+/// @param[in] origin   анкер формулы, мм
+/// @param[in] r        границы фигуры, мм
+/// @param[in] alongX   true — вдоль x, false — вдоль y
+bool formulaVaries(const QString &formula, const QPointF &origin, const RectMm &r, bool alongX)
+{
+    if (formula.trimmed().isEmpty())
+        return false;
+    const ExprProgram prog = ExprProgram::compile(formula);
+    if (!prog.valid())
+        return false; // о неверной формуле говорит validate()
+    constexpr int kN = 12;
+    double lo = 0.0, hi = 0.0, step = 0.0;
+    bool any = false;
+    for (int i = 0; i <= kN; ++i) {
+        std::optional<double> first;
+        for (int j = 0; j <= kN; ++j) {
+            const double u = (alongX ? j : i) / double(kN), v = (alongX ? i : j) / double(kN);
+            const auto val = prog.evalEps(r.xLo + (r.xHi - r.xLo) * u - origin.x(),
+                                          r.yLo + (r.yHi - r.yLo) * v - origin.y());
+            if (!val || !std::isfinite(*val))
+                continue;
+            lo = any ? std::min(lo, *val) : *val;
+            hi = any ? std::max(hi, *val) : *val;
+            any = true;
+            if (!first)
+                first = val;
+            step = std::max(step, std::fabs(*val - *first));
+        }
+    }
+    return step > 1e-6 * std::max(std::fabs(lo), std::fabs(hi));
+}
+
+/// Среда каждой клетки: числа складываются, как в ядре; формулы и файлы различаются текстом.
+struct CellMedium {
+    double add = 0.0, n = 0.0, b = 0.0, y = 0.0, s = 0.0;
+    QString text;
+
+    bool operator==(const CellMedium &o) const
+    {
+        const auto same = [](double u, double v) {
+            return std::fabs(u - v) <= 1e-9 * std::max({1e-300, std::fabs(u), std::fabs(v)});
+        };
+        // Поле B без электронов на волну не действует.
+        const bool gas = n != 0.0 || text.contains(QLatin1Char('N'));
+        return std::fabs(add - o.add) <= 1e-9 && same(n, o.n) && same(y, o.y) && same(s, o.s)
+               && text == o.text && (!gas || same(b, o.b));
+    }
+};
+
+/// Предупреждает о средах, граница которых не идёт поперёк волны от стенки до стенки.
+/// @param[in]     p        задание для ядра X
+/// @param[in]     enabled  участвует ли фигура (варианты геометрии)
+/// @param[in,out] seen     о каких фигурах уже сказано
+/// @param[in,out] w        предупреждения
+template <typename Enabled>
+void checkFilling(const Project &p, Enabled enabled, QSet<int> *seen, QStringList *w)
+{
+    QVector<const Shape *> media;
+    for (const Shape &s : p.shapes) {
+        if (isMedium(s) && enabled(s) && !p.sweep.rotates(s.id))
+            media << &s;
+    }
+    if (media.isEmpty() || p.ports.isEmpty())
+        return;
+
+    // Клетка — половина шага: зазор в один шаг занимает две клетки. Большая область — грубее.
+    double h = p.delta / 2.0;
+    while ((p.box.width() / h) * (p.box.height() / h) > 1.2e6)
+        h *= 2.0;
+    const int nx = int(std::lround(p.box.width() / h)), ny = int(std::lround(p.box.height() / h));
+    if (nx < 2 || ny < 2)
+        return;
+    const auto at = [nx](int i, int j) { return size_t(j) * size_t(nx) + size_t(i); };
+    const auto cx = [&](int i) { return p.box.xMin + (i + 0.5) * h; };
+    const auto cy = [&](int j) { return p.box.yMin + (j + 0.5) * h; };
+    // Прямоугольники ядро ставит по узлам сетки — так же и здесь.
+    const auto snapped = [&](const Shape &s) {
+        Shape r = s;
+        if (s.kind == ShapeKind::Rectangle) {
+            const auto node = [&](double v, double lo) { return lo + std::floor((v - lo) / p.delta + 0.5 + 1e-9) * p.delta; };
+            r.xMin = node(s.xMin, p.box.xMin);
+            r.xMax = node(s.xMax, p.box.xMin);
+            r.yMin = node(s.yMin, p.box.yMin);
+            r.yMax = node(s.yMax, p.box.yMin);
+        }
+        return r;
+    };
+
+    // Стенки: клетки, по которым проходит контур.
+    std::vector<char> cell(size_t(nx) * size_t(ny), 0); // 0 — не канал, 1 — стенка, 2 — канал
+    for (const Shape &s : p.shapes) {
+        if (!s.isContour() || s.isMoving() || !enabled(s))
+            continue;
+        for (const Segment &g : outline(snapped(s))) {
+            const double len = std::hypot(g.b.x() - g.a.x(), g.b.y() - g.a.y());
+            const int n = std::min(200000, int(std::ceil(len / (h / 4.0))) + 1);
+            for (int k = 0; k <= n; ++k) {
+                const QPointF q = g.a + (g.b - g.a) * (double(k) / n);
+                const int i = int(std::floor((q.x() - p.box.xMin) / h + 1e-6));
+                const int j = int(std::floor((q.y() - p.box.yMin) / h + 1e-6));
+                if (i >= 0 && i < nx && j >= 0 && j < ny)
+                    cell[at(i, j)] = 1;
+            }
+        }
+    }
+
+    // Клетки у входов; от них заливкой — весь канал.
+    struct Line { const Port *port; QVector<QPoint> cells; };
+    QVector<Line> lines;
+    std::vector<QPoint> queue;
+    for (const Port &q : p.ports) {
+        const bool alongY = portAlongY(q.side);
+        const bool low = q.side == PortSide::Left || q.side == PortSide::Bottom;
+        const double lo = alongY ? p.box.xMin : p.box.yMin, hi = alongY ? p.box.xMax : p.box.yMax;
+        const double plane = q.plane.value_or(low ? lo : hi);
+        const int nA = alongY ? nx : ny, nB = alongY ? ny : nx;
+        const int k = std::clamp(int(std::floor((plane - lo) / h + 1e-6)) + (low ? 2 : -3), 0, nA - 1);
+        const double from = std::min(q.from, q.to), to = std::max(q.from, q.to);
+        Line line{&q, {}};
+        for (int m = 0; m < nB; ++m) {
+            const double c = alongY ? cy(m) : cx(m);
+            const QPoint pt = alongY ? QPoint(k, m) : QPoint(m, k);
+            if (c < from || c > to || cell[at(pt.x(), pt.y())] == 1)
+                continue;
+            line.cells << pt;
+            if (cell[at(pt.x(), pt.y())] == 0) {
+                cell[at(pt.x(), pt.y())] = 2;
+                queue.push_back(pt);
+            }
+        }
+        lines << line;
+    }
+    while (!queue.empty()) {
+        const QPoint c = queue.back();
+        queue.pop_back();
+        for (const QPoint &d : {QPoint(1, 0), QPoint(-1, 0), QPoint(0, 1), QPoint(0, -1)}) {
+            const int i = c.x() + d.x(), j = c.y() + d.y();
+            if (i < 0 || i >= nx || j < 0 || j >= ny || cell[at(i, j)] != 0)
+                continue;
+            cell[at(i, j)] = 2;
+            queue.push_back(QPoint(i, j));
+        }
+    }
+
+    // Набор фигур в клетке -> номер среды; одинаковые по числам среды получают один номер.
+    std::vector<int> med(cell.size(), 0);
+    QVector<QVector<int>> sets{{}};
+    QMap<QVector<int>, int> index{{QVector<int>(), 0}};
+    for (int m = 0; m < media.size(); ++m) {
+        const Shape s = snapped(*media.at(m));
+        const RectMm r = boundsOf(s);
+        const int i0 = std::clamp(int((r.xLo - p.box.xMin) / h) - 1, 0, nx - 1), i1 = std::clamp(int((r.xHi - p.box.xMin) / h) + 1, 0, nx - 1);
+        const int j0 = std::clamp(int((r.yLo - p.box.yMin) / h) - 1, 0, ny - 1), j1 = std::clamp(int((r.yHi - p.box.yMin) / h) + 1, 0, ny - 1);
+        QMap<int, int> next; // набор без этой фигуры -> набор с ней
+        for (int j = j0; j <= j1; ++j) {
+            for (int i = i0; i <= i1; ++i) {
+                int &v = med[at(i, j)];
+                if (cell[at(i, j)] != 2 || !shapeCovers(s, QPointF(cx(i), cy(j))))
+                    continue;
+                auto it = next.constFind(v);
+                if (it == next.constEnd()) {
+                    QVector<int> set = sets.at(v);
+                    set << m;
+                    if (!index.contains(set)) {
+                        index.insert(set, int(sets.size()));
+                        sets << set;
+                    }
+                    it = next.insert(v, index.value(set));
+                }
+                v = *it;
+            }
+        }
+    }
+    QVector<CellMedium> value;
+    for (const QVector<int> &set : sets) {
+        CellMedium c;
+        for (int m : set) {
+            const Shape &s = *media.at(m);
+            const Plasma &pl = s.plasma;
+            const auto put = [&c](double *sum, double v, const QString &formula, const QString &file, char tag) {
+                if (formula.trimmed().isEmpty() && file.trimmed().isEmpty())
+                    *sum += v;
+                else
+                    c.text += QLatin1Char(tag) + formula.trimmed() + QLatin1Char('|') + file.trimmed() + QLatin1Char(';');
+            };
+            if (pl.any()) {
+                if (pl.hasN) put(&c.n, pl.n, pl.nFormula, pl.nFile, 'N');
+                if (pl.hasB) put(&c.b, pl.b, pl.bFormula, pl.bFile, 'B');
+                if (pl.hasY) put(&c.y, pl.y, pl.yFormula, pl.yFile, 'Y');
+                if (pl.hasS) put(&c.s, pl.s, pl.sFormula, QString(), 'S');
+                if (pl.collides()) c.s += pl.nu;
+            } else if (s.hasEpsProfile()) {
+                c.text += QStringLiteral("E%1|%2;").arg(s.epsProfile.formula).arg(s.epsProfile.fromFile ? s.id : 0);
+            } else {
+                c.add += s.eps - 1.0;
+                c.s += s.tanD;
+                for (const QPointF &q : s.epsTable)
+                    c.text += QStringLiteral("T%1:%2;").arg(q.x()).arg(q.y());
+            }
+        }
+        value << c;
+    }
+    QVector<int> cls(value.size());
+    for (int a = 0; a < value.size(); ++a) {
+        cls[a] = a;
+        for (int b = 0; b < a; ++b) {
+            if (value.at(a) == value.at(b)) {
+                cls[a] = b;
+                break;
+            }
+        }
+    }
+
+    QMap<int, QPointF> bad; // фигура -> место
+    const auto blame = [&](const QPoint &a, const QPoint &b) {
+        const QVector<int> sa = sets.at(med[at(a.x(), a.y())]), sb = sets.at(med[at(b.x(), b.y())]);
+        for (int m = 0; m < media.size(); ++m) {
+            if (sa.contains(m) != sb.contains(m) && !bad.contains(media.at(m)->id))
+                bad.insert(media.at(m)->id, QPointF((cx(a.x()) + cx(b.x())) / 2.0, (cy(a.y()) + cy(b.y())) / 2.0));
+        }
+    };
+    // Прямые куски границ: оба конца куска должны упираться в стенку или край области.
+    const auto scan = [&](bool vertical) {
+        const int nA = vertical ? nx : ny, nB = vertical ? ny : nx;
+        const auto cellOf = [&](int a, int b) { return vertical ? QPoint(a, b) : QPoint(b, a); };
+        for (int a = 0; a + 1 < nA; ++a) {
+            bool in = false, startsAtWall = true; // край области — тоже конец
+            for (int b = 0; b <= nB; ++b) {
+                bool open = false, edge = false;
+                if (b < nB) {
+                    const QPoint u = cellOf(a, b), v = cellOf(a + 1, b);
+                    open = cell[at(u.x(), u.y())] == 2 && cell[at(v.x(), v.y())] == 2;
+                    edge = open && cls.at(med[at(u.x(), u.y())]) != cls.at(med[at(v.x(), v.y())]);
+                }
+                if (edge && !in && !startsAtWall)
+                    blame(cellOf(a, b), cellOf(a + 1, b));
+                if (in && !edge && open)
+                    blame(cellOf(a, b - 1), cellOf(a + 1, b - 1));
+                in = edge;
+                startsAtWall = !open;
+            }
+        }
+    };
+    scan(true);
+    scan(false);
+    // Поперёк входа среда одна: пластина вдоль всего канала границ с концами не даёт.
+    for (const Line &l : lines) {
+        for (int k = 1; k < l.cells.size(); ++k) {
+            const QPoint &a = l.cells.at(k - 1), &b = l.cells.at(k);
+            if (cls.at(med[at(a.x(), a.y())]) != cls.at(med[at(b.x(), b.y())]))
+                blame(a, b);
+        }
+    }
+
+    // Формула, меняющаяся поперёк волны, — та же граница, только размытая.
+    bool allX = true, allY = true;
+    for (const Port &q : p.ports)
+        (portAlongY(q.side) ? allY : allX) = false;
+    QVector<int> profile;
+    if (allX || allY) {
+        for (const Shape *s : media) {
+            const RectMm r = boundsOf(*s);
+            const Plasma &pl = s->plasma;
+            const QPointF o = plasmaOrigin(*s);
+            const bool varies = pl.any()
+                ? (pl.hasN && formulaVaries(pl.nFormula, o, r, allY)) || (pl.hasN && pl.hasB && formulaVaries(pl.bFormula, o, r, allY))
+                      || (pl.hasS && formulaVaries(pl.sFormula, o, r, allY))
+                : s->hasEpsProfile() && !s->epsProfile.fromFile && formulaVaries(s->epsProfile.formula, s->epsOrigin(), r, allY);
+            if (varies && !bad.contains(s->id))
+                profile << s->id;
+        }
+    }
+
+    const auto mm = [](double v) { return QString::number(std::round(v * 1000.0) / 1000.0, 'g', 6); };
+    for (const Shape *s : media) {
+        if (seen->contains(s->id))
+            continue;
+        if (bad.contains(s->id)) {
+            const QPointF q = bad.value(s->id);
+            *w << tpl::tr("среда «%1» занимает не всё сечение от стенки до стенки (у точки x = %2, y = %3 мм). Ядро X верно "
+                          "считает только слои поперёк волны на всю высоту канала; здесь S-матрица и поле могут быть "
+                          "неверными. Проверьте размеры фигуры",
+                          "medium '%1' does not fill the whole section from wall to wall (near x = %2, y = %3 mm). The X kernel "
+                          "is correct only for layers across the wave over the full height of the channel; here the S-matrix "
+                          "and the field may be wrong. Check the dimensions of the shape")
+                      .arg(titleOf(*s), mm(q.x()), mm(q.y()));
+            seen->insert(s->id);
+        } else if (profile.contains(s->id)) {
+            *w << tpl::tr("«%1»: формула среды меняется поперёк волны. Ядро X верно считает среду, которая меняется только "
+                          "вдоль волны; здесь S-матрица может быть неверной",
+                          "'%1': the medium formula varies across the wave. The X kernel is correct for a medium that varies "
+                          "only along the wave; here the S-matrix may be wrong")
+                      .arg(titleOf(*s));
+            seen->insert(s->id);
+        }
+    }
+}
+///@}
+
+} // namespace
+
 void checkPlacement(const Project &p, Diagnostics *d)
 {
     for (const Sensor &s : p.sensors) {
@@ -680,6 +1010,17 @@ void checkPlacement(const Project &p, Diagnostics *d)
                          "larger than 2*DELTA (%2 mm), otherwise the kernel cannot assemble a "
                          "continuous wall from the nodes")
                      .arg(titleOf(s), nice(2.0 * p.delta));
+        }
+    }
+
+    // --- заполнение канала по высоте (AN-5) ---
+    if (p.kernel == Kernel::X) {
+        QSet<int> seen;
+        if (p.variants.isEmpty()) {
+            checkFilling(p, [](const Shape &) { return true; }, &seen, &w);
+        } else {
+            for (const Variant &v : p.variants)
+                checkFilling(p, [&v](const Shape &s) { return v.isEnabled(s.id); }, &seen, &w);
         }
     }
 

@@ -316,6 +316,95 @@ private slots:
         QVERIFY(total > 40);
     }
 
+    // --- заполнение канала по высоте в ядре X (AN-5) ---
+
+    void partialFillWarns()
+    {
+        // Канал 3...23 мм между магнитными стенками, вставка x = 30...45 мм.
+        const auto task = [](Kernel k, const Shape &body) {
+            Project p;
+            p.name = QStringLiteral("fill");
+            p.kernel = k;
+            p.delta = 0.5;
+            p.box = {0, 80, 0, 26};
+            p.freqs = {10.0};
+            for (double y : {2.0, 23.0}) {
+                Shape w;
+                w.id = int(p.shapes.size()) + 1;
+                w.material = Material::Magnetic;
+                w.xMin = 0, w.xMax = 80, w.yMin = y, w.yMax = y + 1;
+                p.shapes << w;
+            }
+            Shape s = body;
+            s.id = 10;
+            s.name = QStringLiteral("вставка");
+            p.shapes << s;
+            for (PortSide side : {PortSide::Left, PortSide::Right}) {
+                Port q;
+                q.id = side == PortSide::Left ? 20 : 21;
+                q.side = side;
+                q.from = 3, q.to = 23;
+                q.mode = PortMode::Plane;
+                q.active = side == PortSide::Left;
+                p.ports << q;
+            }
+            return p;
+        };
+        const auto rect = [](double y0, double y1, double x0 = 30, double x1 = 45) {
+            Shape s;
+            s.material = Material::Dielectric;
+            s.eps = 2.5;
+            s.xMin = x0, s.xMax = x1, s.yMin = y0, s.yMax = y1;
+            return s;
+        };
+        const QString text = QStringLiteral("среда «вставка» занимает не всё сечение");
+        const auto warns = [&](const Project &p, const QString &t) {
+            Diagnostics d;
+            checkPlacement(p, &d);
+            return has(d.warnings, t);
+        };
+        QVERIFY(!warns(task(Kernel::X, rect(3, 23)), text));      // ровно от стенки до стенки
+        QVERIFY(!warns(task(Kernel::X, rect(2, 24)), text));      // с заходом в стенки
+        QVERIFY(!warns(task(Kernel::X, rect(3, 23, 0, 80)), text)); // весь канал
+        QVERIFY(warns(task(Kernel::X, rect(3, 13)), text));       // половина высоты
+        QVERIFY(warns(task(Kernel::X, rect(3, 22.5)), text));     // не достаёт одного шага
+        QVERIFY(warns(task(Kernel::X, rect(3.5, 23)), text));
+        QVERIFY(warns(task(Kernel::X, rect(3, 13, 0, 80)), text)); // пластина вдоль всего канала
+        QVERIFY(!warns(task(Kernel::H, rect(3, 13)), text));      // ядро H считает верно
+
+        // Две половины с одной eps — та же полная вставка; с разной — нет.
+        Project two = task(Kernel::X, rect(3, 13));
+        Shape top = rect(13, 23);
+        top.id = 11;
+        two.shapes << top;
+        QVERIFY(!warns(two, text));
+        two.shapes.last().eps = 3.0;
+        QVERIFY(warns(two, text));
+
+        Shape rod;
+        rod.kind = ShapeKind::Circle;
+        rod.material = Material::Dielectric;
+        rod.eps = 2.5;
+        rod.center = QPointF(37, 13);
+        rod.rMax = 5;
+        rod.fiMax = kTwoPi;
+        QVERIFY(warns(task(Kernel::X, rod), text));
+
+        // Плазма: поле B шире плазмы — не вторая среда; формула вдоль волны верна, поперёк — нет.
+        Shape pl = rect(2, 24);
+        pl.eps = 1.0;
+        pl.plasma.hasN = true;
+        pl.plasma.n = 1e18;
+        pl.plasma.hasB = true;
+        pl.plasma.b = 0.1;
+        QVERIFY(!warns(task(Kernel::X, pl), text));
+        const QString across = QStringLiteral("формула среды меняется поперёк волны");
+        pl.plasma.nFormula = QStringLiteral("1e18*x/45");
+        QVERIFY(!warns(task(Kernel::X, pl), across));
+        pl.plasma.nFormula = QStringLiteral("1e18*y/26");
+        QVERIFY(warns(task(Kernel::X, pl), across));
+    }
+
     // Больше 99 тонов: все попадают в #FREQ, о частях .s сказано; замечания о «замороженной» плазме нет.
     void manyTones()
     {
