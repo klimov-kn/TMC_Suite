@@ -1206,6 +1206,21 @@ void CTmcRTHRectNode::SetDielTopology( void )
 		CString csFL = pcNodeDiel[i].GetSigFreqList();
 		if( csFL.GetLength() < 1 ) continue;
 		cIndan.GetOutput()->GetFieldIntegrated().SetFreqList( csFL, cParam.rFreqUnit );
+		if( cIndan.GetOutput()->GetFieldIntegrated().bIsFieldDistr() )	// AN-11: not silently
+		{
+			const char *pF = csFL;
+			char *pE;
+			int nF = 0;
+			for( ; strtod( pF, &pE ), pE != pF ; pF = pE ) nF++;
+			if( nF > cIndan.GetOutput()->GetFieldIntegrated().GetFreqNum() )
+			{
+				CString csW;
+				csW.Format( "WARNING: the signal has %d frequencies, the directional pattern is calculated at the first %d of them", nF,
+					cIndan.GetOutput()->GetFieldIntegrated().GetFreqNum() );
+				PutTrace( csW );
+				ConsolePrint( "%s", (LPCSTR)csW );
+			};
+		};
 		if( ( cIndan.GetOutput()->GetFieldIntegrated().GetFreqNum() > 1 )&&	// A-5
 			( cIndan.GetOutput()->GetFieldIntegrated().bIsFieldDistr() )&&
 			( !cIndan.GetOutput()->GetFieldIntegrated().bIsItegratedInMemory() ) )
@@ -2764,13 +2779,11 @@ void CTmcRTHRectNode::PutPortInfo( void )
 		CString csL = pcNodeDiel[i].GetSigFreqList();
 		if( csL.GetLength() < 1 ) continue;
 		{
-			char szF[CTMCRTH_INDANSBUF];
-			char *pS;
+			const char *pS;			// AN-11: no copy into a buffer - the list may be of any length
 			double dV;
 			int nCh;
-			strcpy( szF, ( const char * )csL );
 			fprintf( fp, "%c%s", 10, TMC_GROTS_FLOUTSigFreq_ID );
-			for( pS = szF; sscanf( pS, "%lg%n", &dV, &nCh ) == 1 ; pS += nCh )
+			for( pS = ( const char * )csL; sscanf( pS, "%lg%n", &dV, &nCh ) == 1 ; pS += nCh )
 			{
 				fprintf( fp, " %.10lg", dV*cParam.rFreqUnit );
 			};

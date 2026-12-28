@@ -1535,24 +1535,27 @@ void checkFileSignal(const Project &p, const Port &port, Diagnostics *d)
                  .arg(port.signal.file, who);
     }
 
-    // Тоны сверх 99 не берёт ни диаграмма направленности ядра, ни постобработка; ядро
-    // отбросило бы их молча. Запись кладёт в #FREQ первые 99 — говорим об этом здесь,
-    // а не оставляем на догадку. Предупреждение: сигнал считается, обработка неполная.
+    // Тонов больше 99: S-матрицу ядро делит на файлы, диаграмму считает для первых 99.
     const int toneCount = int(waveTones(w).size());
     if (toneCount > kMaxFreqs) {
-        warn << tpl::tr("у %1 в сигнале %2, а пакет обрабатывает не больше %3: в "
-                        "строку #FREQ файла .sig уйдут первые %3, остальные %4 "
-                        "останутся в сигнале, но ни в диаграмму, ни в постобработку "
-                        "не попадут",
-                        "the signal of %1 has %2, but the package processes at most %3: the first "
-                        "%3 will go into the #FREQ line of the .sig file, the remaining %4 will "
-                        "stay in the signal but will enter neither the radiation pattern nor "
-                        "post-processing")
-                    .arg(whose,
-                         plural(toneCount, tpl::tr("тон", "tone"), tpl::tr("тона", "tones"),
-                                tpl::tr("тонов", "tones")))
-                    .arg(kMaxFreqs)
-                    .arg(toneCount - kMaxFreqs);
+        const QString tones = plural(toneCount, tpl::tr("тон", "tone"), tpl::tr("тона", "tones"),
+                                     tpl::tr("тонов", "tones"));
+        if (p.output.sMatrix) {
+            const int parts = (toneCount + kMaxFreqs - 1) / kMaxFreqs;
+            const QString file = p.output.sMatrixFile.isEmpty() ? p.name : p.output.sMatrixFile;
+            warn << tpl::tr("у %1 в сигнале %2, а в одном файле .s помещается %3 частот: "
+                            "S-матрица запишется по частям, от «%4_1.s» до «%4_%5.s»",
+                            "the signal of %1 has %2, and one .s file holds %3 frequencies: the "
+                            "S-matrix will be written in parts, from '%4_1.s' to '%4_%5.s'")
+                        .arg(whose, tones).arg(kMaxFreqs).arg(file).arg(parts);
+        }
+        if (p.output.directionalPattern) {
+            warn << tpl::tr("у %1 в сигнале %2, а диаграмму направленности ядро считает не "
+                            "больше чем на %3 частотах — возьмутся первые %3",
+                            "the signal of %1 has %2, but the kernel computes the radiation "
+                            "pattern at no more than %3 frequencies - the first %3 are taken")
+                        .arg(whose, tones).arg(kMaxFreqs);
+        }
     }
 
     if (w.kind == Waveform::Table) {

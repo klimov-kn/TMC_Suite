@@ -565,6 +565,7 @@ void CTmcRTH_IndanOutput::PutSmatrix()
 {
 	csSMatrixError.Format("");	// A-21
 	csSMatrixWarning.Format("");	// B-22
+	csSMatrixWritten = csFileNameSMatrix;	// AN-11
 	if( !bOutSMatrix ) return;
 
 //  A run excited by a multi-frequency incident wave carries the whole sweep.
@@ -577,6 +578,7 @@ void CTmcRTH_IndanOutput::PutSmatrix()
 		CTmcWideband cWide;
 		cWide.Process( csFileName, csFileNameSMatrix, dTmin, dTmax );
 		csSMatrixWarning = cWide.GetWarningMessage();	// B-22
+		csSMatrixWritten = CTmcWideband::SPartName( csFileNameSMatrix, 0, cWide.GetFreqNumber() );
 		if( cWide.IsError() )
 		{
 			CString csBuf1;

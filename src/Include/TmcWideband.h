@@ -45,10 +45,13 @@
 //
 /////////////////////////////////////////////////////////////////////////////
 
+#include <string>
+#include <vector>
+
 #include <Typedef.h>
 
-/// Наибольшее число частот одного многочастотного расчёта и наибольшее число портов в
-/// заголовке `.t`: `FREQ_MAX_NUM - 1` (предел числа частот файла `.s`).
+/// Наибольшее число частот в одном файле `.s` (`FREQ_MAX_NUM - 1`) и наибольшее число портов в заголовке `.t`.
+/// Частот в расчёте может быть больше: тогда S-матрица пишется частями, см. `CTmcWideband::SPartName`.
 #define TMC_WIDEBAND_MAXFREQ	99		// FREQ_MAX_NUM - 1, see TMCLIMIT.H
 
 /// @brief Строит S-матрицу на всех частотах широкополосного сигнала по одному файлу `.t`.
@@ -121,6 +124,12 @@ public:
 	/// @param[in] k номер частоты, 0..`GetFreqNumber()`-1
 	/// @return Частота, Гц; 0 — номер вне диапазона.
 	double GetFreqValue( int k ) { return ( ( k >= 0 )&&( k < nFreq ) ) ? dFreq[k] : 0.0; }
+	/// @brief Имя файла `.s`, в который попадёт частота: до 99 частот — само имя, больше — `имя_1.s`, `имя_2.s`, …
+	/// @param[in] csName заданное имя файла `.s`
+	/// @param[in] k      номер частоты с 0
+	/// @param[in] nAll   число частот расчёта
+	/// @return Имя файла для этой частоты.
+	static CString SPartName( CString csName, int k, int nAll );
 
 private:
 	/// @brief Освобождает массивы и сбрасывает все поля в начальное состояние.
@@ -288,7 +297,7 @@ private:
 	/// Число частот расчёта.
 	int nFreq;
 	/// Частоты расчёта, Гц.
-	double dFreq[TMC_WIDEBAND_MAXFREQ];
+	std::vector<double> dFreq;	// AN-11: any number, not 99
 
 	//  port data from the header
 	/// Число строк `#TMC_GROTS_Port` (портов с данными для поправки).

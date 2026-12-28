@@ -1274,8 +1274,12 @@ void CTMCGROUTDoc::read_RT_output_signal(int *in1, int *mod1, int *in2, int *mod
 	double dT1, dS1;
 	if( (fp = fopen( filename, "r")) == NULL ) return;
 	// Один проход: строки данных (начинаются с пробела) — время и значение входа in1; строка частоты — dFreq.
+	BOOL bTail = FALSE;		// AN-11: the rest of a header line longer than the buffer (a long list of frequencies)
 	for( n = 0, *dFr = 1.e+10; fgets( ch, TMC_GROUT_MAXSTRING_BUF, fp) != NULL; )
 	{
+		BOOL bSkip = bTail;
+		bTail = ( strchr( ch, '\n' ) == NULL );
+		if( bSkip ) continue;
 		if( ch[0] == ' ' )
 		{
 			s_bTmcParseError = FALSE;		// S-39

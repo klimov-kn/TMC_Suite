@@ -13,6 +13,7 @@
 #include "StdAfx.h"
 #include "PlanRT_H.h"
 #include <Tmcgrviw.h>
+#include <TmcReadLine.h>
 #include "TmcRTHNodeDiel.h"
 #include "TmcRTH_Indan.h"
 #include "TmcRTHRectNode.h"
@@ -9901,7 +9902,7 @@ void CTmcRTHNodeDiel::SeachSignalFileName( void )
 void CTmcRTHNodeDiel::ReadSignalFile( void )
 {
 	FILE *fp;
-	char szLine[CTMCRTH_INDANSBUF];
+	std::string sLine;		// AN-11: the line of any length
 	int i, n;
 	double t, v;
 
@@ -9921,18 +9922,16 @@ void CTmcRTHNodeDiel::ReadSignalFile( void )
 	//  NOT exact: neighbouring tones pull each other peaks aside. So the
 	//  file may simply name them:  #FREQ 3.0 3.2 3.4 ...  (in FREQ_UNIT).
 	csSigFreq.Format("");
-	for( n = 0; fgets( szLine, CTMCRTH_INDANSBUF, fp ) != NULL ; )
+	for( n = 0; TmcReadLine( fp, sLine ) ; )
 	{
-		if( strncmp( szLine, "#FREQ", 5 ) == 0 )
+		if( strncmp( sLine.c_str(), "#FREQ", 5 ) == 0 )
 		{
-			int nL = strlen( szLine );
-			for( ; ( nL > 0 )&&( ( szLine[nL-1] == 10 )||( szLine[nL-1] == 13 ) ) ; nL-- );
-			szLine[nL] = 0;
-			csSigFreq.Format("%s", szLine + 5);
+			while( ( sLine.back() == 10 )||( sLine.back() == 13 ) ) sLine.pop_back();
+			csSigFreq = CString( sLine.c_str() + 5 );
 			continue;
 		};
-		if( ( szLine[0] == '!' )||( szLine[0] == '#' ) ) continue;
-		if( sscanf( szLine, "%lg %lg", &t, &v ) == 2 ) n++;
+		if( ( sLine[0] == '!' )||( sLine[0] == '#' ) ) continue;
+		if( sscanf( sLine.c_str(), "%lg %lg", &t, &v ) == 2 ) n++;
 	};
 
 	if( n < 2 )
@@ -9957,11 +9956,11 @@ void CTmcRTHNodeDiel::ReadSignalFile( void )
 	//  second pass: read the values
 	rewind( fp );
 	int nLineNo = 0;	// N-15: the number of the line in the file, not of the point
-	for( i = 0; ( i < n )&&( fgets( szLine, CTMCRTH_INDANSBUF, fp ) != NULL ) ; )
+	for( i = 0; ( i < n )&&TmcReadLine( fp, sLine ) ; )
 	{
 		nLineNo++;
-		if( ( szLine[0] == '!' )||( szLine[0] == '#' ) ) continue;
-		if( sscanf( szLine, "%lg %lg", &t, &v ) != 2 ) continue;
+		if( ( sLine[0] == '!' )||( sLine[0] == '#' ) ) continue;
+		if( sscanf( sLine.c_str(), "%lg %lg", &t, &v ) != 2 ) continue;
 		if( ( i > 0 )&&( t <= pdSigT[i-1] ) )
 		{
 			CString csBuf;

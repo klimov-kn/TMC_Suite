@@ -1799,10 +1799,10 @@ void MainWindow::refreshAll()
                          m_project.output.patternFile, tpl::formatBytes(ram.total()),
                          tpl::formatBytes(ram.gridBytes), tpl::formatBytes(ram.patternBytes));
             if (ram.patternToneRequest > tpl::kMaxFreqs) {
-                t += tpl::tr(" Тонов в сигнале %1, а пакет берёт не больше %2: "
-                             "диаграммы будут по первым %2, остальные отброшены.",
-                             " The signal has %1 tones, but the package takes no more than %2: patterns "
-                             "will be for the first %2, the rest are dropped.")
+                t += tpl::tr(" Тонов в сигнале %1, а диаграмм ядро считает не больше %2: "
+                             "они будут для первых %2.",
+                             " The signal has %1 tones, but the kernel computes no more than %2 patterns: "
+                             "they will be for the first %2.")
                          .arg(ram.patternToneRequest).arg(tpl::kMaxFreqs);
             }
         } else {
@@ -2750,9 +2750,18 @@ void MainWindow::onRunKernel()
     // Ядро ДОПИСЫВАЕТ .s, а не перезаписывает: прежний файл подмешал бы старые точки.
     QStringList oldS;
     for (const QString &s : chunks.first().sMatrixFiles) {
-        const QString path = QDir(dir).filePath(s + QStringLiteral(".s"));
-        if (QFileInfo::exists(path))
-            oldS << path;
+        // Сигнал больше чем на 99 тонов: матрица лежит частями имя_1.s, имя_2.s, …
+        QStringList files{s};
+        for (const tpl::Port &q : m_project.ports) {
+            const int n = tpl::portUsesSignalFile(m_project, q) ? int(tpl::waveTones(q.signal.wave).size()) : 0;
+            for (int k = int(files.size()); n > tpl::kMaxFreqs && (k - 1) * tpl::kMaxFreqs < n; ++k)
+                files << QStringLiteral("%1_%2").arg(s).arg(k);
+        }
+        for (const QString &f : files) {
+            const QString path = QDir(dir).filePath(f + QStringLiteral(".s"));
+            if (QFileInfo::exists(path))
+                oldS << path;
+        }
     }
     if (!oldS.isEmpty()) {
         QStringList names;

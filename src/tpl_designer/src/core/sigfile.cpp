@@ -789,27 +789,10 @@ QString sigFileText(const Project &p, const Port &port)
                      "spectrum");
         L << tpl::tr("! НЕточно — соседние линии смещают пики друг друга.",
                      "! is INACCURATE -- neighbouring lines shift each other's peaks.");
-        // Больше 99 тонов пакет не берёт нигде: ни диаграмма направленности, ни
-        // постобработка. Ядро отбросило бы лишние молча, поэтому обрезаем сами и
-        // говорим об этом прямо в файле — и в проверке задания.
-        //
-        // ⚠️ Есть и вторая причина. `SetFreqList` копирует строку в буфер на 2048
-        // байт и при более длинной НЕ БЕРЁТ НИЧЕГО — список целиком пропадает. 99
-        // тонов по десять значащих цифр в него укладываются с запасом (меньше 1300).
-        const int n = std::min<int>(tones.size(), kMaxFreqs);
-        if (tones.size() > kMaxFreqs) {
-            L << tpl::tr("! ВНИМАНИЕ: тонов в сигнале %1, а пакет берёт не больше %2. "
-                         "Записаны первые %2,",
-                         "! WARNING: the signal has %1 tones, but the package takes at most %2. "
-                         "The first %2 are written,")
-                     .arg(tones.size()).arg(kMaxFreqs);
-            L << tpl::tr("! остальные %1 в сигнале остаются, но не обрабатываются.",
-                         "! the remaining %1 stay in the signal but are not processed.")
-                     .arg(tones.size() - kMaxFreqs);
-        }
+        // Строка любой длины: ядро читает её целиком.
         QStringList t;
-        for (int i = 0; i < n; ++i)
-            t << formatCompact(tones.at(i));
+        for (double f : tones)
+            t << formatCompact(f);
         L << QStringLiteral("#FREQ %1").arg(t.join(QLatin1Char(' ')));
     } else if (band.known) {
         L << tpl::tr("! Спектр гладкий, поэтому строки #FREQ здесь нет: полосу %1...%2 ГГц",
@@ -933,19 +916,18 @@ QString toneCutNotice(const QVector<double> &tones)
 {
     if (tones.size() <= kMaxFreqs)
         return QString();
-    return tpl::tr("Строка #FREQ в файле называет %1, а пакет берёт не больше %2 — "
-                   "больше не умеют ни диаграмма направленности, ни постобработка.\n\n"
-                   "В задание пойдут первые %2 (%3…%4 ГГц), остальные %5 отброшены. "
-                   "Сам сигнал не тронут: точки взяты все.",
-                   "The #FREQ line in the file names %1, but the package takes at most %2 - "
-                   "neither the radiation pattern nor post-processing can handle more.\n\nThe "
-                   "first %2 (%3...%4 GHz) will go into the task, the remaining %5 are discarded. "
-                   "The signal itself is untouched: all points are taken.")
+    return tpl::tr("Строка #FREQ в файле называет %1. В расчёт войдут все.\n\n"
+                   "В одном файле .s помещается %2 частот, поэтому S-матрица запишется по частям: "
+                   "имя_1.s, имя_2.s и так далее. Диаграмма направленности, если она включена, "
+                   "считается только на первых %2 (%3…%4 ГГц).",
+                   "The #FREQ line in the file names %1. All of them enter the computation.\n\nOne "
+                   ".s file holds %2 frequencies, so the S-matrix will be written in parts: "
+                   "name_1.s, name_2.s and so on. The radiation pattern, if it is on, is computed "
+                   "only at the first %2 (%3...%4 GHz).")
         .arg(plural(int(tones.size()), tpl::tr("тон", "tone"), tpl::tr("тона", "tones"),
                     tpl::tr("тонов", "tones")))
         .arg(kMaxFreqs)
-        .arg(formatCompact(tones.first()), formatCompact(tones.at(kMaxFreqs - 1)))
-        .arg(tones.size() - kMaxFreqs);
+        .arg(formatCompact(tones.first()), formatCompact(tones.at(kMaxFreqs - 1)));
 }
 
 bool portUsesSignalFile(const Project &p, const Port &port)

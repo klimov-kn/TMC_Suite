@@ -316,6 +316,27 @@ private slots:
         QVERIFY(total > 40);
     }
 
+    // Больше 99 тонов: все попадают в #FREQ, о частях .s сказано.
+    void manyTones()
+    {
+        Project p = waveguide().project;
+        Port &q = p.ports[0];
+        q.active = true;
+        q.signal = Signal();
+        q.signal.source = SignalSource::File;
+        q.signal.file = QStringLiteral("comb");
+        q.signal.wave.kind = Waveform::MultiTone;
+        q.signal.wave.f1 = 3.0;
+        q.signal.wave.f2 = 5.0;
+        q.signal.wave.tones = 250;
+        const QString text = sigFileText(p, q);
+        QCOMPARE(parseSigTones(text).size(), 250);
+        p.output.sMatrix = true;
+        p.output.sMatrixFile = QStringLiteral("wg");
+        const Diagnostics d = validate(p);
+        QVERIFY2(has(d.warnings, QStringLiteral("от «wg_1.s» до «wg_3.s»")), qPrintable(d.warnings.join(QLatin1Char('\n'))));
+    }
+
     // Плавный импульс возвращается из файла задания тем же: и формулой, и файлом .sig.
     void smoothPulseSurvivesFile()
     {

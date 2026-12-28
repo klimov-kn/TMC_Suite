@@ -160,6 +160,8 @@ public:
 	CString csSMatrixError;		// A-21: oshibka poslednego PutSmatrix ("" - net oshibki)
 	/// Предупреждение последнего `PutSmatrix` (пусто — нет).
 	CString csSMatrixWarning;	// B-22: preduprezhdenie poslednego PutSmatrix ("" - net)
+	/// Файл `.s`, который записал последний `PutSmatrix`: `csFileNameSMatrix` или, если частот больше 99, `имя_1.s`.
+	CString csSMatrixWritten;	// AN-11
 	/// @brief Задаёт единицы частоты и времени задания для перевода значений секции в СИ.
 	/// @param[in] dFr  Гц в единице `FREQ_UNIT`
 	/// @param[in] dTim с в единице `TIME_UNIT`

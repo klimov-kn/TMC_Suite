@@ -180,7 +180,7 @@ private:
     QDoubleSpinBox *m_f1 = nullptr;
     /// Верхняя частота полосы, ГГц.
     QDoubleSpinBox *m_f2 = nullptr;
-    /// Число тонов гребёнки, 2...`tpl::kMaxFreqs`.
+    /// Число тонов гребёнки, 2...`tpl::kMaxTones`.
     QSpinBox *m_tones = nullptr;
     /// Число периодов в посылке.
     QSpinBox *m_periods = nullptr;

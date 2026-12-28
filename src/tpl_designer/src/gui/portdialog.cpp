@@ -304,7 +304,7 @@ void PortDialog::buildExcitation(QWidget *parent)
     m_wF2 = spin(w.f2, 0.0001, 100000, tpl::tr(" ГГц", " GHz"), 4);
     row(tpl::tr("Верхняя частота:", "Upper frequency:"), m_wF2);
     m_wTones = new QSpinBox;
-    m_wTones->setRange(2, kMaxFreqs); // больше 99 тонов пакет не обработает
+    m_wTones->setRange(2, kMaxTones);
     m_wTones->setValue(std::max(2, w.tones));
     row(tpl::tr("Тонов в гребёнке:", "Tones in the comb:"), m_wTones);
     m_wPeriods = new QSpinBox;
@@ -425,11 +425,10 @@ void PortDialog::loadTableFromFile()
     m_tableTones = parseSigTones(text);
     m_gallery->setCurrent(Waveform::Table);
     refresh();
-    // Окно, а не строка в подсказке: человек принёс файл и ждёт, что он возьмётся
-    // целиком. Что берётся не всё, должно быть видно в момент загрузки.
+    // Окно, а не строка в подсказке: имена файлов .s будут не те, что заданы.
     const QString cut = toneCutNotice(m_tableTones);
     if (!cut.isEmpty())
-        QMessageBox::warning(this, tpl::tr("Тонов больше %1", "More than %1 tones").arg(kMaxFreqs), cut);
+        QMessageBox::information(this, tpl::tr("Тонов больше %1", "More than %1 tones").arg(kMaxFreqs), cut);
 }
 
 void PortDialog::refresh()
@@ -504,12 +503,7 @@ void PortDialog::refresh()
                                      tpl::tr("точки", "points"), tpl::tr("точек", "points"))
                             : tpl::tr("точек нет", "no points");
     if (!m_tableTones.isEmpty()) {
-        tableText += m_tableTones.size() > kMaxFreqs
-                         ? tpl::tr(", %1 в #FREQ — возьмутся первые %2", ", %1 in #FREQ — the first %2 will be taken")
-                               .arg(plural(int(m_tableTones.size()), tpl::tr("тон", "tone"),
-                                           tpl::tr("тона", "tones"), tpl::tr("тонов", "tones")))
-                               .arg(kMaxFreqs)
-                         : tpl::tr(", %1 в #FREQ", ", %1 in #FREQ")
+        tableText += tpl::tr(", %1 в #FREQ", ", %1 in #FREQ")
                                .arg(plural(int(m_tableTones.size()), tpl::tr("тон", "tone"),
                                            tpl::tr("тона", "tones"), tpl::tr("тонов", "tones")));
     }

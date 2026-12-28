@@ -773,16 +773,18 @@ BOOL CPlanRT_HDoc::RunViewerField()
 BOOL CPlanRT_HDoc::RunViewerSmatrix()
 {
 	FILE *fd;
-	if( ( fd = fopen( (cRectNode.GetOutput())->csFileNameSMatrix, "r") ) == NULL )
+	CString csS = (cRectNode.GetOutput())->csSMatrixWritten;	// AN-11: more than 99 frequencies - name_1.s
+	if( csS.GetLength() == 0 ) csS = (cRectNode.GetOutput())->csFileNameSMatrix;
+	if( ( fd = fopen( csS, "r") ) == NULL )
 	{
-		if( ( fd = fopen( (cRectNode.GetOutput())->csFileNameSMatrix, "w") ) != NULL )
+		if( ( fd = fopen( csS, "w") ) != NULL )
 			fclose( fd );
 	}
 	else
 	{
 		fclose( fd );
 	};
-	return RunExeFile( csExternViewerSmatrix, (cRectNode.GetOutput())->csFileNameSMatrix);
+	return RunExeFile( csExternViewerSmatrix, csS );
 }
 
 void CPlanRT_HDoc::OnOffSinchronizationFieldOutput()

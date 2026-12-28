@@ -77,6 +77,9 @@ target_compile_definitions(tst_translations PRIVATE
 tmc_add_test(tst_smithwindow FILES tst_smithwindow.cpp LIBS tmc_viewer_ui)
 tmc_add_test(tst_polarwindow FILES tst_polarwindow.cpp LIBS tmc_viewer_ui)
 tmc_add_test(tst_smatrix PRELUDE FILES tst_smatrix.cpp LIBS ${TMC_MATH_LINK} tmc_platform Qt6::Core)
+# Список частот любой длины и S-матрица по частям — настоящими ядрами.
+tmc_add_test(tst_freqlist PRELUDE FILES tst_freqlist.cpp LIBS ${TMC_MATH_LINK} tmc_platform Qt6::Core)
+target_compile_definitions(tst_freqlist PRIVATE TMC_KERNEL_DIR="${CMAKE_SOURCE_DIR}/dist/win64/bin")
 tmc_add_test(tst_tmcgrout PRELUDE FILES tst_tmcgrout.cpp LIBS tmcgrout_gui)
 tmc_add_test(tst_tmcros PRELUDE FILES tst_tmcros.cpp LIBS tmcros_gui tpl_core)
 target_compile_definitions(tst_tmcros PRIVATE TMC_KERNEL_DIR="${CMAKE_SOURCE_DIR}/dist/win64/bin")

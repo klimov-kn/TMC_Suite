@@ -1700,19 +1700,6 @@ bool restoreFileSignal(const Ctx &ctx, int line, const QString &ampExpr, Port *p
     t.points = parseSigPoints(text);
     t.tableTones = parseSigTones(text);
     port->signal.wave = t;
-    if (t.tableTones.size() > kMaxFreqs) {
-        ctx.warn(line, tpl::tr("в файле «%1» строка #FREQ называет %2, а пакет берёт "
-                               "не больше %3: обработаются первые %3, остальные %4 "
-                               "будут отброшены",
-                               "in file '%1' the #FREQ line names %2, but the package takes at "
-                               "most %3: the first %3 will be processed, the remaining %4 will be "
-                               "discarded")
-                           .arg(fileName,
-                                plural(int(t.tableTones.size()), tpl::tr("тон", "tone"),
-                                       tpl::tr("тона", "tones"), tpl::tr("тонов", "tones")))
-                           .arg(kMaxFreqs)
-                           .arg(t.tableTones.size() - kMaxFreqs));
-    }
     if (t.points.size() < 2) {
         ctx.warn(line, tpl::tr("в файле «%1» меньше двух точек — ядро его не примет",
                                "file '%1' has fewer than two points - the kernel will not accept "

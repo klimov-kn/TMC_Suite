@@ -16,6 +16,7 @@
 #include <Tmcgrviw.h>
 #include <Proc_s.h>
 #include <S_file.h>
+#include <TmcReadLine.h>
 #include <TmcWideband.h>
 
 #ifdef _DEBUG
@@ -65,6 +66,7 @@ void CTmcWideband::DeleteData()
 	nInput = 0;
 	nFreq = 0;
 	nFreqNamed = 0;		// A-4: bez #FREQ v .sig chastoty ishchutsya po spektru
+	dFreq.assign( TMC_WIDEBAND_MAXFREQ, 0.0 );	// the search in the spectrum finds at most so many
 	nPort = 0;
 	dFitT1 = 0.0;
 	dTmin = 0.0;
@@ -172,13 +174,14 @@ void CTmcWideband::PutErrorMessage(const char *ch)
 BOOL CTmcWideband::IsWidebandFile( CString csTFile )
 {
 	FILE *fp;
-	char szLine[TMC_WB_BUF];
+	std::string sLine;
 	BOOL bRes = FALSE;
 
 	if( ( fp = fopen( (const char *)csTFile, "r" ) ) == NULL ) return FALSE;
 
-	while( fgets( szLine, TMC_WB_BUF, fp ) != NULL )
+	while( TmcReadLine( fp, sLine ) )
 	{
+		const char *szLine = sLine.c_str();
 		if( szLine[0] == ' ' ) break;			// data started, header is over
 		if( strncmp( szLine, TMC_GROTS_FLOUTWideband_ID,
 			strlen(TMC_GROTS_FLOUTWideband_ID) ) == 0 )
@@ -196,7 +199,7 @@ BOOL CTmcWideband::IsWidebandFile( CString csTFile )
 void CTmcWideband::ReadHeader()
 {
 	FILE *fp;
-	char szLine[TMC_WB_BUF];
+	std::string sLine;		// AN-11: the line with the frequencies is of any length
 
 	if( IsError() ) return;
 
@@ -207,8 +210,9 @@ void CTmcWideband::ReadHeader()
 	};
 
 	nPort = 0;
-	while( fgets( szLine, TMC_WB_BUF, fp ) != NULL )
+	while( TmcReadLine( fp, sLine ) )
 	{
+		const char *szLine = sLine.c_str();
 		if( szLine[0] == ' ' ) break;
 		if( strncmp( szLine, TMC_GROTS_FLOUTWideband_ID,
 			strlen(TMC_GROTS_FLOUTWideband_ID) ) == 0 )
@@ -224,19 +228,14 @@ void CTmcWideband::ReadHeader()
 			//  them on. Take them as they are: for a multi-tone this is the
 			//  only exact way -- neighbouring tones shift each other peaks,
 			//  so looking for maxima in the spectrum misses by megahertz.
-			char *pS = szLine + strlen(TMC_GROTS_FLOUTSigFreq_ID);
+			const char *pS = szLine + strlen(TMC_GROTS_FLOUTSigFreq_ID);
+			char *pEnd;
 			double dV;
-			int nCh;
-			nFreqNamed = 0;
-			for( ; ( nFreqNamed < TMC_WIDEBAND_MAXFREQ )&&
-				( sscanf( pS, "%lg%n", &dV, &nCh ) == 1 ) ; pS += nCh )
-			{
-				if( dV > 0.0 )
-				{
-					dFreq[nFreqNamed] = dV;
-					nFreqNamed++;
-				};
-			};
+			dFreq.clear();
+			for( ; dV = strtod( pS, &pEnd ), pEnd != pS ; pS = pEnd )
+				if( dV > 0.0 ) dFreq.push_back( dV );
+			nFreqNamed = ( int )dFreq.size();
+			if( nFreqNamed == 0 ) dFreq.assign( TMC_WIDEBAND_MAXFREQ, 0.0 );
 		};
 		if( strncmp( szLine, TMC_GROTS_FLOUTPort_ID,
 			strlen(TMC_GROTS_FLOUTPort_ID) ) == 0 )
@@ -277,7 +276,7 @@ void CTmcWideband::ReadHeader()
 void CTmcWideband::ReadSignals()
 {
 	FILE *fp;
-	char szLine[TMC_WB_BUF];
+	std::string sLine;
 	int i, j, n;
 
 	if( IsError() ) return;
@@ -291,13 +290,14 @@ void CTmcWideband::ReadSignals()
 	//  first pass: how many lines and how many ports
 	nPoint = 0;
 	nInput = 0;
-	while( fgets( szLine, TMC_WB_BUF, fp ) != NULL )
+	while( TmcReadLine( fp, sLine ) )
 	{
+		const char *szLine = sLine.c_str();
 		if( szLine[0] != ' ' ) continue;
 		if( nInput == 0 )
 		{
 			//  count the numbers in the line: 2 + 3 per port
-			char *p = szLine;
+			const char *p = szLine;
 			n = 0;
 			for( ; *p != '\0' ; )
 			{
@@ -332,9 +332,9 @@ void CTmcWideband::ReadSignals()
 	//  second pass: the values
 	rewind( fp );
 	i = 0;
-	while( ( fgets( szLine, TMC_WB_BUF, fp ) != NULL )&&( i < nPoint ) )
+	while( TmcReadLine( fp, sLine )&&( i < nPoint ) )
 	{
-		char *p = szLine;
+		const char *szLine = sLine.c_str(), *p = szLine;
 		double dNT, dT, dBlock, dUp, dUo;
 
 		if( szLine[0] != ' ' ) continue;
@@ -1009,6 +1009,21 @@ void CTmcWideband::FixMismatch( _complex *pcCol, int nExcited, double dF )
 }
 
 /////////////////////////////////////////////////////////////////////////////
+//  AN-11: an .s file holds 99 frequencies. A longer list goes to name_1.s, name_2.s ... by 99.
+CString CTmcWideband::SPartName( CString csName, int k, int nAll )
+{
+	std::string s = ( const char * )csName;
+	size_t nDot, nDir;
+
+	if( nAll <= TMC_WIDEBAND_MAXFREQ ) return csName;
+	nDot = s.rfind( '.' );
+	nDir = s.find_last_of( "/\\" );
+	if( ( nDot == std::string::npos )||( ( nDir != std::string::npos )&&( nDot < nDir ) ) ) nDot = s.size();
+	s.insert( nDot, "_" + std::to_string( k/TMC_WIDEBAND_MAXFREQ + 1 ) );
+	return CString( s.c_str() );
+}
+
+/////////////////////////////////////////////////////////////////////////////
 void CTmcWideband::MakeAndSave()
 {
 	int i, k, nExc = -1;
@@ -1088,6 +1103,20 @@ void CTmcWideband::MakeAndSave()
 	// Наибольший |Up(f)|^2 — опора для порога «на частоте нет падающей волны» (1e-12 по квадрату).
 	double dIncMax = 0.0;	// S-31: the strongest tone of the incident wave
 	int nFreqErr = 0;		// D-1: frequencies with an error (zeros in the .s)
+	// AN-11: the tones of every port are resolved together, once. Old: again for every frequency - the same numbers,
+	// but the time grew as the number of frequencies cubed.
+	std::vector<_complex> vcRef( bContinuous ? ( size_t )nInput*nFreq : 0 );
+	std::vector<char> vbRef( nInput, 1 );
+	if( bContinuous )
+	{
+		for( i = 0; i < nInput; i++ )
+		{
+			int j;
+			for( j = 0; j < nPoint; j++ ) pdCol[j] = pdUo[j*nInput + i];
+			vbRef[i] = FitTones( pdCol, dT1, dT2, pcRef ) ? 1 : 0;
+			for( j = 0; ( j < nFreq )&&vbRef[i]; j++ ) vcRef[( size_t )i*nFreq + j] = pcRef[j];
+		};
+	};
 	CString csFreqErr, csFirstErr;
 	for( k = 0; k < nFreq; k++ )
 		if( pcInc[k].x*pcInc[k].x + pcInc[k].y*pcInc[k].y > dIncMax ) dIncMax = pcInc[k].x*pcInc[k].x + pcInc[k].y*pcInc[k].y;
@@ -1099,19 +1128,19 @@ void CTmcWideband::MakeAndSave()
 		{
 			int j;
 			double dRe, dIm, dDen;
-			for( j = 0; j < nPoint; j++ ) pdCol[j] = pdUo[j*nInput + i];
 			if( bContinuous )
 			{
-				if( !FitTones( pdCol, dT1, dT2, pcRef ) )	// S-31: not S = 0 silently
+				if( !vbRef[i] )	// S-31: not S = 0 silently
 				{
 					PutErrorMessage("Wideband: can not resolve the tones of the reflected wave");
 					break;
 				};
-				dRe = pcRef[k].x;
-				dIm = pcRef[k].y;
+				dRe = vcRef[( size_t )i*nFreq + k].x;
+				dIm = vcRef[( size_t )i*nFreq + k].y;
 			}
 			else
 			{
+				for( j = 0; j < nPoint; j++ ) pdCol[j] = pdUo[j*nInput + i];
 				Integrate( pdCol, dFreq[k], &dRe, &dIm );
 			};
 			//  divide by the incident wave
@@ -1147,12 +1176,20 @@ void CTmcWideband::MakeAndSave()
 			for( i = 0; i < nInput; i++ ) { pcCol[i].x = 0.0; pcCol[i].y = 0.0; };
 		};
 
-		strcpy( szBuf, ( const char * )csSFileName );
+		strcpy( szBuf, ( const char * )SPartName( csSFileName, k, nFreq ) );
 		if( save_S_matrix_element( nExc + 1, szBuf, pcCol, dFreq[k], nInput ) != 0 )
 		{
 			PutErrorMessage("Wideband: can not write the S-matrix file");
 			break;
 		};
+	};
+	if( nFreq > TMC_WIDEBAND_MAXFREQ )	// AN-11
+	{
+		CString csW;
+		csW.Format( "Wideband: %d frequencies, one .s file holds %d - the S-matrix is written in parts: %s ... %s", nFreq, TMC_WIDEBAND_MAXFREQ,
+			(LPCSTR)SPartName( csSFileName, 0, nFreq ), (LPCSTR)SPartName( csSFileName, nFreq - 1, nFreq ) );
+		if( csWarning.GetLength() > 0 ) csWarning += "; ";
+		csWarning += csW;
 	};
 	if( ( nFreqErr > 0 )&&( !IsError() ) )	// D-1
 	{

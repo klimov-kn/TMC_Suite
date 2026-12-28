@@ -782,17 +782,13 @@ void CFieldIntegrated::InitArrayForIntegrate()
 //  An empty list means the usual single frequency.
 void CFieldIntegrated::SetFreqList( CString csList, double dFreqUnit )
 {
-	char szBuf[2048];
-	char *pS;
+	const char *pS;		// AN-11: the list may be of any length (old: longer than 2047 characters - all of it was ignored)
 	double dV;
 	int nCh;
 
 	nFreqNum = 0;
 	if( csList.GetLength() < 1 ) return;
-	if( csList.GetLength() >= (int)sizeof(szBuf) ) return;
-
-	strcpy( szBuf, (const char *)csList );
-	for( pS = szBuf; sscanf( pS, "%lg%n", &dV, &nCh ) == 1; pS += nCh )
+	for( pS = (const char *)csList; sscanf( pS, "%lg%n", &dV, &nCh ) == 1; pS += nCh )
 	{
 		if( nFreqNum >= TMC_DN_MAXFREQ ) break;
 		dFreqList[ nFreqNum ] = dV*dFreqUnit;

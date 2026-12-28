@@ -241,7 +241,7 @@ QWidget *FileMakerDialog::buildSignalTab()
     row(tpl::tr("Верхняя частота:", "Upper frequency:"), m_f2);
     m_tones = new QSpinBox;
     m_tones->setObjectName(QStringLiteral("waveTones"));
-    m_tones->setRange(2, kMaxFreqs); // больше 99 тонов пакет не обработает
+    m_tones->setRange(2, kMaxTones);
     m_tones->setValue(10);
     row(tpl::tr("Тонов в гребёнке:", "Tones in the comb:"), m_tones);
     m_periods = new QSpinBox;
@@ -496,12 +496,7 @@ void FileMakerDialog::refreshSignal()
                   .arg(m_points.first().x(), 0, 'g', 6).arg(m_points.last().x(), 0, 'g', 6)
                   .arg(m_tableTones.isEmpty()
                            ? QString()
-                           : m_tableTones.size() > kMaxFreqs
-                                 ? tpl::tr(" Тонов в строке #FREQ %1 — в файл пойдут "
-                                           "первые %2.",
-                                           " Tones in the #FREQ line: %1 — the first %2 go into the file.")
-                                       .arg(m_tableTones.size()).arg(kMaxFreqs)
-                                 : tpl::tr(" Тонов в строке #FREQ: %1.", " Tones in the #FREQ line: %1.")
+                           : tpl::tr(" Тонов в строке #FREQ: %1.", " Tones in the #FREQ line: %1.")
                                        .arg(m_tableTones.size()))
             : tpl::tr("Точек нет. Наберите их кнопкой «Добавить строку», возьмите "
                       "готовую форму кнопкой «Взять из формы» или загрузите два "
@@ -570,14 +565,14 @@ void FileMakerDialog::loadTable()
     warnToneCut();
 }
 
-/// Принесённый файл назвал тонов больше, чем берёт пакет, — сказать об этом сразу,
+/// В принесённом файле тонов больше 99 — S-матрица разойдётся по файлам; сказать об этом сразу,
 /// в момент загрузки. true — окно показано.
 bool FileMakerDialog::warnToneCut()
 {
     const QString cut = toneCutNotice(m_tableTones);
     if (cut.isEmpty())
         return false;
-    QMessageBox::warning(this, tpl::tr("Тонов больше %1", "More than %1 tones").arg(kMaxFreqs), cut);
+    QMessageBox::information(this, tpl::tr("Тонов больше %1", "More than %1 tones").arg(kMaxFreqs), cut);
     return true;
 }
 
