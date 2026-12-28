@@ -2581,26 +2581,8 @@ Diagnostics validate(const Project &p)
         // Предупреждения «SMATRIX при сигнале из файла одночастотный» больше нет: с
         // 26.10.2026 ядро считает SMATRIX такого шага по всей полосе сигнала
         // (многочастотная обработка, Б-22), а окно по умолчанию — весь счёт.
-        for (const Shape &s : p.shapes) {
-            if (!s.plasma.any())
-                continue;
-            // X-ядро считает плазменную добавку ОДИН раз, из FREQ
-            // (`PlanarRT_X/TmcRTHRectNode.cpp:1122`): среда заморожена на частоте
-            // согласования, и на остальных частотах полосы её проницаемость не та.
-            // Проверено прогонами: расхождение с эталонным свипом доходит до 0.3 дБ.
-            d.warnings << tpl::tr("в задании есть плазма, а сигнал широкополосный: "
-                                  "X-ядро считает плазменную добавку один раз, из FREQ, "
-                                  "то есть среда «заморожена» на частоте согласования. "
-                                  "В широкой полосе такой расчёт неверен — считайте "
-                                  "поддиапазонами (конвейер заданий) или узкой полосой "
-                                  "вокруг FREQ",
-                                  "the task contains plasma, and the signal is wideband: the X "
-                                  "kernel computes the plasma increment once, from FREQ, i.e. the "
-                                  "medium is \"frozen\" at the matching frequency. Over a wide "
-                                  "band such a computation is wrong - compute in sub-bands (task "
-                                  "pipeline) or in a narrow band around FREQ");
-            break;
-        }
+        // Замечания «среда заморожена на FREQ» тоже нет (28.12.2026): дисперсию плазмы ядро
+        // считает на каждом шаге по времени, ответ от FREQ не зависит.
     }
 
     // --- конвейер заданий ---

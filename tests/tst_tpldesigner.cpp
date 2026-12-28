@@ -316,7 +316,7 @@ private slots:
         QVERIFY(total > 40);
     }
 
-    // Больше 99 тонов: все попадают в #FREQ, о частях .s сказано.
+    // Больше 99 тонов: все попадают в #FREQ, о частях .s сказано; замечания о «замороженной» плазме нет.
     void manyTones()
     {
         Project p = waveguide().project;
@@ -335,6 +335,14 @@ private slots:
         p.output.sMatrixFile = QStringLiteral("wg");
         const Diagnostics d = validate(p);
         QVERIFY2(has(d.warnings, QStringLiteral("от «wg_1.s» до «wg_3.s»")), qPrintable(d.warnings.join(QLatin1Char('\n'))));
+        p.kernel = Kernel::X;
+        Shape s;
+        s.id = 77;
+        s.plasma.hasN = true;
+        s.plasma.n = 1e17;
+        s.xMin = 1, s.xMax = 2, s.yMin = 1, s.yMax = 2;
+        p.shapes << s;
+        QVERIFY(!has(validate(p).warnings, QStringLiteral("заморожена")));
     }
 
     // Плавный импульс возвращается из файла задания тем же: и формулой, и файлом .sig.
