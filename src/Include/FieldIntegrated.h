@@ -25,6 +25,8 @@
 #include <TmcLibError.h>
 #include <TmcRTH_IndanParam.h>
 
+#include <vector>
+
 
 /// @brief Интегратор поля на частоте F и построитель файла излучателей ДН.
 ///
@@ -422,7 +424,39 @@ public:
 	///         или -1, если узел в полосы не входит.
 	/// @see https://www.tamic.ru/docs/code/lib-tmcindan.html#border-strips
 	TmcIdx BorderSlot( int ix, int iy );
+	/// @brief Узлы полос в порядке их хранения: номер узла сетки `iy*nX + ix`, -1 — место не занято.
+	///
+	/// По этому списку ядро читает с видеокарты только узлы контура, а не всю сетку.
+	/// @return Пустой список — полос нет или они накладываются друг на друга (контур уже 6 узлов).
+	const std::vector<TmcIdx>& GetBorderNodes( void ) { return vBorderNode; }
+	/// @brief Число потоков накопления и записи ДН.
+	/// @return Все логические процессоры, кроме 1 из каждых 8; переменная `TMC_DN_THREADS` задаёт число явно.
+	static int GetThreads( void );
 private:
+	/// @brief Готовит накопление порциями: список узлов полос и размер порции.
+	void   PrepareBorderBuffer( void );
+	/// @brief Запоминает поле узлов полос на текущем подтакте; полную порцию сразу накапливает.
+	/// @param[in] prUNode1    массив значений узлов ядра (шаг `nNodeStep`)
+	void   StoreBorder( _real *prUNode1 );
+	/// @brief Прибавляет накопленную порцию подтактов к квадратурам всех тонов (в нескольких потоках).
+	///
+	/// Порядок сложения для каждого узла и тона тот же, что при сложении на каждом подтакте:
+	/// результат совпадает бит в бит и от числа потоков не зависит.
+	void   FlushBorder( void );
+	/// @brief Пишет файлы `.DAT` всех тонов, каждый файл — в своём потоке.
+	/// @param[in] csBase имя файла без расширения
+	/// @param[in] nDig   число знаков частоты в имени
+	void   ExportAllTones( const CString &csBase, int nDig );
+	/// Узлы полос по местам хранения (см. `GetBorderNodes`).
+	std::vector<TmcIdx> vBorderNode;
+	/// Поле узлов полос за подтакты порции: подряд `nBorderSize` значений на подтакт.
+	std::vector<_real> vBufU;
+	/// Время подтактов порции, с.
+	std::vector<double> vBufTime;
+	/// Подтактов в полной порции.
+	int    nBufMax;
+	/// Открытый файл `.DAT`: пишется целиком за одно открытие.
+	FILE  *fpDat;
 	/// @brief Вычисляет прямоугольник полос (контур, расширенный на узел) и их размеры.
 	void   BorderGeometry( void );
 	/// TRUE — режим полос.

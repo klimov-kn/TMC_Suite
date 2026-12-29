@@ -2882,7 +2882,13 @@ void CTmcRTHRectNode::RunKernel1TGpu( void )
 		bWhole = cOut->bOutField;
 		if( ( cOut->GetFieldIntegrated().bIsFieldDistr() )&&
 			( dTCurrent >= cOut->GetFieldIntegrated().GetTmin() )&&
-			( dTCurrent <= cOut->GetFieldIntegrated().GetTmax() ) ) bWhole = TRUE;
+			( dTCurrent <= cOut->GetFieldIntegrated().GetTmax() )&&( !bWhole ) )
+		{
+			// накопление по полосам: с карты нужны только узлы контура
+			const std::vector<TmcIdx> &vN = cOut->GetFieldIntegrated().GetBorderNodes();
+			if( vN.empty() ) bWhole = TRUE;
+			else if( !g_cGpuX.NodesDown( prUNode1, vN, k ) ) { cError.PutErrorMessage( g_cGpuX.csError ); return; };
+		};
 		if( bWhole && ( !g_cGpuX.Download( prUNode1 ) ) ) { cError.PutErrorMessage( g_cGpuX.csError ); return; };
 		PutField( k );
 		m_cTiming.cur.q[TMCT_FIELDFILE] += TmcTimingNow() - qTm0;

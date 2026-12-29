@@ -66,6 +66,9 @@ target_compile_definitions(tst_errorhelp PRIVATE TMC_SRC="${CMAKE_SOURCE_DIR}/sr
 tmc_add_test(tst_taskcheck PRELUDE FILES tst_taskcheck.cpp ${KERNEL_QT}/errorhelp.cpp ${KERNEL_QT}/errorhelp_table.cpp
     LIBS -Wl,--start-group ${TMC_MATH_LIBS} planarrt_h_ttos -Wl,--end-group tmc_compat tpl_model tmc_i18n Qt6::Core)
 target_include_directories(tst_taskcheck PRIVATE ${KERNEL_QT})
+# Диаграмма направленности в ядрах: много частот в потоках — то же, что отдельный расчёт каждой частоты.
+tmc_add_test(tst_dnaccum PRELUDE FILES tst_dnaccum.cpp
+    LIBS -Wl,--start-group ${TMC_MATH_LIBS} -Wl,--end-group tmc_compat Qt6::Core)
 # Вьюверы: ошибка в подписи кривой, файл, брошенный в окно.
 tmc_add_test(tst_curveerror FILES tst_curveerror.cpp LIBS tmc_viewer_ui)
 target_compile_definitions(tst_curveerror PRIVATE TMC_SRC="${CMAKE_SOURCE_DIR}/src")

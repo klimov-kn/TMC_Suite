@@ -122,6 +122,13 @@ static const char *g_szTmcGpuXSrc =
 "	}\n"
 "	ru[i] = o[n];\n"
 "}\n"
+// one component of the nodes of the directional pattern contour: card -> CPU
+"__kernel void xnodes( __global const double *u, __global const long *idx, __global double *pk, long nNum )\n"
+"{\n"
+"	long i = get_global_id(0);\n"
+"	if( i >= nNum ) return;\n"
+"	pk[i] = ( idx[i] < 0 ) ? 0. : u[idx[i]];\n"
+"}\n"
 "__kernel void xgather( __global const double *u0, __global const double *u1, __global const double *u2,\n"
 "	__global const double *u3, __global const double *u4, __global const double *u5,\n"
 "	__global const long *idx, __global double *pk, long nNum )\n"
@@ -158,7 +165,7 @@ class CTmcGpuX
 public:
 	/// @brief Создаёт выключенный сеанс без ресурсов OpenCL.
 	CTmcGpuX() : bOn( false ), ctx( NULL ), idDev( NULL ), q( NULL ), prg( NULL ), kPass( NULL ), kMetal( NULL ), kAbs( NULL ),
-		kGather( NULL ), kScatter( NULL ), mBIdx( NULL ), mBTyp( NULL ), mBRy( NULL ), mBRu( NULL ),
+		kGather( NULL ), kScatter( NULL ), kNodes( NULL ), mDIdx( NULL ), mDPk( NULL ), mBIdx( NULL ), mBTyp( NULL ), mBRy( NULL ), mBRu( NULL ),
 		mPIdx( NULL ), mPPos( NULL ), mRIdx( NULL ), mRPos( NULL ), mPPk( NULL ), mQIdx( NULL ), mQPos( NULL ), nX( 0 ), nY( 0 ), nN( 0 ), nPort( 0 ), nRest( 0 ), nPlane( 0 )
 	{ for( int c = 0; c < 6; c++ ) { mU[c] = NULL; mY[c] = NULL; } }
 	/// @brief Ничего не освобождает: ресурсы карты освобождает завершение процесса.
@@ -363,13 +370,14 @@ public:
 			if( e == CL_SUCCESS ) e = ocl.clBuildProgram( prg, 1, &dev.idDevice, "", NULL, NULL );
 			if( e != CL_SUCCESS ) { csInfo.Format( "CPU (OpenCL start on %s failed: %s)", dev.sName.c_str(), TmcOclErr( e ) ); ReleaseAll(); return false; }
 			// J-4: every clCreateKernel is checked (old: the result was not checked, a NULL kernel ran on)
-			cl_int eK[5];
+			cl_int eK[6];
 			kPass = ocl.clCreateKernel( prg, "xpass", &eK[0] );
 			kMetal = ocl.clCreateKernel( prg, "xmetal", &eK[1] );
 			kAbs = ocl.clCreateKernel( prg, "xabs", &eK[2] );
 			kGather = ocl.clCreateKernel( prg, "xgather", &eK[3] );
 			kScatter = ocl.clCreateKernel( prg, "xscatter", &eK[4] );
-			for( int iK = 0; iK < 5; iK++ ) if( eK[iK] != CL_SUCCESS ) { e = eK[iK]; break; }
+			kNodes = ocl.clCreateKernel( prg, "xnodes", &eK[5] );
+			for( int iK = 0; iK < 6; iK++ ) if( eK[iK] != CL_SUCCESS ) { e = eK[iK]; break; }
 			if( e != CL_SUCCESS ) { csInfo.Format( "CPU (OpenCL start on %s failed: %s)", dev.sName.c_str(), TmcOclErr( e ) ); ReleaseAll(); return false; }
 			idDev = dev.idDevice;
 		}
@@ -546,6 +554,33 @@ public:
 		return Scatter( mPIdx, mPPos, nPort );
 	}
 
+	/// @brief Копирует одну компоненту узлов контура ДН с карты в массив процессора.
+	///
+	/// Внутри окна накопления ДН вся сетка не нужна: достаточно узлов полос вдоль контура.
+	/// Чтение блокирующее — ждёт окончания поставленных команд.
+	/// @param[in,out] prU    массив напряжений сетки процессора, 6 значений на узел; меняются только эти узлы
+	/// @param[in]     vNode  номера узлов (`CFieldIntegrated::GetBorderNodes`), -1 — пропуск; список один на весь шаг
+	/// @param[in]     nComp  номер компоненты, 0..5
+	/// @return `true` — успех; `false` — ошибка, текст в `csError`.
+	bool NodesDown( _ELEM_VAL_RTH *prU, const std::vector<TmcIdx> &vNode, int nComp )
+	{
+		cl_long n = (cl_long)vNode.size();
+		if( n == 0 ) return true;
+		if( mDIdx == NULL )
+		{
+			std::vector<cl_long> v( vNode.begin(), vNode.end() );
+			mDIdx = Buf( 8*v.size(), &v[0] ); mDPk = Buf( 8*v.size() ); vDPk.resize( v.size() );
+			if( !csError.IsEmpty() ) return false;
+		}
+		Arg( kNodes, 0, mU[nComp] ); Arg( kNodes, 1, mDIdx ); Arg( kNodes, 2, mDPk );
+		ocl.clSetKernelArg( kNodes, 3, 8, &n );
+		size_t lc = 64, gl = ( (size_t)n + 63 )/64*64;
+		if( !Check( ocl.clEnqueueNDRangeKernel( q, kNodes, 1, NULL, &gl, &lc, 0, NULL, NULL ), "pattern" ) ) return false;
+		if( !Check( ocl.clEnqueueReadBuffer( q, mDPk, CL_TRUE, 0, 8*(size_t)n, &vDPk[0], 0, NULL, NULL ), "pattern read" ) ) return false;
+		for( cl_long i = 0; i < n; i++ ) if( vNode[i] >= 0 ) prU[ 6*vNode[i] + nComp ] = vDPk[i];
+		return true;
+	}
+
 	/// @brief Копирует всю сетку с карты в массив процессора (вывод FIELDS, окно ДН, конец шага).
 	///
 	/// Читает кусками по 2M узлов, по компоненте за раз, блокирующими чтениями.
@@ -605,6 +640,12 @@ private:
 	/// Ядра программы: `kPass` — `xpass`, `kMetal` — `xmetal`, `kAbs` — `xabs`,
 	/// `kGather` — `xgather`, `kScatter` — `xscatter`.
 	cl_kernel kPass, kMetal, kAbs, kGather, kScatter;
+	/// Ядро `xnodes` — одна компонента узлов контура ДН.
+	cl_kernel kNodes;
+	/// Номера узлов контура ДН и упаковка их значений (создаются при первом `NodesDown`).
+	cl_mem mDIdx, mDPk;
+	/// Упаковка значений узлов контура на процессоре.
+	std::vector<double> vDPk;
 	///@}
 	/// @name Буферы на карте
 	///@{
@@ -732,23 +773,23 @@ private:
 	/// @brief Дожидается конца очереди и освобождает буферы шага; контекст и программа остаются.
 	void Release( void )
 	{
-		cl_mem *ms[] = { &mBIdx, &mBTyp, &mBRy, &mBRu, &mPIdx, &mPPos, &mRIdx, &mRPos, &mPPk, &mQIdx, &mQPos };
+		cl_mem *ms[] = { &mBIdx, &mBTyp, &mBRy, &mBRu, &mPIdx, &mPPos, &mRIdx, &mRPos, &mPPk, &mQIdx, &mQPos, &mDIdx, &mDPk };
 		if( q != NULL ) ocl.clFinish( q );
 		for( int c = 0; c < 6; c++ )
 		{
 			if( mU[c] != NULL ) { ocl.clReleaseMemObject( mU[c] ); mU[c] = NULL; }
 			if( mY[c] != NULL ) { ocl.clReleaseMemObject( mY[c] ); mY[c] = NULL; }
 		}
-		for( int i = 0; i < 11; i++ ) if( *ms[i] != NULL ) { ocl.clReleaseMemObject( *ms[i] ); *ms[i] = NULL; }	// B-1: 9 -> 11
+		for( int i = 0; i < 13; i++ ) if( *ms[i] != NULL ) { ocl.clReleaseMemObject( *ms[i] ); *ms[i] = NULL; }	// B-1: 9 -> 11
 		bOn = false;	// nPort/nRest are set by Begin (ReleaseAll inside Begin must not clear them)
 	}
 
 	/// @brief Освобождает всё: буферы, ядра, программу, очередь и контекст.
 	void ReleaseAll( void )
 	{
-		cl_kernel *ks[] = { &kPass, &kMetal, &kAbs, &kGather, &kScatter };
+		cl_kernel *ks[] = { &kPass, &kMetal, &kAbs, &kGather, &kScatter, &kNodes };
 		Release();
-		for( int i = 0; i < 5; i++ ) if( *ks[i] != NULL ) { ocl.clReleaseKernel( *ks[i] ); *ks[i] = NULL; }
+		for( int i = 0; i < 6; i++ ) if( *ks[i] != NULL ) { ocl.clReleaseKernel( *ks[i] ); *ks[i] = NULL; }
 		if( prg != NULL ) { ocl.clReleaseProgram( prg ); prg = NULL; }
 		if( q != NULL ) { ocl.clReleaseCommandQueue( q ); q = NULL; }
 		if( ctx != NULL ) { ocl.clReleaseContext( ctx ); ctx = NULL; }
