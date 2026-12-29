@@ -79,6 +79,9 @@ if(TMC_BUILD_GUI)
 
   add_library(planarrt_h_gui STATIC
       ${PLANRT_COMMON}/mainwindow.cpp
+      ${PLANRT_COMMON}/errordialog.cpp      # окно «Ошибка» по щелчку в строке состояния
+      ${PLANRT_COMMON}/errorhelp.cpp
+      ${PLANRT_COMMON}/errorhelp_table.cpp
       app_info.cpp
       dialogs/dialog_registry.cpp
       ${PLANARRT_H_DIALOG_UI}
@@ -86,7 +89,7 @@ if(TMC_BUILD_GUI)
   target_include_directories(planarrt_h_gui PUBLIC
       ${CMAKE_CURRENT_SOURCE_DIR} ${PLANRT_COMMON})
   target_link_libraries(planarrt_h_gui PUBLIC
-      planarrt_h_core tmc_gui_common tmc_compute tmc_kernel_link Qt6::Widgets)
+      planarrt_h_core tmc_gui_common tmc_compute tmc_kernel_link tpl_model Qt6::Widgets)
   target_compile_options(planarrt_h_gui PRIVATE ${PLANRT_PRELUDE})
 
   # Сама программа.

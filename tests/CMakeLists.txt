@@ -46,6 +46,11 @@ tmc_add_test(tst_fartools FILES tst_fartools.cpp LIBS tmc_viewer_math Qt6::Core)
 # Кнопки ядра: какая программа просмотра откроется при испорченных или чужих настройках.
 tmc_add_test(tst_viewerpath FILES tst_viewerpath.cpp LIBS Qt6::Core)
 target_include_directories(tst_viewerpath PRIVATE ${CMAKE_SOURCE_DIR}/src/kernels/qt_common)
+# Окно «Ошибка» ядра: пояснение есть у каждого сообщения, место в задании находится верно.
+set(KERNEL_QT ${CMAKE_SOURCE_DIR}/src/kernels/qt_common)
+tmc_add_test(tst_errorhelp FILES tst_errorhelp.cpp ${KERNEL_QT}/errorhelp.cpp ${KERNEL_QT}/errorhelp_table.cpp LIBS tpl_model tmc_i18n Qt6::Core)
+target_include_directories(tst_errorhelp PRIVATE ${KERNEL_QT})
+target_compile_definitions(tst_errorhelp PRIVATE TMC_SRC="${CMAKE_SOURCE_DIR}/src")
 tmc_add_test(tst_translations FILES tst_translations.cpp LIBS Qt6::Core)
 # TPL Designer: проверка задания до запуска (ROADMAP 5.3) — точность сетки, стенка у входа, память карты.
 tmc_add_test(tst_tpldesigner FILES tst_tpldesigner.cpp LIBS tpl_core Qt6::Core)

@@ -20,6 +20,9 @@
 /// @see https://www.tamic.ru/docs/code/kernel-shell.html#main-window
 #pragma once
 
+#include "errordialog.h"
+#include <QElapsedTimer>
+#include <QPointer>
 #include <QMainWindow>
 #include <QMap>
 
@@ -135,6 +138,15 @@ private:
     void createToolBar();
     /// @brief Строит строку состояния: полоса хода и этап, панели 0–2, надпись CPU/GPU.
     void createStatusBar();
+    /// @brief Запоминает ошибку или предупреждение строки состояния в списке текущего расчёта.
+    /// @param[in] text исходный (английский) текст ядра.
+    /// @return Вид сообщения; Kind::None — обычный ход расчёта.
+    errorhelp::Kind noteProblem(const QString &text);
+    /// @brief Показывает окно «Ошибка» с сообщениями расчёта (щелчок по строке состояния).
+    void showProblems();
+    /// @brief Расчёт остановился: возвращает в строку состояния ошибку, которую затёрли служебные сообщения.
+    /// @param[in] d задание, расчёт которого закончился.
+    void restoreProblem(TmcPlanRtWindow *d);
 
     /// Доступность и «галочки» пунктов меню. Повторяет обработчики
     /// ON_UPDATE_COMMAND_UI Windows-версии.
@@ -213,7 +225,13 @@ private:
     /// Открытые задания; владеет окно.
     QList<TmcPlanRtWindow *>  m_documents;
     /// Панель 0 строки состояния: ход расчёта (`PutTrace`).
-    QLabel                   *m_statusTrace = nullptr;   // панель 0: ход счёта
+    QVector<KernelProblem>    m_problems;                // ошибки и предупреждения последнего расчёта
+    int                       m_shownProblem = -1;       // какое из них сейчас в строке состояния
+    QPointer<ErrorDialog>     m_errorDialog;             // окно «Ошибка»
+    int                       m_traceStep = 0;           // шаг, о котором сейчас пишет ядро; 0 — между шагами
+    bool                      m_checkAfterRun = false;   // после расчёта проверить, видна ли ошибка
+    QElapsedTimer             m_quiet;                   // время с последнего сообщения или такта расчёта
+    ProblemLabel             *m_statusTrace = nullptr;   // панель 0: ход счёта
     /// Панель 1: статистика такта (`PutStatistics`).
     QLabel                   *m_statusStat = nullptr;    // панель 1: статистика
     /// Панель 2: что выводится (`PutSinchronizFlag`).
@@ -227,7 +245,7 @@ private:
     /// Надпись «Расчёт: CPU» / «Расчёт: GPU — карта».
     QLabel                   *m_statusCompute = nullptr; // на чём считаем: CPU / GPU
     /// Подпись этапа и итога расчёта (свойство `state`: run, ok, warn, err).
-    QLabel                   *m_progressStage = nullptr; // этап расчёта
+    ProblemLabel             *m_progressStage = nullptr; // этап расчёта
     /// Полоса хода всего расчёта, 0–100 %.
     QProgressBar             *m_progress = nullptr;      // ход расчёта, %
     /// Число тактов текущего шага (из сообщения «nTmax N»).

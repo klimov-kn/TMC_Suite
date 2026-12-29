@@ -17,6 +17,7 @@
 #include "mainwindow.h"
 
 #include <QApplication>
+#include <algorithm>
 #include <QCloseEvent>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -26,6 +27,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QRegularExpression>
 #include <QStatusBar>
 #include <QThread>
 #include <QTimer>
@@ -535,12 +537,15 @@ void MainWindow::createStatusBar()
     // Три панели, как в CMainFrame::indicators Windows-версии:
     //   0 — ход счёта (PutTrace), 1 — статистика (PutStatistics),
     //   2 — что выводится (PutSinchronizFlag).
-    m_statusTrace = new QLabel(QStringLiteral("Ready"), this);
+    m_statusTrace = new ProblemLabel(QStringLiteral("Ready"), this);
+    m_statusTrace->setObjectName(QStringLiteral("tmcStatusTrace"));
+    connect(m_statusTrace, &ProblemLabel::clicked, this, &MainWindow::showProblems);
     m_statusStat  = new QLabel(QString(), this);
     m_statusFlags = new QLabel(QString(), this);
 
     // Ход расчёта, как в Android-версии: этап и тонкая полоса с процентами.
-    m_progressStage = new QLabel(this);
+    m_progressStage = new ProblemLabel(QString(), this);
+    connect(m_progressStage, &ProblemLabel::clicked, this, &MainWindow::showProblems);
     m_progressStage->setObjectName(QStringLiteral("tmcProgressStage"));
     m_progress = new QProgressBar(this);
     m_progress->setObjectName(QStringLiteral("tmcProgress"));
@@ -574,14 +579,83 @@ void MainWindow::createStatusBar()
 
 void MainWindow::setStatusPane(int pane, const QString &text)
 {
+    if (pane == 0)
+        m_quiet.start();
     updateProgressFromStatus(pane, text);   // разбор — по исходному английскому тексту ядра
     const QString shown = tmci18n::translate(text);
     switch (pane) {
-    case 0:  m_statusTrace->setText(shown); break;
+    case 0:
+        m_statusTrace->setText(shown);
+        m_statusTrace->setProblem(noteProblem(text));   // ошибка нажимается и открывает окно
+        break;
     case 1:  m_statusStat->setText(shown);  break;
     default: m_statusFlags->setText(shown); break;
     }
 
+}
+
+errorhelp::Kind MainWindow::noteProblem(const QString &text)
+{
+    // Номер шага предупреждения ядро не пишет: он известен по «Start step n» … «Finish step n».
+    static const QRegularExpression edge(QStringLiteral("^(Start|Finish) step (\\d+)"));
+    const QRegularExpressionMatch em = edge.match(text);
+    if (em.hasMatch())
+        m_traceStep = em.captured(1) == QLatin1String("Start") ? em.captured(2).toInt() : 0;
+
+    errorhelp::Message m = errorhelp::parse(text);
+    m_shownProblem = -1;
+    if (m.kind == errorhelp::Kind::None)
+        return m.kind;
+    if (m.step == 0)
+        m.step = m_traceStep;
+    for (int i = 0; i < m_problems.size(); ++i) {
+        // Одну ошибку ядро пишет несколько раз: сразу, в итоге шага («Error at step n …: …») и в
+        // итоге расчёта («Calculated with errors … First: …»). В списке она одна.
+        const errorhelp::Message &old = m_problems[i].message;
+        if ((m.step == 0 || m.step == old.step) && (m.text.endsWith(old.text) || old.text.endsWith(m.text))) {
+            m_shownProblem = i;
+            return m.kind;
+        }
+    }
+    TmcPlanRtWindow *d = activeDocument();
+    m_shownProblem = m_problems.size();
+    m_problems << KernelProblem{ m, d ? QString::fromLocal8Bit(d->doc->GetPathName()) : QString() };
+    return m.kind;
+}
+
+void MainWindow::showProblems()
+{
+    if (m_problems.isEmpty())
+        return;
+    if (!m_errorDialog) {
+        m_errorDialog = new ErrorDialog(this);
+        m_errorDialog->setAttribute(Qt::WA_DeleteOnClose);
+    }
+    int current = m_shownProblem;
+    for (int i = 0; current < 0 && i < m_problems.size(); ++i)
+        if (m_problems[i].message.kind == errorhelp::Kind::Error)
+            current = i;
+    m_errorDialog->setProblems(m_problems, qMax(0, current));
+    m_errorDialog->show();
+    m_errorDialog->raise();
+    m_errorDialog->activateWindow();
+}
+
+void MainWindow::restoreProblem(TmcPlanRtWindow *d)
+{
+    if (m_shownProblem >= 0)
+        return;
+    const auto isError = [](const KernelProblem &p) { return p.message.kind == errorhelp::Kind::Error; };
+    auto it = std::find_if(m_problems.cbegin(), m_problems.cend(), isError);
+    if (it != m_problems.cend()) {
+        const errorhelp::Message m = it->message;
+        setStatusPane(0, m.step > 0 ? QStringLiteral("Step:%1;%2").arg(m.step).arg(m.text) : m.text);
+    } else if (m_problems.isEmpty() && GetRunExitCode() == TMC_EXIT_TPL_ERROR) {
+        // Ошибку задания, найденную до первого шага, ядро пишет только в консоль.
+        const QString text = QString::fromLocal8Bit((LPCTSTR)d->doc->GetRectNode().GetErrorMessage());
+        const QString status = QStringLiteral("Step:%1;%2").arg(d->doc->GetnStep()).arg(text);
+        setStatusPane(0, errorhelp::parse(status).kind == errorhelp::Kind::None ? QStringLiteral("Error: no #STEP to calculate") : status);
+    }
 }
 
 void MainWindow::closeFromKernel()
@@ -892,6 +966,12 @@ void MainWindow::prepareProgress(UINT commandId)
     TmcPlanRtWindow *d = activeDocument();
     if (!d || d->doc->IsRun())
         return;
+    m_problems.clear();             // список сообщений — свой у каждого расчёта
+    m_shownProblem = -1;
+    m_traceStep = 0;
+    m_checkAfterRun = true;         // ошибка задания может закончить расчёт раньше первой проверки
+    m_quiet.start();
+    m_statusTrace->setProblem(errorhelp::Kind::None);
     const int first = qMax(1, d->doc->GetnStep());
     int last = first;
     if (commandId == ID_RUN_RUN) {
@@ -915,6 +995,15 @@ void MainWindow::refreshProgress()
         return;
     TmcPlanRtWindow *d = activeDocument();
     const bool running = d && d->doc->IsRun();
+    if (running) {
+        m_checkAfterRun = true;
+        m_quiet.start();
+    } else if (m_checkAfterRun && d && m_quiet.elapsed() >= 300) {  // служебные сообщения конца расчёта уже пришли
+        m_checkAfterRun = false;    // до вызова: он снова приходит сюда через setStatusPane
+        restoreProblem(d);
+    }
+    if (running || !m_progress->isVisible())
+        m_progressStage->setProblem(errorhelp::Kind::None);
     if (!running) {
         if (m_progress->isVisible() && m_progressDone >= 99) {
             // Д-1: свип с ошибками досчитывается до конца (нули в .s, код 2) — метка
@@ -923,11 +1012,13 @@ void MainWindow::refreshProgress()
             if (GetRunExitCode() == TMC_EXIT_CALC_ERROR) {
                 m_progressStage->setText(tmci18n::tr("Готово с ошибками", "Done with errors"));
                 m_progressStage->setProperty("state", QStringLiteral("err"));
+                m_progressStage->setProblem(m_problems.isEmpty() ? errorhelp::Kind::None : errorhelp::Kind::Error);
             } else if (GetRunWarning()[0] != '\0') {
                 // Предупреждение расчёта (незатухший отклик, ε + плазма в узле) — текст
                 // ядро повторило в строке состояния в конце «Запуска».
                 m_progressStage->setText(tmci18n::tr("Готово, есть предупреждения", "Done, with warnings"));
                 m_progressStage->setProperty("state", QStringLiteral("warn"));
+                m_progressStage->setProblem(m_problems.isEmpty() ? errorhelp::Kind::None : errorhelp::Kind::Warning);
             } else {
                 m_progressStage->setText(tmci18n::tr("Готово", "Done"));
                 m_progressStage->setProperty("state", QStringLiteral("ok"));
@@ -1018,6 +1109,8 @@ void MainWindow::openDocument(const QString &pathArg)
     // проводника текущей может оказаться Program Files без права записи.
     QDir::setCurrent(QFileInfo(path).absolutePath());
 
+    m_problems.clear();
+    m_shownProblem = -1;
     TmcPlanRtWindow *d = new TmcPlanRtWindow;
     d->doc = CPlanRT_HDoc::TmcCreate();
     d->doc->SetPathName(path.toLocal8Bit().constData());
