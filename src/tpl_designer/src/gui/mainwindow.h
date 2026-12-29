@@ -121,6 +121,36 @@ public:
     /// Нужно, чтобы «Создать» не стёр работу молча.
     /// @return true — в проекте есть фигуры или порты либо задание было открыто из файла.
     bool hasContent() const;
+    /// @brief Есть ли в задании правки, которых нет в сохранённом файле.
+    ///
+    /// Сравниваются файлы, какими они были бы записаны: поправил и вернул обратно — правок нет. Открытый и
+    /// не тронутый файл или шаблон — тоже без правок.
+    /// @return true — при закрытии есть что терять.
+    bool hasUnsavedChanges() const;
+    /// @brief Спрашивает «Сохранить изменения?», если есть что терять, и сохраняет по ответу.
+    /// @param[in] parent  окно, над которым показать вопрос
+    /// @return true — можно продолжать (сохранено, или решено не сохранять); false — «Отмена» или запись не удалась.
+    bool askToSave(QWidget *parent);
+    /// @brief Имя задания для заголовков и вопросов.
+    /// @return `<имя>.tpl`.
+    QString taskTitle() const { return m_project.name + QStringLiteral(".tpl"); }
+
+    /// @brief Всё, что надо перенести в новый мастер при смене языка или оформления.
+    struct WorkState {
+        tpl::Project project;                 ///< задание
+        QString sourceDir, sourceName;        ///< откуда открыто или куда сохранено
+        bool ownFile = false;                 ///< файл записан этой программой
+        QMap<QString, QByteArray> companions; ///< сопутствующие файлы
+        bool unsaved = false;                 ///< есть несохранённые правки
+        QVector<tpl::Project> undo, redo;     ///< история правок
+        int page = 0;                         ///< открытый раздел
+    };
+    /// @brief Снимает состояние работы.
+    /// @return Состояние для `setWorkState`.
+    WorkState workState() const;
+    /// @brief Восстанавливает состояние работы в новом мастере.
+    /// @param[in] s  состояние от `workState`
+    void setWorkState(const WorkState &s);
 
 signals:
     /// Пользователь просит вернуться на стартовый экран.
@@ -279,6 +309,26 @@ private:
     /// @param[out] result  итог записи (имена файлов, замена символов).
     /// @return false — задание не записано (ошибка проверки, отказ, ошибка записи; сообщение уже показано).
     bool saveTaskFiles(QString *dirOut, tpl::WriteResult *result);
+    /// @brief Спрашивает о перезаписи существующего файла (если это включено в настройках).
+    /// @param[in] target  путь к .tpl
+    /// @return true — можно писать.
+    bool mayOverwrite(const QString &target);
+    /// @brief Пишет файлы задания и запоминает, куда: недавние файлы, «сохранено».
+    /// @param[in]  dir     папка
+    /// @param[out] result  итог записи
+    /// @return true — записано.
+    bool writeTo(const QString &dir, tpl::WriteResult *result);
+    /// @brief Сохраняет задание как есть, в том числе незаконченное: чтобы продолжить позже.
+    /// @return true — записано.
+    bool saveAsIs();
+    /// @brief Считает нынешнее задание сохранённым.
+    void markSaved();
+    /// @brief Дочитывает поля, где число ещё не закончили набирать.
+    void finishTyping();
+    /// @brief Отпечаток задания, каким оно сейчас сохранено (или открыто).
+    QByteArray m_savedPrint;
+    /// @brief Файл `m_sourceName` записан этой программой: повторная запись не теряет чужого текста.
+    bool m_ownFile = false;
     /// @brief Показывает под кнопками строку о запуске расчёта.
     /// @param[in] text  текст; пусто — строка скрыта.
     void setRunNote(const QString &text);

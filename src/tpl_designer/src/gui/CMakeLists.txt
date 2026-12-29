@@ -3,6 +3,7 @@ set(GUI_SOURCES
     main.cpp
     dtheme.cpp
     startwindow.cpp
+    recenttasks.cpp
     mainwindow.cpp
     geometryview.cpp
     propertypanel.cpp

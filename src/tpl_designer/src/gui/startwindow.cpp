@@ -6,10 +6,13 @@
 #include "startwindow.h"
 
 #include "dtheme.h"
+#include "recentpanel.h"
+#include "recenttasks.h"
 
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
 #include <QVBoxLayout>
 #include "lang.h"
@@ -25,7 +28,7 @@ namespace {
 /// @param[out] out      сюда кладётся указатель на кнопку; `nullptr` — не нужен.
 /// @return Новая рамка без родителя; владельцем становится разметка, в которую её добавят.
 QFrame *card(const QString &title, const QString &text, const QString &button,
-             bool enabled, QPushButton **out)
+             bool enabled, QPushButton **out, QWidget *extra = nullptr)
 {
     auto *f = new QFrame;
     f->setProperty("card", true);
@@ -45,6 +48,8 @@ QFrame *card(const QString &title, const QString &text, const QString &button,
     d->setAlignment(Qt::AlignTop);
     l->addWidget(d, 1);
 
+    if (extra)
+        l->addWidget(extra);
     auto *b = new QPushButton(button);
     b->setEnabled(enabled);
     b->setMinimumHeight(34);
@@ -98,13 +103,22 @@ StartWindow::StartWindow(QWidget *parent)
                                   "tabs, and you can edit them."),
                           tpl::tr("Открыть", "Open"), true, &open));
 
+    // Поиск — прямо здесь: шаблонов больше сотни, и раздел угадывать не надо.
+    auto *search = new QLineEdit;
+    search->setObjectName(QStringLiteral("startSearch"));
+    search->setPlaceholderText(tpl::tr("Поиск: рупор, плазма, WR-90…", "Search: horn, plasma, WR-90…"));
+    search->setClearButtonEnabled(true);
+    connect(search, &QLineEdit::returnPressed, this, [this, search] {
+        if (!search->text().trimmed().isEmpty())
+            emit searchRequested(search->text().trimmed());
+    });
     QPushButton *samples = nullptr;
     cards->addWidget(card(tpl::tr("Взять шаблон", "Take a template"),
                           tpl::tr("Библиотека готовых устройств по стандартам: волноводы и "
                                   "узлы, антенны, микрополоска, среды, плазма, ЭПР.",
                                   "A library of ready devices to standards: waveguides and components, antennas, "
                                   "microstrip, media, plasma, RCS."),
-                          tpl::tr("Открыть библиотеку", "Open library"), true, &samples));
+                          tpl::tr("Открыть библиотеку", "Open library"), true, &samples, search));
 
     // Четвёртая карточка — не задание, а вспомогательные файлы к нему. Делать их в
     // блокноте нельзя: у .sig шаг привязан к шагу сетки, а .eps вообще двоичный.
@@ -116,7 +130,34 @@ StartWindow::StartWindow(QWidget *parent)
                                   "waveform and the medium map."),
                           tpl::tr("Сделать файл", "Make a file"), true, &files));
     root->addLayout(cards);
-    root->addStretch();
+
+    m_current = new QFrame;
+    m_current->setObjectName(QStringLiteral("startCurrent"));
+    m_current->setProperty("card", true);
+    auto *cl = new QHBoxLayout(m_current);
+    cl->setContentsMargins(18, 8, 18, 8);
+    m_currentText = new QLabel;
+    m_currentText->setObjectName(QStringLiteral("startCurrentText"));
+    cl->addWidget(m_currentText, 1);
+    auto *resume = new QPushButton(tpl::tr("Продолжить", "Continue"));
+    resume->setObjectName(QStringLiteral("startContinue"));
+    connect(resume, &QPushButton::clicked, this, &StartWindow::continueRequested);
+    cl->addWidget(resume);
+    m_current->hide();
+    root->addSpacing(10);
+    root->addWidget(m_current);
+
+    m_recent = new RecentPanel;
+    m_recent->setEmptyText(QStringLiteral("Здесь появятся задания, которые вы открывали, сохраняли или считали в ядре. "
+                                          "Файл .tpl можно и просто перетащить в это окно."),
+                           QStringLiteral("Tasks you open, save or run in the kernel will appear here. "
+                                          "You can also simply drag a .tpl file into this window."));
+    connect(m_recent, &RecentPanel::openRequested, this, &StartWindow::recentRequested);
+    connect(m_recent, &RecentPanel::removeRequested, this, [this](const QString &f) { recenttasks::remove(f); refreshRecent(); });
+    connect(m_recent, &RecentPanel::clearRequested, this, [this] { recenttasks::clear(); refreshRecent(); });
+    root->addSpacing(10);
+    root->addWidget(m_recent, 1);
+    root->addSpacing(6);
 
     auto *foot = new QLabel(tpl::tr("Ядра TMC Suite — научная разработка К. Н. Климова. "
         "Генератор пишет для них вход и математику расчёта не трогает.",
@@ -126,8 +167,24 @@ StartWindow::StartWindow(QWidget *parent)
     foot->setWordWrap(true);
     root->addWidget(foot);
 
+    refreshRecent();
     connect(create, &QPushButton::clicked, this, &StartWindow::createRequested);
     connect(open, &QPushButton::clicked, this, &StartWindow::openRequested);
-    connect(samples, &QPushButton::clicked, this, &StartWindow::samplesRequested);
+    connect(samples, &QPushButton::clicked, this, [this, search] {
+        const QString text = search->text().trimmed();
+        if (text.isEmpty())
+            emit samplesRequested();
+        else
+            emit searchRequested(text);
+    });
     connect(files, &QPushButton::clicked, this, &StartWindow::filesRequested);
+}
+
+void StartWindow::refreshRecent() { m_recent->setFiles(recenttasks::files()); }
+
+void StartWindow::setCurrentTask(const QString &title, bool unsaved)
+{
+    m_current->setVisible(!title.isEmpty());
+    m_currentText->setText(unsaved ? tpl::tr("Сейчас в работе: %1 — есть несохранённые изменения", "In progress: %1 — has unsaved changes").arg(title)
+                                   : tpl::tr("Сейчас в работе: %1", "In progress: %1").arg(title));
 }

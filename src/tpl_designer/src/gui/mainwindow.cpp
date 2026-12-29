@@ -23,6 +23,7 @@
 #include "propertypanel.h"
 #include "ramestimate.h"
 #include "runplanpage.h"
+#include "recenttasks.h"
 #include "settings.h"
 #include "sigfile.h"
 #include "settingsdialog.h"
@@ -1274,6 +1275,7 @@ void MainWindow::setProject(const Project &p)
     m_plan->setProject(&m_project);
     refreshAll();
     m_view->zoomToFit();
+    markSaved();
 }
 
 void MainWindow::resetProject()
@@ -1290,7 +1292,9 @@ void MainWindow::resetProject()
     setRunNote(QString());
     m_sourceDir.clear();
     m_sourceName.clear();
+    m_ownFile = false;
     m_companions.clear();
+    markSaved();
 
     // Начинаем с первого раздела: продолжать с той страницы, где закончили
     // прошлое задание, бессмысленно.
@@ -1305,6 +1309,7 @@ void MainWindow::openSample(const Project &p, const QMap<QString, QByteArray> &c
     resetProject();
     setProject(p);
     m_companions = companions;
+    markSaved();
 }
 
 void MainWindow::onSaveAsSample()
@@ -1352,6 +1357,8 @@ void MainWindow::onSaveAsSample()
         QMessageBox::critical(this, tpl::tr("Не удалось сохранить шаблон", "Could not save the template"), r.error);
         return;
     }
+    recenttasks::add(QDir(dir).filePath(r.written.value(0)));
+    markSaved();
     QMessageBox::information(this, tpl::tr("Шаблон сохранён", "Template saved"),
                              tpl::tr("Задание лежит в «Моих шаблонах»:\n\n%1\n\nЕго видно "
                                      "в библиотеке шаблонов, раздел «Мои шаблоны».",
@@ -1407,6 +1414,7 @@ bool MainWindow::loadFromFile(const QString &path)
     setProject(r.project);
     m_sourceDir = QFileInfo(path).absolutePath();
     m_sourceName = QFileInfo(path).completeBaseName();
+    m_ownFile = false;
 
     // Готовые распределения eps (блок FILE) ядро ищет в папке задания. Подхватываем
     // их сразу: сохранив задание в другую папку, пользователь иначе получил бы файл,
@@ -1420,6 +1428,8 @@ bool MainWindow::loadFromFile(const QString &path)
         if (f.open(QIODevice::ReadOnly))
             m_companions.insert(name, f.readAll());
     }
+    markSaved();
+    recenttasks::add(path);
 
     // Что прочитано — говорим числами, а не «файл открыт». Пользователь должен
     // сверить это с тем, что он ожидал увидеть, до того как начнёт править.
@@ -2651,9 +2661,7 @@ void MainWindow::onEditRequested(int id)
 
 bool MainWindow::saveTaskFiles(QString *dirOut, WriteResult *result)
 {
-    // Недонабранное число в поле без слежения за клавишами ещё не в проекте.
-    for (auto *s : {m_time, m_sMin, m_sMax, m_pMin, m_pMax})
-        s->interpretText();
+    finishTyping();
 
     const Diagnostics d = validate(m_project);
     if (!d.ok()) {
@@ -2670,13 +2678,27 @@ bool MainWindow::saveTaskFiles(QString *dirOut, WriteResult *result)
     if (dir.isEmpty())
         return false;
 
+    if (!mayOverwrite(QDir(dir).filePath(m_project.name + QStringLiteral(".tpl"))) || !writeTo(dir, result))
+        return false;
+    *dirOut = dir;
+    return true;
+}
+
+void MainWindow::finishTyping()
+{
+    // Недонабранное число в поле без слежения за клавишами ещё не в проекте.
+    for (auto *s : {m_time, m_sMin, m_sMax, m_pMin, m_pMax})
+        s->interpretText();
+}
+
+bool MainWindow::mayOverwrite(const QString &target)
+{
     // Перезапись оригинала — решение пользователя, но принимать его вслепую он не должен.
     // Отключается в настройках: кто пересобирает одно и то же задание десятки раз,
     // отвечает на этот вопрос механически, а значит вопрос перестаёт работать.
-    const QString target = QDir(dir).filePath(m_project.name + QStringLiteral(".tpl"));
     if (QFileInfo::exists(target) && settings::values().confirmOverwrite) {
         const bool sameAsSource = !m_sourceName.isEmpty()
-                                  && QFileInfo(dir) == QFileInfo(m_sourceDir)
+                                  && QFileInfo(QFileInfo(target).absolutePath()) == QFileInfo(m_sourceDir)
                                   && m_project.name == m_sourceName;
         const QString what =
             sameAsSource
@@ -2694,7 +2716,11 @@ bool MainWindow::saveTaskFiles(QString *dirOut, WriteResult *result)
             return false;
         }
     }
+    return true;
+}
 
+bool MainWindow::writeTo(const QString &dir, WriteResult *result)
+{
     // Задание, пришедшее из библиотеки образцов, может нести сопутствующие файлы
     // (готовое распределение .eps): ядро ищет их в папке задания, поэтому они
     // ложатся рядом при КАЖДОЙ записи, а не только при первой.
@@ -2706,9 +2732,101 @@ bool MainWindow::saveTaskFiles(QString *dirOut, WriteResult *result)
     // Дальше «сохранить туда же» означает уже эту папку и это имя.
     m_sourceDir = dir;
     m_sourceName = m_project.name;
-    *dirOut = dir;
+    m_ownFile = true;
+    markSaved();
+    recenttasks::add(QDir(dir).filePath(wr.written.value(0)));
     *result = wr;
     return true;
+}
+
+void MainWindow::markSaved() { m_savedPrint = taskFingerprint(m_project, m_companions); }
+
+bool MainWindow::hasUnsavedChanges() const
+{
+    // Пока нет ни фигуры, ни входа, ни датчика, сохранять нечего: файл без шагов не откроется и сам.
+    if (!hasContent() && m_project.sensors.isEmpty())
+        return false;
+    return taskFingerprint(m_project, m_companions) != m_savedPrint;
+}
+
+bool MainWindow::saveAsIs()
+{
+    // Незаконченное задание ядро не примет, но сохранить его надо именно таким: дорисуют потом.
+    QString lost;
+    if (!taskReadsBack(m_project, m_companions, &lost)) {
+        QMessageBox box(QMessageBox::Warning, tpl::tr("Сохранится не всё", "Not everything will be saved"),
+                        tpl::tr("Если открыть такой файл снова, часть задания потеряется:\n\n%1\n\nСохранить всё равно?",
+                                "If you open this file again, part of the task will be lost:\n\n%1\n\nSave anyway?")
+                            .arg(lost),
+                        QMessageBox::NoButton, window());
+        QPushButton *go = box.addButton(tpl::tr("Сохранить", "Save"), QMessageBox::AcceptRole);
+        box.addButton(tpl::tr("Отмена", "Cancel"), QMessageBox::RejectRole);
+        box.exec();
+        if (box.clickedButton() != go)
+            return false;
+    }
+    QString dir = m_sourceDir;
+    if (m_sourceName.isEmpty()) {
+        dir = QFileDialog::getExistingDirectory(window(), tpl::tr("Куда положить задание «%1»", "Where to put the task “%1”").arg(taskTitle()), m_sourceDir);
+        if (dir.isEmpty())
+            return false;
+    }
+    const bool own = m_ownFile && m_project.name == m_sourceName;
+    WriteResult wr;
+    return (own || mayOverwrite(QDir(dir).filePath(taskTitle()))) && writeTo(dir, &wr);
+}
+
+bool MainWindow::askToSave(QWidget *parent)
+{
+    finishTyping();
+    if (!hasUnsavedChanges())
+        return true;
+    QString text = tpl::tr("Сохранить изменения в задании «%1»?", "Save changes to the task “%1”?").arg(taskTitle());
+    QString more = m_sourceName.isEmpty()
+        ? tpl::tr("Задание ещё ни разу не сохранено.", "The task has never been saved.")
+        : tpl::tr("Папка: %1", "Folder: %1").arg(QDir::toNativeSeparators(m_sourceDir));
+    if (!validate(m_project).ok())
+        more += tpl::tr("\nОно ещё не закончено — сохранится как есть, продолжить можно позже.",
+                        "\nIt is not finished yet — it will be saved as is, and you can continue later.");
+    QMessageBox box(QMessageBox::Question, QStringLiteral("TPL Designer"), text, QMessageBox::NoButton, parent);
+    box.setObjectName(QStringLiteral("saveChanges"));
+    box.setInformativeText(more);
+    QPushButton *save = box.addButton(tpl::tr("Сохранить", "Save"), QMessageBox::AcceptRole);
+    QPushButton *drop = box.addButton(tpl::tr("Не сохранять", "Don't save"), QMessageBox::DestructiveRole);
+    QPushButton *cancel = box.addButton(tpl::tr("Отмена", "Cancel"), QMessageBox::RejectRole);
+    save->setObjectName(QStringLiteral("saveYes"));
+    drop->setObjectName(QStringLiteral("saveNo"));
+    cancel->setObjectName(QStringLiteral("saveCancel"));
+    box.setDefaultButton(save);
+    box.setEscapeButton(cancel);
+    box.exec();
+    if (box.clickedButton() == drop)
+        return true;
+    return box.clickedButton() == save && saveAsIs();
+}
+
+MainWindow::WorkState MainWindow::workState() const
+{
+    return {m_project, m_sourceDir, m_sourceName, m_ownFile, m_companions, hasUnsavedChanges(), m_undo, m_redo,
+            m_tree->currentIndex().row()};
+}
+
+void MainWindow::setWorkState(const WorkState &s)
+{
+    setProject(s.project);
+    m_sourceDir = s.sourceDir;
+    m_sourceName = s.sourceName;
+    m_ownFile = s.ownFile;
+    m_companions = s.companions;
+    m_undo = s.undo;
+    m_redo = s.redo;
+    updateHistoryButtons();
+    // Пояснения в файле пишутся на языке программы, поэтому отпечаток берётся заново.
+    markSaved();
+    if (s.unsaved)
+        m_savedPrint.clear();
+    if (QTreeWidgetItem *it = m_tree->topLevelItem(qMax(0, s.page)))
+        m_tree->setCurrentItem(it);
 }
 
 void MainWindow::setRunNote(const QString &text)

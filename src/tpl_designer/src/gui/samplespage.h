@@ -10,6 +10,7 @@
 #include "kitpack.h"
 #include "project.h"
 #include "sample.h"
+#include "search.h"
 #include "usersamples.h"
 
 #include <QByteArray>
@@ -54,6 +55,10 @@ public:
     /// @param[in] parent  родительский виджет; `nullptr` — без родителя.
     explicit SamplesPage(QWidget *parent = nullptr);
 
+    /// @brief Ищет по всей библиотеке: ставит текст в строку поиска и показывает найденное.
+    /// @param[in] text  слова через пробел
+    void search(const QString &text);
+
     /// Перечитать «Мои образцы» с диска.
     /// @brief Перечитывает «Мои образцы» (`tpl::samples::userSamples`), перестраивает разделы и плитки,
     ///        сохраняя выделение.
@@ -96,6 +101,10 @@ private:
         tpl::Kernel kernel = tpl::Kernel::H;
     };
 
+    /// @brief Тексты записи, по которым ищет строка поиска.
+    /// @param[in] e  запись каталога
+    /// @return Название, стандарт с разделом, параметры, описание и справка.
+    tpl::samples::SearchText searchText(const Entry &e) const;
     /// @brief Составляет `m_entries`: все встроенные рецепты (`tpl::samples::all`), затем свои
     ///        образцы; забывает картинки своих образцов и текущий выбор.
     void rebuildEntries();
@@ -163,6 +172,8 @@ private:
     QListWidget *m_sections = nullptr;
     /// Строка поиска.
     QLineEdit *m_search = nullptr;
+    /// Сколько найдено (виден, пока в строке поиска есть текст).
+    QLabel *m_found = nullptr;
     /// Плитки или надпись «пусто».
     QStackedWidget *m_galleryStack = nullptr;
     /// Плитки образцов (данные строки — номер в `m_entries`).

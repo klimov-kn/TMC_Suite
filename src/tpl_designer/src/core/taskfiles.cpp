@@ -10,8 +10,12 @@
 #include "emitter.h"
 #include "sigfile.h"
 
+#include "tplreader.h"
+
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
+#include <QTemporaryDir>
 
 namespace tpl {
 
@@ -213,6 +217,53 @@ WriteResult writeTask(const QString &dir, const Project &p,
     }
     r.ok = true;
     return r;
+}
+
+QByteArray taskFingerprint(const Project &p, const QMap<QString, QByteArray> &companions)
+{
+    QCryptographicHash h(QCryptographicHash::Sha1);
+    const auto add = [&h](const QString &name, const QByteArray &data) {
+        h.addData(name.toUtf8());
+        h.addData(QByteArray::number(data.size()));
+        h.addData(data);
+    };
+    add(p.name, QByteArray::number(int(p.kernel)));
+    for (const TaskChunk &c : emitChunks(p)) {
+        add(c.name, c.tpl.toUtf8());
+        add(c.stepHName, c.stepH.toUtf8());
+    }
+    QMap<QString, QByteArray> all = signalCompanions(p);
+    all.insert(companions);
+    for (auto it = all.constBegin(); it != all.constEnd(); ++it)
+        add(it.key(), it.value());
+    return h.result();
+}
+
+bool taskReadsBack(const Project &p, const QMap<QString, QByteArray> &companions, QString *why)
+{
+    QTemporaryDir tmp;
+    const WriteResult w = tmp.isValid() ? writeTask(tmp.path(), p, companions) : WriteResult{};
+    if (!w.ok) {
+        *why = w.error;
+        return false;
+    }
+    const ReadResult r = readTplFile(tmp.filePath(w.written.first()));
+    if (!r.ok()) {
+        *why = r.errors.join(QLatin1Char('\n'));
+        return false;
+    }
+    QStringList lost;
+    const auto check = [&lost](const char *ru, const char *en, qsizetype was, qsizetype now) {
+        if (was != now)
+            lost << QStringLiteral("%1: %2 → %3").arg(tpl::tr(ru, en)).arg(was).arg(now);
+    };
+    check("фигур", "shapes", p.shapes.size(), r.project.shapes.size());
+    check("портов", "ports", p.ports.size(), r.project.ports.size());
+    check("частот", "frequencies", p.freqs.size(), r.project.freqs.size());
+    check("вариантов геометрии", "geometry variants", p.variants.size(), r.project.variants.size());
+    check("датчиков", "sensors", p.sensors.size(), r.project.sensors.size());
+    *why = lost.join(QLatin1Char('\n'));
+    return lost.isEmpty();
 }
 
 } // namespace tpl

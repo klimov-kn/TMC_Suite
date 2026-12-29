@@ -48,6 +48,21 @@ WriteResult writeTask(const QString &dir, const Project &p,
 /// @return Имена всех файлов, которые запишет `writeTask` (задания, `_step.h`, пакетные, `.sig`, сопутствующие).
 QStringList taskFileNames(const Project &p, const QMap<QString, QByteArray> &companions = {});
 
+/// Отпечаток всего, что попало бы в файлы задания: по нему видно, есть ли несохранённые правки.
+/// Сравниваются сами файлы, а не история отмены: «поправил и вернул обратно» — это не правка.
+/// @param[in] p           проект.
+/// @param[in] companions  сопутствующие файлы.
+/// @return SHA-1 имён и содержимого файлов.
+QByteArray taskFingerprint(const Project &p, const QMap<QString, QByteArray> &companions = {});
+
+/// Прочтётся ли записанное обратно без потерь. Нужно незаконченному заданию: ядро его ещё не примет, но
+/// сохранить его, чтобы продолжить позже, можно, только если программа сумеет его открыть.
+/// @param[in]  p     проект.
+/// @param[in]  companions  сопутствующие файлы.
+/// @param[out] why   что потеряется (пусто, если всё в порядке).
+/// @return true — открытое задание совпадёт с сохранённым.
+bool taskReadsBack(const Project &p, const QMap<QString, QByteArray> &companions, QString *why);
+
 /// Строка запуска ядра для подсказки человеку. Ключ `/Time` добавляется, если
 /// пользователь попросил замер времени.
 ///

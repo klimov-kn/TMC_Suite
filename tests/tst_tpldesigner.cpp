@@ -11,7 +11,9 @@
 #include "ramestimate.h"
 #include "samples/kit.h"
 #include "samples/sample.h"
+#include "samples/search.h"
 #include "sigfile.h"
+#include "taskfiles.h"
 #include "tplreader.h"
 
 #include <cmath>
@@ -53,6 +55,84 @@ class TstTplDesigner : public QObject
 
 private slots:
     void initTestCase() { setEnglish(false); }
+
+    // --- «Сохранить изменения?» ---
+
+    void fingerprintSeesEveryEdit()
+    {
+        const Project p = waveguide().project;
+        const QByteArray was = taskFingerprint(p);
+        QCOMPARE(taskFingerprint(p), was);
+        Project q = p;
+        q.name += QLatin1Char('1');
+        QVERIFY(taskFingerprint(q) != was);
+        q = p;
+        q.delta *= 1.5;
+        QVERIFY(taskFingerprint(q) != was);
+        q.delta = p.delta;                       // вернули как было — правок нет
+        QCOMPARE(taskFingerprint(q), was);
+        q.shapes.removeLast();
+        QVERIFY(taskFingerprint(q) != was);
+        q = p;
+        q.freqs.first() += 0.5;
+        QVERIFY(taskFingerprint(q) != was);
+        q = p;
+        q.kernel = p.kernel == Kernel::X ? Kernel::H : Kernel::X;
+        QVERIFY(taskFingerprint(q) != was);
+    }
+
+    /// Незаконченное задание сохраняется и открывается снова: без входов, без фигур, пустое.
+    void unfinishedTasksSurviveSaving()
+    {
+        int whole = 0;
+        for (const samples::Sample &s : samples::all()) {
+            const samples::Build b = samples::make(s, samples::defaults(s));
+            QString lost;
+            if (taskReadsBack(b.project, b.companions, &lost))
+                ++whole;
+            else
+                qInfo("%s: %s", qPrintable(s.id), qPrintable(lost));
+            Project cut = b.project;
+            cut.ports.clear();
+            QVERIFY2(taskReadsBack(cut, b.companions, &lost) || lost.contains(QStringLiteral("→")),
+                     qPrintable(s.id + QStringLiteral(" без входов: ") + lost));
+        }
+        qInfo("целиком: %d из %d", whole, int(samples::all().size()));
+        // Пустой холст сохранить нельзя — поэтому и вопроса о нём нет (MainWindow::hasUnsavedChanges).
+        QString lost;
+        Project empty;
+        empty.name = QStringLiteral("task");
+        QVERIFY(!taskReadsBack(empty, {}, &lost));
+    }
+
+    // --- поиск в библиотеке ---
+
+    void searchForgivesEndings()
+    {
+        using samples::searchScore;
+        const samples::SearchText horn{QStringLiteral("Рупор H-плоскости"), QStringLiteral("ГОСТ WR-90 horn_h"), QStringLiteral("длина раскрыва"),
+                                       QStringLiteral("Антенна"), QStringLiteral("зелёная")};
+        QVERIFY(searchScore(QStringLiteral("рупор"), horn) > searchScore(QStringLiteral("рупорная"), horn));
+        QVERIFY(searchScore(QStringLiteral("рупорная антенны"), horn) > 0);
+        QVERIFY(searchScore(QStringLiteral("wr-90"), horn) > 0);
+        QCOMPARE(searchScore(QStringLiteral("wr-75"), horn), 0);
+        QCOMPARE(searchScore(QStringLiteral("рупор плазма"), horn), 0);
+        QVERIFY(searchScore(QStringLiteral("зеленая"), horn) > 0);
+    }
+
+    void searchFindsBuiltInTemplates()
+    {
+        for (const QString &q : {QStringLiteral("рупорная"), QStringLiteral("волноводы"), QStringLiteral("плазмой"), QStringLiteral("WR-90")}) {
+            int n = 0;
+            for (const samples::Sample &s : samples::all()) {
+                QString params;
+                for (const samples::Param &p : s.params)
+                    params += p.label + QLatin1Char(' ') + p.choices.join(QLatin1Char(' ')) + QLatin1Char(' ');
+                n += samples::searchScore(q, {s.title, s.standard + QLatin1Char(' ') + s.id, params, s.summary, s.help}) > 0;
+            }
+            QVERIFY2(n > 0, qPrintable(q));
+        }
+    }
 
     // --- формула точности ---
 

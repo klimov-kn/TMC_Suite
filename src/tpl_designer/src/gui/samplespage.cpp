@@ -10,6 +10,7 @@
 #include "issuedialog.h"
 #include "kernelnames.h"
 #include "kitcard.h"
+#include "recenttasks.h"
 #include "taskfiles.h"
 #include "dtheme.h"
 
@@ -30,6 +31,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSettings>
+#include <QShortcut>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QSplitter>
@@ -192,7 +194,16 @@ SamplesPage::SamplesPage(QWidget *parent)
     m_search->setObjectName(QStringLiteral("samplesSearch"));
     m_search->setPlaceholderText(tpl::tr("Поиск: волновод, рупор, плазма, WR-90…", "Search: waveguide, horn, plasma, WR-90…"));
     m_search->setClearButtonEnabled(true);
-    m_search->setMinimumWidth(280);
+    m_search->setMinimumWidth(340);
+    m_search->setToolTip(tpl::tr("Ищет по названию, описанию, параметрам и справке всех шаблонов. Ctrl+F",
+                                 "Searches the title, description, parameters and notes of all templates. Ctrl+F"));
+    auto *find = new QShortcut(QKeySequence::Find, this);
+    connect(find, &QShortcut::activated, m_search, [this] { m_search->setFocus(); m_search->selectAll(); });
+    m_found = new QLabel;
+    m_found->setObjectName(QStringLiteral("samplesFound"));
+    m_found->setProperty("dim", true);
+    m_found->hide();
+    top->addWidget(m_found);
     top->addWidget(m_search);
     root->addLayout(top);
 
@@ -385,6 +396,29 @@ SamplesPage::SamplesPage(QWidget *parent)
     reloadUserSamples();
 }
 
+void SamplesPage::search(const QString &text)
+{
+    m_search->setText(text);
+    m_search->setFocus();
+}
+
+tpl::samples::SearchText SamplesPage::searchText(const Entry &e) const
+{
+    SearchText t{e.title, e.standard + QLatin1Char(' ') + e.id, {}, e.summary, {}};
+    for (const Section &s : sections())
+        if (s.id == e.section)
+            t.keys += QLatin1Char(' ') + s.title;
+    if (e.kitIndex >= 0) {
+        for (const KitGroup &g : m_kits.at(e.kitIndex).groups)
+            t.params += QLatin1Char(' ') + g.text;
+    } else if (const Sample *s = e.user ? nullptr : tpl::samples::find(e.id)) {
+        t.help = s->help;
+        for (const Param &p : s->params)
+            t.params += QLatin1Char(' ') + p.label + QLatin1Char(' ') + p.choices.join(QLatin1Char(' '));
+    }
+    return t;
+}
+
 void SamplesPage::showEvent(QShowEvent *e)
 {
     QWidget::showEvent(e);
@@ -500,21 +534,22 @@ void SamplesPage::rebuildGallery()
     m_loading = true;
     m_gallery->clear();
     const QString q = m_search->text().trimmed();
+    QVector<int> found;
+    QVector<int> score(m_entries.size(), 0);
     for (int i = 0; i < m_entries.size(); ++i) {
         const Entry &e = m_entries.at(i);
-        if (q.isEmpty()) {
-            if (m_section == QLatin1String("all") ? e.user : e.section != m_section)
-                continue;
-        } else {
-            // Поиск идёт по всей библиотеке, включая свои образцы.
-            const QString hay = e.title + QLatin1Char(' ') + e.summary + QLatin1Char(' ')
-                                + e.standard + QLatin1Char(' ') + e.id;
-            bool hit = true;
-            for (const QString &w : q.split(QLatin1Char(' '), Qt::SkipEmptyParts))
-                hit &= hay.contains(w, Qt::CaseInsensitive);
-            if (!hit)
-                continue;
-        }
+        // Поиск идёт по всей библиотеке, включая свои образцы; лучшие совпадения — первыми.
+        if (q.isEmpty() ? (m_section == QLatin1String("all") ? !e.user : e.section == m_section)
+                        : (score[i] = searchScore(q, searchText(e))) > 0)
+            found << i;
+    }
+    std::stable_sort(found.begin(), found.end(), [&score](int a, int b) { return score[a] > score[b]; });
+    m_found->setVisible(!q.isEmpty());
+    m_found->setText(tpl::tr("Найдено: %1", "Found: %1").arg(found.size()));
+    for (int i : std::as_const(found)) {
+        const Entry &e = m_entries.at(i);
+        if (!found.contains(i))
+            continue;
         auto *it = new QListWidgetItem(e.title);
         it->setData(Qt::UserRole, i);
         it->setToolTip(QStringLiteral("%1\n%2").arg(e.summary, e.standard));
@@ -889,6 +924,7 @@ void SamplesPage::onSave()
     if (r.written.size() > 1)
         msg += tpl::tr("\nФайлы должны лежать рядом: ядро ищет их только в папке задания.\n", "\nThe files must lie together: the kernel looks for them only in the task folder.\n");
     msg += tpl::tr("\nЗапуск: %1", "\nRun: %1").arg(kernelRunLine(p.kernel, p.name));
+    recenttasks::add(QDir(dir).filePath(r.written.value(0)));
     QMessageBox::information(this, tpl::tr("Задание создано", "Task created"), msg);
 }
 

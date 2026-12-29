@@ -34,6 +34,7 @@ add_library(tpl_core STATIC
     meshgen.cpp
     # Библиотека образцов: рецепты заданий по параметрам (см. docs/samples-concept.md).
     samples/catalog.cpp
+    samples/search.cpp
     samples/standards.cpp
     samples/rf.cpp
     samples/kit.cpp
