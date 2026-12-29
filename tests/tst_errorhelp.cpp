@@ -263,7 +263,8 @@ private slots:
         t.start();
         QVERIFY(where(p, QStringLiteral("Step:1;Error: In{BLOCK 6500;} Xmin(5) >= Xmax(2)")).contains(QStringLiteral("V0; V1")));
         qInfo("search, ms: %lld", t.elapsed());
-        QVERIFY2(t.elapsed() < 1500, qPrintable(QString::number(t.elapsed())));
+        // Обычно около 0,6 с; запас — на загруженный компьютер. Ловит поиск, растущий как квадрат размера задания.
+        QVERIFY2(t.elapsed() < 6000, qPrintable(QString::number(t.elapsed())));
     }
 
     void locatesInInclude()
