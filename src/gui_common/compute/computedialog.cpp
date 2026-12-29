@@ -8,6 +8,7 @@
 
 #include "computedialog.h"
 #include "i18n/tmci18n.h"
+#include "skin/tmcskin.h"
 
 #include <QBuffer>
 #include <QCheckBox>
@@ -52,6 +53,8 @@ const char *kAccent  = "#34e3c4";
 const char *kOk      = "#5ce08a";
 /// Цвет ошибки и отметки «не пройдено».
 const char *kDanger  = "#ff6b6b";
+/// @brief Цвет в действующем оформлении.
+QString hue(const char *dark) { return tmcskin::css(QLatin1String(dark)); }
 
 // Таблица стилей только этого окна: шрифты и собственные панели.
 /// @brief Возвращает таблицу стилей окна (шрифты, панели диагноза и подробностей, полоса хода).
@@ -91,8 +94,8 @@ QProgressBar#tmcComputeBusy {
 QProgressBar#tmcComputeBusy::chunk { background: %6; border-radius: 2px; }
 QTreeWidget#tmcComputeTable { font-size: 9pt; }
 )")
-        .arg(QLatin1String(kText), QLatin1String(kDim), QLatin1String(kSurface),
-             QLatin1String(kDanger), QLatin1String(kLine), QLatin1String(kAccent));
+        .arg(hue(kText), hue(kDim), hue(kSurface),
+             hue(kDanger), hue(kLine), hue(kAccent));
 }
 
 /// @brief Возвращает моноширинный шрифт 8,5 пт для столбцов памяти и драйвера.
@@ -125,10 +128,10 @@ QIcon markIcon(Mark m)
     p.setRenderHint(QPainter::Antialiasing);
     QColor c;
     switch (m) {
-    case Mark::Ok:      c = QColor(QLatin1String(kOk)); break;
-    case Mark::Fail:    c = QColor(QLatin1String(kDanger)); break;
-    case Mark::Pending: c = QColor(QLatin1String(kAccent)); break;
-    case Mark::None:    c = QColor(QLatin1String(kMute)); break;
+    case Mark::Ok:      c = QColor(hue(kOk)); break;
+    case Mark::Fail:    c = QColor(hue(kDanger)); break;
+    case Mark::Pending: c = QColor(hue(kAccent)); break;
+    case Mark::None:    c = QColor(hue(kMute)); break;
     }
     QColor fill = c;
     fill.setAlphaF(m == Mark::None ? 0.0 : 0.18);
@@ -297,7 +300,7 @@ ComputeDialog::ComputeDialog(QWidget *parent)
 
     auto *sep = new QFrame(this);
     sep->setFrameShape(QFrame::HLine);
-    sep->setStyleSheet(QStringLiteral("color: %1; background: %1; max-height: 1px; border: none;").arg(QLatin1String(kLine)));
+    sep->setStyleSheet(QStringLiteral("color: %1; background: %1; max-height: 1px; border: none;").arg(hue(kLine)));
     root->addWidget(sep);
 
     m_lastCheck = new QLabel(this);
@@ -403,7 +406,7 @@ void ComputeDialog::onTestsReady()
                                          "расчёт пойдёт на процессоре.</span>",
                                          "<span style=\"color:%1\">No video card can be used — "
                                          "calculations will run on the processor.</span>")
-                              .arg(QLatin1String(kDanger)));
+                              .arg(hue(kDanger)));
         if (m_report.inventory.state == OclState::Ok) {
             // Карта есть, но самотест не прошёл — объясняем в подробностях; общий совет — здесь.
             m_diag->setText(tmci18n::tr("Самопроверка на видеокарте не пройдена. Обновите драйвер видеокарты "
@@ -419,7 +422,7 @@ void ComputeDialog::onTestsReady()
     } else {
         m_status->setText(tmci18n::tr("<span style=\"color:%1\">Проверка пройдена: %2 к расчётам.</span>",
                                           "<span style=\"color:%1\">Check passed: %2 ready for calculations.</span>")
-                              .arg(QLatin1String(kOk),
+                              .arg(hue(kOk),
                                    ok.size() == 1 ? tmci18n::tr("видеокарта готова", "the video card is")
                                                   : tmci18n::tr("видеокарт готово: %1", "%1 video cards are").arg(ok.size())));
     }
@@ -563,16 +566,16 @@ void ComputeDialog::updateDetails()
     if (row < 0 || row >= inv.devices.size()) {
         m_details->setText(m_checking ? QString()
                                       : QStringLiteral("<span style=\"color:%1\">No video card to show.</span>")
-                                            .arg(QLatin1String(kMute)));
+                                            .arg(hue(kMute)));
         return;
     }
     const DeviceInfo &d = inv.devices[row];
     const SelfTestResult &t = m_report.tests[row];
     QString h;
-    h += QStringLiteral("<b style=\"color:%1\">%2</b><br>").arg(QLatin1String(kText), esc(d.name));
+    h += QStringLiteral("<b style=\"color:%1\">%2</b><br>").arg(hue(kText), esc(d.name));
     h += QStringLiteral("<span style=\"color:%1\">%2 &middot; %3 &middot; %4 compute units &middot; %5 MHz<br>"
                         "Memory %6, largest single buffer %7</span><br><br>")
-             .arg(QLatin1String(kDim), esc(d.platform), esc(d.openclVersion))
+             .arg(hue(kDim), esc(d.platform), esc(d.openclVersion))
              .arg(d.computeUnits).arg(d.clockMHz)
              .arg(formatBytes(d.globalMemBytes), formatBytes(d.maxAllocBytes));
     h += checkLine(true, tmci18n::tr("Драйвер OpenCL найден", "OpenCL driver found"));
@@ -588,10 +591,10 @@ void ComputeDialog::updateDetails()
             if (t.compileOk)
                 h += checkLine(t.bitExact, tmci18n::tr("Пробный расчёт совпадает с процессором бит в бит", "Test calculation matches the processor bit for bit"));
             if (!t.error.isEmpty())
-                h += QStringLiteral("<span style=\"color:%1\">%2</span><br>").arg(QLatin1String(kDanger), esc(t.error));
+                h += QStringLiteral("<span style=\"color:%1\">%2</span><br>").arg(hue(kDanger), esc(t.error));
             if (!t.buildLog.isEmpty())
                 h += QStringLiteral("<span style=\"color:%1\">%2</span><br>")
-                         .arg(QLatin1String(kMute), esc(t.buildLog.left(600)).replace(QLatin1Char('\n'), QStringLiteral("<br>")));
+                         .arg(hue(kMute), esc(t.buildLog.left(600)).replace(QLatin1Char('\n'), QStringLiteral("<br>")));
             if (t.speedMeasured) {
                 h += tmci18n::tr("<br><span style=\"color:%1\">Пробная сетка %2×%2: видеокарта быстрее процессора "
                                     "(потоков: %5) примерно в <b style=\"color:%3\">×%4</b> раза; "
@@ -599,7 +602,7 @@ void ComputeDialog::updateDetails()
                                     "<br><span style=\"color:%1\">Test grid %2×%2: the video card is about "
                                     "<b style=\"color:%3\">×%4</b> faster than the processor (%5 threads); "
                                     "memory bandwidth %6 GB/s.</span>")
-                         .arg(QLatin1String(kDim)).arg(t.speedGrid).arg(QLatin1String(kAccent))
+                         .arg(hue(kDim)).arg(t.speedGrid).arg(hue(kAccent))
                          .arg(t.cpuNsPerNode / t.gpuNsPerNode, 0, 'f', 1).arg(t.cpuThreads)
                          .arg(t.bandwidthGBs, 0, 'f', 0);
             }
@@ -622,8 +625,8 @@ void ComputeDialog::updateLastCheckLabel()
                                   s.checkedAt.toString(QStringLiteral("yyyy-MM-dd HH:mm")),
                                   s.checkedName.isEmpty() ? QStringLiteral("no card") : esc(s.checkedName),
                                   s.checkedDriver.isEmpty() ? QStringLiteral("—") : esc(s.checkedDriver),
-                                  s.checkOk ? QStringLiteral("<span style=\"color:%1\">passed</span>").arg(QLatin1String(kOk))
-                                            : QStringLiteral("<span style=\"color:%1\">failed</span>").arg(QLatin1String(kDanger))));
+                                  s.checkOk ? QStringLiteral("<span style=\"color:%1\">passed</span>").arg(hue(kOk))
+                                            : QStringLiteral("<span style=\"color:%1\">failed</span>").arg(hue(kDanger))));
 }
 
 void ComputeDialog::updateControls()

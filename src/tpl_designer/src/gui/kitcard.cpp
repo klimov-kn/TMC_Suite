@@ -7,6 +7,7 @@
 #include "kernelnames.h"
 #include "lang.h"
 #include "tplreader.h"
+#include "skin/tmcskin.h"
 
 #include <QApplication>
 #include <QClipboard>
@@ -172,7 +173,7 @@ void KitCard::setKit(const Kit &k)
                    + (timed ? tpl::tr(" Время на видеокарте RTX 5070 Ti — %1.", " Time on an RTX 5070 Ti graphics card: %1.").arg(kitTime(sec)) : QString()));
 
     const bool anyVideo = std::any_of(k.rows.cbegin(), k.rows.cend(), [](const KitResult &r) { return !r.video.isEmpty(); });
-    const QString dim = QStringLiteral("<td style='color:#9fb0c8; padding-right:10px;' valign='top'>%1</td>");
+    const QString dim = tmcskin::css(QStringLiteral("<td style='color:#9fb0c8; padding-right:10px;' valign='top'>%1</td>"));
     const QString val = QStringLiteral("<td valign='top' style='padding-right:10px;'>%1</td>");
     QString h = QStringLiteral("<table cellspacing='0' cellpadding='3' width='100%'>");
     if (anyVideo)

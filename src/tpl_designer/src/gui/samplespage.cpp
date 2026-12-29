@@ -43,6 +43,7 @@
 #include <algorithm>
 #include <cmath>
 #include "lang.h"
+#include "skin/tmcskin.h"
 
 using namespace tpl;
 using namespace tpl::samples;
@@ -73,7 +74,7 @@ QString rowsHtml(const QVector<Row> &rows)
                  .arg(esc(r.label), esc(r.value));
     }
     h += QStringLiteral("</table>");
-    return h;
+    return tmcskin::css(h);
 }
 
 /// @brief Возвращает подпись ядра для строки сведений карточки.
@@ -142,7 +143,7 @@ public:
         const bool hover = opt.state & QStyle::State_MouseOver;
         if (sel || hover) {
             p->setPen(Qt::NoPen);
-            p->setBrush(sel ? dtheme::line() : QColor(0x1a, 0x22, 0x33));
+            p->setBrush(sel ? tmcskin::light() ? tmcskin::color(0x173a37) : dtheme::line() : tmcskin::color(0x1a2233));
             p->drawRoundedRect(r, 10, 10);
         }
         const QIcon icon = index.data(Qt::DecorationRole).value<QIcon>();
@@ -785,17 +786,17 @@ void SamplesPage::updateCard()
         for (const QString &x : d.warnings)
             check += QStringLiteral("• %1<br>").arg(esc(x));
     }
-    m_check->setText(check);
+    m_check->setText(tmcskin::css(check));
     m_open->setEnabled(!p.shapes.isEmpty() || !p.ports.isEmpty());
     m_save->setEnabled(d.ok());
 
     // --- паспорт ---
-    m_theory->setText(m_build.theory.isEmpty()
+    m_theory->setText(tmcskin::css(m_build.theory.isEmpty()
                           ? tpl::tr("<span style='color:#6c7d97;'>Формул для этого шаблона "
                                     "нет — результат даёт ядро.</span>",
                                     "<span style='color:#6c7d97;'>There are no formulas for this template — the "
                                     "result comes from the kernel.</span>")
-                          : rowsHtml(m_build.theory));
+                          : rowsHtml(m_build.theory)));
 
     // --- числа ядра ---
     const Sample *s = currentSample();
@@ -831,7 +832,7 @@ void SamplesPage::updateCard()
                          "magnitude of the S-matrix elements from .s.</div>")
                      .arg(esc(bk->when), esc(bk->setup));
     }
-    m_kernel->setText(kern);
+    m_kernel->setText(tmcskin::css(kern));
 
     // --- постановка и справка ---
     QString notes;
@@ -843,7 +844,7 @@ void SamplesPage::updateCard()
     }
     if (!p.description.isEmpty() && e.user)
         notes += QStringLiteral("<p style='margin:0;'>%1</p>").arg(esc(p.description).replace(QLatin1Char('\n'), QStringLiteral("<br>")));
-    m_notes->setText(notes.isEmpty() ? QStringLiteral("<span style='color:#6c7d97;'>—</span>") : notes);
+    m_notes->setText(notes.isEmpty() ? tmcskin::css(QStringLiteral("<span style='color:#6c7d97;'>—</span>")) : notes);
     m_notes->parentWidget()->setVisible(!notes.isEmpty());
 
     const QString help = s ? s->help : e.summary;

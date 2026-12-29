@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <cmath>
 #include "lang.h"
+#include "skin/tmcskin.h"
 
 using namespace tpl;
 
@@ -128,9 +129,9 @@ MeshView::~MeshView()
 QColor MeshView::planeColor(SlicePlane p)
 {
     switch (p) {
-    case SlicePlane::XY: return QColor(0x5f, 0xb4, 0xff); // голубой
-    case SlicePlane::YZ: return QColor(0xff, 0x6b, 0x6b); // красный
-    case SlicePlane::XZ: return QColor(0x5c, 0xe0, 0x8a); // зелёный
+    case SlicePlane::XY: return tmcskin::color(0x5fb4ff); // голубой
+    case SlicePlane::YZ: return tmcskin::color(0xff6b6b); // красный
+    case SlicePlane::XZ: return tmcskin::color(0x5ce08a); // зелёный
     }
     return Qt::white;
 }
@@ -202,7 +203,7 @@ void MeshView::uploadMesh()
     opaque.reserve(m_mesh->tris.size() * 3);
     for (int b = 0; b < m_mesh->bodies.size(); ++b) {
         const MeshBody &body = m_mesh->bodies.at(b);
-        const QColor c = b < m_colors.size() ? m_colors.at(b) : QColor(0xa0, 0xa8, 0xb8);
+        const QColor c = b < m_colors.size() ? m_colors.at(b) : tmcskin::color(0xa0a8b8);
         QVector<Vtx> &dst = c.alpha() < 255 ? faded : opaque;
         for (int t = body.firstTri; t < body.firstTri + body.triCount; ++t) {
             const auto &tri = m_mesh->tris.at(t);
@@ -406,7 +407,7 @@ void MeshView::paintOverlay(QPainter &painter)
     }
     if (m_planeChosen) {
         const PlaneAxes ax = planeAxes(m_plane);
-        painter.setPen(QPen(QColor(0xff, 0xe0, 0x66), 2.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        painter.setPen(QPen(tmcskin::color(0xffe066), 2.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         painter.setBrush(Qt::NoBrush);
         for (const SliceBody &b : m_section.bodies)
             for (const SliceLoop &l : b.loops) {

@@ -12,6 +12,7 @@
 #if !defined(_WIN32) || defined(TMC_QT_WIN)
 
 #include "mfc_gdi.h"
+#include "skin/tmcskin.h"
 
 #include <QBrush>
 #include <QColor>
@@ -58,7 +59,7 @@ enum TmcColorRole { kRoleFill, kRoleStroke, kRoleText };
 /// @param[in] paper TRUE — печать и рисунок на белом фоне: линии темнее, подписи чёрные
 /// @return Цвет для `QPainter`.
 /// @see https://www.tamic.ru/docs/code/compat.html#gdi-theme
-QColor themed(COLORREF c, TmcColorRole role, BOOL paper = FALSE)
+QColor darkThemed(COLORREF c, TmcColorRole role, BOOL paper)
 {
 #ifdef TMC_QT_WIN
     if (paper) {
@@ -66,7 +67,7 @@ QColor themed(COLORREF c, TmcColorRole role, BOOL paper = FALSE)
         const int low = std::min({GetRValue(c), GetGValue(c), GetBValue(c)}), high = std::max({GetRValue(c), GetGValue(c), GetBValue(c)});
         if (low == high)
             return role == kRoleFill ? (low == 0 ? QColor(Qt::white) : toQColor(c)) : low == 0 || low == 255 ? QColor(Qt::black) : toQColor(c);
-        QColor own = themed(c, role);
+        QColor own = darkThemed(c, role, FALSE);
         while (role != kRoleFill && 0.299 * own.red() + 0.587 * own.green() + 0.114 * own.blue() > 140)
             own = own.darker(120);
         return own;
@@ -103,6 +104,17 @@ QColor themed(COLORREF c, TmcColorRole role, BOOL paper = FALSE)
     (void)paper;
 #endif
     return toQColor(c);
+}
+
+/// @brief Цвет стандартной палитры Windows в действующем оформлении; параметры — как у `darkThemed`.
+QColor themed(COLORREF c, TmcColorRole role, BOOL paper = FALSE)
+{
+    const QColor dark = darkThemed(c, role, paper);
+    // Светлые пары зелёного и бирюзового рядом неразличимы: зелёная кривая — оливковая.
+    if (!paper && role == kRoleStroke && tmcskin::light() && c == RGB(0, 255, 0))
+        return tmcskin::color(0x9be35c);
+    // Цвет, выбранный пользователем, остаётся своим.
+    return paper || dark == toQColor(c) ? dark : tmcskin::color(dark);
 }
 
 // Число ли это (подпись деления оси, значение): такие строки — JetBrains Mono.
@@ -439,6 +451,11 @@ void CDC::applyPen()
     }
     QPen pen(themed(m_pen->m_color, kRoleStroke, m_printing));
     pen.setStyle(toPenStyle(m_pen->m_style));
+#ifdef TMC_QT_WIN
+    // Сетка — чёрный пунктир; на светлом фоне в полную силу она забивает кривые.
+    if (tmcskin::light() && !m_printing && pen.style() != Qt::SolidLine && m_pen->m_color == RGB(0, 0, 0))
+        pen.setColor(tmcskin::color(0x34506b));
+#endif
     // Толщина пера в GDI задана в логических единицах; 0 означает «тонкая линия
     // в один пиксель». Переводим в пиксели тем же масштабом, что и координаты.
     double w = m_pen->m_width * std::fabs(scaleX());

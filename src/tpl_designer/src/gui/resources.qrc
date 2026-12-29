@@ -8,7 +8,9 @@
 <RCC version="1.0">
     <qresource prefix="/icons">
         <file>resources/arrow_up.svg</file>
+        <file>resources/arrow_up_light.svg</file>
         <file>resources/arrow_down.svg</file>
+        <file>resources/arrow_down_light.svg</file>
         <!-- Тот же .ico, что уходит в ресурс Windows: значок окна и значок файла
              обязаны совпадать, а две картинки однажды разъедутся. -->
         <file>resources/app.ico</file>

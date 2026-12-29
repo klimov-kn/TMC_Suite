@@ -7,6 +7,7 @@
 #include "fieldpane.h"
 #include "theme.h"
 #include "uitext.h"
+#include "skin/tmcskin.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -142,7 +143,7 @@ void drawHaloText(QPainter &p, const QPointF &at, const QString &text, const QCo
     QPainterPath path;
     path.addText(at, font, text);
     p.setRenderHint(QPainter::Antialiasing);
-    p.strokePath(path, QPen(QColor(10, 14, 22, 210), 3.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.strokePath(path, QPen(tmcskin::color(QColor(10, 14, 22, 210)), 3.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     p.fillPath(path, color);
 }
 
@@ -687,7 +688,8 @@ void FieldPane::updateFieldRange()
     L.alpha = float(fs.blend / 100.0);
     L.heightScale = float(fs.heightScale);
     // Каркас поверх заливки: в рельефе — линии сетки графиков, на плоской карте — тоньше.
-    L.wireColor = fs.dim3d ? withAlpha(theme::line().lighter(125), 0.9) : withAlpha(theme::line().lighter(150), 0.45);
+    L.wireColor = tmcskin::light() ? withAlpha(theme::textMute(), fs.dim3d ? 0.75 : 0.45)
+                  : fs.dim3d ? withAlpha(theme::line().lighter(125), 0.9) : withAlpha(theme::line().lighter(150), 0.45);
     L.zLift2D = 0.0f;
     const QImage pal = m_phasePeriod > 0 ? fs.phaseImage() : fs.image(eff);
     if (pal != L.palette || eff != m_fieldScale) {
@@ -845,7 +847,7 @@ void FieldPane::updateGeometry()
     const TopologySettings &ts = m_s.topo;
     const PlaceSettings &ps = m_s.place;
     const bool haveGrid = m_scene.nX >= 2 && m_scene.nY >= 2;
-    const QColor axes = ps.axesColor;
+    const QColor axes = tmcskin::current(ps.axesColor);
     const FieldHeader *hdr = m_doc->hasData() ? &m_doc->header(0) : nullptr;
     const double lu = (hdr && hdr->longUnitValue > 0) ? hdr->longUnitValue : 1.0;
     const QString luName = hdr ? hdr->longUnit : QStringLiteral("m");
@@ -873,8 +875,8 @@ void FieldPane::updateGeometry()
         static const double fillAlpha[6] = {0.30, 0.92, 0.85, 0.95, 0.35, 0.30};
         for (const TopQuad &q : quads) {
             const int slot = topoSlot(q.type);
-            const QColor c = withAlpha(ts.colors[slot], a * fillAlpha[slot]);
-            const QColor lc = ts.surface ? outline : withAlpha(ts.colors[slot], a);
+            const QColor c = withAlpha(tmcskin::current(ts.colors[slot]), a * fillAlpha[slot]);
+            const QColor lc = ts.surface ? outline : withAlpha(tmcskin::current(ts.colors[slot]), a);
             QVector3D v[4], t[4], b[4];
             for (int k = 0; k < 4; ++k) {
                 v[k] = P(q.x[k], q.y[k], 0.0);
@@ -909,7 +911,7 @@ void FieldPane::updateGeometry()
         if (ts.input) {
             for (const TopPort &p : ports)
                 m_scene.labels.push_back({P(p.x, p.y, ts.dim3d ? kTopZ3D : kTopZ2D),
-                                          QStringLiteral("Inp %1").arg(p.number), ts.colors[3], 0});
+                                          QStringLiteral("Inp %1").arg(p.number), tmcskin::current(ts.colors[3]), 0});
         }
         // Размеры (DrawSize2/DrawSize3).
         if (ts.sizeBlock || ts.sizeLinkList) {
@@ -1241,7 +1243,7 @@ void FieldPane::drawCutoff(QPainter &p)
     p.setBrush(Qt::NoBrush);
     p.setPen(QPen(theme::bg(), 4.5, Qt::SolidLine, Qt::RoundCap));
     p.drawPath(path);
-    p.setPen(QPen(QColor(0xff, 0xd8, 0x4d), 2, Qt::SolidLine, Qt::RoundCap));
+    p.setPen(QPen(tmcskin::color(0xffd84d), 2, Qt::SolidLine, Qt::RoundCap));
     p.drawPath(path);
 }
 
@@ -1250,7 +1252,7 @@ void FieldPane::drawSensors(QPainter &p)
     // Координаты датчиков — задания; поле показано от первого узла сетки.
     const double x0 = m_doc->hasData() ? m_doc->header(0).xMin : m_doc->topology().xMin();
     const double y0 = m_doc->hasData() ? m_doc->header(0).yMin : m_doc->topology().yMin();
-    const QColor color = m_s.topo.colors[6], edge = theme::bg();
+    const QColor color = tmcskin::current(m_s.topo.colors[6]), edge = theme::bg();
     const QFont font = m_s.place.axesFont;
     const double ascent = QFontMetricsF(font).ascent();
     p.setRenderHint(QPainter::Antialiasing);

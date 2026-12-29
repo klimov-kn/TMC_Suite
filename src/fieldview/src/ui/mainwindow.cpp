@@ -32,6 +32,7 @@
 #include "kernellink.h"
 #endif
 #include "uitext.h"
+#include "skin/tmcskin.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -725,13 +726,13 @@ void MainWindow::buildMenus()
 #ifdef TMC_FV_COMMON_ABOUT
     view->addSeparator();
     // Надписи поверх сцены рисуются, словарь пакета их не видит: при смене языка они рисуются заново.
-    connect(tmci18n::addLanguageMenu(view), &QMenu::triggered, this, [this]() {
-        for (QMdiSubWindow *w : m_mdi->subWindowList())
-            if (auto *p = qobject_cast<FieldPane *>(w->widget()))
-                p->rebuildAll();
-        updateStatus();
-    }, Qt::QueuedConnection);
+    connect(tmci18n::addLanguageMenu(view), &QMenu::triggered, this, &MainWindow::redrawAll, Qt::QueuedConnection);
+    tmcskin::addThemeMenu(view);
 #endif
+    connect(tmcskin::notifier(), &tmcskin::Notifier::changed, this, [this]() {
+        m_mdi->setBackground(theme::bg());
+        redrawAll();
+    });
 
     QMenu *anim = menuBar()->addMenu(QStringLiteral("&Такты"));
     for (const char *id : {"ID_ANIM_PLAY", "ID_ANIM_PREV", "ID_ANIM_NEXT", "ID_ANIM_FIRST", "ID_ANIM_LAST"})
@@ -1112,6 +1113,15 @@ void MainWindow::updateActions()
     setWindowTitle(QStringLiteral("FieldView"));
 }
 
+void MainWindow::redrawAll()
+{
+    for (QMdiSubWindow *w : m_mdi->subWindowList())
+        if (auto *p = qobject_cast<FieldPane *>(w->widget()))
+            p->rebuildAll();
+    updateActions();
+    updateStatus();
+}
+
 void MainWindow::updateStatus()
 {
     FieldPane *p = activePane();
@@ -1133,7 +1143,7 @@ void MainWindow::updateStatus()
     } else {
         sync = QStringLiteral("<span style='color:#ff6b6b'>●</span> ") + uiText("слежение выкл.", "following off");
     }
-    m_stSync->setText(sync);
+    m_stSync->setText(tmcskin::css(sync));
     const QString be = p->view()->backendName();
     m_stBackend->setText(be.isEmpty() ? QString()
                                       : uiText("%1 · %2 к/с", "%1 · %2 fps").arg(be).arg(p->view()->fps(), 0, 'f', 0));

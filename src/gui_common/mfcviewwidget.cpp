@@ -4,6 +4,7 @@
 /// Часть модуля «Общий слой интерфейса», библиотека `tmc_gui_common`.
 /// @see https://www.tamic.ru/docs/code/gui-common.html#view-widget
 #include "mfcviewwidget.h"
+#include "skin/tmcskin.h"
 
 #include <QMessageBox>
 #include <QMetaObject>
@@ -47,6 +48,15 @@ void MfcViewWidget::initialUpdate()
     }
 }
 
+QColor MfcViewWidget::shownBackground() const
+{
+#ifdef TMC_QT_WIN
+    if (m_themed)
+        return tmcskin::color(m_background);
+#endif
+    return m_background;
+}
+
 void MfcViewWidget::setDocumentBackground(const QColor &color)
 {
     m_background = color;
@@ -57,6 +67,7 @@ void MfcViewWidget::setDocumentBackground(const QColor &color)
         m_background = QColor(0x0a, 0x0e, 0x16);
     else if (color == QColor(192, 192, 192))
         m_background = QColor(0x13, 0x1a, 0x28);
+    m_themed = m_background != color;
 #endif
     viewport()->update();
 }
@@ -64,7 +75,7 @@ void MfcViewWidget::setDocumentBackground(const QColor &color)
 void MfcViewWidget::paintEvent(QPaintEvent *event)
 {
     QPainter painter(viewport());
-    painter.fillRect(event->rect(), m_background);
+    painter.fillRect(event->rect(), shownBackground());
     if (!m_view)
         return;
 
@@ -93,7 +104,7 @@ QImage MfcViewWidget::picture(const QSize &size)
     // Режим MM_HIMETRIC берёт пиксели из разрешения устройства — оно то же, что у экрана.
     image.setDotsPerMeterX(qRound(viewport()->logicalDpiX() / 0.0254));
     image.setDotsPerMeterY(qRound(viewport()->logicalDpiY() / 0.0254));
-    image.fill(m_background);
+    image.fill(shownBackground());
 
     QPainter painter(&image);
     painter.setFont(viewport()->font());

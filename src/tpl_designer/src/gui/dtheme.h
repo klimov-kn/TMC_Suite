@@ -6,6 +6,8 @@
 /// @see https://www.tamic.ru/docs/code/tpl-designer.html#gui-theme
 #pragma once
 
+#include "skin/tmcskin.h"
+
 #include <QColor>
 #include <QString>
 
@@ -23,36 +25,36 @@ namespace dtheme {
 ///@{
 /// @brief Фон окна, `#0a0e16`.
 /// @return Цвет палитры.
-inline QColor bg()       { return QColor(0x0a, 0x0e, 0x16); }
+inline QColor bg()       { return tmcskin::color(0x0a0e16); }
 /// @brief Фон поверхностей (панелей, меню, карточек), `#131a28`.
 /// @return Цвет палитры.
-inline QColor surface()  { return QColor(0x13, 0x1a, 0x28); }
+inline QColor surface()  { return tmcskin::color(0x131a28); }
 /// @brief Цвет линий и рамок, `#243049`.
 /// @return Цвет палитры.
-inline QColor line()     { return QColor(0x24, 0x30, 0x49); }
+inline QColor line()     { return tmcskin::color(0x243049); }
 /// @brief Основной цвет текста, `#e7eef7`.
 /// @return Цвет палитры.
-inline QColor text()     { return QColor(0xe7, 0xee, 0xf7); }
+inline QColor text()     { return tmcskin::color(0xe7eef7); }
 /// @brief Приглушённый текст (пояснения), `#9fb0c8`.
 /// @return Цвет палитры.
-inline QColor textDim()  { return QColor(0x9f, 0xb0, 0xc8); }
+inline QColor textDim()  { return tmcskin::color(0x9fb0c8); }
 /// @brief Самый тусклый текст (подписи, неактивное), `#6c7d97`.
 /// @return Цвет палитры.
-inline QColor textMute() { return QColor(0x6c, 0x7d, 0x97); }
+inline QColor textMute() { return tmcskin::color(0x6c7d97); }
 /// @brief Акцентный бирюзовый (выделение, активные элементы), `#34e3c4`.
 /// @return Цвет палитры.
-inline QColor accent()   { return QColor(0x34, 0xe3, 0xc4); }
+inline QColor accent()   { return tmcskin::color(0x34e3c4); }
 /// @brief Красный для ошибок, `#ff6b6b`.
 /// @return Цвет палитры.
-inline QColor danger()   { return QColor(0xff, 0x6b, 0x6b); }
+inline QColor danger()   { return tmcskin::color(0xff6b6b); }
 /// @brief Зелёный для успешного состояния, `#5ce08a`.
 /// @return Цвет палитры.
-inline QColor ok()       { return QColor(0x5c, 0xe0, 0x8a); }
+inline QColor ok()       { return tmcskin::color(0x5ce08a); }
 
 /// Жёлтый для предупреждений: в палитре сайта его нет, берём между accent и danger.
 /// @brief Жёлтый для предупреждений, `#e3b341`.
 /// @return Цвет палитры.
-inline QColor warn()     { return QColor(0xe3, 0xb3, 0x41); }
+inline QColor warn()     { return tmcskin::color(0xe3b341); }
 ///@}
 
 /// Таблица стилей приложения.

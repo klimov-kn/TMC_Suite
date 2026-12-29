@@ -43,7 +43,7 @@ void fitToScreen(QWidget *w)
 // Прежняя таблица — theme.cpp.bak_2026-10-26.
 QString styleSheet()
 {
-    return QStringLiteral(R"(
+    return tmcskin::css(QStringLiteral(R"(
 QWidget {
     background: #0a0e16;
     color: #e7eef7;
@@ -259,7 +259,12 @@ QToolTip {
     border-radius: 6px;
     padding: 5px;
 }
-)");
+)"))
+           + tmcskin::inputRules()
+           // Рамка цвета подложки на белой панели превращала отмеченный переключатель в квадрат.
+           + (tmcskin::light() ? QStringLiteral("QRadioButton::indicator:checked { border: 1px solid #087464; background: qradialgradient(cx: 0.5, cy: 0.5, "
+                                                "radius: 0.5, fx: 0.5, fy: 0.5, stop: 0 #087464, stop: 0.5 #087464, stop: 0.56 #ffffff, stop: 1 #ffffff); }")
+                               : QString());
 }
 
 } // namespace dtheme

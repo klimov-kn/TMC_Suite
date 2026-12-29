@@ -46,7 +46,7 @@ void loadFonts()
 /// @return Текст таблицы стилей Qt.
 QString styleSheet()
 {
-    return QStringLiteral(R"(
+    return tmcskin::css(QStringLiteral(R"(
 QWidget {
     background: #0a0e16;
     color: #e7eef7;
@@ -202,7 +202,7 @@ QHeaderView::section { background: #131a28; color: #9fb0c8; border: none; border
 
 QToolTip { background: #131a28; color: #e7eef7; border: 1px solid #243049; padding: 6px 8px; }
 QDialog { background: #0e1320; }
-)");
+)")) + tmcskin::inputRules();
 }
 
 } // namespace
@@ -213,25 +213,27 @@ void apply(QApplication &app)
     app.setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
     QFont f = uiFont(13);
     app.setFont(f);
-    QPalette p;
-    p.setColor(QPalette::Window, bg());
-    p.setColor(QPalette::WindowText, text());
-    p.setColor(QPalette::Base, bg());
-    p.setColor(QPalette::AlternateBase, bg2());
-    p.setColor(QPalette::Text, text());
-    p.setColor(QPalette::Button, surface());
-    p.setColor(QPalette::ButtonText, text());
-    p.setColor(QPalette::Highlight, accent());
-    p.setColor(QPalette::HighlightedText, bg());
-    p.setColor(QPalette::ToolTipBase, surface());
-    p.setColor(QPalette::ToolTipText, text());
-    p.setColor(QPalette::PlaceholderText, textMute());
-    p.setColor(QPalette::Disabled, QPalette::Text, textMute());
-    p.setColor(QPalette::Disabled, QPalette::WindowText, textMute());
-    p.setColor(QPalette::Disabled, QPalette::ButtonText, textMute());
-    p.setColor(QPalette::Link, accent());
-    app.setPalette(p);
-    app.setStyleSheet(styleSheet());
+    tmcskin::install([] {
+        QPalette p;
+        p.setColor(QPalette::Window, bg());
+        p.setColor(QPalette::WindowText, text());
+        p.setColor(QPalette::Base, bg());
+        p.setColor(QPalette::AlternateBase, bg2());
+        p.setColor(QPalette::Text, text());
+        p.setColor(QPalette::Button, surface());
+        p.setColor(QPalette::ButtonText, text());
+        p.setColor(QPalette::Highlight, accent());
+        p.setColor(QPalette::HighlightedText, bg());
+        p.setColor(QPalette::ToolTipBase, surface());
+        p.setColor(QPalette::ToolTipText, text());
+        p.setColor(QPalette::PlaceholderText, textMute());
+        p.setColor(QPalette::Disabled, QPalette::Text, textMute());
+        p.setColor(QPalette::Disabled, QPalette::WindowText, textMute());
+        p.setColor(QPalette::Disabled, QPalette::ButtonText, textMute());
+        p.setColor(QPalette::Link, accent());
+        qApp->setPalette(p);
+        qApp->setStyleSheet(styleSheet());
+    });
 }
 
 } // namespace theme

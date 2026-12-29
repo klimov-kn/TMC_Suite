@@ -181,19 +181,17 @@ void FullScreen::open(QWidget *content)
 
 QIcon fullScreenIcon()
 {
-    QPixmap pm(44, 44);
-    pm.fill(Qt::transparent);
-    QPainter p(&pm);
-    p.setRenderHint(QPainter::Antialiasing);
-    p.setPen(QPen(theme::text(), 3.2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    for (int i = 0; i < 4; ++i) {
-        p.drawPolyline(QPolygonF{QPointF(8, 17), QPointF(8, 8), QPointF(17, 8)});
-        p.translate(44, 0);
-        p.rotate(90);
-    }
-    p.end();
-    pm.setDevicePixelRatio(2);
-    return QIcon(pm);
+    return tmcskin::drawnIcon([](QPainter &p, int side, bool disabled) {
+        p.scale(side / 44.0, side / 44.0);
+        if (disabled)
+            p.setOpacity(0.35);
+        p.setPen(QPen(theme::text(), 3.2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        for (int i = 0; i < 4; ++i) {
+            p.drawPolyline(QPolygonF{QPointF(8, 17), QPointF(8, 8), QPointF(17, 8)});
+            p.translate(44, 0);
+            p.rotate(90);
+        }
+    });
 }
 
 QAction *addDocumentFullScreen(QMainWindow *window, QMdiArea *documents, QMenu *menu)

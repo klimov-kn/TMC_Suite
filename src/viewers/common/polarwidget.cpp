@@ -14,6 +14,7 @@
 
 #include "i18n/tmci18n.h"
 #include "theme.h"
+#include "skin/tmcskin.h"
 
 namespace {
 
@@ -138,7 +139,7 @@ void PolarWidget::paintGrid(QPainter &p, const Canvas &c) const
 {
     const QFontMetricsF fm(p.font(), p.device());
     const double line = fm.height();
-    const QColor grid = c.paper ? QColor(185, 185, 185) : QColor(0x3a, 0x4a, 0x66);
+    const QColor grid = c.paper ? QColor(185, 185, 185) : tmcskin::color(0x3a4a66);
     const QPointF zero = c.at(0);
 
     // Лучи через 30°, у крупной диаграммы — через 10°.
@@ -180,7 +181,7 @@ void PolarWidget::paintGrid(QPainter &p, const Canvas &c) const
 
     if (m_marks && m_level < 0) {
         const double r = radiusOf(std::pow(10.0, m_level / 20)) * c.radius;
-        p.setPen(QPen(c.paper ? theme::warn().darker(140) : theme::warn(), 1.4, Qt::DashLine));
+        p.setPen(QPen(c.paper ? tmcskin::origin(theme::warn()).darker(140) : theme::warn(), 1.4, Qt::DashLine));
         p.drawEllipse(zero, r, r);
         if (r > 2 * line) {
             const QString text = QString::number(m_level, 'g', 4) + tmci18n::tr(" дБ", " dB");
@@ -206,7 +207,7 @@ void PolarWidget::paintOver(QPainter &p, const Canvas &c) const
     for (size_t k = 0; k < m_lobes.size(); ++k) {
         if (curveHidden(int(k)))
             continue;
-        const QColor color = c.paper ? shownColor(int(k)).darker(150) : shownColor(int(k));
+        const QColor color = c.paper ? tmcskin::origin(shownColor(int(k))).darker(150) : shownColor(int(k));
         const tmclobe::Report &r = m_lobes[k];
         for (const tmclobe::Lobe &l : r.main) {
             if (std::isnan(l.low) || std::isnan(l.high) || l.openLow || l.openHigh)

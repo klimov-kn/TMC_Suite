@@ -30,6 +30,7 @@
 #include <functional>
 #include <limits>
 #include "lang.h"
+#include "skin/tmcskin.h"
 
 using namespace tpl;
 
@@ -65,9 +66,9 @@ constexpr int kRoleSensor = 400;
 QColor materialColor(Material m)
 {
     switch (m) {
-    case Material::Metal:      return QColor(0xd7, 0xe2, 0xf0);
-    case Material::Magnetic:   return QColor(0x8f, 0x7a, 0xff);
-    case Material::Absorber:   return QColor(0xff, 0x9d, 0x5c);
+    case Material::Metal:      return tmcskin::color(0xd7e2f0);
+    case Material::Magnetic:   return tmcskin::color(0x8f7aff);
+    case Material::Absorber:   return tmcskin::color(0xff9d5c);
     case Material::Dielectric: return dtheme::accent();
     }
     return dtheme::text();
@@ -84,10 +85,10 @@ QColor materialColor(Material m)
 QColor plasmaColor(const tpl::Plasma &pl)
 {
     if (pl.hasN)
-        return QColor(0xff, 0x5c, 0xd0);
+        return tmcskin::color(0xff5cd0);
     if (pl.hasB)
-        return QColor(0x5c, 0xa8, 0xff);
-    return QColor(0xc0, 0x5c, 0xff);
+        return tmcskin::color(0x5ca8ff);
+    return tmcskin::color(0xc05cff);
 }
 
 /// @brief Возвращает цвет фигуры: плазменный, если у неё задана плазма, иначе цвет материала.
@@ -1079,7 +1080,7 @@ void GeometryView::drawBackground(QPainter *p, const QRectF &rect)
     boxPen.setWidthF(1.5);
     boxPen.setStyle(Qt::DashLine);
     p->setPen(boxPen);
-    p->setBrush(QColor(0x13, 0x1a, 0x28, 120));
+    p->setBrush(tmcskin::color(QColor(0x13, 0x1a, 0x28, 120)));
     p->drawRect(QRectF(b.xMin, b.yMin, b.width(), b.height()));
 }
 
@@ -1188,12 +1189,12 @@ void GeometryView::drawShape(QPainter *p, const tpl::Shape &s) const
             }
         };
         if (s.plasma.hasB)
-            hatch(QColor(0x5c, 0xa8, 0xff), true);
+            hatch(tmcskin::color(0x5ca8ff), true);
         if (s.plasma.hasY)
-            hatch(QColor(0xc0, 0x5c, 0xff), false);
+            hatch(tmcskin::color(0xc05cff), false);
         if (s.plasma.hasS) {
             // σ — горизонтальной штриховкой: диагонали уже заняты под B и Y.
-            QPen hp(QColor(0xff, 0x9f, 0x43));
+            QPen hp(tmcskin::color(0xff9f43));
             hp.setCosmetic(true);
             hp.setWidthF(1.2);
             p->setPen(hp);
@@ -1261,7 +1262,7 @@ void GeometryView::drawPort(QPainter *p, const Port &port) const
     p->setPen(QPen(dtheme::bg(), 2.0));
     p->drawEllipse(sc, r, r);
 
-    QPen mark(QColor(0x00, 0x00, 0x00));
+    QPen mark(tmcskin::light() ? Qt::white : Qt::black);
     mark.setWidthF(2.2);
     mark.setCapStyle(Qt::RoundCap);
     p->setPen(mark);
@@ -1281,7 +1282,7 @@ void GeometryView::drawSensor(QPainter *p, const tpl::Sensor &s) const
     bool wrong = false;
     for (const tpl::SensorIssue &i : tpl::sensorIssues(*m_project, s))
         wrong |= i.error;
-    const QColor color = wrong ? dtheme::danger() : QColor(0xd2, 0x8b, 0xff);
+    const QColor color = wrong ? dtheme::danger() : tmcskin::color(0xd28bff);
     p->save();
     p->resetTransform();
     p->setRenderHint(QPainter::Antialiasing, true);
@@ -1620,7 +1621,7 @@ void GeometryView::drawEpsColorBar(QPainter *p) const
 
     // Подложка под шкалу и подписи: поверх геометрии текст иначе не прочесть.
     p->setPen(Qt::NoPen);
-    p->setBrush(QColor(0x0a, 0x0e, 0x16, 215));
+    p->setBrush(tmcskin::color(QColor(0x0a, 0x0e, 0x16, 215)));
     p->drawRoundedRect(QRect(bar.left() - 8, bar.top() - 22, barW + labelW + 14,
                              bar.height() + 34),
                        8, 8);
@@ -1672,7 +1673,7 @@ void GeometryView::drawTip(QPainter *p, const QPoint &at, const QString &text) c
     if (box.top() < 4)
         box.moveTop(at.y() + 18);
 
-    p->setBrush(QColor(0x0a, 0x0e, 0x16, 235));
+    p->setBrush(tmcskin::color(QColor(0x0a, 0x0e, 0x16, 235)));
     p->setPen(QPen(dtheme::accent(), 1.0));
     p->drawRoundedRect(box, 7, 7);
     p->setPen(dtheme::text());
@@ -1698,7 +1699,7 @@ void GeometryView::drawRulers(QPainter *p) const
     const int w = viewport()->width();
     const int h = viewport()->height();
     p->setPen(Qt::NoPen);
-    p->setBrush(QColor(0x13, 0x1a, 0x28, 232));
+    p->setBrush(tmcskin::color(QColor(0x13, 0x1a, 0x28, 232)));
     p->drawRect(QRectF(0, 0, w, kRulerPx));
     p->drawRect(QRectF(0, kRulerPx, kRulerPx, h - kRulerPx));
 

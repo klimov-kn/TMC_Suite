@@ -15,6 +15,7 @@
 #include <cmath>
 
 #include "smithtools.h"
+#include "skin/tmcskin.h"
 
 using Complex = RoundWidget::Complex;
 
@@ -204,7 +205,7 @@ void RoundWidget::paintAll(QPainter &p, const QRectF &area, bool paper) const
             break;
         }
         p.drawText(row, Qt::AlignLeft | Qt::AlignVCenter, fm.elidedText(m_curves[k].name, Qt::ElideMiddle, row.width()));
-        p.setPen(QPen(paper ? shownColor(k).darker(150) : shownColor(k), 3));
+        p.setPen(QPen(paper ? tmcskin::origin(shownColor(k)).darker(150) : shownColor(k), 3));
         p.drawLine(QPointF(l.legend.left() + 8, y + line / 2), QPointF(l.legend.left() + 24, y + line / 2));
         y += line;
     }
@@ -217,7 +218,7 @@ void RoundWidget::paintCurves(QPainter &p, const Canvas &canvas) const
         const RoundCurve &c = m_curves[k];
         if (curveHidden(k))
             continue;
-        const QColor color = canvas.paper ? shownColor(k).darker(150) : shownColor(k);
+        const QColor color = canvas.paper ? tmcskin::origin(shownColor(k)).darker(150) : shownColor(k);
         p.setPen(QPen(color, chartLook().width + 0.2));
         QPolygonF run, all;
         double length = 0;

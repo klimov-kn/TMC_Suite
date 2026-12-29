@@ -55,6 +55,9 @@ target_compile_definitions(tst_errorhelp PRIVATE TMC_SRC="${CMAKE_SOURCE_DIR}/sr
 tmc_add_test(tst_curveerror FILES tst_curveerror.cpp LIBS tmc_viewer_ui)
 target_compile_definitions(tst_curveerror PRIVATE TMC_SRC="${CMAKE_SOURCE_DIR}/src")
 tmc_add_test(tst_filedrop FILES tst_filedrop.cpp LIBS tmc_ui_base)
+# Светлое и тёмное оформление: у каждого цвета есть пара, окна перекрашиваются в обе стороны.
+tmc_add_test(tst_skin FILES tst_skin.cpp LIBS tmc_ui_base)
+target_compile_definitions(tst_skin PRIVATE TMC_SRC="${CMAKE_SOURCE_DIR}/src")
 tmc_add_test(tst_translations FILES tst_translations.cpp LIBS Qt6::Core)
 # TPL Designer: проверка задания до запуска (ROADMAP 5.3) — точность сетки, стенка у входа, память карты.
 tmc_add_test(tst_tpldesigner FILES tst_tpldesigner.cpp LIBS tpl_core Qt6::Core)

@@ -34,7 +34,7 @@ namespace theme {
 
 QString styleSheet()
 {
-    return QStringLiteral(R"(
+    return tmcskin::css(QStringLiteral(R"(
 QWidget {
     background: #0a0e16;
     color: #e7eef7;
@@ -245,7 +245,7 @@ QToolTip {
     border: 1px solid #34e3c4;
     padding: 4px 6px;
 }
-)");
+)")) + tmcskin::inputRules();
 }
 
 namespace {
@@ -338,7 +338,7 @@ QIcon commandIconState(const QString &commandId, bool on)
 {
     const QString base = QStringLiteral(":/tmcicons/toolbar/") + g_program + QLatin1Char('/') + commandId;
     const QString f = base + (on ? QStringLiteral("_on.svg") : QStringLiteral("_off.svg"));
-    return QFile::exists(f) ? QIcon(f) : QIcon();
+    return QFile::exists(f) ? tmcskin::icon(f) : QIcon();
 }
 
 bool programRunning(const QString &exeName)
@@ -366,6 +366,27 @@ bool programRunning(const QString &exeName)
 #endif
 }
 
+/// @brief Ставит программе палитру и таблицу стилей действующего оформления.
+static void paint()
+{
+    QPalette p;
+    p.setColor(QPalette::Window, bg());
+    p.setColor(QPalette::WindowText, text());
+    p.setColor(QPalette::Base, bg());
+    p.setColor(QPalette::AlternateBase, surface());
+    p.setColor(QPalette::Text, text());
+    p.setColor(QPalette::Button, surface());
+    p.setColor(QPalette::ButtonText, text());
+    p.setColor(QPalette::Highlight, accent());
+    p.setColor(QPalette::HighlightedText, bg());
+    p.setColor(QPalette::ToolTipBase, surface());
+    p.setColor(QPalette::ToolTipText, text());
+    p.setColor(QPalette::Disabled, QPalette::Text, textMute());
+    p.setColor(QPalette::Disabled, QPalette::ButtonText, textMute());
+    qApp->setPalette(p);
+    qApp->setStyleSheet(styleSheet());
+}
+
 void apply()
 {
     // Числа в файлах TMC пишутся и читаются только с ТОЧКОЙ — так их создаёт
@@ -391,21 +412,7 @@ void apply()
     tmcabout::install();
     tmci18n::install();   // язык интерфейса: русский / английский
 
-    QPalette p;
-    p.setColor(QPalette::Window, bg());
-    p.setColor(QPalette::WindowText, text());
-    p.setColor(QPalette::Base, bg());
-    p.setColor(QPalette::AlternateBase, surface());
-    p.setColor(QPalette::Text, text());
-    p.setColor(QPalette::Button, surface());
-    p.setColor(QPalette::ButtonText, text());
-    p.setColor(QPalette::Highlight, accent());
-    p.setColor(QPalette::HighlightedText, bg());
-    p.setColor(QPalette::ToolTipBase, surface());
-    p.setColor(QPalette::ToolTipText, text());
-    p.setColor(QPalette::Disabled, QPalette::Text, textMute());
-    p.setColor(QPalette::Disabled, QPalette::ButtonText, textMute());
-    qApp->setPalette(p);
+    tmcskin::install(paint);
     // Подсказка меряет свой размер шрифтом QToolTip::font(), а рисуется шрифтом
     // из таблицы стилей. Пока они разные, длинная подсказка обрезалась
     // («Правка во» вместо «Правка во внешнем редакторе»). Задаём один шрифт.
@@ -417,7 +424,6 @@ void apply()
         tipFilter = new TipFilter(qApp);
         qApp->installEventFilter(tipFilter);
     }
-    qApp->setStyleSheet(styleSheet());
 }
 
 QIcon commandIcon(const QString &commandId)
@@ -425,21 +431,15 @@ QIcon commandIcon(const QString &commandId)
     if (!g_program.isEmpty()) {
         const QString base = QStringLiteral(":/tmcicons/toolbar/") + g_program + QLatin1Char('/') + commandId;
         if (QFile::exists(base + QStringLiteral(".svg")))
-            return QIcon(base + QStringLiteral(".svg"));
-        if (QFile::exists(base + QStringLiteral("_off.svg"))) {
-            QIcon icon;
-            for (QIcon::Mode m : { QIcon::Normal, QIcon::Disabled, QIcon::Active }) {
-                icon.addFile(base + QStringLiteral("_off.svg"), QSize(), m, QIcon::Off);
-                icon.addFile(base + QStringLiteral("_on.svg"), QSize(), m, QIcon::On);
-            }
-            return icon;
-        }
+            return tmcskin::icon(base + QStringLiteral(".svg"));
+        if (QFile::exists(base + QStringLiteral("_off.svg")))
+            return tmcskin::icon(base + QStringLiteral("_off.svg"), base + QStringLiteral("_on.svg"));
     }
     // Пиктограммы вырезаны из ресурсов Windows-версии (средством extract_icons).
     // Для тёмной темы у каждой есть вариант со светлым штрихом: форма та же,
     // читаемость на тёмном фоне появляется.
     const QString dark = QStringLiteral(":/icons/") + commandId + QStringLiteral("_dark.png");
-    if (QFile::exists(dark))
+    if (!tmcskin::light() && QFile::exists(dark))
         return QIcon(dark);
     return QIcon(QStringLiteral(":/icons/") + commandId + QStringLiteral(".png"));
 }

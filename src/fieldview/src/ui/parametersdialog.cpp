@@ -7,6 +7,7 @@
 #include "parametersdialog.h"
 #include "autocolordialog.h"
 #include "theme.h"
+#include "skin/tmcskin.h"
 
 #include <QButtonGroup>
 #include <QCheckBox>
@@ -190,7 +191,7 @@ QWidget *ParametersDialog::buildPlace()
     al->addWidget(m_axesColor, 1, 1);
     al->addWidget(m_axesFont, 1, 2);
     connect(m_axesColor, &QPushButton::clicked, this, [this]() {
-        const QColor c = QColorDialog::getColor(m_s.place.axesColor, this, QStringLiteral("Цвет надписей"));
+        const QColor c = QColorDialog::getColor(tmcskin::current(m_s.place.axesColor), this, QStringLiteral("Цвет надписей"));
         if (c.isValid()) {
             m_s.place.axesColor = c;
             refreshSwatches();
@@ -251,7 +252,7 @@ QWidget *ParametersDialog::buildTopology()
         fl->addWidget(m_tSwatch[i], i, 1);
         fl->addWidget(chg, i, 2);
         connect(chg, &QPushButton::clicked, this, [this, i]() {
-            const QColor c = QColorDialog::getColor(m_s.topo.colors[i], this, QString::fromUtf8(kTopoNames[i]));
+            const QColor c = QColorDialog::getColor(tmcskin::current(m_s.topo.colors[i]), this, QString::fromUtf8(kTopoNames[i]));
             if (c.isValid()) {
                 m_s.topo.colors[i] = c;
                 refreshSwatches();
@@ -559,13 +560,13 @@ void ParametersDialog::updateEnables()
 void ParametersDialog::refreshSwatches()
 {
     for (int i = 0; i < 7; ++i)
-        m_tSwatch[i]->setPixmap(swatch(m_s.topo.colors[i]));
+        m_tSwatch[i]->setPixmap(swatch(tmcskin::current(m_s.topo.colors[i])));
     QPixmap pm(90, 26);
     pm.fill(Qt::transparent);
     QPainter p(&pm);
     p.setRenderHint(QPainter::Antialiasing);
     p.setFont(m_s.place.axesFont);
-    p.setPen(m_s.place.axesColor);
+    p.setPen(tmcskin::current(m_s.place.axesColor));
     p.drawText(QRectF(0, 0, 90, 26), Qt::AlignCenter, QStringLiteral("Inp 1  12.5"));
     p.end();
     m_axesSample->setPixmap(pm);

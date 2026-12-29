@@ -13,6 +13,7 @@
 
 #include "i18n/tmci18n.h"
 #include "phasetools.h"
+#include "skin/tmcskin.h"
 
 namespace {
 
@@ -24,8 +25,8 @@ constexpr double kPi = 3.14159265358979323846;
 /// @return Цвет, различимый на тёмном фоне; через шесть кривых цвета повторяются.
 QColor curveColor(size_t i)
 {
-    static const QColor colors[] = {QColor(0x34, 0xe3, 0xc4), QColor(0xff, 0xb4, 0x54), QColor(0x7a, 0xa2, 0xff),
-                                    QColor(0xff, 0x7b, 0xa5), QColor(0xb7, 0xe0, 0x5a), QColor(0xc7, 0x92, 0xea)};
+    const QColor colors[] = {tmcskin::color(0x34e3c4), tmcskin::color(0xffb454), tmcskin::color(0x7aa2ff),
+                                    tmcskin::color(0xff7ba5), tmcskin::color(0xb7e05a), tmcskin::color(0xc792ea)};
     return colors[i % 6];
 }
 

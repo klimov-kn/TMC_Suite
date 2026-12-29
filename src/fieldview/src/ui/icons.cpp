@@ -6,6 +6,7 @@
 /// @see https://www.tamic.ru/docs/code/fieldview.html#dialogs
 #include "icons.h"
 #include "theme.h"
+#include "skin/tmcskin.h"
 
 #include <QFile>
 #include <QHash>
@@ -197,24 +198,24 @@ void paintIcon(QPainter &p, const QString &id)
     } else if (id == QLatin1String("ID_DIMENSION23SWITCH")) {
         cube(p, cField());
     } else if (id == QLatin1String("ID_VIEW_TOPOLOGY_BOUNDARY_EPS")) {
-        boundary(p, QColor(0xb0, 0x7c, 0xff), QStringLiteral("E"));
+        boundary(p, tmcskin::color(0xb07cff), QStringLiteral("E"));
     } else if (id == QLatin1String("ID_VIEW_TOPOLOGY_BOUNDARY_METAL")) {
-        boundary(p, QColor(0x9f, 0xb0, 0xc8), QStringLiteral("M"));
+        boundary(p, tmcskin::color(0x9fb0c8), QStringLiteral("M"));
     } else if (id == QLatin1String("ID_VIEW_TOPOLOGY_BOUNDARY_MAGNETIC")) {
-        boundary(p, QColor(0x6c, 0x7d, 0x97), QStringLiteral("N"));
+        boundary(p, tmcskin::color(0x6c7d97), QStringLiteral("N"));
     } else if (id == QLatin1String("ID_VIEW_TOPOLOGY_BOUNDARY_ABSORBER")) {
-        boundary(p, QColor(0x3a, 0x4a, 0x6b), QStringLiteral("A"));
+        boundary(p, tmcskin::color(0x3a4a6b), QStringLiteral("A"));
     } else if (id == QLatin1String("ID_VIEW_TOPOLOGY_BOUNDARY_INPUT")) {
-        boundary(p, QColor(0x34, 0xe3, 0xc4), QStringLiteral("I"));
+        boundary(p, tmcskin::color(0x34e3c4), QStringLiteral("I"));
     } else if (id == QLatin1String("ID_VIEW_TOPOLOGY_BOUNDARY_PLASMA")) {
-        boundary(p, QColor(0xff, 0xcf, 0x5c), QStringLiteral("P"));
+        boundary(p, tmcskin::color(0xffcf5c), QStringLiteral("P"));
     } else if (id == QLatin1String("ID_VIEW_TOPOLOGY_SENSORS")) {
-        p.setPen(QPen(QColor(0xff, 0x5f, 0xd2), 1.6));
+        p.setPen(QPen(tmcskin::color(0xff5fd2), 1.6));
         p.setBrush(Qt::NoBrush);
         p.drawEllipse(QPointF(12, 12), 5.5, 5.5);
         for (const QPointF &d : {QPointF(1, 0), QPointF(-1, 0), QPointF(0, 1), QPointF(0, -1)})
             p.drawLine(QPointF(12, 12) + 5.5 * d, QPointF(12, 12) + 9.5 * d);
-        p.setBrush(QColor(0xff, 0x5f, 0xd2));
+        p.setBrush(tmcskin::color(0xff5fd2));
         p.drawEllipse(QPointF(12, 12), 1.2, 1.2);
     } else if (id == QLatin1String("ID_VIEW_TOPOLOGY_SIZE_BLOCK")) {
         p.setPen(QPen(cTopo(), 1.4));
@@ -242,9 +243,9 @@ void paintIcon(QPainter &p, const QString &id)
     } else if (id == QLatin1String("ID_EPS_TYPE_EPS")) {
         letter(p, QStringLiteral("ε"), cEps(), 16);
     } else if (id == QLatin1String("ID_EPS_TYPE_N")) {
-        letter(p, QStringLiteral("N"), QColor(0xff, 0x6b, 0x6b), 14);
+        letter(p, QStringLiteral("N"), tmcskin::color(0xff6b6b), 14);
     } else if (id == QLatin1String("ID_EPS_TYPE_B")) {
-        letter(p, QStringLiteral("B"), QColor(0x6a, 0xa8, 0xff), 14);
+        letter(p, QStringLiteral("B"), tmcskin::color(0x6aa8ff), 14);
     } else if (id == QLatin1String("ID_EPS_TYPE_Y")) {
         letter(p, QStringLiteral("Y"), theme::ok(), 14);
     } else if (id == QLatin1String("ID_EPS_TYPE_SIGMA")) {
@@ -368,25 +369,6 @@ void paintIcon(QPainter &p, const QString &id)
     }
 }
 
-/// @brief Рисует значок команды в картинку заданного размера.
-/// @param[in] id        идентификатор команды
-/// @param[in] size      размер, логические пиксели
-/// @param[in] dpr       плотность точек
-/// @param[in] disabled  `true` — вид недоступной команды (непрозрачность 0,32)
-/// @return Картинка значка.
-QPixmap render(const QString &id, int size, qreal dpr, bool disabled)
-{
-    QPixmap pm(int(size * dpr), int(size * dpr));
-    pm.setDevicePixelRatio(dpr);
-    pm.fill(Qt::transparent);
-    QPainter p(&pm);
-    p.scale(size / 24.0, size / 24.0);
-    if (disabled)
-        p.setOpacity(0.32);
-    paintIcon(p, id);
-    return pm;
-}
-
 } // namespace
 
 QIcon commandIcon(const QString &id)
@@ -399,15 +381,17 @@ QIcon commandIcon(const QString &id)
     for (const char *ext : {".svg", ".png"}) {
         const QString path = QStringLiteral(":/toolbar/") + id + QLatin1String(ext);
         if (QFile::exists(path)) {
-            icon = QIcon(path);
+            icon = path.endsWith(QLatin1String(".svg")) ? tmcskin::icon(path) : QIcon(path);
             break;
         }
     }
     if (icon.isNull()) {
-        for (qreal dpr : {1.0, 1.5, 2.0}) {
-            icon.addPixmap(render(id, 20, dpr, false), QIcon::Normal);
-            icon.addPixmap(render(id, 20, dpr, true), QIcon::Disabled);
-        }
+        icon = tmcskin::drawnIcon([id](QPainter &p, int side, bool disabled) {
+            p.scale(side / 24.0, side / 24.0);
+            if (disabled)
+                p.setOpacity(0.32);
+            paintIcon(p, id);
+        });
     }
     cache.insert(id, icon);
     return icon;

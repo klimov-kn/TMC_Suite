@@ -25,6 +25,7 @@
 #include "fullscreen.h"
 #include "i18n/tmci18n.h"
 #include "theme.h"
+#include "skin/tmcskin.h"
 
 namespace {
 
@@ -46,11 +47,13 @@ QString safe(const QString &text)
 /// Прочитанные и изменённые настройки: рисование не должно обращаться к диску.
 struct Store
 {
-    ChartLook look;
+    ChartLook look;     ///< цвета тёмного оформления
     QMap<QString, QString> value;
 
     Store()
     {
+        for (QColor ChartLook::*part : {&ChartLook::back, &ChartLook::grid, &ChartLook::axes, &ChartLook::text})
+            look.*part = tmcskin::origin(look.*part);
         QSettings ini(settingsPath(), QSettings::IniFormat);
         const auto color = [&](const char *key, QColor &c) {
             const QColor v(ini.value(QStringLiteral("Look/") + QLatin1String(key)).toString());
@@ -155,17 +158,30 @@ ChartLook::ChartLook() : back(theme::surface()), grid(theme::line()), axes(theme
 
 const ChartLook &chartLook()
 {
-    return g_paper ? paperLook() : store().look;
+    if (g_paper)
+        return paperLook();
+    // Хранятся цвета тёмного оформления: выбранное действует в обоих.
+    static ChartLook shown;
+    const ChartLook &own = store().look;
+    shown.back = tmcskin::color(own.back);
+    shown.grid = tmcskin::color(own.grid);
+    shown.axes = tmcskin::color(own.axes);
+    shown.text = tmcskin::color(own.text);
+    shown.width = own.width;
+    return shown;
 }
 
 void setChartLook(const ChartLook &look)
 {
-    store().look = look;
+    ChartLook own = look;
+    for (QColor ChartLook::*part : {&ChartLook::back, &ChartLook::grid, &ChartLook::axes, &ChartLook::text})
+        own.*part = tmcskin::origin(look.*part);
+    store().look = own;
     QSettings ini(settingsPath(), QSettings::IniFormat);
-    ini.setValue(QStringLiteral("Look/Back"), look.back.name());
-    ini.setValue(QStringLiteral("Look/Grid"), look.grid.name());
-    ini.setValue(QStringLiteral("Look/Axes"), look.axes.name());
-    ini.setValue(QStringLiteral("Look/Text"), look.text.name());
+    ini.setValue(QStringLiteral("Look/Back"), own.back.name());
+    ini.setValue(QStringLiteral("Look/Grid"), own.grid.name());
+    ini.setValue(QStringLiteral("Look/Axes"), own.axes.name());
+    ini.setValue(QStringLiteral("Look/Text"), own.text.name());
     ini.setValue(QStringLiteral("Look/Width"), look.width);
     for (QWidget *w : QApplication::allWidgets())
         if (auto *c = qobject_cast<ChartWidget *>(w)) {
@@ -337,6 +353,9 @@ QColor ChartWidget::shownColor(int curve) const
 {
     const QColor own(store().value.value(colorKey(curve)));
     QColor c = own.isValid() ? own : ownColor(curve);
+    if (!g_paper)
+        return tmcskin::current(c);
+    c = tmcskin::origin(c);
     // Цвета подобраны для тёмного фона: на белом светлая линия не видна.
     while (g_paper && 0.299 * c.red() + 0.587 * c.green() + 0.114 * c.blue() > 140)
         c = c.darker(120);
@@ -345,7 +364,7 @@ QColor ChartWidget::shownColor(int curve) const
 
 void ChartWidget::setCurveColor(int curve, const QColor &color)
 {
-    store().put(colorKey(curve), color.isValid() ? color.name() : QString());
+    store().put(colorKey(curve), color.isValid() ? tmcskin::origin(color).name() : QString());
     // В окне может быть несколько графиков одних и тех же кривых.
     for (ChartWidget *c : window()->findChildren<ChartWidget *>()) {
         c->update();

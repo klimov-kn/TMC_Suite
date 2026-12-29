@@ -13,6 +13,8 @@
 /// @see https://www.tamic.ru/docs/code/gui-common.html#theme
 #pragma once
 
+#include "skin/tmcskin.h"
+
 #include <QColor>
 #include <QString>
 
@@ -26,34 +28,34 @@ namespace theme {
 
 /// @brief Цвет фона окон (`#0a0e16`).
 /// @return Цвет `#0a0e16`.
-inline QColor bg()       { return QColor(0x0a, 0x0e, 0x16); }
+inline QColor bg()       { return tmcskin::color(0x0a0e16); }
 /// @brief Цвет панелей, меню, строки состояния (`#131a28`).
 /// @return Цвет `#131a28`.
-inline QColor surface()  { return QColor(0x13, 0x1a, 0x28); }
+inline QColor surface()  { return tmcskin::color(0x131a28); }
 /// @brief Цвет рамок и разделителей (`#243049`).
 /// @return Цвет `#243049`.
-inline QColor line()     { return QColor(0x24, 0x30, 0x49); }
+inline QColor line()     { return tmcskin::color(0x243049); }
 /// @brief Основной цвет текста (`#e7eef7`).
 /// @return Цвет `#e7eef7`.
-inline QColor text()     { return QColor(0xe7, 0xee, 0xf7); }
+inline QColor text()     { return tmcskin::color(0xe7eef7); }
 /// @brief Приглушённый цвет текста (`#9fb0c8`).
 /// @return Цвет `#9fb0c8`.
-inline QColor textDim()  { return QColor(0x9f, 0xb0, 0xc8); }
+inline QColor textDim()  { return tmcskin::color(0x9fb0c8); }
 /// @brief Цвет недоступного текста (`#6c7d97`).
 /// @return Цвет `#6c7d97`.
-inline QColor textMute() { return QColor(0x6c, 0x7d, 0x97); }
+inline QColor textMute() { return tmcskin::color(0x6c7d97); }
 /// @brief Акцентный (бирюзовый) цвет (`#34e3c4`).
 /// @return Цвет `#34e3c4`.
-inline QColor accent()   { return QColor(0x34, 0xe3, 0xc4); }
+inline QColor accent()   { return tmcskin::color(0x34e3c4); }
 /// @brief Цвет ошибки (`#ff6b6b`).
 /// @return Цвет `#ff6b6b`.
-inline QColor danger()   { return QColor(0xff, 0x6b, 0x6b); }
+inline QColor danger()   { return tmcskin::color(0xff6b6b); }
 /// @brief Цвет успеха (`#5ce08a`).
 /// @return Цвет `#5ce08a`.
-inline QColor ok()       { return QColor(0x5c, 0xe0, 0x8a); }
+inline QColor ok()       { return tmcskin::color(0x5ce08a); }
 /// @brief Цвет предупреждения (`#e3b341`).
 /// @return Цвет `#e3b341`.
-inline QColor warn()     { return QColor(0xe3, 0xb3, 0x41); }
+inline QColor warn()     { return tmcskin::color(0xe3b341); }
 
 /// Таблица стилей приложения.
 /// @return Текст таблицы стилей Qt (QSS) для всего приложения.

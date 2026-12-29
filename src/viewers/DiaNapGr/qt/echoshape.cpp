@@ -21,6 +21,7 @@
 
 #include "cp1251.h"
 #include "tplreader.h"
+#include "skin/tmcskin.h"
 
 namespace {
 
@@ -277,12 +278,12 @@ QPainterPath outline(const tpl::Shape &s)
 QColor colorOf(const tpl::Shape &s)
 {
     if (!s.isContour())
-        return QColor(0x7f, 0xb8, 0xff);
+        return tmcskin::color(0x7fb8ff);
     switch (s.material) {
-    case tpl::Material::Metal:    return QColor(0xd7, 0xe2, 0xf0);
-    case tpl::Material::Absorber: return QColor(0xff, 0x9d, 0x5c);
-    case tpl::Material::Magnetic: return QColor(0xc9, 0x8b, 0xff);
-    default:                      return QColor(0x7f, 0xb8, 0xff);
+    case tpl::Material::Metal:    return tmcskin::color(0xd7e2f0);
+    case tpl::Material::Absorber: return tmcskin::color(0xff9d5c);
+    case tpl::Material::Magnetic: return tmcskin::color(0xc98bff);
+    default:                      return tmcskin::color(0x7fb8ff);
     }
 }
 
@@ -295,8 +296,8 @@ void EchoShape::paint(QPainter &p, const QPointF &centre, double size, bool pape
     place.scale(size / radius, -size / radius);   // ось Y задания — вверх
     p.save();
     for (const Part &part : parts) {
-        const QColor line = paper ? part.color.darker(220) : part.color;
-        QColor fill = paper ? part.color.darker(115) : part.color;
+        const QColor line = paper ? tmcskin::origin(part.color).darker(220) : tmcskin::current(part.color);
+        QColor fill = paper ? tmcskin::origin(part.color).darker(115) : tmcskin::current(part.color);
         fill.setAlpha(paper ? 130 : 70);
         p.setPen(QPen(line, part.filled ? 1.2 : 2));
         p.setBrush(part.filled ? QBrush(fill) : QBrush(Qt::NoBrush));

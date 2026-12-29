@@ -83,6 +83,7 @@
 #include <algorithm>
 #include <cmath>
 #include "lang.h"
+#include "skin/tmcskin.h"
 
 using namespace tpl;
 
@@ -252,7 +253,7 @@ QIcon toolIcon(Tool t)
     case Tool::Sensor:
     case Tool::SensorArc:
     case Tool::SensorLine: {
-        const QColor color(0xd2, 0x8b, 0xff);
+        const QColor color = tmcskin::color(0xd28bff);
         pen.setColor(color);
         p.setPen(pen);
         if (t == Tool::Sensor) {
@@ -1830,7 +1831,7 @@ void MainWindow::refreshAll()
         m_patternInfo->setText(t);
         m_patternInfo->setStyleSheet(QStringLiteral("color:%1;").arg(
             (heavy || ram.patternToneRequest > tpl::kMaxFreqs) ? dtheme::warn().name()
-                                                                : QStringLiteral("#6c7d97")));
+                                                                : dtheme::textMute().name()));
     } else {
         m_patternInfo->clear();
     }
@@ -1901,7 +1902,7 @@ void MainWindow::refreshLegend()
                              : s.kind == Sensor::Kind::Line ? tpl::tr("датчик-линия", "line sensor") : tpl::tr("датчик", "sensor");
         auto *it = new QListWidgetItem(QStringLiteral("%1 — %2").arg(s.name, what), m_legend);
         it->setData(Qt::UserRole, s.id);
-        it->setForeground(QColor(0xd2, 0x8b, 0xff));
+        it->setForeground(tmcskin::color(0xd28bff));
     }
     // Строки созданы заново — подсветку и доступность кнопок восстанавливаем по
     // выделению ХОЛСТА: оно правку проекта пережило, а выделение списка нет.

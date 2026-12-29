@@ -57,7 +57,8 @@ if(TARGET tmc_gui_common)
     target_compile_definitions(fieldview_app PUBLIC TMC_FV_COMMON_ABOUT)
 else()
     # Отдельная сборка: из общего слоя нужны только цветовые шкалы.
-    target_sources(fieldview_app PRIVATE ../gui_common/colorscale.cpp ../gui_common/i18n/tmci18n.cpp)
+    target_sources(fieldview_app PRIVATE ../gui_common/colorscale.cpp ../gui_common/i18n/tmci18n.cpp
+        ../gui_common/skin/tmcskin.h ../gui_common/skin/tmcskin.cpp)
     target_include_directories(fieldview_app PUBLIC ../gui_common)
 endif()
 # Окна с графиками («Профиль вдоль линии», «Сигнал в точке») построены на общем окне вьюверов;
@@ -107,8 +108,11 @@ qt_add_resources(fieldview_app "fieldview_ui"
     BASE resources/ui
     FILES
         resources/ui/arrow_up.svg
+        resources/ui/arrow_up_light.svg
         resources/ui/arrow_down.svg
+        resources/ui/arrow_down_light.svg
         resources/ui/check.svg
+        resources/ui/check_light.svg
 )
 
 # Значки панели инструментов от оформителя (если уже есть). Имена файлов — ID команд.

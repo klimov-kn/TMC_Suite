@@ -12,6 +12,7 @@
 #include <cmath>
 
 #include "theme.h"
+#include "skin/tmcskin.h"
 
 using tmcsmith::Complex;
 
@@ -55,9 +56,9 @@ void SmithWidget::paintGrid(QPainter &p, const Canvas &canvas) const
     const double line = fm.height(), radius = canvas.radius;
     const bool paper = canvas.paper;
     const QColor dim = canvas.dim;
-    const QColor gridZ = paper ? QColor(185, 185, 185) : QColor(0x3a, 0x4a, 0x66);
-    const QColor gridY = paper ? QColor(150, 190, 165) : QColor(0x2f, 0x62, 0x57);
-    const QColor labelY = paper ? QColor(60, 120, 85) : QColor(0x6f, 0xb8, 0xa4);
+    const QColor gridZ = paper ? QColor(185, 185, 185) : tmcskin::color(0x3a4a66);
+    const QColor gridY = paper ? QColor(150, 190, 165) : tmcskin::color(0x2f6257);
+    const QColor labelY = paper ? QColor(60, 120, 85) : tmcskin::color(0x6fb8a4);
     const auto at = [&canvas](Complex g) { return canvas.at(g); };
 
     // Сетка. Линии проводимости — те же, повёрнутые на пол-оборота.
@@ -117,7 +118,7 @@ void SmithWidget::paintGrid(QPainter &p, const Canvas &canvas) const
 
     if (m_vswr > 1) {
         const double r = tmcsmith::magnitudeOfVswr(m_vswr) * radius;
-        p.setPen(QPen(paper ? theme::warn().darker(140) : theme::warn(), 1.4, Qt::DashLine));
+        p.setPen(QPen(paper ? tmcskin::origin(theme::warn()).darker(140) : theme::warn(), 1.4, Qt::DashLine));
         p.drawEllipse(at(0), r, r);
     }
 }

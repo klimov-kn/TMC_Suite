@@ -5,6 +5,7 @@
 #include "i18n/tmci18n.h"
 #include "recentpanel.h"
 #include "theme.h"
+#include "skin/tmcskin.h"
 
 #include <QEvent>
 #include <QHBoxLayout>
@@ -57,6 +58,7 @@ WelcomePanel::WelcomePanel(QMdiArea *area, std::function<void()> browse)
             w->installEventFilter(this);
         refresh();
     });
+    connect(tmcskin::notifier(), &tmcskin::Notifier::changed, this, [this] { m_area->setBackground(theme::bg()); });
     m_area->installEventFilter(this);
     retranslate();
     refresh();

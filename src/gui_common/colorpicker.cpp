@@ -19,6 +19,7 @@
 #include "i18n/tmci18n.h"
 
 #include "theme.h"
+#include "skin/tmcskin.h"
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -54,23 +55,27 @@ namespace {
 
 // --- Палитра проекта -----------------------------------------------------------
 /// Цвета палитры проекта для рисования окна.
-const QColor kBg{0x0a, 0x0e, 0x16};
+QColor kBg() { return tmcskin::color(0x0a0e16); }
 /// Цвет палитры проекта.
-const QColor kBg2{0x0e, 0x13, 0x20};
+QColor kBg2() { return tmcskin::color(0x0e1320); }
 /// Цвет палитры проекта.
-const QColor kSurface{0x13, 0x1a, 0x28};
+QColor kSurface() { return tmcskin::color(0x131a28); }
 /// Цвет палитры проекта.
-const QColor kSurface2{0x1a, 0x23, 0x35};
+QColor kSurface2() { return tmcskin::color(0x1a2335); }
 /// Цвет палитры проекта.
-const QColor kLine{0x24, 0x30, 0x49};
+QColor kLine() { return tmcskin::color(0x243049); }
 /// Цвет палитры проекта.
-const QColor kText{0xe7, 0xee, 0xf7};
+QColor kText() { return tmcskin::color(0xe7eef7); }
 /// Цвет палитры проекта.
-const QColor kTextDim{0x9f, 0xb0, 0xc8};
+QColor kTextDim() { return tmcskin::color(0x9fb0c8); }
 /// Цвет палитры проекта.
-const QColor kTextMute{0x6c, 0x7d, 0x97};
+QColor kTextMute() { return tmcskin::color(0x6c7d97); }
 /// Цвет палитры проекта.
-const QColor kAccent{0x34, 0xe3, 0xc4};
+QColor kAccent() { return tmcskin::color(0x34e3c4); }
+
+/// @brief Тонкая обводка образца: на тёмном светлая, на светлом тёмная.
+/// @param[in] alpha  непрозрачность на тёмном, 0…255
+QColor edge(int alpha) { return tmcskin::light() ? QColor(15, 23, 36, 3 * alpha) : QColor(255, 255, 255, alpha); }
 
 /// Наибольшее число недавних цветов.
 const int kRecentMax = 12;
@@ -170,7 +175,7 @@ void drawHandle(QPainter &p, const QPointF &c, const QColor &fill, qreal r, bool
     p.setPen(Qt::NoPen);
     p.setBrush(QColor(0, 0, 0, 70));
     p.drawEllipse(c + QPointF(0, 1.2), r + 2.6, r + 2.6);
-    p.setBrush(focus ? kAccent : QColor(Qt::white));
+    p.setBrush(focus ? kAccent() : QColor(Qt::white));
     p.drawEllipse(c, r + 1.4, r + 1.4);
     p.setBrush(fill);
     p.drawEllipse(c, r - 1.2, r - 1.2);
@@ -274,7 +279,7 @@ protected:
         p.restore();
 
         p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(hasFocus() ? QColor(52, 227, 196, 150) : QColor(255, 255, 255, 22), 1));
+        p.setPen(QPen(hasFocus() ? tmcskin::color(QColor(52, 227, 196, 150)) : edge(22), 1));
         p.drawRoundedRect(r.adjusted(0.5, 0.5, -0.5, -0.5), 10, 10);
 
         const QPointF c(r.left() + m_s * r.width(), r.top() + (1.0 - m_v) * r.height());
@@ -386,7 +391,7 @@ protected:
         const QRectF tr(pad(), (height() - m_track) / 2.0, width() - 2 * pad(), m_track);
         QLinearGradient g(QPointF(pad(), 0), QPointF(width() - pad(), 0));
         g.setStops(m_stops);
-        p.setPen(QPen(QColor(255, 255, 255, 24), 1));
+        p.setPen(QPen(edge(24), 1));
         p.setBrush(g);
         p.drawRoundedRect(tr.adjusted(0.5, 0.5, -0.5, -0.5), m_track / 2.0, m_track / 2.0);
 
@@ -507,7 +512,7 @@ protected:
 
         // Подписи над образцами.
         p.setFont(uiFont(7.5, QFont::DemiBold));
-        p.setPen(kTextMute);
+        p.setPen(kTextMute());
         p.drawText(QRectF(b.left() + 2, 0, half, 18), Qt::AlignLeft | Qt::AlignVCenter,
                    tmci18n::tr("БЫЛО", "BEFORE"));
         p.drawText(QRectF(b.left() + half + 2, 0, half - 4, 18), Qt::AlignLeft | Qt::AlignVCenter,
@@ -537,15 +542,15 @@ protected:
         p.restore();
 
         p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(QColor(255, 255, 255, 26), 1));
+        p.setPen(QPen(edge(26), 1));
         p.drawRoundedRect(b, 12, 12);
 
         // Коды цветов под образцами.
         p.setFont(monoFont(8.5));
-        p.setPen(kTextDim);
+        p.setPen(kTextDim());
         p.drawText(QRectF(b.left() + 2, b.bottom() + 4, half - 4, 20), Qt::AlignLeft | Qt::AlignVCenter,
                    hexOf(m_was));
-        p.setPen(kText);
+        p.setPen(kText());
         p.drawText(QRectF(b.left() + half + 2, b.bottom() + 4, half - 4, 20),
                    Qt::AlignLeft | Qt::AlignVCenter, hexOf(m_now));
     }
@@ -656,12 +661,12 @@ protected:
         p.setRenderHint(QPainter::Antialiasing);
         const qreal grow = 1.2 * m_hover;
         const QRectF r = QRectF(rect()).adjusted(4.5 - grow, 4.5 - grow, -4.5 + grow, -4.5 + grow);
-        p.setPen(QPen(mix(QColor(255, 255, 255, 30), kAccent, m_hover), 1));
+        p.setPen(QPen(mix(edge(30), kAccent(), m_hover), 1));
         p.setBrush(m_color);
         p.drawRoundedRect(r, 6, 6);
         if (m_selected || hasFocus()) {
             p.setBrush(Qt::NoBrush);
-            p.setPen(QPen(m_selected ? kAccent : kTextDim, 1.6));
+            p.setPen(QPen(m_selected ? kAccent() : kTextDim(), 1.6));
             p.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 8, 8);
         }
     }
@@ -690,7 +695,7 @@ namespace {
 /// @return Текст таблицы стилей Qt (QSS) с гарнитурами `theme::uiFontFamily()` и `theme::monoFontFamily()`.
 QString pickerStyleSheet()
 {
-    QString css = QStringLiteral(R"(
+    QString css = tmcskin::css(QStringLiteral(R"(
 QDialog#tmcColorPicker { background: #0a0e16; }
 #tmcColorPicker QWidget { font-family: '@UI@'; font-size: 9.5pt; color: #e7eef7; background: transparent; }
 #tmcColorPicker QLabel { background: transparent; padding: 0; }
@@ -709,6 +714,7 @@ QDialog#tmcColorPicker { background: #0a0e16; }
     selection-background-color: #34e3c4; selection-color: #0a0e16;
 }
 #tmcColorPicker QLineEdit:focus, #tmcColorPicker QSpinBox:focus { border: 1px solid #34e3c4; }
+#tmcColorPicker QSpinBox { padding: 5px 4px; }
 #tmcColorPicker QPushButton {
     background: #131a28; border: 1px solid #243049; border-radius: 10px;
     padding: 8px 18px; min-width: 92px; font-weight: 600;
@@ -726,7 +732,13 @@ QDialog#tmcColorPicker { background: #0a0e16; }
 #tmcColorPicker QToolButton:hover { border: 1px solid #34e3c4; }
 #tmcColorPicker QToolButton:checked { background: #1a2335; border: 1px solid #34e3c4; }
 #tmcColorPicker QToolTip { background: #131a28; color: #e7eef7; border: 1px solid #34e3c4; padding: 4px 6px; }
-)");
+)"));
+    if (tmcskin::light())
+        css += QStringLiteral("#tmcColorPicker QLineEdit, #tmcColorPicker QSpinBox { background: #ffffff; border: 1px solid #111827; }"
+                              "#tmcColorPicker QLineEdit:focus, #tmcColorPicker QSpinBox:focus { border: 1px solid #087464; }");
+    // Поле внутри счётчика — без своей рамки, отступов и места под стрелки: иначе число не помещается.
+    css += QStringLiteral("#tmcColorPicker QSpinBox QLineEdit, #tmcColorPicker QSpinBox QLineEdit:focus { background: transparent; border: none; padding: 0; }"
+                          "#tmcColorPicker QSpinBox::up-button, #tmcColorPicker QSpinBox::down-button { width: 0; border: none; }");
     css.replace(QStringLiteral("@UI@"), theme::uiFontFamily());
     css.replace(QStringLiteral("@MONO@"), theme::monoFontFamily());
     return css;
@@ -807,9 +819,9 @@ void TmcColorPickerDialog::buildUi(const QString &title)
     {
         QIcon icon;
         const qreal dpr = devicePixelRatioF();
-        icon.addPixmap(tintedSvg(QByteArray(kPipetteSvg), 18, dpr, kText), QIcon::Normal, QIcon::Off);
-        icon.addPixmap(tintedSvg(QByteArray(kPipetteSvg), 18, dpr, kAccent), QIcon::Normal, QIcon::On);
-        icon.addPixmap(tintedSvg(QByteArray(kPipetteSvg), 18, dpr, kAccent), QIcon::Active, QIcon::Off);
+        icon.addPixmap(tintedSvg(QByteArray(kPipetteSvg), 18, dpr, kText()), QIcon::Normal, QIcon::Off);
+        icon.addPixmap(tintedSvg(QByteArray(kPipetteSvg), 18, dpr, kAccent()), QIcon::Normal, QIcon::On);
+        icon.addPixmap(tintedSvg(QByteArray(kPipetteSvg), 18, dpr, kAccent()), QIcon::Active, QIcon::Off);
         m_pickBtn->setIcon(icon);
         m_pickBtn->setIconSize(QSize(18, 18));
     }
@@ -900,7 +912,7 @@ void TmcColorPickerDialog::buildUi(const QString &title)
         fields->addWidget(m_chan[i], i + 1, 1);
         m_spin[i] = new QSpinBox(rightCard);
         m_spin[i]->setRange(0, 255);
-        m_spin[i]->setButtonSymbols(QAbstractSpinBox::NoButtons);
+        // Стрелки убраны таблицей стилей: с NoButtons стиль Windows 11 оставляет числу место в один пиксель.
         m_spin[i]->setAlignment(Qt::AlignRight);
         m_spin[i]->setFixedWidth(54);
         connect(m_spin[i], &QSpinBox::valueChanged, this, [this](int) {

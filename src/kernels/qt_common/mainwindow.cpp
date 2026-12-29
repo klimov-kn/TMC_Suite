@@ -331,6 +331,8 @@ MainWindow::MainWindow(QWidget *parent)
 
     m_mdi = new QMdiArea(this);
     m_mdi->setViewMode(QMdiArea::SubWindowView);
+    m_mdi->setBackground(theme::bg());
+    connect(tmcskin::notifier(), &tmcskin::Notifier::changed, this, [this] { m_mdi->setBackground(theme::bg()); });
     // Ядро в области документа ничего не рисует, только фон: высоту и ширину окна она не ограничивает,
     // его можно сжать до меню, кнопок и строки состояния.
     m_mdi->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
@@ -483,6 +485,7 @@ void MainWindow::createMenus()
         connect(compute, &QAction::triggered, this, &MainWindow::onComputeSettings);
         config->addAction(compute);
         tmci18n::addLanguageMenu(config);   // язык интерфейса (новое)
+        tmcskin::addThemeMenu(config);
         config->addSeparator();
     }
     config->addAction(makeAction(ID_CONFIG_EDITOR, QStringLiteral("&Editor")));

@@ -6,6 +6,7 @@
 /// @see https://www.tamic.ru/docs/code/fieldview.html#settings
 #include "viewsettings.h"
 #include "theme.h"
+#include "skin/tmcskin.h"
 
 #include <QSettings>
 #include <QStringList>
@@ -185,7 +186,7 @@ ViewSettings ViewSettings::defaults()
     v.eps.custom = classicEpsColors();
     for (int i = 0; i < 7; ++i)
         v.topo.colors[i] = defaultTopologyColor(i);
-    v.place.axesColor = theme::accent3();
+    v.place.axesColor = tmcskin::origin(theme::accent3());
     v.place.axesFont = theme::uiFont(13, QFont::DemiBold);
     return v;
 }
@@ -352,7 +353,7 @@ void ViewSettings::save() const
                         QString::number(place.yMin, 'g', 17), QString::number(place.yMax, 'g', 17))
                    .arg(int(place.drawAxes)).arg(int(place.drawSizeX)).arg(int(place.drawSizeY))
                    .arg(int(place.proportional)));
-    s.setValue(QStringLiteral("TMC_GraphOutFld_ColorAxies"), place.axesColor.name());
+    s.setValue(QStringLiteral("TMC_GraphOutFld_ColorAxies"), tmcskin::origin(place.axesColor).name());
     s.setValue(QStringLiteral("TMC_GraphOutFld_FontAxies"), place.axesFont.toString());
     s.setValue(QStringLiteral("TMC_GraphOutFld_Camera"),
                QStringLiteral("%1 %2 %3 %4 %5 %6 %7")

@@ -366,6 +366,7 @@ void MainWindow::createMenus()
 
     QMenu *config = menuBar()->addMenu(QStringLiteral("&Config"));
     tmci18n::addLanguageMenu(config);   // язык интерфейса (новое)
+    tmcskin::addThemeMenu(config);
     config->addSeparator();
     config->addAction(makeAction(ID_CONFIG_EDITOR, QStringLiteral("&Editor")));
     QMenu *color = config->addMenu(QStringLiteral("&Color"));

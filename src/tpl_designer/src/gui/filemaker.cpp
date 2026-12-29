@@ -39,6 +39,7 @@
 #include <algorithm>
 #include <cmath>
 #include "lang.h"
+#include "skin/tmcskin.h"
 
 using namespace tpl;
 
@@ -122,7 +123,7 @@ void EpsMapView::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, false);
-    p.fillRect(rect(), QColor(0x0d, 0x11, 0x1a));
+    p.fillRect(rect(), tmcskin::color(0x0d111a));
 
     if (m_values.isEmpty() || !m_grid.valid()) {
         p.setPen(dtheme::textMute());
@@ -149,7 +150,7 @@ void EpsMapView::paintEvent(QPaintEvent *)
     const QSize sz(std::max(1, int(m_grid.nX * k)), std::max(1, int(m_grid.nY * k)));
     const QPoint at((width() - sz.width()) / 2, (height() - sz.height()) / 2);
     p.drawImage(QRect(at, sz), img);
-    p.setPen(QColor(0x28, 0x34, 0x48));
+    p.setPen(tmcskin::color(0x283448));
     p.drawRect(QRect(at, sz));
 }
 

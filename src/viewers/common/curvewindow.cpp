@@ -27,6 +27,7 @@
 #include "mapwidget.h"
 #include "phasetools.h"
 #include "theme.h"
+#include "skin/tmcskin.h"
 
 QString numberText(double v, int digits)
 {
@@ -58,7 +59,7 @@ QColor distinctColor(const QList<QColor> &used)
     };
     QColor best;
     int most = -1;
-    for (const QColor &c : {theme::warn(), theme::accent(), theme::text(), QColor(0xe0, 0x6c, 0xc8)}) {
+    for (const QColor &c : {theme::warn(), theme::accent(), theme::text(), tmcskin::color(0xe06cc8)}) {
         int nearest = 3 * 255;
         for (const QColor &u : used)
             nearest = std::min(nearest, distance(c, u));
@@ -90,8 +91,8 @@ QTableWidget *createTable(int rows, QWidget *parent)
 
 QColor seriesColor(int i)
 {
-    static const QColor c[] = {QColor(0x34, 0xe3, 0xc4), QColor(0xe3, 0xb3, 0x41), QColor(0x6c, 0xa8, 0xff), QColor(0xe0, 0x6c, 0xc8),
-                               QColor(0xff, 0x7a, 0x59), QColor(0x9b, 0xe3, 0x5c), QColor(0xb3, 0x9d, 0xff), QColor(0xe7, 0xee, 0xf7)};
+    const QColor c[] = {tmcskin::color(0x34e3c4), tmcskin::color(0xe3b341), tmcskin::color(0x6ca8ff), tmcskin::color(0xe06cc8),
+                               tmcskin::color(0xff7a59), tmcskin::color(0x9be35c), tmcskin::color(0xb39dff), tmcskin::color(0xe7eef7)};
     return c[i % 8];
 }
 

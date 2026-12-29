@@ -170,13 +170,18 @@ private:
     /// @return Координаты указателя плюс позиция прокрутки, пиксели.
     CPoint devicePoint(QMouseEvent *event) const;
 
+    /// @brief Фон в действующем оформлении; цвет, выбранный пользователем, — как есть.
+    QColor shownBackground() const;
+
     /// Привязанный вид (не владеет).
     CScrollView      *m_view = nullptr;
     /// Идёт `OnDraw`: немедленная перерисовка заменяется отложенной.
     bool              m_painting = false;   // защита от перерисовки внутри OnDraw
 #ifdef TMC_QT_WIN
-    /// Цвет фона области рисования.
+    /// Цвет фона области рисования (тёмного оформления).
     QColor            m_background = QColor(0x0a, 0x0e, 0x16);   // фон проекта (bg)
+    /// Фон — из оформления, а не выбран пользователем.
+    bool              m_themed = true;
 #else
     /// Цвет фона области рисования (вне Windows-сборки — белый, как в Windows-версии).
     QColor            m_background = Qt::white;

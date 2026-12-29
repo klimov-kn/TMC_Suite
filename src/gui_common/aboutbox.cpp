@@ -25,6 +25,7 @@
 #include "i18n/tmci18n.h"
 
 #include "theme.h"
+#include "skin/tmcskin.h"
 
 #include <QAbstractButton>
 #include <QCoreApplication>
@@ -161,25 +162,25 @@ const ProgramInfo kPrograms[] = {
 
 // --- Палитра проекта ---------------------------------------------------------------
 /// Цвета палитры проекта для рисования окна.
-const QColor kBg{0x0a, 0x0e, 0x16};
+QColor kBg() { return tmcskin::color(0x0a0e16); }
 /// Цвет палитры проекта.
-const QColor kBg2{0x0e, 0x13, 0x20};
+QColor kBg2() { return tmcskin::color(0x0e1320); }
 /// Цвет палитры проекта.
-const QColor kSurface{0x13, 0x1a, 0x28};
+QColor kSurface() { return tmcskin::color(0x131a28); }
 /// Цвет палитры проекта.
-const QColor kSurface2{0x1a, 0x23, 0x35};
+QColor kSurface2() { return tmcskin::color(0x1a2335); }
 /// Цвет палитры проекта.
-const QColor kLine{0x24, 0x30, 0x49};
+QColor kLine() { return tmcskin::color(0x243049); }
 /// Цвет палитры проекта.
-const QColor kText{0xe7, 0xee, 0xf7};
+QColor kText() { return tmcskin::color(0xe7eef7); }
 /// Цвет палитры проекта.
-const QColor kTextDim{0x9f, 0xb0, 0xc8};
+QColor kTextDim() { return tmcskin::color(0x9fb0c8); }
 /// Цвет палитры проекта.
-const QColor kTextMute{0x6c, 0x7d, 0x97};
+QColor kTextMute() { return tmcskin::color(0x6c7d97); }
 /// Цвет палитры проекта.
-const QColor kAccent{0x34, 0xe3, 0xc4};
+QColor kAccent() { return tmcskin::color(0x34e3c4); }
 /// Цвет палитры проекта.
-const QColor kAccent2{0xb0, 0x7c, 0xff};
+QColor kAccent2() { return tmcskin::color(0xb07cff); }
 
 /// @brief Возвращает имя системы сборки: Windows, Linux или macOS.
 /// @return `macOS`, `Linux` или `Windows` (по макросам компилятора).
@@ -487,8 +488,8 @@ public:
         setAccessibleName(m_name);
         const QString path = QStringLiteral(":/tmcicons/links/") + QLatin1String(link.icon) + QStringLiteral(".svg");
         const qreal dpr = devicePixelRatioF();
-        m_glyph = tintedSvg(path, 20, dpr, kText);
-        m_glyphHot = tintedSvg(path, 20, dpr, kAccent);
+        m_glyph = tintedSvg(path, 20, dpr, kText());
+        m_glyphHot = tintedSvg(path, 20, dpr, kAccent());
         connect(this, &QAbstractButton::clicked, this, [this]() { openUrl(m_url); });
     }
 
@@ -504,14 +505,14 @@ protected:
         // Подсветка: мягкое свечение акцента под кругом.
         if (m_hover > 0.01) {
             QRadialGradient glow(circle.center(), d * 0.85);
-            glow.setColorAt(0, QColor(52, 227, 196, int(46 * m_hover)));
-            glow.setColorAt(1, QColor(52, 227, 196, 0));
+            glow.setColorAt(0, tmcskin::color(QColor(52, 227, 196, int(46 * m_hover))));
+            glow.setColorAt(1, tmcskin::color(QColor(52, 227, 196, 0)));
             p.setPen(Qt::NoPen);
             p.setBrush(glow);
             p.drawEllipse(circle.center(), d * 0.85, d * 0.85);
         }
-        p.setBrush(mix(kBg2, kSurface2, m_hover));
-        p.setPen(QPen(mix(kLine, kAccent, m_hover), 1));
+        p.setBrush(mix(kBg2(), kSurface2(), m_hover));
+        p.setPen(QPen(mix(kLine(), kAccent(), m_hover), 1));
         p.drawEllipse(circle.adjusted(0.5, 0.5, -0.5, -0.5));
 
         const QRectF glyph(circle.center().x() - 10, circle.center().y() - 10, 20, 20);
@@ -523,12 +524,12 @@ protected:
             p.setOpacity(1.0);
         } else {
             p.setFont(uiFont(13, QFont::Bold));
-            p.setPen(mix(kText, kAccent, m_hover));
+            p.setPen(mix(kText(), kAccent(), m_hover));
             p.drawText(circle, Qt::AlignCenter, m_name.left(1));
         }
 
         p.setFont(uiFont(8));
-        p.setPen(mix(kTextDim, kText, m_hover));
+        p.setPen(mix(kTextDim(), kText(), m_hover));
         p.drawText(QRectF(0, circle.bottom() + 5, width(), 18), Qt::AlignHCenter | Qt::AlignTop, m_name);
     }
 
@@ -561,8 +562,8 @@ public:
     {
         const QString path = QStringLiteral(":/tmcicons/links/") + icon + QStringLiteral(".svg");
         const qreal dpr = devicePixelRatioF();
-        m_glyph = tintedSvg(path, 18, dpr, kTextDim);
-        m_glyphHot = tintedSvg(path, 18, dpr, kAccent);
+        m_glyph = tintedSvg(path, 18, dpr, kTextDim());
+        m_glyphHot = tintedSvg(path, 18, dpr, kAccent());
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         setFixedHeight(42);
         setAccessibleName(text);
@@ -588,8 +589,8 @@ protected:
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
         const QRectF r = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
-        p.setBrush(mix(kSurface, kSurface2, m_hover));
-        p.setPen(QPen(mix(kLine, kAccent, m_hover), 1));
+        p.setBrush(mix(kSurface(), kSurface2(), m_hover));
+        p.setPen(QPen(mix(kLine(), kAccent(), m_hover), 1));
         p.drawRoundedRect(r, 10, 10);
 
         qreal x = 14;
@@ -605,7 +606,7 @@ protected:
 
         const QFont f = uiFont(9.5, QFont::DemiBold);
         p.setFont(f);
-        p.setPen(mix(kText, kAccent, m_hover));
+        p.setPen(mix(kText(), kAccent(), m_hover));
         const int tw = QFontMetrics(f).horizontalAdvance(m_text);
         p.drawText(QRectF(x, 0, tw + 2, height()), Qt::AlignLeft | Qt::AlignVCenter, m_text);
         x += tw + 8;
@@ -614,11 +615,11 @@ protected:
             const QFont ft = uiFont(7.5, QFont::Bold);
             const int gw = QFontMetrics(ft).horizontalAdvance(m_tag) + 12;
             const QRectF tag(x, cy - 9, gw, 18);
-            p.setPen(QPen(QColor(176, 124, 255, 120), 1));
-            p.setBrush(QColor(176, 124, 255, 26));
+            p.setPen(QPen(tmcskin::color(QColor(176, 124, 255, 120)), 1));
+            p.setBrush(tmcskin::color(QColor(176, 124, 255, 26)));
             p.drawRoundedRect(tag, 9, 9);
             p.setFont(ft);
-            p.setPen(kAccent2);
+            p.setPen(kAccent2());
             p.drawText(tag, Qt::AlignCenter, m_tag);
         }
     }
@@ -642,7 +643,7 @@ private:
 /// @return Текст таблицы стилей Qt (QSS) с гарнитурами `theme::uiFontFamily()` и `theme::monoFontFamily()`.
 QString panelStyleSheet()
 {
-    QString css = QStringLiteral(R"(
+    QString css = tmcskin::css(QStringLiteral(R"(
 #tmcAboutPanel QWidget { font-family: '@UI@'; font-size: 9.5pt; color: #e7eef7; background: transparent; }
 #tmcAboutPanel QLabel { padding: 0; }
 #tmcAboutPanel QLabel[role="name"] { font-size: 21pt; font-weight: 800; }
@@ -666,7 +667,7 @@ QString panelStyleSheet()
 }
 #tmcAboutPanel QPushButton:hover { background: #5cebd1; border: 1px solid #5cebd1; }
 #tmcAboutPanel QPushButton:pressed { background: #2bc9ad; }
-)");
+)"));
     css.replace(QStringLiteral("@UI@"), theme::uiFontFamily());
     css.replace(QStringLiteral("@MONO@"), theme::monoFontFamily());
     return css;
@@ -834,25 +835,25 @@ protected:
     {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
-        p.fillRect(rect(), kBg);
+        p.fillRect(rect(), kBg());
 
         // Свечение за значком (циан) и в правом верхнем углу (фиолетовый).
         const QPointF ic = m_icon ? QPointF(m_icon->geometry().center()) : QPointF(70, 70);
         QRadialGradient g1(ic, 190);
-        g1.setColorAt(0, QColor(52, 227, 196, 40));
-        g1.setColorAt(1, QColor(52, 227, 196, 0));
+        g1.setColorAt(0, tmcskin::color(QColor(52, 227, 196, 40)));
+        g1.setColorAt(1, tmcskin::color(QColor(52, 227, 196, 0)));
         p.fillRect(rect(), g1);
         QRadialGradient g2(QPointF(width() - 40, -30), 260);
-        g2.setColorAt(0, QColor(176, 124, 255, 30));
-        g2.setColorAt(1, QColor(176, 124, 255, 0));
+        g2.setColorAt(0, tmcskin::color(QColor(176, 124, 255, 30)));
+        g2.setColorAt(1, tmcskin::color(QColor(176, 124, 255, 0)));
         p.fillRect(rect(), g2);
 
         // Тонкая линия акцента по верхнему краю — «волна» сайта.
         QLinearGradient top(QPointF(0, 0), QPointF(width(), 0));
-        top.setColorAt(0, QColor(52, 227, 196, 0));
-        top.setColorAt(0.3, QColor(52, 227, 196, 160));
-        top.setColorAt(0.7, QColor(176, 124, 255, 140));
-        top.setColorAt(1, QColor(176, 124, 255, 0));
+        top.setColorAt(0, tmcskin::color(QColor(52, 227, 196, 0)));
+        top.setColorAt(0.3, tmcskin::color(QColor(52, 227, 196, 160)));
+        top.setColorAt(0.7, tmcskin::color(QColor(176, 124, 255, 140)));
+        top.setColorAt(1, tmcskin::color(QColor(176, 124, 255, 0)));
         p.fillRect(QRectF(0, 0, width(), 2), top);
     }
 
@@ -891,14 +892,14 @@ QString aboutText(const QString &title, const QString &description)
         profiles << QStringLiteral("<a href=\"%1\" style=\"color:#34e3c4;\">%2</a>")
                         .arg(QLatin1String(l.url), QLatin1String(l.name));
 
-    return QStringLiteral(
+    return tmcskin::css(QStringLiteral(
                "<b>%1</b><br>%2<br><br>"
                "Версия %3 · %4 · %5 (%6)<br>"
                "Автор: %7<br><br>"
                "%8<br><br>"
                "<a href=\"%9\" style=\"color:#34e3c4;\">Руководство пользователя</a>"
                "&nbsp;&nbsp;·&nbsp;&nbsp;"
-               "<a href=\"%10\" style=\"color:#34e3c4;\">%11</a>")
+               "<a href=\"%10\" style=\"color:#34e3c4;\">%11</a>"))
         .arg(info.name.toHtmlEscaped(), info.description.toHtmlEscaped(),
              QLatin1String(kPackageVersion), QLatin1String(kYear), systemName(),
              architectureName(), QString::fromUtf8(kAuthor),

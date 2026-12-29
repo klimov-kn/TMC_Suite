@@ -24,6 +24,7 @@
 
 #include "filedrop.h"
 #include "recenttasks.h"
+#include "skin/tmcskin.h"
 
 #include <QApplication>
 #include <QCloseEvent>
@@ -94,7 +95,7 @@ int main(int argc, char *argv[])
     // Язык интерфейса — общий выбор пакета (Настройки → Language / Язык).
     tmci18n::install();
     tpl::setEnglish(!tmci18n::russian());   // тексты генератора и окон дизайнера
-    app.setStyleSheet(dtheme::styleSheet());
+    tmcskin::install([] { qApp->setStyleSheet(dtheme::styleSheet()); });
     // Колесо мыши листает страницу, а не значения полей, пока поле не выбрано щелчком.
     WheelGuard::install();
 
@@ -123,6 +124,7 @@ int main(int argc, char *argv[])
     // «О программе» — свой текст на двух языках.
     QMenu *config = shell.menuBar()->addMenu(QStringLiteral("&Настройки"));
     QMenu *languageMenu = tmci18n::addLanguageMenu(config);
+    QMenu *themeMenu = tmcskin::addThemeMenu(config);
     QMenu *help = shell.menuBar()->addMenu(QStringLiteral("&Справка"));
     QAction *about = help->addAction(QStringLiteral("&О программе TPL Designer..."), &shell, [&shell] {
         tmcabout::show(&shell, QStringLiteral("About TPL Designer"), QStringLiteral("TPL Designer"),
@@ -246,25 +248,41 @@ int main(int argc, char *argv[])
     // Смена языка: страницы пересоздаются на новом языке, задание в работе и открытая
     // страница сохраняются. Проверка — после обработчика меню языка (он меняет выбор),
     // поэтому отложена до возврата в цикл событий.
-    QObject::connect(languageMenu, &QMenu::triggered, &shell, [&root, &pg, &build] {
-        QTimer::singleShot(0, &root, [&root, &pg, &build] {
+    const auto renew = [&root, &pg, &build] {
+        const int page = root.currentIndex();
+        const MainWindow::WorkState work = pg.wizard->workState();
+        const QList<QWidget *> old = {pg.start, pg.wizard, pg.library};
+        for (QWidget *w : old) {
+            root.removeWidget(w);
+            w->deleteLater();
+        }
+        build();
+        pg.wizard->setWorkState(work);
+        root.setCurrentIndex(page);
+        emit root.currentChanged(page);
+    };
+    const auto retitle = [themeMenu] { tmcskin::retranslate(themeMenu); };
+    QObject::connect(languageMenu, &QMenu::triggered, &shell, [&root, renew, retitle] {
+        QTimer::singleShot(0, &root, [renew, retitle] {
             const bool english = !tmci18n::russian();
             if (english == tpl::english())
                 return;
             tpl::setEnglish(english);
-            const int page = root.currentIndex();
-            const MainWindow::WorkState work = pg.wizard->workState();
-            const QList<QWidget *> old = {pg.start, pg.wizard, pg.library};
-            for (QWidget *w : old) {
-                root.removeWidget(w);
-                w->deleteLater();
-            }
-            build();
-            pg.wizard->setWorkState(work);
-            root.setCurrentIndex(page);
-            emit root.currentChanged(page);
+            retitle();
+            renew();
         });
     });
+    // Значки, картинки образцов и чертёж нарисованы в цветах темы — страницы строятся заново.
+    // Тему может сменить и сама Windows, когда поверх страницы открыт диалог: он — потомок страницы, ждём его закрытия.
+    QTimer repaint;
+    repaint.setInterval(200);
+    QObject::connect(&repaint, &QTimer::timeout, &root, [&repaint, renew] {
+        if (QApplication::activeModalWidget() || QApplication::activePopupWidget())
+            return;
+        repaint.stop();
+        renew();
+    });
+    QObject::connect(tmcskin::notifier(), &tmcskin::Notifier::changed, &repaint, qOverload<>(&QTimer::start));
 
     // ⚠️ Размер окна берём НЕ ровно 1280x820, а «не меньше, чем просит разметка».
     //

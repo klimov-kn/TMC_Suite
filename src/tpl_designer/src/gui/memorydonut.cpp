@@ -14,17 +14,18 @@
 #include <algorithm>
 #include <cmath>
 #include "lang.h"
+#include "skin/tmcskin.h"
 
 namespace {
 
 // Цвета секторов. Голубой — память компьютера (кольцо и занятое), бирюзовый — сетка
 // расчёта (цвет акцента программы), фиолетовый — диаграмма направленности.
 /// Цвет памяти компьютера (кольцо и «занято»).
-const QColor kRam{0x5f, 0xb4, 0xff};
+QColor kRam() { return tmcskin::color(0x5fb4ff); }
 /// Цвет сектора сетки расчёта.
-const QColor kGrid{0x34, 0xe3, 0xc4};
+QColor kGrid() { return tmcskin::color(0x34e3c4); }
 /// Цвет сектора диаграммы направленности.
-const QColor kPattern{0xb4, 0x8c, 0xff};
+QColor kPattern() { return tmcskin::color(0xb48cff); }
 
 /// Сектор кольца между радиусами: от угла \p start (градусы, 0 — «три часа», против
 /// часовой) на \p span (отрицательный — по часовой).
@@ -103,26 +104,26 @@ void MemoryDonut::paintEvent(QPaintEvent *)
         return std::max(1.5, bytes / perDeg);
     };
 
-    QColor ring = kRam;
+    QColor ring = kRam();
     ring.setAlpha(45);
     p.fillPath(ringSector(outer, thick, 90.0, -360.0), ring);
 
     double at = 90.0; // от «двенадцати часов» по часовой стрелке
     if (d.known) {
         const double u = std::min(360.0, deg(d.used));
-        p.fillPath(ringSector(outer, thick, at, -u), kRam);
+        p.fillPath(ringSector(outer, thick, at, -u), kRam());
         at -= u;
     }
 
     const bool over = !d.fits();
     const double room = d.known ? std::max(0.0, 360.0 - (90.0 - at)) : 360.0;
     const double gDeg = std::min(room, deg(d.grid));
-    hatched(p, ringSector(outer, thick, at, -gDeg), over ? dtheme::danger() : kGrid);
+    hatched(p, ringSector(outer, thick, at, -gDeg), over ? dtheme::danger() : kGrid());
     at -= gDeg;
     if (d.patternOn && d.pattern > 0.0) {
         const double pDeg = std::min(std::max(0.0, room - gDeg), deg(d.pattern));
         if (pDeg > 0.0)
-            hatched(p, ringSector(outer, thick, at, -pDeg), over ? dtheme::danger() : kPattern);
+            hatched(p, ringSector(outer, thick, at, -pDeg), over ? dtheme::danger() : kPattern());
     }
 
     // Перебор: снаружи кольца красная дуга на ту долю ОЗУ, которой не хватит.
@@ -165,7 +166,7 @@ void MemoryDonut::paintEvent(QPaintEvent *)
         } else {
             p.fillRect(sw, c);
             // Тёмный образец «свободно» сливался с фоном — обводим его.
-            p.setPen(QPen(kRam, 1.0));
+            p.setPen(QPen(kRam(), 1.0));
             p.drawRect(sw.adjusted(0.5, 0.5, -0.5, -0.5));
         }
         // Число — по правому краю, подпись — сколько останется места, с многоточием:
@@ -180,8 +181,8 @@ void MemoryDonut::paintEvent(QPaintEvent *)
         y += row;
     };
     if (d.known)
-        legend(kRam, false, tpl::tr("Занято системой", "Used by system"), d.used);
-    legend(over ? dtheme::danger() : kGrid, true, tpl::tr("Расчёт: сетка ядра", "Run: kernel grid"), d.grid);
+        legend(kRam(), false, tpl::tr("Занято системой", "Used by system"), d.used);
+    legend(over ? dtheme::danger() : kGrid(), true, tpl::tr("Расчёт: сетка ядра", "Run: kernel grid"), d.grid);
     if (d.patternOn) {
         QString t = tpl::tr("ДН", "Pattern");
         QStringList how;
@@ -189,10 +190,10 @@ void MemoryDonut::paintEvent(QPaintEvent *)
             how << tpl::tr("%1 част.", "%1 freq.").arg(d.patternTones);
         how << (d.patternBorder ? tpl::tr("по краю", "border only") : tpl::tr("вся область", "whole domain"));
         t += QStringLiteral(": ") + how.join(QStringLiteral(", "));
-        legend(over ? dtheme::danger() : kPattern, true, t, d.pattern);
+        legend(over ? dtheme::danger() : kPattern(), true, t, d.pattern);
     }
     if (d.known) {
-        QColor freeC = kRam;
+        QColor freeC = kRam();
         freeC.setAlpha(45);
         const double left = d.total - d.used - d.task();
         legend(left >= 0 ? freeC : dtheme::danger(), false,

@@ -5,10 +5,11 @@
 #   * виджет-хозяин, который отдаёт виду события мыши, клавиш и таймера.
 
 # Язык интерфейса (русский / английский): словарь и перевод окон при показе.
-# Отдельная библиотека — её берёт и FieldView (у него своя тема).
-add_library(tmc_i18n STATIC i18n/tmci18n.cpp)
+# Там же светлое и тёмное оформление (skin). Отдельная библиотека — её берёт и FieldView (у него своя тема).
+find_package(Qt6 REQUIRED COMPONENTS Svg)
+add_library(tmc_i18n STATIC i18n/tmci18n.cpp skin/tmcskin.cpp skin/tmcskin.h)
 target_include_directories(tmc_i18n PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(tmc_i18n PUBLIC Qt6::Widgets)
+target_link_libraries(tmc_i18n PUBLIC Qt6::Widgets Qt6::Svg)
 qt_add_resources(tmc_i18n "tmci18n" PREFIX "/tmci18n" BASE ${CMAKE_SOURCE_DIR}/src/resources/i18n
     FILES ${CMAKE_SOURCE_DIR}/src/resources/i18n/ui_strings.tsv)
 
