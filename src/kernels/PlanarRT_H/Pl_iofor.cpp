@@ -404,7 +404,7 @@ void ConsoleReportResult( void )
 			ConsolePrint( "RESULT %d: OK - all steps are calculated", TMC_EXIT_OK );
 			break;
 		case TMC_EXIT_TPL_ERROR:
-			ConsolePrint( "RESULT %d: ERROR in .tpl file - calculation is not done", TMC_EXIT_TPL_ERROR );
+			ConsolePrint( "RESULT %d: ERROR in .tpl - not all steps are calculated", TMC_EXIT_TPL_ERROR );
 			break;
 		case TMC_EXIT_CALC_ERROR:
 			ConsolePrint( "RESULT %d: ERROR during calculation", TMC_EXIT_CALC_ERROR );

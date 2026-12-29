@@ -10,6 +10,8 @@
 #include <QFileInfo>
 #include <QMutex>
 
+#include <algorithm>
+
 namespace {
 
 /// Больше строк в консоль не пишется.
@@ -61,6 +63,12 @@ int TmcReportTaskErrors(const char *pszFile, int nFirstStep, bool bConsole)
         ConsolePrint("ERROR in .tpl: ... and %d more", int(found.size()) - kConsoleLines);
     PutTrace((char *)QByteArray(kTaskErrorsMark + QByteArray::number(found.size())).constData());
     return int(found.size());
+}
+
+bool TmcTaskStepHasError(int nStep)
+{
+    QMutexLocker lock(&g_lock);
+    return std::any_of(g_errors.cbegin(), g_errors.cend(), [nStep](const errorhelp::Found &f) { return f.message.step == nStep; });
 }
 
 QVector<errorhelp::Found> TmcTaskErrors()

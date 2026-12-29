@@ -533,6 +533,8 @@ void CPlanRT_HDoc::RunAll1( void )
 
 	int i, n;
 	int nErrStep = 0;		// D-1: steps calculated with an error
+	int nSkip = 0, nFirst = nStep;	// шаги с ошибкой в задании: пропускаются, остальные считаются
+	CString csSkip;
 	SetRunWarning( "" );		// the warnings of this run
 	CString csErrFirst, csErrSteps;
 
@@ -541,19 +543,15 @@ void CPlanRT_HDoc::RunAll1( void )
 	n = cRectNode.GetNStepMax( GetPathName() ) + 1;
 
 	// Всё задание проверяется до расчёта: ошибка последнего шага видна сразу, а не после счёта первых.
-	if( TmcReportTaskErrors( GetPathName(), nStep ) > 0 )
-	{
-		SetRunExitCode( TMC_EXIT_TPL_ERROR );
-		bIsReadData = FALSE;
-		return;
-	};
+	// Расчёт она не отменяет: пропускаются только шаги с ошибками.
+	int nTaskErr = TmcReportTaskErrors( GetPathName(), nStep );
 
 	cRectNode.GetTiming().qRunPrepr += TmcTimingNow() - qTmPr;		// TIMING
 
 	// RUN STATUS: the preprocessor error or no #STEP in the .tpl - nothing to calculate
 	if( cRectNode.IsError() )
 	{
-		ConsolePrint( "ERROR in .tpl: %s", (LPCTSTR)cRectNode.GetErrorMessage() );
+		if( nTaskErr == 0 ) ConsolePrint( "ERROR in .tpl: %s", (LPCTSTR)cRectNode.GetErrorMessage() );
 		SetRunExitCode( TMC_EXIT_TPL_ERROR );
 		bIsReadData = FALSE;
 		return;
@@ -585,11 +583,21 @@ void CPlanRT_HDoc::RunAll1( void )
 		cRectNode.ReadData( GetPathName(), nStep );
 		if( cRectNode.IsError() )
 		{
-			ConsolePrint( "ERROR in .tpl (step %d of %d): %s", nStep, n - 1,	// RUN STATUS
-				(LPCTSTR)cRectNode.GetErrorMessage() );
-			SetRunExitCode( TMC_EXIT_TPL_ERROR );
-			bIsReadData = FALSE;
-			return;
+			// Шаг с ошибкой в задании пропускается; код 1 — в конце. Нули в .s — как при ошибке расчёта (D-1).
+			if( !TmcTaskStepHasError( nStep ) )
+				ConsolePrint( "ERROR in .tpl (step %d of %d): %s", nStep, n - 1, (LPCTSTR)cRectNode.GetErrorMessage() );	// RUN STATUS
+			int nZero = cRectNode.PutSmatrixZeroSkipped();
+			ConsolePrint( "Step %d of %d: SKIPPED because of the error in .tpl%s", nStep, n - 1,
+				( nZero > 0 ) ? " - the S-matrix of this step is zeros in the .s" :
+				( ( nZero < 0 ) ? " - zeros could not be written to the .s" : "" ) );
+			if( nSkip < 10 )
+			{
+				CString csS;
+				csS.Format( "%s%d", ( nSkip > 0 ) ? ", " : "", nStep );
+				csSkip += csS;
+			};
+			nSkip++;
+			continue;
 		};
 
 		csBuf.Format("Start step %d", nStep);
@@ -653,6 +661,23 @@ void CPlanRT_HDoc::RunAll1( void )
 		ConsolePrint( "Step %d of %d: done", nStep, n - 1 );			// RUN STATUS
 	};
 
+	// Итог: шаги с ошибкой в задании пропущены — код 1, сколько посчитано и какие нет.
+	if( nSkip > 0 )
+	{
+		csBuf.Format( "Calculated %d of %d steps, skipped because of errors in the task: %s%s", n - nFirst - nSkip - nErrStep,
+			n - nFirst, (LPCTSTR)csSkip, ( nSkip > 10 ) ? ", ..." : "" );
+		if( nErrStep > 0 )
+		{
+			CString csS;
+			csS.Format( "; errors in the calculation: %s%s", (LPCTSTR)csErrSteps, ( nErrStep > 10 ) ? ", ..." : "" );
+			csBuf += csS;
+		};
+		ConsolePrint( "%s", (LPCTSTR)csBuf );
+		PutTrace( csBuf );
+		SetRunExitCode( TMC_EXIT_TPL_ERROR );
+		bIsReadData = FALSE;
+		return;
+	};
 	// Итог: были шаги с ошибкой — код 2 и перечень первых 10 таких шагов; иначе код 0.
 	if( nErrStep > 0 )	// D-1: all steps are done, some with an error
 	{

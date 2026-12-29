@@ -12,6 +12,7 @@
 /// @see https://www.tamic.ru/docs/code/lib-tmcindan.html#reading
 
 #include "STDAFX.H"
+#include <Tmcgrviw.h>	// метки блоков-входов
 #include <TmcRTH_Indan.h>
 #include <Prepr1.h>
 #include <map>		// T-8
@@ -456,13 +457,159 @@ void CTmcRTH_Indan::ReadParamSection( void )
 	if( IsError() ) return;
 
 	int i;
+	TmcBadParam mBad, mOwn;
+	std::set<std::string> sGood;
 
-	for( i = 1; i <= nStep; i++ )
+	// Ошибка прошлого шага не мешает этому: каждый шаг — отдельное задание. Важны только строки, которые шаг наследует.
+	for( i = 1; ( i < nStep )&&( !IsError() ); i++ ) ReadParamTolerant( i, mBad );
+	if( !mBad.empty() )
 	{
-		ReadParamSection( i );
+		ReadParamTolerant( nStep, mOwn, &sGood );
+		CheckInherited( mBad, sGood );
 	};
+	ReadParamSection( nStep );
 
 	return;
+}
+
+/// @brief Ключевое слово строки: текст до первого пробела или «;».
+static std::string TmcKeyWord( const CString &cs )
+{
+	std::string s( (const char *)cs );
+	return s.substr( 0, s.find_first_of( " ;\n" ) );
+}
+
+/// @brief Обязательные в каждом шаге величины: из прошлого шага они не берутся.
+static bool TmcIsOwnParam( const std::string &sKey )
+{
+	return ( sKey == "X_MIN" )||( sKey == "X_MAX" )||( sKey == "Y_MIN" )||( sKey == "Y_MAX" )||
+		( sKey == "DELTA" )||( sKey == "TIME" )||( sKey == "FREQ" );
+}
+
+/// @brief Слова раздела `#PARM`, действующие и на следующие шаги.
+static bool TmcIsInheritedParam( const std::string &sKey )
+{
+	return ( sKey == "LONG_UNIT" )||( sKey == "TIME_UNIT" )||( sKey == "ANGLE_UNIT" )||( sKey == "FREQ_UNIT" )||
+		( sKey == "B_UNIT" )||( sKey == "N_UNIT" )||( sKey == "HEIGHT" )||( sKey == "DELTA_T_MECHANICAL" );
+}
+
+/// @brief Заданы ли в шаге все основные единицы: тогда непонятное слово прошлого шага на него не влияет.
+static bool TmcHasAllUnits( const std::set<std::string> &sGood )
+{
+	return sGood.count( "LONG_UNIT" )&&sGood.count( "TIME_UNIT" )&&sGood.count( "ANGLE_UNIT" )&&sGood.count( "FREQ_UNIT" );
+}
+
+void CTmcRTH_Indan::ReadParamTolerant( int nStep1, TmcBadParam &mBad, std::set<std::string> *psGood )
+{
+	if( IsError() ) return;
+	if( nStep1 == 1 ) cParam.DeleteData();
+	FindStep( nStep1 );
+	cParam.BeginSection();
+	CString csCh;
+	std::set<std::string> sGood;
+	bool bIn = false;
+	while( GetLine( csCh ) != EOF )
+	{
+		if( IsError() ) break;
+		if( strncmp( csCh, CTMCRTH_INDANMET_PARAM, strlen(CTMCRTH_INDANMET_PARAM) ) == 0 ) { bIn = true; continue; };
+		std::string sKey = TmcKeyWord( csCh );
+		if( csCh[0] == '#' )
+		{
+			if( bIn ) break;				// #END_PARM или следующий раздел
+			if( strncmp( csCh, CTMCRTH_INDANMET_ENDSTEP, strlen(CTMCRTH_INDANMET_ENDSTEP) ) == 0 ) break;
+			continue;
+		};
+		CTmcLibError cErr;
+		if( bIn ) cParam.Read( csCh, cErr );
+		else if( !TmcIsInheritedParam( sKey ) ) continue;	// метки #PARM нет: из строк важны только единицы
+		if( bIn && ( !cErr.IsError() ) )
+		{
+			sGood.insert( sKey );
+			mBad.erase( sKey );
+			continue;
+		};
+		cParam.ClearError();
+		if( TmcIsOwnParam( sKey ) ) continue;
+		std::string sLine( (const char *)csCh );
+		while( ( !sLine.empty() )&&( ( sLine.back() == '\n' )||( sLine.back() == ' ' ) ) ) sLine.pop_back();
+		mBad[sKey] = std::make_pair( sLine, nStep1 );
+	};
+	if( TmcHasAllUnits( sGood ) )
+		for( TmcBadParam::iterator it = mBad.begin(); it != mBad.end(); )
+			if( TmcIsInheritedParam( it->first )||( it->second.second == nStep1 ) ) ++it;
+			else it = mBad.erase( it );
+	if( !IsError() )
+	{
+		CTmcLibError cErr;
+		cParam.IsCorrectly( cErr );
+		cParam.ClearError();
+	};
+	ClosePreprFile();
+	if( psGood != NULL ) *psGood = sGood;
+	return;
+}
+
+void CTmcRTH_Indan::CheckInherited( const TmcBadParam &mBad, const std::set<std::string> &sGood )
+{
+	if( IsError() ) return;
+	for( TmcBadParam::const_iterator it = mBad.begin(); it != mBad.end(); ++it )
+	{
+		if( TmcIsInheritedParam( it->first ) ? ( sGood.count( it->first ) > 0 ) : TmcHasAllUnits( sGood ) ) continue;
+		CString csBuf;
+		csBuf.Format( "{%s} in step %d is wrong, and step %d uses the units of the steps before it", it->second.first.c_str(),
+			it->second.second, nStep );
+		cError.PutErrorMessage( csBuf );
+		return;
+	};
+	return;
+}
+
+int CTmcRTH_Indan::PutSmatrixZeroSkipped( void )
+{
+	CTmcLibError cSave = cError;
+	cError.Clear();
+	int i, nPort = 0, nRet = 0;
+	bool bSmatrix = false, bWide = false;
+	TmcBadParam mBad;
+	std::set<std::string> sGood;
+	CString csCh;
+
+	for( i = 1; ( i <= nStep )&&( !IsError() ); i++ ) ReadParamTolerant( i, mBad, &sGood );
+	cOut.DeleteData();
+	cOut.SetFreqAndTimeUnit( cParam.rFreqUnit, cParam.rTimeUnit );
+	FindStep( nStep );
+	while( ( !IsError() )&&( GetLine( csCh ) != EOF ) )
+	{
+		if( strncmp( csCh, CTMCRTH_INDANMET_ENDSTEP, strlen(CTMCRTH_INDANMET_ENDSTEP) ) == 0 ) break;
+		if( ( strncmp( csCh, CTMCRTH_INDANBLCK_INPUT_X, strlen(CTMCRTH_INDANBLCK_INPUT_X) ) == 0 )||
+			( strncmp( csCh, CTMCRTH_INDANBLCK_INPUT_Y, strlen(CTMCRTH_INDANBLCK_INPUT_Y) ) == 0 ) )
+		{
+			nPort++;
+			if( csCh.Find( '[' ) >= 0 ) bWide = true;	// падающая волна из файла: много частот, нули здесь не пишутся
+		}
+		else if( strncmp( csCh, CTMCRTH_SMATRIXOUT_ID, strlen(CTMCRTH_SMATRIXOUT_ID) ) == 0 )
+		{
+			CTmcLibError cErr;
+			cOut.Read( csCh, cErr );
+			bSmatrix = !cErr.IsError();
+			cOut.ClearError();
+		};
+	};
+	ClosePreprFile();
+	cOut.AddPath( csCurrentPath );
+	// Частота берётся из SMATRIX: нужна верная единица; читается и FREQ — они должны совпасть.
+	if( ( !IsError() )&& bSmatrix &&( !bWide )&&( mBad.empty() || sGood.count( "FREQ_UNIT" ) )&&
+		( ( !sGood.count( "FREQ" ) )||( fabs( cOut.dFreq - cParam.rFreq ) <= 1e-9*fabs( cParam.rFreq ) ) ) )
+	{
+		FILE *fp = fopen( cOut.csFileNameSMatrix, "rb" );	// нет файла — нет и точки прошлого расчёта
+		if( fp != NULL )
+		{
+			fclose( fp );
+			nRet = cOut.PutSmatrixZero( nPort );
+		};
+	};
+	cError = cSave;
+	return nRet;
 }
 
 void CTmcRTH_Indan::ReadParamSection( int nStep1 )

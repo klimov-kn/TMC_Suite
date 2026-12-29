@@ -215,9 +215,14 @@ void CTmcTaskCheck::Step( int nBegin, int nEnd )
 	cIndan.nStep = nStep;
 
 	Section s;
+	size_t nErrors = vError.size();
 	if( FindSection( nBegin, nEnd, CTMCRTH_INDANMET_PARAM, CTMCRTH_INDANMET_ENDPARAM, s ) ) Params( s );
 	else bParamBad = true;
-	if( nStep < nFirst ) return;	// из пропущенных шагов ядро читает только #PARM
+	if( nStep < nFirst )	// шаг не считается: из него нужны только единицы, ошибки расчёту не мешают
+	{
+		vError.resize( nErrors );
+		return;
+	};
 
 	cIndan.cTopology.DeleteData();
 	cIndan.cTopology.SetParam( &cIndan.cParam );

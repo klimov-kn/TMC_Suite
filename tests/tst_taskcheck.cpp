@@ -97,7 +97,82 @@ private slots:
     void encodings();
     void sameAsKernel_data();
     void sameAsKernel();
+    void otherStepsAreRead_data();
+    void otherStepsAreRead();
 };
+
+void TestTaskCheck::otherStepsAreRead_data()
+{
+    QTest::addColumn<QString>("from");
+    QTest::addColumn<QString>("to");
+    QTest::addColumn<bool>("units");        // есть ли единицы в третьем шаге
+    QTest::addColumn<QString>("third");     // ошибка третьего шага; пусто — читается
+    QTest::newRow("частота") << " FREQ 9;" << " FREQ 9.0.1;" << true << "";
+    QTest::newRow("частота, единицы наследуются") << " FREQ 9;" << " FREQ 9.0.1;" << false << "";
+    QTest::newRow("нет величины") << " DELTA 1;\n" << "" << false << "";
+    QTest::newRow("нет раздела") << "#PARM\n" << "" << true << "";
+    QTest::newRow("блок") << "RECT_STAT 1+x; 40;" << "RECT_STAT 1+x; 4O;" << false << "";
+    QTest::newRow("вывод") << "FILE a;" << "FILLE a;" << false << "";
+    QTest::newRow("единица, есть в шаге") << "LONG_UNIT mm;" << "LONG_UNIT nn;" << true << "";
+    QTest::newRow("единица, наследуется") << "LONG_UNIT mm;" << "LONG_UNIT nn;" << false << "{LONG_UNIT nn;} in step 2 is wrong";
+    QTest::newRow("опечатка в слове, есть в шаге") << "LONG_UNIT mm;" << "LONG_UNI mm;" << true << "";
+    QTest::newRow("опечатка в слове, наследуется") << "LONG_UNIT mm;" << "LONG_UNI mm;" << false << "{LONG_UNI mm;} in step 2 is wrong";
+    QTest::newRow("нет раздела, наследуется") << "#PARM\n" << "" << false << "in step 2 is wrong";
+}
+
+/// Ошибка во втором шаге: первый и третий читаются, как будто её нет.
+void TestTaskCheck::otherStepsAreRead()
+{
+    QFETCH(const QString, from);
+    QFETCH(const QString, to);
+    QFETCH(const bool, units);
+    QFETCH(const QString, third);
+    const QString good = QString::fromUtf8(kGood);
+    const QString head = good.section("#STEP", 0, 0);
+    const QString all = QStringLiteral(" ANGLE_UNIT gradus;\n FREQ_UNIT GHz;\n");
+    QString step = "#STEP" + good.section("#STEP", 1).section("#EOF", 0, 0);
+    step.replace(" FREQ_UNIT GHz;\n", all);
+    QString last = step;
+    if (!units)
+        last.remove(all + " LONG_UNIT mm;\n TIME_UNIT ns;\n");
+    last.replace("FREQ 9;", "FREQ 8;");
+    QCOMPARE(step.count(from), 1);
+    QString bad = step;
+    bad.replace(from, to);
+    QTemporaryDir dir;
+    QFile f(dir.filePath("t.tpl"));
+    QVERIFY(f.open(QIODevice::WriteOnly));
+    f.write((head + step + bad + last + "#EOF\n").toUtf8());
+    f.close();
+
+    for (int n = 1; n <= 3; ++n) {
+        CTmcRTH_Indan c;
+        c.SetTplFileName(CString(f.fileName().toLocal8Bit().constData()));
+        QCOMPARE(c.GetNStepMax(), 3);
+        c.SetStepNumber(n);
+        c.ReadParamSection();
+        c.ReadTopologySection();
+        c.ReadLinkListSection();
+        c.ReadOutputSection();
+        const QByteArray e((LPCSTR)c.GetErrorMessage());
+        if (n == 1)
+            QVERIFY2(!c.IsError(), e.constData());
+        if (n == 2)
+            QVERIFY(c.IsError());
+        if (n == 3 && !third.isEmpty())
+            QVERIFY2(c.IsError() && e.contains(third.toUtf8()), e.constData());
+        if (n == 3 && third.isEmpty()) {
+            QVERIFY2(!c.IsError(), e.constData());
+            QCOMPARE(c.GetParam().rFreq, 8e9);
+            QCOMPARE(c.GetParam().rXmaxUser, 0.1);
+            QCOMPARE(c.dGetDelta(), 0.001);
+        }
+    }
+    // Расчёт с третьего шага: ошибка второго в список не входит.
+    std::vector<TmcTaskError> raw;
+    TmcCheckTask(f.fileName().toLocal8Bit().constData(), 3, raw);
+    QCOMPARE(raw.size(), size_t(0));
+}
 
 void TestTaskCheck::encodings_data()
 {

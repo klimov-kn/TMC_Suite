@@ -610,11 +610,7 @@ void CTmcRTH_IndanOutput::PutSmatrix()
 // Returns 1 - zeros are written, 0 - nothing to write, -1 - the .s can not be written.
 int CTmcRTH_IndanOutput::PutSmatrixZero( CTmcRTH_BlockList *pcBl )
 {
-	if( !bOutSMatrix ) return 0;
-	if( !( dFreq > 0.0 ) ) return 0;
-	if( csFileNameSMatrix.GetLength() == 0 ) return 0;
-
-	int i, nPort = 0, nRet = 1;
+	int nPort = 0;
 	// Порты — блоки-входы (типы 102..105); вход с «[файл]» — многочастотный расчёт, выход.
 	for( ; pcBl != NULL; pcBl = pcBl->GetNext() )
 	{
@@ -624,7 +620,16 @@ int CTmcRTH_IndanOutput::PutSmatrixZero( CTmcRTH_BlockList *pcBl )
 		if( ( csV.GetLength() > 0 )&&( ((LPCSTR)csV)[0] == '[' ) ) return 0;
 		nPort++;
 	};
+	return PutSmatrixZero( nPort );
+}
+
+int CTmcRTH_IndanOutput::PutSmatrixZero( int nPort )
+{
+	if( !bOutSMatrix ) return 0;
+	if( !( dFreq > 0.0 ) ) return 0;
+	if( csFileNameSMatrix.GetLength() == 0 ) return 0;
 	if( nPort < 1 ) return 0;
+	int i, nRet = 1;
 
 	_complex *pcZ = new _complex[nPort];
 	for( i = 0; i < nPort; i++ ) { pcZ[i].x = 0.0; pcZ[i].y = 0.0; };

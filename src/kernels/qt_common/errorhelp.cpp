@@ -649,7 +649,7 @@ Message parse(const QString &status)
         "^WARNING|the SMATRIX window .* zero samples|is calculated at FREQ =|^Wideband: (?!error|no |not |can )|"
         "are not recorded|are preliminary|^Directional pattern window ends"));
     static const QRegularExpression error(QStringLiteral(
-        "^(Error\\b|ERROR\\b|S-matrix\\b.*: |Calculated with errors|Can't |can't |Exception|Export to Directional pattern error)"),
+        "^(Error\\b|ERROR\\b|S-matrix\\b.*: |Calculated with errors|Calculated \\d+ of |Can't |can't |Exception|Export to Directional pattern error)"),
         QRegularExpression::DotMatchesEverythingOption);
     if (warning.match(s).hasMatch())
         m.kind = Kind::Warning;

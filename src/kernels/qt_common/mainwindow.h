@@ -228,7 +228,8 @@ private:
     QList<TmcPlanRtWindow *>  m_documents;
     /// Панель 0 строки состояния: ход расчёта (`PutTrace`).
     QVector<KernelProblem>    m_problems;                // ошибки и предупреждения последнего расчёта
-    bool                      m_taskErrors = false;      // m_problems — ошибки проверки задания
+    bool                      m_taskErrors = false;      // m_problems начинается с ошибок проверки задания
+    QString                   m_skipped;                 // итог «посчитано n из m шагов»: были пропущенные шаги
     int                       m_shownProblem = -1;       // какое из них сейчас в строке состояния
     QPointer<ErrorDialog>     m_errorDialog;             // окно «Ошибка»
     int                       m_traceStep = 0;           // шаг, о котором сейчас пишет ядро; 0 — между шагами

@@ -154,9 +154,11 @@ public:
 	///
 	/// Число портов — число входов в списке блоков. При падающей волне из файла
 	/// (`[имя]` у входа) ничего не пишет: нули на плохих частотах ставит `CTmcWideband`.
-	/// @param[in] pcBl голова списка блоков шага
+	/// @param[in] nPort число входов (или список блоков шага `pcBl`, по которому они считаются)
 	/// @return 1 — нули записаны; 0 — писать не нужно (нет `SMATRIX`, нет входов,
 	///         многочастотный расчёт); -1 — файл `.s` записать не удалось.
+	int PutSmatrixZero( int nPort );
+	/// @overload
 	int PutSmatrixZero( CTmcRTH_BlockList *pcBl );	// D-1: zeros at the frequency of SMATRIX (1 - written, 0 - not needed, -1 - error)
 	/// Ошибка последнего `PutSmatrix` (пусто — ошибки нет).
 	CString csSMatrixError;		// A-21: oshibka poslednego PutSmatrix ("" - net oshibki)

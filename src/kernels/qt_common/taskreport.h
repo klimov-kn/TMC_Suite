@@ -12,6 +12,10 @@
 /// @return Число ошибок; 0 — задание верно.
 int TmcReportTaskErrors(const char *pszFile, int nFirstStep, bool bConsole = true);
 
+/// @brief Нашла ли последняя проверка задания ошибки в шаге.
+/// @param[in] nStep  номер шага (с 1)
+bool TmcTaskStepHasError(int nStep);
+
 #ifdef QT_CORE_LIB
 #include "errorhelp.h"
 

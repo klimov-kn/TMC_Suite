@@ -62,6 +62,8 @@ public:
 	/// @brief Возвращает топологию (список блоков) текущего шага.
 	/// @return Ссылка на объект TMCIndan.
 	CTmcRTH_IndanTopology& GetTopology( void );
+	/// @brief Шаг пропущен из-за ошибки в задании: нули на его частоте в `.s` (см. `CTmcRTH_Indan::PutSmatrixZeroSkipped`).
+	int PutSmatrixZeroSkipped( void ) { return cIndan.PutSmatrixZeroSkipped(); }
 	/// @brief Возвращает параметры `#PARM` текущего шага (в СИ).
 	/// @return Ссылка на объект TMCIndan.
 	CTmcRTH_IndanParam& GetParam( void );

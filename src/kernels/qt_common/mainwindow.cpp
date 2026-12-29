@@ -628,6 +628,19 @@ errorhelp::Kind MainWindow::noteProblem(const QString &text)
         return m.kind;
     if (m.step == 0)
         m.step = m_traceStep;
+    if (m.text.startsWith(QLatin1String("Calculated ")) && m.text.contains(QLatin1String("skipped because"))) {
+        m_skipped = text;               // итог: сами ошибки уже в списке
+        if (!m_problems.isEmpty()) {
+            m_shownProblem = 0;
+            return m.kind;
+        }
+    }
+    if (m_taskErrors && m.kind == errorhelp::Kind::Error && m.step > 0)
+        for (int i = 0; i < m_problems.size(); ++i)
+            if (m_problems[i].message.step == m.step) {     // следствие ошибки задания, которая уже в списке
+                m_shownProblem = i;
+                return m.kind;
+            }
     for (int i = 0; i < m_problems.size(); ++i) {
         // Одну ошибку ядро пишет несколько раз: сразу, в итоге шага («Error at step n …: …») и в
         // итоге расчёта («Calculated with errors … First: …»). В списке она одна.
@@ -684,6 +697,10 @@ void MainWindow::restoreProblem(TmcPlanRtWindow *d)
 {
     if (m_shownProblem >= 0)
         return;
+    if (!m_skipped.isEmpty()) {
+        setStatusPane(0, m_skipped);
+        return;
+    }
     if (m_taskErrors) {
         takeTaskErrors();
         return;
@@ -1010,6 +1027,7 @@ void MainWindow::prepareProgress(UINT commandId)
     if (!d || d->doc->IsRun())
         return;
     m_taskErrors = false;
+    m_skipped.clear();
     m_problems.clear();             // список сообщений — свой у каждого расчёта
     m_shownProblem = -1;
     m_traceStep = 0;
@@ -1049,11 +1067,15 @@ void MainWindow::refreshProgress()
     if (running || !m_progress->isVisible())
         m_progressStage->setProblem(errorhelp::Kind::None);
     if (!running) {
-        if (m_progress->isVisible() && m_progressDone >= 99) {
+        if (m_progress->isVisible() && (m_progressDone >= 99 || !m_skipped.isEmpty())) {
             // Д-1: свип с ошибками досчитывается до конца (нули в .s, код 2) — метка
             // это показывает, иначе зелёное «Готово» скрывало бы ошибки.
             // Итог расчёта: код 2 — «с ошибками»; есть предупреждение W01 — «есть предупреждения».
-            if (GetRunExitCode() == TMC_EXIT_CALC_ERROR) {
+            if (!m_skipped.isEmpty()) {
+                m_progressStage->setText(tmci18n::tr("Готово, часть шагов пропущена", "Done, some steps skipped"));
+                m_progressStage->setProperty("state", QStringLiteral("err"));
+                m_progressStage->setProblem(errorhelp::Kind::Error);
+            } else if (GetRunExitCode() == TMC_EXIT_CALC_ERROR) {
                 m_progressStage->setText(tmci18n::tr("Готово с ошибками", "Done with errors"));
                 m_progressStage->setProperty("state", QStringLiteral("err"));
                 m_progressStage->setProblem(m_problems.isEmpty() ? errorhelp::Kind::None : errorhelp::Kind::Error);
@@ -1154,6 +1176,7 @@ void MainWindow::openDocument(const QString &pathArg)
     QDir::setCurrent(QFileInfo(path).absolutePath());
 
     m_taskErrors = false;
+    m_skipped.clear();
     m_problems.clear();
     m_shownProblem = -1;
     TmcPlanRtWindow *d = new TmcPlanRtWindow;

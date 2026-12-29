@@ -127,7 +127,7 @@ void RunOnViewField1( void );
 /// Код 0: все шаги задания посчитаны.
 #define TMC_EXIT_OK				0	// all steps of the .tpl are calculated
 /// Код 1: задание не найдено или ошибка в задании.
-#define TMC_EXIT_TPL_ERROR		1	// .tpl not found or error in .tpl (preprocessor, data)
+#define TMC_EXIT_TPL_ERROR		1	// .tpl not found or error in .tpl (the steps with an error are skipped)
 /// Код 2: ошибка при расчёте шага.
 #define TMC_EXIT_CALC_ERROR		2	// error during the calculation of a step
 /// Код 3: расчёт остановлен пользователем или окно закрыто до конца.
