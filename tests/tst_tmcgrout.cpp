@@ -12,6 +12,8 @@
 #include <QClipboard>
 #include <QComboBox>
 #include <QDoubleSpinBox>
+#include <QLabel>
+#include <QListWidget>
 #include <QPainter>
 #include <QPushButton>
 #include <QSvgRenderer>
@@ -75,6 +77,10 @@ private slots:
     /// @brief Без документов команды фазы ничего не делают.
     void noDocument();
     /// @brief Окно «Параметры окна»: графики, картинка, данные; вид фазы выбирается списком.
+    /// @brief Щелчок по ошибке в подписи открывает окно с пояснением; у других подписей ничего не меняется.
+    void errorInLabel();
+    /// @brief Пустое окно показывает недавние файлы; открыт документ — список скрыт.
+    void recentInEmptyWindow();
     void viewportPanel();
     void language();
     /// @brief Окно разности фаз: arg S12 - arg S21 равна 0,5 рад; B = A даёт ноль.
@@ -646,6 +652,56 @@ void TestTmcgrout::noDocument()
     empty.show();
     probe::action(empty, "actionPhaseViewDelay")->trigger();
     QVERIFY(!probe::action(empty, "actionPhaseDifference")->isEnabled());
+}
+
+void TestTmcgrout::errorInLabel()
+{
+    QFile good(m_doc), bad(m_dir.filePath(QStringLiteral("faults.soc")));
+    QVERIFY(good.open(QIODevice::ReadOnly) && bad.open(QIODevice::WriteOnly));
+    QByteArray text = good.readAll();
+    const qsizetype at = text.lastIndexOf("known.s");       // последняя кривая ищет несуществующий файл
+    QVERIFY(at > 0);
+    bad.write(text.replace(at, 7, "gone.s"));
+    bad.close();
+    MainWindow w;
+    w.resize(1300, 800);
+    CTMCGROUTView *v = openWithView(w, bad.fileName(), "actionPhaseViewLegacy");
+    QVERIFY(v);
+    MfcViewWidget *host = probe::activeHost(w);
+    QWidget *area = host->viewport();
+    host->grab();       // подписи получают место при рисовании
+    QPoint hit(-1, -1);
+    int hands = 0;
+    for (int k = 0; k < 40 * (area->height() / 6); ++k) {
+        const QPoint p(area->width() * (k % 40) / 40, 4 + 6 * (k / 40));
+        QMouseEvent e(QEvent::MouseMove, p, area->mapToGlobal(p), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(area, &e);
+        if (area->cursor().shape() == Qt::PointingHandCursor) {
+            hands += hit.y() != p.y();
+            hit = p;
+        }
+    }
+    QVERIFY2(hands > 0 && hands < 8, qPrintable(QString::number(hands)));        // одна строка, а не весь столбец
+    QTest::mouseClick(area, Qt::LeftButton, Qt::NoModifier, hit);
+    QDialog *d = w.findChild<QDialog *>(QStringLiteral("errorDialog"));
+    QVERIFY(d && d->isVisible());
+    QVERIFY(d->findChild<QLabel *>(QStringLiteral("errorMeaning"))->text().contains(QLatin1String("gone.s")));
+    d->close();
+}
+
+void TestTmcgrout::recentInEmptyWindow()
+{
+    MainWindow w;
+    w.show();
+    auto *panel = w.findChild<QWidget *>(QStringLiteral("welcomePanel"));
+    QVERIFY(panel);
+    QTRY_VERIFY(panel->isVisible());
+    w.openDocument(m_doc);
+    QTRY_VERIFY(!panel->isVisible());
+    w.findChild<QMdiArea *>()->activeSubWindow()->close();
+    QTRY_VERIFY(panel->isVisible());
+    auto *list = panel->findChild<QListWidget *>(QStringLiteral("recentList"));
+    QVERIFY(list && list->count() >= 1);
 }
 
 void TestTmcgrout::phaseDifferenceWindow()

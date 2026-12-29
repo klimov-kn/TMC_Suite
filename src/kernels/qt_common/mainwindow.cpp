@@ -15,6 +15,7 @@
 #include <QStandardPaths>
 #include "aboutbox.h"
 #include "mainwindow.h"
+#include "filedrop.h"
 
 #include <QApplication>
 #include <algorithm>
@@ -368,6 +369,13 @@ MainWindow::MainWindow(QWidget *parent)
     // программа может перестать отвечать после перетаскивания.
     tmcui::installMouseGrabWatchdog(this);
     updateCommandStates();
+
+    // Задание открывается и перетаскиванием в окно.
+    filedrop::Options drop;
+    drop.suffixes = {QStringLiteral("tpl")};
+    drop.open = [this](const QStringList &files) { openDocument(files.first()); };
+    drop.hint = [](const QStringList &) { return tmci18n::tr("Отпустите — ядро откроет задание", "Drop to open the task in the kernel"); };
+    filedrop::install(this, drop);
 }
 
 MainWindow::~MainWindow()

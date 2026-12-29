@@ -3,6 +3,8 @@
 /// @brief Реализация `axisnames.h`: таблица подписей.
 #include "axisnames.h"
 
+#include "curveerror.h"
+
 #include <QHash>
 
 #include "cp1251.h"
@@ -60,6 +62,16 @@ const char *tmcAxisText(const char *name)
 {
     static QHash<QString, QByteArray> cache;
     const QString text = tmcAxisName(name);
+    auto it = cache.find(text);
+    if (it == cache.end())
+        it = cache.insert(text, tpl::toCp1251(text));
+    return it->constData();
+}
+
+const char *tmcErrorText(const char *caption)
+{
+    static QHash<QString, QByteArray> cache;
+    const QString text = tmcerr::brief(QString::fromLocal8Bit(caption));
     auto it = cache.find(text);
     if (it == cache.end())
         it = cache.insert(text, tpl::toCp1251(text));

@@ -80,5 +80,6 @@ void tmcInstallLabels(QWidget *window, const std::function<void()> &refresh)
 {
     tmclabel::g_taskField = taskField;
     tmclabel::g_axisText = tmcAxisText;
+    tmclabel::g_errorText = tmcErrorText;
     window->installEventFilter(new LanguageFilter(window, refresh));
 }

@@ -17,7 +17,7 @@ qt_add_resources(tmc_i18n "tmci18n" PREFIX "/tmci18n" BASE ${CMAKE_SOURCE_DIR}/s
 # расчётный код и классы MFC не нужны.
 find_package(Qt6 REQUIRED COMPONENTS Svg)
 add_library(tmc_ui_base STATIC theme.cpp aboutbox.cpp colorpicker.cpp colorscale.cpp colorscaledialog.cpp fullscreen.cpp
-    recentpanel.cpp filedrop.cpp)
+    recentpanel.cpp filedrop.cpp detailsdialog.cpp welcomepanel.cpp)
 target_include_directories(tmc_ui_base PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(tmc_ui_base PUBLIC Qt6::Widgets Qt6::Svg tmc_i18n)
 

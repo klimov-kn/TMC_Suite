@@ -55,7 +55,8 @@ public:
     /// @param[in] document  путь документа; пусто — документ ещё не записан
     /// @param[in] missing   отдаёт непрочитанные файлы
     /// @param[in] open      открывает другой документ
-    MissingNote(QWidget *area, const QString &document, std::function<MissingData()> missing, std::function<void(const QString &)> open);
+    MissingNote(QWidget *area, const QString &document, std::function<MissingData()> missing, std::function<void(const QString &)> open,
+                std::function<QRect()> plot = {});
     /// @brief Проверяет данные и обновляет надпись.
     void refresh();
 
@@ -69,5 +70,6 @@ private:
     QString m_document;
     std::function<MissingData()> m_missing;
     MissingData m_shown;
+    std::function<QRect()> m_plot;
     bool m_hidden = false;      ///< закрыта человеком: появится, только если список файлов изменится
 };

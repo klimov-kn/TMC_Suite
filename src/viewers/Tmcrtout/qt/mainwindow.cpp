@@ -19,7 +19,9 @@
 #include <QStatusBar>
 #include <QToolBar>
 
+#include "filedrop.h"
 #include "mfcviewwidget.h"
+#include "welcomepanel.h"
 #include "printsupport.h"
 #include "recentfiles.h"
 #include "pathcheck.h"
@@ -246,6 +248,16 @@ MainWindow::MainWindow(QWidget *parent)
     // программа может перестать отвечать после перетаскивания.
     tmcui::installMouseGrabWatchdog(this);
     updateMenuForDocument();
+
+    m_recent->showIn(new WelcomePanel(m_mdi, [this]() { onOpenDocument(); }));
+    filedrop::Options drop;
+    drop.suffixes = {QStringLiteral("toc"), QStringLiteral("$oc"), QStringLiteral("t"), QStringLiteral("tos"), QStringLiteral("$os")};
+    drop.many = true;
+    drop.open = [this](const QStringList &files) {
+        for (const QString &file : files)
+            openDocument(file);
+    };
+    filedrop::install(this, drop);
 }
 
 MainWindow::~MainWindow()
@@ -644,11 +656,13 @@ void MainWindow::showSensorArc()
     settings.view = app->GetProfileInt("Settings", "SensorArcView", settings.view);
     settings.show = app->GetProfileInt("Settings", "SensorArcShow", settings.show);
     settings.depth = atof(app->GetProfileString("Settings", "SensorArcDepth", "40"));
+    settings.marks = app->GetProfileInt("Settings", "SensorArcMarks", 1) != 0;
     settings.amplitude = atof(app->GetProfileString("Settings", "SensorInputAmplitude", "0"));
     const auto save = [app](const ArcSettings &s) {
         app->WriteProfileInt("Settings", "SensorArcView", s.view);
         app->WriteProfileInt("Settings", "SensorArcShow", s.show);
         app->WriteProfileString("Settings", "SensorArcDepth", QByteArray::number(s.depth).constData());
+        app->WriteProfileInt("Settings", "SensorArcMarks", s.marks);
         app->WriteProfileString("Settings", "SensorInputAmplitude", QByteArray::number(s.amplitude).constData());
     };
     (new ArcWindow([d]() { return signalFiles(d->doc->grdoc); }, settings, save, this))->show();
@@ -909,7 +923,13 @@ void MainWindow::createDocumentWindow(const QString &path, const QString &title)
 
     // Документ хранит только имена файлов: пока задание не посчитано, график пуст — надпись говорит почему.
     new MissingNote(d->widget->viewport(), path, [d]() { return tmcMissingData(d->doc->grdoc); },
-                    [this](const QString &other) { openDocument(other); });
+                    [this](const QString &other) { openDocument(other); }, [v, d]() { return tmcPlotRect(v, d->widget); });
+    // Щелчок по ошибке в подписи кривой открывает пояснение.
+    new CurveErrors(d->widget, [v]() {
+        return TmcMarkerAccess::Faults(v, [](const auto &g) {
+            return (g.nMod1 == 0 ? tmci18n::tr("порт %1, падающая волна", "port %1, incident wave") : tmci18n::tr("порт %1, рассеянная волна", "port %1, scattered wave")).arg(g.nInp1);
+        });
+    });
 
     m_documents.append(d);
     if (m_recent && !path.isEmpty())

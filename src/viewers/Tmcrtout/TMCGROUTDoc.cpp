@@ -642,16 +642,18 @@ BOOL CTMCGROUTDoc::WriteDocFile()
  {
 	 strcpy( ch, grdoc.psGraph[i].szGrapPodp);
 	 ch[strlen("Error_")] = '\0';
-	 if( (grdoc.psGraph[i].szGrapPodp[0] == '\0')||( strcmp(ch, "Error_") == 0) )
+	 // Вместо текста ошибки в файл пишется имя; сам текст остаётся на графике: его открывают щелчком.
+	 const bool bError = strcmp(ch, "Error_") == 0;
+	 if( grdoc.psGraph[i].szGrapPodp[0] == '\0' )
 	 {
 		 strcpy( grdoc.psGraph[i].szGrapPodp, grdoc.psGraph[i].szGrapName);
 	 };
 
-	 del_bl3( grdoc.psGraph[i].szGrapPodp );
+	 if( !bError ) del_bl3( grdoc.psGraph[i].szGrapPodp );
 	 del_bl3( grdoc.psGraph[i].szGrapName );	 
 
 	 if(fprintf(fd,"%s %s %d %d %d %d %d\n",grdoc.psGraph[i].szGrapName,
-									  grdoc.psGraph[i].szGrapPodp,
+									  bError ? grdoc.psGraph[i].szGrapName : grdoc.psGraph[i].szGrapPodp,
 									  grdoc.psGraph[i].OutFlag,
 									  grdoc.psGraph[i].nInp1,
 									  grdoc.psGraph[i].nMod1,

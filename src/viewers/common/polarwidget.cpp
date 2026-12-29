@@ -178,7 +178,7 @@ void PolarWidget::paintGrid(QPainter &p, const Canvas &c) const
         p.drawText(QRectF(q.x() - w / 2, q.y() - line / 2, w, line), Qt::AlignCenter, text);
     }
 
-    if (m_level < 0) {
+    if (m_marks && m_level < 0) {
         const double r = radiusOf(std::pow(10.0, m_level / 20)) * c.radius;
         p.setPen(QPen(c.paper ? theme::warn().darker(140) : theme::warn(), 1.4, Qt::DashLine));
         p.drawEllipse(zero, r, r);
@@ -198,7 +198,7 @@ void PolarWidget::paintGrid(QPainter &p, const Canvas &c) const
 void PolarWidget::paintOver(QPainter &p, const Canvas &c) const
 {
     const double ring = radiusOf(std::pow(10.0, m_level / 20));
-    if (!(m_level < 0) || !(ring > 0))
+    if (!m_marks || !(m_level < 0) || !(ring > 0))
         return;
     const QFontMetricsF fm(p.font(), p.device());
     const QColor back = c.paper ? QColor(Qt::white) : chartLook().back;

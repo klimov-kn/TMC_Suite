@@ -44,6 +44,7 @@ struct ArcSettings
     int view = ARC_VIEW_SURFACE;    ///< `ArcView`
     int show = 0;                   ///< `tmcsens::Show`
     double depth = 40;              ///< глубина шкалы, дБ
+    bool marks = true;              ///< круг уровня −3 дБ и ширина луча на полярном графике
     double amplitude = 0;           ///< амплитуда входа; 0 — как в задании
 };
 
@@ -80,6 +81,7 @@ private:
     double m_from = 0, m_to = 0;    ///< участок времени по умолчанию, с
     QComboBox *m_arc, *m_view, *m_show;
     QDoubleSpinBox *m_depth, *m_start, *m_end, *m_angle, *m_freq, *m_amplitude;
+    class QCheckBox *m_marks;
     QLabel *m_showLabel, *m_depthLabel, *m_startLabel, *m_endLabel, *m_angleLabel, *m_freqLabel, *m_note, *m_cursor;
     QStackedWidget *m_stack;
     MapWidget *m_map;

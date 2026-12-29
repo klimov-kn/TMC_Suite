@@ -12,6 +12,7 @@
 
 #include <functional>
 
+#include "curveerror.h"
 #include "curvelabel.h"
 
 /// @brief Имя кривой: подпись или номер, при нескольких файлах — с именем файла.
@@ -22,6 +23,8 @@ template <class Doc>
 QString tmcCurveName(const Doc &doc, int i)
 {
     const char *label = doc.psGraph[i].szGrapPodp;
+    if (tmclabel::isError(label))
+        return tmcerr::brief(QString::fromLocal8Bit(label));
     const QString text = QString::fromLocal8Bit(label ? label : "").trimmed();
     return (text.isEmpty() ? QString::number(i + 1) : text) + QString::fromLocal8Bit(tmclabel::suffix(doc, i).c_str());
 }

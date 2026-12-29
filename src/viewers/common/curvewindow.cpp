@@ -205,6 +205,16 @@ QTableWidget *CurveWindow::addTable(int rows)
     return table;
 }
 
+QCheckBox *createLevelMarksBox(bool on, QWidget *parent)
+{
+    QCheckBox *box = new QCheckBox(tmci18n::tr("Отметки уровня", "Level marks"), parent);
+    box->setObjectName(QStringLiteral("levelMarks"));
+    box->setChecked(on);
+    box->setToolTip(tmci18n::tr("Линия уровня, границы и ширина на графике. Без флажка график чистый — и на экране, и в сохранённом рисунке; таблица остаётся",
+                                "The level line, limits and width on the graph. Without it the graph is clean, on the screen and in the saved image; the table remains"));
+    return box;
+}
+
 QWidget *CurveWindow::addControlsRow()
 {
     QWidget *row = new QWidget(this);

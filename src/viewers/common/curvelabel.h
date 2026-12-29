@@ -7,6 +7,7 @@
 /// меняется — имя добавляется только при показе.
 #pragma once
 
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -87,5 +88,52 @@ std::string suffix(const Doc &doc, int i)
     return suffix(files, path(i), doc.psGraph[i].szGrapPodp ? doc.psGraph[i].szGrapPodp : "", g_mode)
            + taskSuffix(files, path(i), g_taskMode);
 }
+
+/// @brief Стоит ли в подписи ошибка чтения или формулы (`curveerror.h`).
+/// @param[in] caption  подпись кривой; NULL — ошибки нет
+inline bool isError(const char *caption)
+{
+    return caption && std::strncmp(caption, "Error_", 6) == 0;
+}
+
+/// Короткий текст ошибки в CP1251; NULL — программа без интерфейса, рисуется сама подпись.
+inline const char *(*g_errorText)(const char *caption) = nullptr;
+
+/// @brief Текст ошибки для подписи на графике.
+/// @param[in] caption  подпись, для которой `isError` — true
+inline const char *error(const char *caption)
+{
+    return g_errorText ? g_errorText(caption) : caption;
+}
+
+/// @brief Вид подписи с ошибкой на время рисования: красная, на экране — подчёркнутая, как ссылка.
+/// @tparam Doc  документ вьювера: шрифт `lfInitial` и цвет `scTextColor`
+template <class Doc>
+class ErrorStyle
+{
+public:
+    /// @param[in] doc    документ
+    /// @param[in] error  false — подпись обычная, ничего не меняется
+    /// @param[in] paper  true — печать: без подчёркивания
+    ErrorStyle(Doc *doc, bool error, bool paper) : m_doc(doc), m_line(doc->lfInitial.lfUnderline), m_color(doc->scTextColor)
+    {
+        if (!error)
+            return;
+        doc->lfInitial.lfUnderline = paper ? m_line : 1;
+        doc->scTextColor = 0x0000FF;    // COLORREF: красный
+    }
+    ~ErrorStyle()
+    {
+        m_doc->lfInitial.lfUnderline = m_line;
+        m_doc->scTextColor = m_color;
+    }
+    ErrorStyle(const ErrorStyle &) = delete;
+    ErrorStyle &operator=(const ErrorStyle &) = delete;
+
+private:
+    Doc *m_doc;
+    decltype(m_doc->lfInitial.lfUnderline) m_line;
+    decltype(m_doc->scTextColor) m_color;
+};
 
 } // namespace tmclabel

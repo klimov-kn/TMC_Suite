@@ -10,8 +10,9 @@
 #include "i18n/tmci18n.h"
 #include "theme.h"
 
-MissingNote::MissingNote(QWidget *area, const QString &document, std::function<MissingData()> missing, std::function<void(const QString &)> open)
-    : QLabel(area), m_document(document), m_missing(std::move(missing))
+MissingNote::MissingNote(QWidget *area, const QString &document, std::function<MissingData()> missing, std::function<void(const QString &)> open,
+                         std::function<QRect()> plot)
+    : QLabel(area), m_document(document), m_missing(std::move(missing)), m_plot(std::move(plot))
 {
     setObjectName(QStringLiteral("missingNote"));
     setTextFormat(Qt::RichText);
@@ -39,8 +40,11 @@ MissingNote::MissingNote(QWidget *area, const QString &document, std::function<M
 void MissingNote::refresh()
 {
     const MissingData now = m_missing();
-    if (now == m_shown)
+    if (now == m_shown) {
+        if (isVisible())
+            place();    // размер графика мог измениться
         return;
+    }
     m_shown = now;
     m_hidden = false;
     if (now.absent.isEmpty() && now.bad.isEmpty()) {
@@ -54,8 +58,8 @@ void MissingNote::refresh()
                              "The data files of this graph are missing: %1. Run the calculation - the curves will appear by themselves.")
                      .arg(names(now.absent));
     if (!now.bad.isEmpty())
-        lines << tmci18n::tr("В файлах нет нужных данных: %1. Расчёт ещё не дошёл до них, или в документе указан другой порт или тип волны.",
-                             "The files do not hold the needed data: %1. The calculation has not reached them yet, or the document names another port or mode.")
+        lines << tmci18n::tr("В файлах нет нужных данных: %1. Что именно не так — щёлкните красную подпись справа.",
+                             "The files do not hold the needed data: %1. To see what is wrong, click the red label on the right.")
                      .arg(names(now.bad));
     const QFileInfo doc(m_document);
     const QString ready = doc.dir().filePath(QStringLiteral("results/") + doc.fileName());
@@ -72,10 +76,16 @@ void MissingNote::refresh()
 
 void MissingNote::place()
 {
-    const int width = qMin(parentWidget()->width() - 24, 720);
+    // Подписи кривых справа остаются открытыми: по ошибке в них щёлкают (curveerrors.h).
+    QRect room = m_plot ? m_plot() & parentWidget()->rect() : QRect();
+    if (room.width() < 320)
+        room = parentWidget()->rect();
+    const int width = qMin(room.width() - 24, 720);
     if (width < 80)
         return;
-    setGeometry((parentWidget()->width() - width) / 2, 12, width, heightForWidth(width));
+    const QRect at(room.left() + (room.width() - width) / 2, room.top() + 12, width, heightForWidth(width));
+    if (at != geometry())
+        setGeometry(at);
 }
 
 bool MissingNote::eventFilter(QObject *object, QEvent *event)

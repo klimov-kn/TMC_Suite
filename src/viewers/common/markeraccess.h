@@ -8,6 +8,8 @@
 /// @see https://www.tamic.ru/docs/code/viewers-common.html#markers
 #pragma once
 
+#include "curveerrors.h"
+#include "curvelabel.h"
 #include "markertools.h"
 
 #include <algorithm>
@@ -156,6 +158,35 @@ struct TmcMarkerAccess
         }
         // Ширина не убывает: иначе график менял бы размер, пока маркер ведут по кривой.
         v->graphFit.Legend(set.nWidth - int(v->tmcgrwin.sGrView.nXmax * 0.05), -nY);
+    }
+
+    /// @brief Находит ошибки в подписях и строки, где они нарисованы.
+    /// @param[in] v        вид
+    /// @param[in] wanted   описывает, что ищет кривая: порт, тип волны
+    template <class View, class Wanted>
+    static QList<CurveFault> Faults(View *v, Wanted wanted)
+    {
+        QList<CurveFault> out;
+        const auto &doc = v->GetDocument()->grdoc;
+        for (int i = 0; i < doc.nGraph && doc.psGraph != NULL; i++) {
+            const auto &g = doc.psGraph[i];
+            if (!g.OutFlag || !tmclabel::isError(g.szGrapPodp))
+                continue;
+            // Те же строки, что рисует OnDrawGraph3: шаг 700, текст — вниз от половины шага.
+            const int nXmax = v->tmcgrwin.sGrView.nXmax;
+            CPoint a(int(nXmax * 1.10), -int((i + 0.5) * 700)), b(int(nXmax * 1.15) + v->graphFit.nLegend, -int((i + 1.5) * 700));
+            CClientDC dc(v);
+            dc.LPtoDP(&a);
+            dc.LPtoDP(&b);
+            CurveFault f;
+            f.fault.curve = i;
+            f.fault.caption = QString::fromLocal8Bit(g.szGrapPodp);
+            f.fault.file = QString::fromLocal8Bit(g.szFileName ? g.szFileName : "");
+            f.fault.wanted = wanted(g);
+            f.row = QRectF(QPointF(a.x, a.y), QPointF(b.x, b.y)).normalized();
+            out << f;
+        }
+        return out;
     }
 
 private:

@@ -21,8 +21,11 @@
 #include <QToolBar>
 
 #include "dnviewwidget.h"
+#include "filedrop.h"
 #include "mfcviewwidget.h"
+#include "welcomepanel.h"
 #include "commandupdate.h"
+#include "recentfiles.h"
 #include "theme.h"
 #include "printsupport.h"
 #include "i18n/tmci18n.h"
@@ -335,6 +338,16 @@ MainWindow::MainWindow(QWidget *parent)
     // программа может перестать отвечать после перетаскивания.
     tmcui::installMouseGrabWatchdog(this);
     updateMenuForDocument();
+
+    m_recent->showIn(new WelcomePanel(m_mdi, [this]() { onOpenDocument(); }));
+    filedrop::Options drop;
+    drop.suffixes = {QStringLiteral("dat"), QStringLiteral("dop"), QStringLiteral("$op"), QStringLiteral("t")};
+    drop.many = true;
+    drop.open = [this](const QStringList &files) {
+        for (const QString &file : files)
+            openDocument(file);
+    };
+    filedrop::install(this, drop);
 }
 
 MainWindow::~MainWindow()
@@ -392,6 +405,14 @@ void MainWindow::createMenus()
             connect(distant, &QAction::triggered, this, &MainWindow::onOpenFar);
         }
     }
+
+    // Недавние файлы — перед «Exit», как в TMCGROUT и TMCROS.
+    m_recent = new TmcRecentFiles(this);
+    const QList<QAction *> items = file->actions();
+    const auto line = std::find_if(items.rbegin(), items.rend(), [](const QAction *a) { return a->isSeparator(); });
+    m_recent->attachToMenu(file, line == items.rend() ? nullptr : *line);
+    m_recent->load();
+    connect(m_recent, &TmcRecentFiles::fileRequested, this, [this](const QString &path) { openDocument(path); });
 
     QMenu *edit = menuBar()->addMenu(QStringLiteral("&Edit"));
     for (const MenuItem &it : kEditMenu)
@@ -631,10 +652,12 @@ void MainWindow::showPolarPattern()
     settings.scale = app->GetProfileInt("Settings", "PolarScale", settings.scale);
     settings.range = atof(app->GetProfileString("Settings", "PolarRange", "40"));
     settings.level = atof(app->GetProfileString("Settings", "PolarLevel", "-3"));
+    settings.marks = app->GetProfileInt("Settings", "PolarMarks", 1) != 0;
     settings.up = app->GetProfileInt("Settings", "PolarUp", settings.up);
     settings.clockwise = app->GetProfileInt("Settings", "PolarClockwise", settings.clockwise) != 0;
     const auto save = [app](const PolarSettings &s) {
         app->WriteProfileInt("Settings", "PolarScale", s.scale);
+        app->WriteProfileInt("Settings", "PolarMarks", s.marks);
         app->WriteProfileInt("Settings", "PolarUp", s.up);
         app->WriteProfileInt("Settings", "PolarClockwise", s.clockwise);
         app->WriteProfileString("Settings", "PolarRange", QByteArray::number(s.range).constData());
@@ -802,6 +825,7 @@ void MainWindow::openEcho(const QString &path)
     EchoSeries series;
     if (!EchoWindow::addTo(series, path, this))
         return;
+    m_recent->add(path);
     CWinApp *app = AfxGetApp();
     EchoSettings settings;
     settings.view = app->GetProfileInt("Settings", "EchoView", settings.view);
@@ -891,11 +915,13 @@ void MainWindow::showFar(const QString &file, bool arc)
         s.view = app->GetProfileInt("Settings", "SensorArcView", s.view);
         s.show = app->GetProfileInt("Settings", "SensorArcShow", s.show);
         s.depth = atof(app->GetProfileString("Settings", "SensorArcDepth", "40"));
+        s.marks = app->GetProfileInt("Settings", "SensorArcMarks", 1) != 0;
         s.amplitude = atof(app->GetProfileString("Settings", "SensorInputAmplitude", "0"));
         show(new ArcWindow(files, s, [app](const ArcSettings &v) {
             app->WriteProfileInt("Settings", "SensorArcView", v.view);
             app->WriteProfileInt("Settings", "SensorArcShow", v.show);
             app->WriteProfileString("Settings", "SensorArcDepth", QByteArray::number(v.depth).constData());
+            app->WriteProfileInt("Settings", "SensorArcMarks", v.marks);
             app->WriteProfileString("Settings", "SensorInputAmplitude", QByteArray::number(v.amplitude).constData());
         }, this));
     }
@@ -972,9 +998,15 @@ void MainWindow::openDocument(const QString &path, const QString &newTitle)
 
     // Документ хранит только имена файлов: пока задание не посчитано, график пуст — надпись говорит почему.
     new MissingNote(d->widget->viewport(), path, [d]() { return tmcMissingData(d->doc->grdoc); },
-                    [this](const QString &other) { openDocument(other); });
+                    [this](const QString &other) { openDocument(other); }, [v, d]() { return tmcPlotRect(v, d->widget); });
+    // Щелчок по ошибке в подписи кривой открывает пояснение.
+    new CurveErrors(d->widget, [v]() {
+        return TmcMarkerAccess::Faults(v, [](const auto &) { return QString(); });
+    });
 
     m_documents.append(d);
+    if (!path.isEmpty())
+        m_recent->add(path);
     updateMenuForDocument();
     // В строке состояния Windows-версия держит "Ready" — имя файла видно
     // в заголовке окна, повторять его не нужно.

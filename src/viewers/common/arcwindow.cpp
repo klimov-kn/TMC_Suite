@@ -3,6 +3,7 @@
 /// @brief Реализация `arcwindow.h`.
 #include "arcwindow.h"
 
+#include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -128,6 +129,7 @@ ArcWindow::ArcWindow(std::function<QStringList()> files, const ArcSettings &sett
     second->addWidget(m_end);
     second->addWidget(m_depthLabel = label(text2("Глубина шкалы, дБ:", "Scale depth, dB:")));
     second->addWidget(m_depth);
+    second->addWidget(m_marks = createLevelMarksBox(m_settings.marks, this));
     second->addWidget(m_angleLabel = label(text2("Угол, град:", "Angle, deg:")));
     second->addWidget(m_angle);
     second->addWidget(m_freqLabel = label(text2("Частота, ГГц:", "Frequency, GHz:")));
@@ -141,6 +143,7 @@ ArcWindow::ArcWindow(std::function<QStringList()> files, const ArcSettings &sett
     m_polar = new PolarWidget(this);
     m_polar->setOrientation(90, false);     // 0° — вверху
     m_polar->setLevel(-3);
+    m_polar->setMarks(m_settings.marks);
     m_plot = new PlotWidget(this);
     m_plot->setSmallestSpanY(0);
     m_stack->addWidget(m_map);
@@ -203,6 +206,12 @@ ArcWindow::ArcWindow(std::function<QStringList()> files, const ArcSettings &sett
     connect(m_view, &QComboBox::currentIndexChanged, this, [changed]() { changed(true); });
     connect(m_show, &QComboBox::currentIndexChanged, this, [changed]() { changed(true); });
     connect(m_depth, &QDoubleSpinBox::valueChanged, this, [changed]() { changed(true); });
+    connect(m_marks, &QCheckBox::toggled, this, [this](bool on) {
+        m_settings.marks = on;
+        m_polar->setMarks(on);
+        if (m_save)
+            m_save(m_settings);
+    });
     connect(m_amplitude, &QDoubleSpinBox::valueChanged, this, [this, changed]() {
         measure();
         changed(true);
@@ -304,6 +313,7 @@ void ArcWindow::rebuild(bool keepZoom)
     const bool polar = view == ARC_VIEW_PEAK_POLAR || view == ARC_VIEW_PATTERN;
     m_depth->setVisible(levels || polar);
     m_depthLabel->setVisible(levels || polar);
+    m_marks->setVisible(polar);
     m_angle->setVisible(view == ARC_VIEW_SIGNAL);
     m_angleLabel->setVisible(view == ARC_VIEW_SIGNAL);
     m_freq->setVisible(view == ARC_VIEW_PATTERN);

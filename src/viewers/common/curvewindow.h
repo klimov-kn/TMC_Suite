@@ -49,6 +49,11 @@ void fillTable(QTableWidget *table, const QStringList &headers, const QList<QStr
 /// @return Таблица без правки ячеек, выбирается строка целиком; принадлежит окну.
 QTableWidget *createTable(int rows, QWidget *parent);
 
+/// @brief Создаёт флажок «Отметки уровня»: без него на графике остаются одни кривые.
+/// @param[in] on      начальное состояние
+/// @param[in] parent  окно
+QCheckBox *createLevelMarksBox(bool on, QWidget *parent);
+
 /// @brief Выбирает цвет дополнительной кривой, заметно отличный от уже занятых.
 /// @param[in] used  цвета кривых, которые уже есть на графике
 /// @return Цвет темы, самый далёкий от ближайшего из занятых.

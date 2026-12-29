@@ -95,6 +95,7 @@ PolarWindow::PolarWindow(const Source &source, const std::function<size_t()> &st
     controls()->addWidget(m_range);
     controls()->addWidget(new QLabel(QStringLiteral("Width at level, dB:"), this));
     controls()->addWidget(m_level);
+    controls()->addWidget(m_marks = createLevelMarksBox(settings.marks, this));
     controls()->addStretch(1);
     m_lobes = createTable(4, this);
     m_lobes->setObjectName(QStringLiteral("lobes"));
@@ -106,6 +107,7 @@ PolarWindow::PolarWindow(const Source &source, const std::function<size_t()> &st
     connect(m_up, &QComboBox::currentIndexChanged, this, &PolarWindow::settingsChanged);
     connect(m_clockwise, &QCheckBox::toggled, this, &PolarWindow::settingsChanged);
     connect(m_range, &QDoubleSpinBox::valueChanged, this, &PolarWindow::settingsChanged);
+    connect(m_marks, &QCheckBox::toggled, this, &PolarWindow::settingsChanged);
     connect(m_level, &QDoubleSpinBox::valueChanged, this, &PolarWindow::settingsChanged);
     connect(m_chart, &RoundWidget::cursorMoved, this, &PolarWindow::showCursor);
     followData(this, stamp, [this]() { reload(); });
@@ -116,6 +118,7 @@ void PolarWindow::applySettings()
     m_range->setEnabled(m_scale->currentIndex() == 1);
     m_chart->setScale(m_scale->currentIndex() == 1, m_range->value());
     m_chart->setLevel(m_level->value());
+    m_chart->setMarks(m_marks->isChecked());
     orient();
 }
 
@@ -138,6 +141,7 @@ void PolarWindow::settingsChanged()
     m_settings.scale = m_scale->currentIndex();
     m_settings.range = m_range->value();
     m_settings.level = m_level->value();
+    m_settings.marks = m_marks->isChecked();
     m_settings.up = m_up->currentIndex();
     m_settings.clockwise = m_clockwise->isChecked();
     applySettings();
@@ -199,10 +203,11 @@ void PolarWindow::fillLobes()
     if (rows.isEmpty())
         note << tmci18n::tr("Рассчитанных диаграмм нет.", "There are no calculated patterns.");
     else
-        note << tmci18n::tr("Каждая кривая отнесена к своему максимуму. 0° — ось X задания. Точки на штриховом кольце — пересечения с уровнем, "
-                            "число рядом — ширина главного лепестка. Щелчок по кривой ставит маркер.",
-                            "Each curve is normalized to its own maximum. 0° is the X axis of the task. The dots on the dashed ring are the "
-                            "crossings with the level, the number next to it is the main lobe width. Click a curve to place a marker.");
+        note << tmci18n::tr("Каждая кривая отнесена к своему максимуму. 0° — ось X задания.", "Each curve is normalized to its own maximum. 0° is the X axis of the task.")
+             << (m_settings.marks ? tmci18n::tr("Точки на штриховом кольце — пересечения с уровнем, число рядом — ширина главного лепестка.",
+                                                "The dots on the dashed ring are the crossings with the level, the number next to it is the main lobe width.")
+                                  : QString())
+             << tmci18n::tr("Щелчок по кривой ставит маркер.", "Click a curve to place a marker.");
     if (several)
         note << tmci18n::tr("Главных лепестков несколько: их уровни равны.", "There are several main lobes of equal level.");
     if (uniform)
@@ -217,6 +222,7 @@ void PolarWindow::fillLobes()
     if (coarse)
         note << tmci18n::tr("В луче меньше пяти точек сетки, ширина приблизительна: сузьте диапазон углов в окне «Область просмотра».",
                             "Fewer than five grid points in the beam, the width is approximate: narrow the angle range in the Viewport window.");
+    note.removeAll(QString());
     setNote(note.join(QLatin1Char(' ')));
 }
 

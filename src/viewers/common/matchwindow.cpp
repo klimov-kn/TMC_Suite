@@ -100,6 +100,7 @@ MatchWindow::MatchWindow(const Source &source, const std::function<size_t()> &st
     controls()->addWidget(m_view);
     controls()->addWidget(m_levelLabel);
     controls()->addWidget(m_level);
+    controls()->addWidget(m_marks = createLevelMarksBox(settings.marks, this));
     controls()->addWidget(m_xKernel);
     controls()->addStretch(1);
 
@@ -126,6 +127,7 @@ MatchWindow::MatchWindow(const Source &source, const std::function<size_t()> &st
     });
     connect(m_view, &QComboBox::currentIndexChanged, this, &MatchWindow::settingsChanged);
     connect(m_level, &QDoubleSpinBox::valueChanged, this, &MatchWindow::settingsChanged);
+    connect(m_marks, &QCheckBox::toggled, this, &MatchWindow::settingsChanged);
     connect(m_width, &QDoubleSpinBox::valueChanged, this, &MatchWindow::settingsChanged);
     connect(m_eps, &QDoubleSpinBox::valueChanged, this, &MatchWindow::settingsChanged);
     connect(m_xKernel, &QCheckBox::toggled, this, [this]() { rebuild(false); });
@@ -149,6 +151,7 @@ void MatchWindow::settingsChanged()
     m_settings.view = m_view->currentIndex();
     m_settings.width = m_width->value();
     m_settings.eps = m_eps->value();
+    m_settings.marks = m_marks->isChecked();
     rebuild(same);
     if (m_save)
         m_save(m_settings);
@@ -182,6 +185,7 @@ void MatchWindow::showControls(const MatchCurve *curve)
     const bool level = view == MATCH_VIEW_BAND || view == MATCH_VIEW_NETWORK;
     m_levelLabel->setVisible(level);
     m_level->setVisible(level);
+    m_marks->setVisible(level);
     m_xKernel->setVisible(view == MATCH_VIEW_Z || view == MATCH_VIEW_NETWORK);
     m_lineRow->setVisible(view == MATCH_VIEW_NETWORK);
     m_table->setVisible(level);
@@ -255,7 +259,7 @@ void MatchWindow::showBand(const MatchCurve &c, bool keepZoom)
     s.x = c.freq;
     for (const Complex &v : c.s)
         s.y.push_back(decibels(v));
-    plot()->setSeries({s, levelLine(c, level)}, keepZoom);
+    plot()->setSeries(m_marks->isChecked() ? QList<PlotSeries>{s, levelLine(c, level)} : QList<PlotSeries>{s}, keepZoom);
 
     QStringList head = {text2("f0, ГГц", "f0, GHz"), text2("|S|, дБ", "|S|, dB")};
     if (c.reflection)
@@ -380,7 +384,9 @@ void MatchWindow::showNetwork(const MatchCurve &c, bool keepZoom)
         before.y.push_back(decibels(g));
     const double level = m_level->value();
     const PlotSeries limit = levelLine(c, level);
-    QList<PlotSeries> series = {before, limit};
+    QList<PlotSeries> series = {before};
+    if (m_marks->isChecked())
+        series << limit;
     const QStringList head = {text2("Цепь", "Network"), text2("До цепи, λ", "To network, λ"), text2("До цепи, мм", "To network, mm"),
                               text2("Параметр", "Parameter"), text2("Длина, λ", "Length, λ"), text2("Длина, мм", "Length, mm"),
                               text2("Полоса, МГц", "Band, MHz")};

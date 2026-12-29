@@ -35,7 +35,7 @@ class TmcRecentFiles : public QObject
     Q_OBJECT
 
 public:
-    /// @brief Создаёт пустой список (до 4 файлов).
+    /// @brief Создаёт пустой список (до 10 файлов).
     /// @param[in] parent  владелец
     explicit TmcRecentFiles(QObject *parent = nullptr);
 
@@ -46,6 +46,16 @@ public:
     /// Добавить файл наверх списка (и сохранить).
     /// @param[in] path  путь к файлу; пустой — ничего; приводится к абсолютному
     void add(const QString &path);
+
+    /// @brief Убирает файл из списка; сам файл не трогается.
+    /// @param[in] path  путь к файлу
+    void remove(const QString &path);
+    /// @brief Очищает список.
+    void clear();
+
+    /// @brief Показывает список в пустом окне программы и слушает его.
+    /// @param[in] panel  начальный экран
+    void showIn(class WelcomePanel *panel);
 
     /// Встроить пункты в меню. Меню запоминается: при изменении списка пункты
     /// обновляются сами.
@@ -61,6 +71,8 @@ signals:
     /// Пользователь выбрал файл из списка.
     /// @param[in] path  абсолютный путь выбранного файла
     void fileRequested(const QString &path);
+    /// @brief Список изменился.
+    void changed();
 
 private:
     /// @brief Записывает список в настройки (все `m_maxCount` ключей; пустые — пустыми строками).
@@ -71,7 +83,7 @@ private:
     /// Пути, первый — самый свежий.
     QStringList     m_files;
     /// Наибольшее число файлов.
-    int             m_maxCount = 4;
+    int             m_maxCount = 10;
     /// Меню, в которое вставляются пункты (не владеет).
     QMenu          *m_menu = nullptr;
     /// Пункт меню, перед которым вставлять.

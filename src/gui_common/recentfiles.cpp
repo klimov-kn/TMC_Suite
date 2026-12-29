@@ -4,6 +4,7 @@
 /// Часть модуля «Общий слой интерфейса», библиотека `tmc_gui_common`.
 /// @see https://www.tamic.ru/docs/code/gui-common.html#recent-files
 #include "recentfiles.h"
+#include "welcomepanel.h"
 
 #include <QAction>
 #include <QFileInfo>
@@ -92,6 +93,7 @@ void TmcRecentFiles::load()
             m_files.append(path);
     }
     rebuildMenu();
+    emit changed();
 }
 
 void TmcRecentFiles::save()
@@ -115,6 +117,33 @@ void TmcRecentFiles::add(const QString &path)
         m_files.removeLast();
     save();
     rebuildMenu();
+    emit changed();
+}
+
+void TmcRecentFiles::remove(const QString &path)
+{
+    if (!m_files.removeIf([&path](const QString &f) { return samePath(f, path); }))
+        return;
+    save();
+    rebuildMenu();
+    emit changed();
+}
+
+void TmcRecentFiles::clear()
+{
+    m_files.clear();
+    save();
+    rebuildMenu();
+    emit changed();
+}
+
+void TmcRecentFiles::showIn(WelcomePanel *panel)
+{
+    connect(this, &TmcRecentFiles::changed, panel, [this, panel]() { panel->setFiles(m_files); });
+    connect(panel, &WelcomePanel::openRequested, this, &TmcRecentFiles::fileRequested);
+    connect(panel, &WelcomePanel::removeRequested, this, &TmcRecentFiles::remove);
+    connect(panel, &WelcomePanel::clearRequested, this, &TmcRecentFiles::clear);
+    panel->setFiles(m_files);
 }
 
 void TmcRecentFiles::attachToMenu(QMenu *menu, QAction *before)
@@ -148,11 +177,12 @@ void TmcRecentFiles::rebuildMenu()
     int index = 1;
     for (const QString &path : m_files) {
         // Подпись как в MFC: номер и имя файла.
-        QAction *a = new QAction(QStringLiteral("&%1 %2")
-                                     .arg(index++)
+        QAction *a = new QAction(QStringLiteral("%1 %2")
+                                     .arg(index < 10 ? QStringLiteral("&%1").arg(index) : QString::number(index))
                                      .arg(QFileInfo(path).fileName()
                                               .replace(QLatin1Char('&'), QStringLiteral("&&"))),
                                  m_menu);
+        ++index;
         a->setToolTip(path);
         connect(a, &QAction::triggered, this, [this, path]() { emit fileRequested(path); });
         m_menu->insertAction(m_before, a);

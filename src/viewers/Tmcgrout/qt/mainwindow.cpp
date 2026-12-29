@@ -21,7 +21,9 @@
 #include <QStatusBar>
 #include <QToolBar>
 
+#include "filedrop.h"
 #include "mfcviewwidget.h"
+#include "welcomepanel.h"
 #include "printsupport.h"
 #include "recentfiles.h"
 #include "pathcheck.h"
@@ -253,6 +255,16 @@ MainWindow::MainWindow(QWidget *parent)
     // программа может перестать отвечать после перетаскивания.
     tmcui::installMouseGrabWatchdog(this);
     updateMenuForDocument();
+
+    m_recent->showIn(new WelcomePanel(m_mdi, [this]() { onOpenDocument(); }));
+    filedrop::Options drop;
+    drop.suffixes = {QStringLiteral("soc"), QStringLiteral("$oc"), QStringLiteral("s"), QStringLiteral("s2p"), QStringLiteral("s4p"), QStringLiteral("s6p"), QStringLiteral("s8p"), QStringLiteral("tab")};
+    drop.many = true;
+    drop.open = [this](const QStringList &files) {
+        for (const QString &file : files)
+            openDocument(file);
+    };
+    filedrop::install(this, drop);
 }
 
 MainWindow::~MainWindow()
@@ -653,6 +665,7 @@ void MainWindow::showMatching()
     settings.view = app->GetProfileInt("Settings", "MatchView", settings.view);
     settings.levelReflection = number("MatchLevelReflection", settings.levelReflection);
     settings.levelTransmission = number("MatchLevelTransmission", settings.levelTransmission);
+    settings.marks = app->GetProfileInt("Settings", "MatchMarks", 1) != 0;
     settings.width = number("MatchWidth", settings.width);
     settings.eps = number("MatchEps", settings.eps);
     const auto save = [app](const MatchSettings &s) {
@@ -662,6 +675,7 @@ void MainWindow::showMatching()
         app->WriteProfileInt("Settings", "MatchView", s.view);
         put("MatchLevelReflection", s.levelReflection);
         put("MatchLevelTransmission", s.levelTransmission);
+        app->WriteProfileInt("Settings", "MatchMarks", s.marks);
         put("MatchWidth", s.width);
         put("MatchEps", s.eps);
     };
@@ -1136,7 +1150,13 @@ void MainWindow::createDocumentWindow(const QString &path, const QString &title)
 
     // Документ хранит только имена файлов: пока задание не посчитано, график пуст — надпись говорит почему.
     new MissingNote(d->widget->viewport(), path, [d]() { return tmcMissingData(d->doc->grdoc); },
-                    [this](const QString &other) { openDocument(other); });
+                    [this](const QString &other) { openDocument(other); }, [v, d]() { return tmcPlotRect(v, d->widget); });
+    // Щелчок по ошибке в подписи кривой открывает пояснение.
+    new CurveErrors(d->widget, [v]() {
+        return TmcMarkerAccess::Faults(v, [](const auto &g) {
+            return tmci18n::tr("элемент S, порт и тип волны %1 %2 — %3 %4", "S element, port and mode %1 %2 - %3 %4").arg(g.nInp1).arg(g.nMod1).arg(g.nInp2).arg(g.nMod2);
+        });
+    });
 
     m_documents.append(d);
     if (m_recent && !path.isEmpty())

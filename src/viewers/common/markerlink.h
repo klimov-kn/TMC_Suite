@@ -13,6 +13,9 @@
 #include "curvename.h"
 #include "markeraccess.h"
 
+#include <QAbstractScrollArea>
+#include <QScrollBar>
+
 /// @brief Читает график вида для маркеров.
 /// @tparam View  `CTMCGROUTView` любого вьювера
 /// @param[in] view  вид
@@ -31,4 +34,15 @@ MarkerGraph tmcMarkerGraph(View *view, bool time)
         g.names << tmcCurveName(view->GetDocument()->grdoc, c.id);
     }
     return g;
+}
+
+/// @brief Область графика на виджете: между осью Y и подписями кривых.
+/// @param[in] view  вид
+/// @param[in] area  виджет графика
+template <class View>
+QRect tmcPlotRect(View *view, const QAbstractScrollArea *area)
+{
+    const tmcmark::Frame f = TmcMarkerAccess::Frame(view);
+    return QRect(QPoint(int(f.left), int(f.top)), QPoint(int(f.right), int(f.bottom)))
+        .translated(-area->horizontalScrollBar()->value(), -area->verticalScrollBar()->value());
 }

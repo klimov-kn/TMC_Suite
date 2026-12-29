@@ -65,6 +65,8 @@ struct MatchSettings
     double levelReflection = -10;
     /// Уровень полосы передачи, дБ.
     double levelTransmission = -3;
+    /// Линия уровня на графике.
+    bool marks = true;
     /// Ширина подводящего волновода, мм; 0 — волна ТЕМ.
     double width = 0;
     /// Проницаемость заполнения подводящей линии.
@@ -143,6 +145,8 @@ private:
     QLabel *m_levelLabel;
     /// Уровень полосы, дБ.
     QDoubleSpinBox *m_level;
+    /// Флажок «Отметки уровня».
+    QCheckBox *m_marks;
     /// Данные рассчитаны X-ядром.
     QCheckBox *m_xKernel;
     /// Строка параметров согласующей цепи.

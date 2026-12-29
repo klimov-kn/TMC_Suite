@@ -15,5 +15,9 @@ QString tmcAxisName(const char *name);
 /// @brief То же для рисования через `CDC::TextOut`: строка в CP1251, живёт до конца программы.
 const char *tmcAxisText(const char *name);
 
+/// @brief Короткий текст ошибки для подписи кривой: строка в CP1251, живёт до конца программы.
+/// @param[in] caption  подпись, составленная документом (`Error_…`)
+const char *tmcErrorText(const char *caption);
+
 /// @brief Текст, собранный кодом MFC для графика или строки состояния (CP1251), в строку Qt.
 QString tmcDrawnText(const char *text);

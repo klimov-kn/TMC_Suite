@@ -4,13 +4,11 @@
 /// Тексты и место ошибки готовит errorhelp.h, здесь только показ.
 #pragma once
 
+#include "detailsdialog.h"
 #include "errorhelp.h"
 
-#include <QDialog>
 #include <QLabel>
 #include <QVector>
-
-class QPushButton;
 
 /// Сообщение расчёта и задание, к которому оно относится.
 struct KernelProblem {
@@ -45,7 +43,7 @@ private:
 };
 
 /// @brief Окно с сообщением: исходный текст, описание, что сделать, место в задании.
-class ErrorDialog : public QDialog
+class ErrorDialog : public DetailsDialog
 {
     Q_OBJECT
 public:
@@ -55,23 +53,9 @@ public:
     /// @param[in] current   номер показываемого сообщения, с 0
     void setProblems(const QVector<KernelProblem> &problems, int current);
 
-private:
-    void showCurrent();
-    void step(int delta);
-    void copyText();
+protected:
+    Page page(int index) const override;
 
+private:
     QVector<KernelProblem> m_problems;
-    int          m_current = 0;
-    QLabel      *m_title = nullptr;
-    QLabel      *m_message = nullptr;
-    QLabel      *m_meaningTitle = nullptr;
-    QLabel      *m_meaning = nullptr;
-    QLabel      *m_fixTitle = nullptr;
-    QLabel      *m_fix = nullptr;
-    QLabel      *m_placeTitle = nullptr;
-    QLabel      *m_code = nullptr;
-    QLabel      *m_note = nullptr;
-    QLabel      *m_count = nullptr;
-    QPushButton *m_prev = nullptr;
-    QPushButton *m_next = nullptr;
 };

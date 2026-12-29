@@ -265,6 +265,16 @@ void TestPolarWindow::orientationAndLevel()
         const QColor q = image.pixelColor((c->toScreen(c->pointAt(a, std::pow(10.0, -3 / 20.0))) * scale).toPoint());
         QVERIFY2(q.green() > 200 && q.red() < 80, qPrintable(q.name()));
     }
+    // «Отметки уровня» выключены: кружков и окружности уровня нет, числа в таблице остались.
+    auto *marks = w->findChild<QCheckBox *>(QStringLiteral("levelMarks"));
+    QVERIFY(marks && marks->isChecked());
+    const QString width = lobe(*w, 0, 3);
+    marks->click();
+    const QImage clean = c->grab().toImage();
+    QVERIFY(clean != image);
+    QCOMPARE(lobe(*w, 0, 3), width);
+    marks->click();
+    QCOMPARE(c->grab().toImage(), image);
     if (const QString dir = qEnvironmentVariable("TMC_SHOTS"); !dir.isEmpty()) {
         w->grab().save(dir + QStringLiteral("/polar_one.png"));
         QScopedPointer<PolarWindow> many(windowWith({array(0, 10, 0, -180, 180, 1801), array(1, 5, 10, -180, 180, 1801), array(2, 3, -20, -180, 180, 1801, false)}));

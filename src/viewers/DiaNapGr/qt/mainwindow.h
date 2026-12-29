@@ -189,6 +189,8 @@ private:
     class MfcQtHost     *m_statusHost = nullptr;  // хозяин этой строки состояния
     /// Блок графиков в окне Viewport.
     class ViewportPanel *m_viewport = nullptr;
+    /// Список недавних файлов.
+    class TmcRecentFiles *m_recent = nullptr;
     /// Меню Window.
     QMenu               *m_windowMenu = nullptr;
 };

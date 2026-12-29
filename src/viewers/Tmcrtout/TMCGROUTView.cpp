@@ -1320,6 +1320,11 @@ void CTMCGROUTView::OnDrawGraph3(CDC *pDC, int i)
 										pDoc->grdoc.psGraph[i].nInp1, tmclabel::axis( "scattered" ));
 	};
 
+   // Подпись с ошибкой: коротко, красным; щелчок по ней открывает пояснение (curveerrors.h).
+   const bool bError = tmclabel::isError( pDoc->grdoc.psGraph[i].szGrapPodp );
+   if( bError ) text.Format("- %s", tmclabel::error( pDoc->grdoc.psGraph[i].szGrapPodp ));
+   tmclabel::ErrorStyle<CTMCGROUTDoc> errorStyle( pDoc, bError, pDC->IsPrinting() );
+
    VTextOut( pDC,  nX1+400, nY1,text);
    graphFit.Legend( 400 + nTextWidth, -nY + 400 );
 
