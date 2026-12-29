@@ -113,6 +113,8 @@ public:
 	/// @brief Уничтожает объект; действий нет.
 	virtual ~cIzl();
 
+	/// @brief Возвращает вид ДН излучателя: `TMC_IZL_DIRPATTYPE_*`; пустая строка ДН — `TMC_IZL_DIRPATTYPE_ALL`.
+	int GetnTypeEmitterDirectPat( void ) const { return nTypeEmitterDirectPat; }
 private:
 	/// Конец сектора излучения, радианы (из FiMax файла `.DAT`, градусы).
 	double dFimax;

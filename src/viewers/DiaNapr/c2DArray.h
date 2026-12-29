@@ -17,9 +17,24 @@
 
 #include "cIzl.h"
 #include "windows.h"
+#include <atomic>
+#include <vector>
 
 /// Размер буферов имён файлов, текстов ошибок и выражения ДН элемента, символов.
 #define TMC_C2DARRAY_MAX_STRING 1000
+
+/// @brief Излучатель, подготовленный к сумме полей: всё, что не зависит от направления, посчитано один раз.
+struct TmcDnEmitter
+{
+	double dAmplituda;	///< амплитуда A
+	double dFaza;		///< фаза, радианы
+	double dKr;			///< 2*pi*F*r (на скорость света делится в сумме)
+	double dAlfa;		///< полярный угол излучателя, радианы
+	double dFimin;		///< начало сектора, приведённое к 0..2*pi
+	double dWidth;		///< ширина сектора, радианы
+	int nType;			///< вид ДН: `TMC_IZL_DIRPATTYPE_*`
+	BOOL bFull;			///< TRUE — излучает во все стороны, сектор не проверяется
+};
 
 /// @brief Плоская (2D) решётка излучателей: ДН в дальней зоне, нормировка, КНД, КИП, девиации.
 ///
@@ -37,7 +52,8 @@
 /// Решётка из больше чем `nMaxTemporary` (400) излучателей считается «большой»: другая сетка
 /// углов, вместо КИП — излучённая мощность, ДН хранится во временном файле-кэше.
 /// @note Потоки: объект не защищён; в TMC_DN расчёт идёт в потоке `ReadDocFileW_Thread1`,
-/// а окно прогресса из главного потока только читает `iN` и `GetnIzl()`.
+/// а окно прогресса из главного потока только читает `iN` и `GetnIzl()`. Направления одной ДН
+/// считаются в нескольких потоках (`nThreads`); числа от их количества не зависят.
 /// @see https://www.tamic.ru/docs/code/tmc-dn.html#array-model
 /// @see https://www.tamic.ru/docs/theory/radiation.html#arrays
 class c2DArray  
@@ -55,9 +71,10 @@ public:
 	/// @warning Имя обратно смыслу: TRUE означает, что КИП *не* вычисляется.
 	/// @see https://www.tamic.ru/docs/code/tmc-dn.html#large-arrays
 	BOOL IsCalculateKip( void );
-	/// Номер текущей точки сетки углов в цикле расчёта ДН (0..`nAngle`); окно прогресса
-	/// показывает `iN/10` процентов (рассчитано на 1000 точек большой решётки).
-	int iN;
+	/// Сколько точек сетки углов уже посчитано (0..`nAngle`); окно прогресса показывает `100*iN/nAngle` процентов.
+	std::atomic<int> iN;
+	/// Число потоков счёта ДН: 0 — по процессору (два ядра остаются окну и другим программам), 1 — без потоков.
+	inline static int nThreads = 0;
 	/// @brief Возвращает нормирующий множитель `dMax`: модуль ДН |F| = `GetdAmplitudeDiagrNapr(i)` * `dMax`.
 	/// @return Для N <= 400 — 1.001 * max|F| на мелкой сетке нормировки; для N > 400 — максимум
 	///         |F| на сетке графика; -1 — ДН ещё не нормировалась.
@@ -220,6 +237,7 @@ private:
 	/// @brief Записывает кэш ДН `<.DAT>_Temp<0|1>` и (для N >= 400) его подпись `.chk`; ставит `bIsInitialData`.
 	///
 	/// Строка кэша: угол (градусы), ненормированный модуль, нормированный модуль, фаза (градусы).
+	/// Вторая строка подписи — КНД и излучённая мощность (N > 400): при повторном открытии они не считаются.
 	/// Папка только для чтения — не ошибка (кэш просто не пишется).
 	void WriteTemporaryFile( void );
 	/// TRUE — ДН посчитана и сохранена (или сохранение не удалось). У большой решётки после
@@ -252,28 +270,30 @@ private:
 	/// @see https://www.tamic.ru/docs/theory/radiation.html#directivity
 	/// @see https://www.tamic.ru/docs/theory/radiation.html#efficiency
 	void NormirovkaDiagrNapr( void );
-	/// @brief Возвращает мнимую часть поля решётки в направлении `dAngle`: сумма A_i(phi)*sin(phi_i + k*r_i*cos(phi - alpha_i)).
-	/// @param[in] dAngle направление, радианы
-	/// @return Im F (без общей ДН элемента); 0 — ошибка или нет излучателей.
-	/// @see https://www.tamic.ru/docs/code/tmc-dn.html#array-factor
-	double CalculateImageDN( double dAngle );
-	/// @brief Возвращает действительную часть поля решётки в направлении `dAngle`: сумма A_i(phi)*cos(phi_i + k*r_i*cos(phi - alpha_i)).
+	/// @brief Готовит излучатели к сумме (`vEmitter`): расстояние, полярный угол и сектор — один раз, а не на каждое направление.
+	void PrepareEmitter( void );
+	/// @brief Поле решётки в направлении `dAngle`: сумма A_i(phi)*exp(j*(phi_i + k*r_i*cos(phi - alpha_i))).
 	///
-	/// A_i(phi) — амплитуда излучателя с его ДН и сектором (`cIzl::GetdAmplituda(phi)`),
+	/// A_i(phi) — амплитуда излучателя с его ДН и сектором (как `cIzl::GetdAmplituda(phi)`),
 	/// phi_i — его фаза, (r_i, alpha_i) — полярные координаты, k = 2*pi*F/c, c = 299792458 м/с.
-	/// @param[in] dAngle направление, радианы
-	/// @return Re F (без общей ДН элемента); 0 — ошибка или нет излучателей.
+	/// Порядок сложения — порядок излучателей в файле. Данные объекта не меняет, вызывается из нескольких потоков.
+	/// @param[in]  dAngle  направление, радианы
+	/// @param[out] pdReal  Re F (без общей ДН элемента)
+	/// @param[out] pdImage Im F
 	/// @see https://www.tamic.ru/docs/code/tmc-dn.html#array-factor
 	/// @see https://www.tamic.ru/docs/theory/radiation.html#far-field
-	double CalculateRealDN( double dAngle );
-	/// @brief Как `CalculateImageDN`, но для опорной решётки КИП: амплитуды 1, фазы 0, без ДН и секторов излучателей.
-	/// @param[in] dAngle направление, радианы
-	/// @return Im F0.
-	double CalculateImageDN_ForKip( double dAngle );
-	/// @brief Как `CalculateRealDN`, но для опорной решётки КИП: амплитуды 1, фазы 0, без ДН и секторов излучателей.
-	/// @param[in] dAngle направление, радианы
-	/// @return Re F0.
-	double CalculateRealDN_ForKip( double dAngle );
+	void CalculateField( double dAngle, double *pdReal, double *pdImage ) const;
+	/// @brief Как `CalculateField`, но для опорной решётки КИП: амплитуды 1, фазы 0, без ДН и секторов излучателей.
+	void CalculateField_ForKip( double dAngle, double *pdReal, double *pdImage ) const;
+	/// @brief Сколько потоков дать циклу из `n` направлений.
+	/// @return 1 — счёт короткий или ДН излучателя задана произвольным выражением (библиотека выражений одна на программу).
+	int GetnThreads( int n ) const;
+	/// Излучатели, подготовленные `PrepareEmitter`; живут только во время расчёта.
+	std::vector<TmcDnEmitter> vEmitter;
+	/// КНД, прочитанный из подписи кэша, разы; 0 — ДН не из кэша или подпись прежней версии (без КНД).
+	double dKndCache;
+	/// Излучённая мощность, прочитанная из подписи кэша.
+	double dPowerCache;
 	/// @brief Освобождает массивы сетки углов и ДН; `nAngle` = 0.
 	void DeleteAngle( void );
 	/// @brief Выделяет массивы на `nAngle` точек и задаёт сетку 0..pi с равным шагом.

@@ -18,6 +18,50 @@
 #include <Typedef.h>
 #include <EXPR.H>
 #include "c2DArray.h"
+#include <cfenv>
+#include <system_error>
+#include <thread>
+
+/// @brief Выполняет `body(i)` для i = 0..n-1 в нескольких потоках; вызывающий поток тоже считает.
+///
+/// Режим округления и точность сопроцессора берутся у вызывающего потока: иначе sin и cos в новых
+/// потоках могли бы отличаться в последнем знаке.
+/// @param[in] n        число шагов
+/// @param[in] nThread  число потоков; 1 — обычный цикл
+/// @param[in] body     шаг; пишет только в свои ячейки и не бросает исключений
+template<class F> static void TmcDnParallel( int n, int nThread, const F &body )
+{
+	if( nThread < 2 )
+	{
+		for( int i = 0; i < n; i++ ) body( i );
+		return;
+	};
+	std::fenv_t env;
+	std::fegetenv( &env );
+	const int nPart = ( n/( nThread*8 ) > 1 ) ? n/( nThread*8 ) : 1;
+	std::atomic<int> nNext( 0 );
+	auto work = [&]()
+	{
+		std::fesetenv( &env );
+		for( int i0; ( i0 = nNext.fetch_add( nPart ) ) < n; )
+			for( int i = i0; ( i < i0 + nPart )&&( i < n ); i++ ) body( i );
+	};
+	std::vector<std::thread> pool;
+	try
+	{
+		pool.reserve( nThread - 1 );
+		for( int i = 1; i < nThread; i++ ) pool.emplace_back( work );
+	}
+	catch( const std::exception & ) {}		// потоков больше не дают — считают те, что есть
+	work();
+	for( std::thread &t : pool ) t.join();
+}
+
+/// @brief Проверяет, что общая ДН элемента — единица: в файле строка «1.» с переводом строки.
+static BOOL TmcDnIsUnit( const char *sz )
+{
+	return ( strncmp( sz, "1.", 2 ) == 0 )&&( strspn( sz + 2, " \t\r\n" ) == strlen( sz + 2 ) );
+}
 
 // S-50: podpis kesha DN - versiya formata kesha, razmer i vremya .DAT, chislo izluchatelei, chastota
 /// @brief Строит подпись кэша ДН: версия формата кэша, размер и время записи `.DAT`, число излучателей, частота.
@@ -70,6 +114,7 @@ c2DArray::c2DArray()
 	InitAngle();
 	dKnd = FLT_MIN;
 	dKip = FLT_MIN;
+	dKndCache = dPowerCache = 0.;
 	expr_set_angle( EXPR_RADIAN );
 	return;
 }
@@ -109,6 +154,7 @@ void c2DArray::DeleteData()
 	bIsError = FALSE;
 	dKnd = FLT_MIN;
 	dKip = FLT_MIN;
+	dKndCache = dPowerCache = 0.;
 	return;
 }
 
@@ -503,8 +549,11 @@ void c2DArray::CalculateDiagrNapr()
 	if( (nAngle < 2)||( pdRealDN == NULL )||( pdImageDN == NULL ) ) return;
 	if( (nIzl > nMaxTemporary)&&bIsInitialData ) return;
 
-	double dReal, dImage, r1;
+	double r1;
 	char szBuf1[TMC_C2DARRAY_MAX_STRING];
+
+	dKndCache = dPowerCache = 0.;
+	PrepareEmitter();
 
 	// Большая решётка с годным кэшем: ДН (ненормированная) читается из файла, сетка углов —
 	// тоже из кэша; негодный кэш удаляется и ДН считается заново на прежней сетке.
@@ -525,50 +574,49 @@ void c2DArray::CalculateDiagrNapr()
 			snprintf( szChk, TMC_C2DARRAY_MAX_STRING, "%s.chk", szFileNameTemp );
 			remove( szChk );
 			for( iA = 0; iA < nAngle; iA++ ) pdAngle[ iA ] = pdAngleSave[ iA ];
+			dKndCache = dPowerCache = 0.;
 		};
 		delete []pdAngleSave;
 	}
 	if( !bFromCache )
 	{				
-		// Сумма полей излучателей в каждой точке сетки: F = r1(phi) * (Re + j*Im);
-		// r1 — общая ДН элемента (выражение от f), для "1." множитель опущен.
-		if( strcmp("1.", szOneExpression) == 0 )
+		// Поле в каждой точке сетки: F = r1(phi) * (Re + j*Im); r1 — общая ДН элемента (выражение от f),
+		// для "1." множитель опущен. Библиотека выражений одна на программу, поэтому r1 — до потоков.
+		std::vector<double> vR1;
+		if( !TmcDnIsUnit( szOneExpression ) )
 		{
-			for( iN = 0; iN < nAngle; iN++)
-			{
-				dReal  = CalculateRealDN( pdAngle[ iN ] );
-				dImage = CalculateImageDN( pdAngle[ iN ] );
-				pdRealDN[ iN ] = sqrt( dReal*dReal + dImage*dImage );
-				pdImageDN[ iN ] = atan2( dImage, dReal );
-			};
-		}
-		else
-		{
-			for( iN = 0; iN < nAngle; iN++)
+			vR1.resize( nAngle );
+			for( int i = 0; i < nAngle; i++ )
 			{
 				// Переменная f библиотеки выражений = угол точки, радианы (печатается с 6 значащими цифрами).
-				sprintf( szBuf1, "f=(%lg);", pdAngle[ iN ]);
-				if( i1nte_atof_1( szBuf1, &r1 ) != 0 )
+				sprintf( szBuf1, "f=(%lg);", pdAngle[ i ]);
+				if( ( i1nte_atof_1( szBuf1, &r1 ) != 0 )||( i1nte_atof_1( szOneExpression, &r1 ) != 0 ) )
 				{
 					bIsError = TRUE;
 					sprintf( szError, "Error when calculate expression for one Directional Pattern {%s}", expr_get_error());
 					return;
 				};
-				if( i1nte_atof_1( szOneExpression, &r1 ) != 0 )
-				{
-					bIsError = TRUE;
-					sprintf( szError, "Error when calculate expression for one Directional Pattern {%s}", expr_get_error());
-					return;
-				};
-				dReal  = r1*CalculateRealDN( pdAngle[ iN ] );
-				dImage = r1*CalculateImageDN( pdAngle[ iN ] );
-				pdRealDN[ iN ] = sqrt( dReal*dReal + dImage*dImage );
-				pdImageDN[ iN ] = atan2( dImage, dReal );
+				vR1[ i ] = r1;
 			};
 		};
+		iN = 0;
+		TmcDnParallel( nAngle, GetnThreads( nAngle ), [&]( int i )
+		{
+			double dReal, dImage;
+			CalculateField( pdAngle[ i ], &dReal, &dImage );
+			if( !vR1.empty() )
+			{
+				dReal  = vR1[ i ]*dReal;
+				dImage = vR1[ i ]*dImage;
+			};
+			pdRealDN[ i ] = sqrt( dReal*dReal + dImage*dImage );
+			pdImageDN[ i ] = atan2( dImage, dReal );
+			iN++;
+		} );
 	};
 
 	NormirovkaDiagrNapr();
+	std::vector<TmcDnEmitter>().swap( vEmitter );
 
 	return;
 }
@@ -667,93 +715,88 @@ void c2DArray::DeleteAngle()
 	};
 }
 
-double c2DArray::CalculateRealDN(double dAngle)
+void c2DArray::PrepareEmitter()
 {
-	if( bIsError ) return 0.;
-	if( (nIzl < 1)||( pcIzl == NULL ) ) return 0.;
-
-	int i;
-	double d, a, f, x, y, c, alf1;
-
-	for( i = 0, d = 0.0; i < nIzl; i++)
+	vEmitter.clear();
+	if( bIsError||( nIzl < 1 )||( pcIzl == NULL ) ) return;
+	vEmitter.resize( nIzl );
+	const double d2Pi = 2.*3.14159265358979323846;
+	for( int i = 0; i < nIzl; i++ )
 	{
-		a = pcIzl[i].GetdAmplituda( dAngle );
-		f = pcIzl[i].GetdFaza();
-		x = pcIzl[i].GetdXcoordinata();
-		y = pcIzl[i].GetdYcoordinata();
-		c = sqrt( x*x +y*y );
-		alf1 = atan2( y, x );
+		TmcDnEmitter &e = vEmitter[ i ];
+		const double x = pcIzl[i].GetdXcoordinata(), y = pcIzl[i].GetdYcoordinata();
+		e.dAmplituda = pcIzl[i].GetdAmplituda();
+		e.dFaza = pcIzl[i].GetdFaza();
+		e.dKr = 2*3.141592653589*dFreq*sqrt( x*x + y*y );
+		e.dAlfa = atan2( y, x );
+		e.nType = pcIzl[i].GetnTypeEmitterDirectPat();
+		// Сектор — как в cIzl::bIsAngleInDiapazon.
+		e.dWidth = pcIzl[i].GetdFimax() - pcIzl[i].GetdFimin();
+		if( e.dWidth < 0. ) e.dWidth += d2Pi;
+		e.bFull = ( strlen( pcIzl[i].GetcsEmitterDirectPat() ) < 1 )||( e.dWidth >= d2Pi - 1e-12 );
+		e.dFimin = fmod( pcIzl[i].GetdFimin(), d2Pi );
+		if( e.dFimin < 0. ) e.dFimin += d2Pi;
+	};
+}
+
+void c2DArray::CalculateField( double dAngle, double *pdReal, double *pdImage ) const
+{
+	const double d2Pi = 2.*3.14159265358979323846;
+	const double dSin = sin( dAngle ), dCos = cos( dAngle );
+	double dRe = 0.0, dIm = 0.0;
+	const int n = (int)vEmitter.size();
+
+	for( int i = 0; i < n; i++ )
+	{
+		const TmcDnEmitter &e = vEmitter[ i ];
+		double a = 1.;
+		if( fabs( e.dAmplituda ) < FLT_MIN ) a = 0.;
+		else
+		{
+			BOOL bInside = e.bFull;
+			if( !bInside )
+			{
+				double dA = fmod( dAngle - e.dFimin, d2Pi );
+				if( dA < 0. ) dA += d2Pi;
+				bInside = ( dA <= e.dWidth + 1e-12 )||( dA >= d2Pi - 1e-12 );
+			};
+			if( !bInside ) a = FLT_MIN;
+			else if( e.nType == TMC_IZL_DIRPATTYPE_SIN ) a = dSin;
+			else if( e.nType == TMC_IZL_DIRPATTYPE_COS ) a = dCos;
+			else if( e.nType == TMC_IZL_DIRPATTYPE_ARB ) a = pcIzl[i].dGetDirectionalPatternEmitter( dAngle );
+			a *= e.dAmplituda;
+		};
 		// Набег фазы излучателя в направлении phi: k * r * cos(phi - alpha), k = 2*pi*F/c.
-		d += a*cos( f + 2*3.141592653589*dFreq*c*cos( dAngle - alf1 )/299792458. );
-	}
-
-	return d;
+		const double f = e.dFaza + e.dKr*cos( dAngle - e.dAlfa )/299792458.;
+		dRe += a*cos( f );
+		dIm += a*sin( f );
+	};
+	*pdReal = dRe;
+	*pdImage = dIm;
 }
 
-double c2DArray::CalculateImageDN(double dAngle)
+void c2DArray::CalculateField_ForKip( double dAngle, double *pdReal, double *pdImage ) const
 {
-	if( bIsError ) return 0.;
-	if( (nIzl < 1)||( pcIzl == NULL ) ) return 0.;
-
-	int i;
-	double d, a, f, x, y, c, alf1;
-
-	for( i = 0, d = 0.0; i < nIzl; i++)
+	double dRe = 0.0, dIm = 0.0;
+	for( const TmcDnEmitter &e : vEmitter )
 	{
-		a = pcIzl[i].GetdAmplituda( dAngle );
-		f = pcIzl[i].GetdFaza();
-		x = pcIzl[i].GetdXcoordinata();
-		y = pcIzl[i].GetdYcoordinata();
-		c = sqrt( x*x +y*y );
-		alf1 = atan2( y, x );
-		d += a*sin( f + 2*3.141592653589*dFreq*c*cos( dAngle - alf1 )/299792458. );
-	}
-
-	return d;
+		const double f = e.dKr*cos( dAngle - e.dAlfa )/299792458.;
+		dRe += cos( f );
+		dIm += sin( f );
+	};
+	*pdReal = dRe;
+	*pdImage = dIm;
 }
 
-double c2DArray::CalculateRealDN_ForKip(double dAngle)
+int c2DArray::GetnThreads( int n ) const
 {
-	if( bIsError ) return 0.;
-	if( (nIzl < 1)||( pcIzl == NULL ) ) return 0.;
-
-	int i;
-	double d, a, f, x, y, c, alf1;
-
-	for( i = 0, d = 0.0; i < nIzl; i++)
-	{
-		a = 1.;
-		f = 0.;
-		x = pcIzl[i].GetdXcoordinata();
-		y = pcIzl[i].GetdYcoordinata();
-		c = sqrt( x*x +y*y );
-		alf1 = atan2( y, x );
-		d += a*cos( f + 2*3.141592653589*dFreq*c*cos( dAngle - alf1 )/299792458. );
-	}
-
-	return d;
-}
-
-double c2DArray::CalculateImageDN_ForKip(double dAngle)
-{
-	if( bIsError ) return 0.;
-	if( (nIzl < 1)||( pcIzl == NULL ) ) return 0.;
-
-	int i;
-	double d, a, f, x, y, c, alf1;
-
-	for( i = 0, d = 0.0; i < nIzl; i++)
-	{
-		a = 1.;
-		f = 0.;
-		x = pcIzl[i].GetdXcoordinata();
-		y = pcIzl[i].GetdYcoordinata();
-		c = sqrt( x*x +y*y );
-		alf1 = atan2( y, x );
-		d += a*sin( f + 2*3.141592653589*dFreq*c*cos( dAngle - alf1 )/299792458. );
-	}
-
-	return d;
+	for( const TmcDnEmitter &e : vEmitter )
+		if( e.nType == TMC_IZL_DIRPATTYPE_ARB ) return 1;
+	if( nThreads > 0 ) return nThreads;
+	const int nCpu = (int)std::thread::hardware_concurrency();
+	const double dMaxThread = ( nCpu > 3 ) ? nCpu - 2 : 1;
+	const double dUseful = (double)n*(double)vEmitter.size()/20000.;	// короче - запуск потока дольше его счёта
+	return ( dUseful < 2. ) ? 1 : (int)( ( dUseful < dMaxThread ) ? dUseful : dMaxThread );
 }
 
 // B-12 (26.10.2026): KND and KIP of the 2D task on a grid fine enough for the beam, one algorithm for any N.
@@ -764,8 +807,7 @@ void c2DArray::NormirovkaDiagrNapr()
 	if( (nAngle < 2)||( pdRealDN == NULL )||( pdImageDN == NULL ) ) return;
 
 	int i, nFine;
-	double x, y, r, r1, dAng, dStep, dRmax, dPow, dMaxKip, dIntKip;
-	BOOL bExpr;
+	double x, y, r, r1, dStep, dRmax, dMaxKip, dIntKip;
 
 	if( !IsNormirovka )
 	{
@@ -783,36 +825,61 @@ void c2DArray::NormirovkaDiagrNapr()
 		r = 64.*2*3.141592653589*dFreq*dRmax/299792458.;
 		if( r + 1. > (double)nFine ) nFine = ( r + 1. > 4000000. ) ? 4000000 : (int)( r + 1. );
 		if( nFine < 16 ) nFine = 16;
-		bExpr = ( strcmp( "1.", szOneExpression ) != 0 );
 		dStep = 2*3.141592653589/nFine;
 		// Интегрирование по 0..2*pi методом прямоугольников: dKnd накапливает интеграл |F|^2,
-		// dMax — максимум |F|^2; для N <= 400 то же для опорной решётки КИП.
-		for( i = 0, dMax = 0.0, dKnd = 0.0, dMaxKip = 0.0, dIntKip = 0.0; i < nFine; i++ )
+		// dMax — максимум |F|^2; для N <= 400 то же для опорной решётки КИП. Мощность по направлениям
+		// считается в потоках, а складывается потом по порядку: сумма не зависит от числа потоков.
+		const BOOL bKip = !IsCalculateKip();	// KIP: the uniform in-phase array of the same geometry (N <= 400, as before)
+		const BOOL bFromCache = !bKip&&( dKndCache > 0. )&&( dPowerCache > 0. );
+		dMax = dKnd = dMaxKip = dIntKip = 0.0;
+		if( bFromCache )
 		{
-			dAng = i*dStep;
-			r1 = 1.;
-			if( bExpr )
+			dKnd = dPowerCache;
+			dMax = 1.;							// КНД уже известен; ниже dMax станет максимумом графика
+		}
+		else
+		{
+			std::vector<double> vR1, vPow( nFine ), vPowKip( bKip ? nFine : 0 );
+			if( !TmcDnIsUnit( szOneExpression ) )
 			{
-				expr_set_per( (char *)"f", 1, (_real)dAng );
-				if( i1nte_atof_1( szOneExpression, &r1 ) != 0 )
+				vR1.resize( nFine );
+				for( i = 0; i < nFine; i++ )
 				{
-					bIsError = TRUE;
-					sprintf( szError, "Error when calculate expression for one Directional Pattern {%s}", expr_get_error());
-					return;
+					expr_set_per( (char *)"f", 1, (_real)( i*dStep ) );
+					if( i1nte_atof_1( szOneExpression, &r1 ) != 0 )
+					{
+						bIsError = TRUE;
+						sprintf( szError, "Error when calculate expression for one Directional Pattern {%s}", expr_get_error());
+						return;
+					};
+					vR1[ i ] = r1;
 				};
 			};
-			x = r1*CalculateRealDN( dAng );
-			y = r1*CalculateImageDN( dAng );
-			dPow = x*x + y*y;
-			dKnd += dPow*dStep;
-			if( dPow > dMax ) dMax = dPow;
-			if( !IsCalculateKip() )		// KIP: the uniform in-phase array of the same geometry (N <= 400, as before)
+			TmcDnParallel( nFine, GetnThreads( nFine ), [&]( int k )
 			{
-				x = CalculateRealDN_ForKip( dAng );
-				y = CalculateImageDN_ForKip( dAng );
-				dPow = x*x + y*y;
-				dIntKip += dPow*dStep;
-				if( dPow > dMaxKip ) dMaxKip = dPow;
+				double dRe, dIm;
+				CalculateField( k*dStep, &dRe, &dIm );
+				if( !vR1.empty() )
+				{
+					dRe = vR1[ k ]*dRe;
+					dIm = vR1[ k ]*dIm;
+				};
+				vPow[ k ] = dRe*dRe + dIm*dIm;
+				if( bKip )
+				{
+					CalculateField_ForKip( k*dStep, &dRe, &dIm );
+					vPowKip[ k ] = dRe*dRe + dIm*dIm;
+				};
+			} );
+			for( i = 0; i < nFine; i++ )
+			{
+				dKnd += vPow[ i ]*dStep;
+				if( vPow[ i ] > dMax ) dMax = vPow[ i ];
+				if( bKip )
+				{
+					dIntKip += vPowKip[ i ]*dStep;
+					if( vPowKip[ i ] > dMaxKip ) dMaxKip = vPowKip[ i ];
+				};
 			};
 		};
 		if( !( dMax > DBL_MIN )||!_finite( dMax )||!( dKnd > 0. )||!_finite( dKnd ) )	// S-53
@@ -826,7 +893,7 @@ void c2DArray::NormirovkaDiagrNapr()
 			// Большая решётка: КНД = 2*pi*max|F|^2 / интеграл |F|^2; нормировка графика — на его
 			// собственный максимум на сетке графика (dMax = max |F|).
 			dKip = dKnd;						// N > 400: "Kip" is the emitted power, Integral |F|^2 (as before)
-			dKnd = 2*3.141592653589*dMax/dKnd;
+			dKnd = bFromCache ? dKndCache : 2*3.141592653589*dMax/dKnd;
 			for( i = 0, r = 0.0; i < nAngle; i++ )
 			{
 				if( !_finite( pdRealDN[ i ] ) ) r = -1.;	// S-53
@@ -1275,6 +1342,13 @@ void c2DArray::WriteTemporaryFile()
 	double a, f;
 	CString csBuf;
 
+	// ДН прочитана из этого же файла: перезапись только округляла бы её ещё раз.
+	if( dKndCache > 0. )
+	{
+		bIsInitialData = TRUE;
+		return;
+	};
+
 	{										// S-50: staraya podpis bolshe ne verna
 		char szChk[TMC_C2DARRAY_MAX_STRING];
 		snprintf( szChk, TMC_C2DARRAY_MAX_STRING, "%s.chk", szFileNameTemp );
@@ -1311,6 +1385,7 @@ void c2DArray::WriteTemporaryFile()
 			if( ( fp = fopen( szChk, "w" ) ) != NULL )
 			{
 				fprintf( fp, "%s\n", szSign );
+				if( IsCalculateKip() ) fprintf( fp, "KND %.17g; Power %.17g;\n", dKnd, dKip );
 				fclose( fp );
 			};
 		};
@@ -1373,9 +1448,13 @@ BOOL c2DArray::IsDirectPatSaveInFile()
 		if( ( fp = fopen( szBuf, "r" ) ) == NULL ) return FALSE;
 		szSignFile[0] = '\0';
 		if( fgets( szSignFile, TMC_C2DARRAY_MAX_STRING, fp ) == NULL ) szSignFile[0] = '\0';
+		if( ( fgets( szBuf, TMC_C2DARRAY_MAX_STRING, fp ) == NULL )
+			||( sscanf( szBuf, "KND %lg; Power %lg;", &dKndCache, &dPowerCache ) != 2 )
+			||!_finite( dKndCache )||!_finite( dPowerCache ) ) dKndCache = dPowerCache = 0.;	// подпись прежней версии: посчитать
 		fclose( fp );
 		szSignFile[strcspn( szSignFile, "\r\n" )] = '\0';
-		return ( strcmp( szSign, szSignFile ) == 0 );
+		if( strcmp( szSign, szSignFile ) == 0 ) return TRUE;
+		dKndCache = dPowerCache = 0.;
 	};
 	return FALSE;
 }

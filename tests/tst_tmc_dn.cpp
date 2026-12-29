@@ -9,6 +9,8 @@
 #include "viewerprobe.h"
 
 #include <QPainter>
+#include <array>
+#include <complex>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -64,6 +66,11 @@ private slots:
     void polarSeamAndBigArray();
     /// @brief Файл `.DAT` меняется — полярная диаграмма обновляется, маркер остаётся; настройки сохраняются.
     void polarFollowsFile();
+    /// @brief ДН, КНД и нормировка побитно равны прямой сумме по формуле при любом числе потоков.
+    void threadsKeepNumbers_data();
+    void threadsKeepNumbers();
+    /// @brief Повторное открытие большой решётки берёт КНД из кэша; изменённый файл считается заново.
+    void cacheKeepsDirectivity();
     /// @brief Одна команда открывает все частоты по порядку; лишние файлы не попадают, документы не портятся.
     void openAllFrequencies();
     /// @brief Карта «частота – угол»: строки равны диаграммам, пропуск частот пуст, луч сужается, щелчок выбирает угол.
@@ -436,6 +443,112 @@ void TestTmcDn::polarSeamAndBigArray()
         QVERIFY2(std::fabs(t->item(0, 2)->text().toDouble() - c.width) < 0.06 * c.width, qPrintable(t->item(0, 2)->text()));
         QVERIFY2(std::fabs(t->item(0, 4)->text().toDouble() - c.side) < 0.35, qPrintable(t->item(0, 4)->text()));
     }
+}
+
+/// @brief Модуль и мощность поля прямой суммой, без подготовки излучателей: эталон для `threadsKeepNumbers`.
+static std::complex<double> directSum(const std::vector<std::array<double, 7>> &e, double ghz, double angle)
+{
+    double re = 0, im = 0;
+    for (const auto &[x, y, a, f, from, to, type] : e) {
+        cIzl one;
+        one.SetdAmplituda(a);
+        one.SetdFimin(from);
+        one.SetdFimax(to);
+        char law[3][8] = {"1.", "sin(f)", "cos(f)"};
+        one.SetcsEmitterDirectPat(law[int(type)]);
+        const double amp = one.GetdAmplituda(angle);
+        const double phase = f + 2 * 3.141592653589 * (ghz * 1000000000) * std::sqrt(x * x + y * y) * std::cos(angle - std::atan2(y, x)) / 299792458.;
+        re += amp * std::cos(phase);
+        im += amp * std::sin(phase);
+    }
+    return {re, im};
+}
+
+void TestTmcDn::threadsKeepNumbers_data()
+{
+    QTest::addColumn<int>("count");
+    QTest::newRow("3") << 3;
+    QTest::newRow("60") << 60;
+    QTest::newRow("400") << 400;
+    QTest::newRow("401") << 401;
+    QTest::newRow("900") << 900;
+}
+
+void TestTmcDn::threadsKeepNumbers()
+{
+    QFETCH(int, count);
+    const double ghz = 5.5;
+    std::vector<std::array<double, 7>> e;
+    QByteArray t = "Frequence = 5.5 Ghz;\nN = " + QByteArray::number(count) + ";\n1.\n";
+    const char *law[] = {"1.", "sin(f)", "cos(f)"};
+    const int from[] = {-90, 0, 170, -180, 300}, to[] = {90, 180, -10, 360, 30};
+    for (int i = 0; i < count; ++i) {
+        const int x = (i * 37) % 201 - 100, y = (i * 53) % 181 - 90, a = i % 7, f = (i * 71) % 360 - 180;
+        t += QByteArray::number(i + 1) + "   X = " + QByteArray::number(x) + " mm; Y = " + QByteArray::number(y) + " mm; Amplitude = "
+             + QByteArray::number(a) + "; Faza = " + QByteArray::number(f) + " degree; FiMin = " + QByteArray::number(from[i % 5])
+             + " degree; FiMax = " + QByteArray::number(to[i % 5]) + " degree; " + law[i % 3] + "\n";
+        e.push_back({x / 1000., y / 1000., double(a), f * 3.141592653589 / 180., from[i % 5] * 3.141592653589 / 180.,
+                     to[i % 5] * 3.141592653589 / 180., double(i % 3)});
+    }
+    double knd = 0;
+    for (const int threads : {1, 2, 7, 0}) {
+        const QString path = m_dir.filePath(QStringLiteral("threads_%1_%2.DAT").arg(count).arg(threads));   // свой файл: без кэша
+        probe::writeText(path, t);
+        c2DArray::nThreads = threads;
+        c2DArray d;
+        QByteArray in = path.toLocal8Bit(), out = in + "~~tempDia";
+        d.CalculateDiagrNapr(in.data(), out.data());
+        c2DArray::nThreads = 0;
+        QVERIFY2(!d.IsError(), d.GetError());
+        QCOMPARE(int(d.iN), d.GetnAngle());
+        for (int i = 0; i < d.GetnAngle(); ++i) {
+            const std::complex<double> f = directSum(e, ghz, d.GetdAngle(i));
+            // Те же действия, что в программе: равенство точное, а не «с допуском».
+            QVERIFY2(d.GetdAmplitudeDiagrNapr(i) == std::sqrt(f.real() * f.real() + f.imag() * f.imag()) / d.GetdMax(), qPrintable(QString::number(i)));
+            QVERIFY(d.GetdFazaDiagrNapr(i) == std::atan2(f.imag(), f.real()));
+        }
+        if (threads == 1)
+            knd = d.GetKnd();
+        QVERIFY(d.GetKnd() == knd && knd > 0);
+    }
+}
+
+void TestTmcDn::cacheKeepsDirectivity()
+{
+    writeRow(QStringLiteral("cache.DAT"), 700, 10, 2);
+    QByteArray in = m_dir.filePath(QStringLiteral("cache.DAT")).toLocal8Bit(), out = in + "~~tempDia";
+    const auto open = [&](double *knd, double *power) {
+        c2DArray d;
+        d.CalculateDiagrNapr(in.data(), out.data());
+        *knd = d.GetKnd();
+        *power = d.GetKip();
+        return !d.IsError();
+    };
+    const auto cached = [&]() {
+        QFile c(QString::fromLocal8Bit(in) + QStringLiteral("_Temp1"));
+        return c.open(QIODevice::ReadOnly) ? c.readAll() : QByteArray();
+    };
+    double knd[4], power[4];
+    QVERIFY(open(&knd[0], &power[0]));
+    const QByteArray curve = cached();
+    QVERIFY(open(&knd[1], &power[1]));
+    QVERIFY(!curve.isEmpty() && cached() == curve);   // повторное открытие кэш не портит
+    QVERIFY(knd[0] == knd[1] && power[0] == power[1]);
+    // КНД действительно берётся из подписи: правим её и видим правку; строка прежней версии — счёт заново.
+    const QString sign = QString::fromLocal8Bit(in) + QStringLiteral("_Temp1.chk");
+    QFile f(sign);
+    QVERIFY(f.open(QIODevice::ReadOnly));
+    const QByteArray first = f.readLine();
+    f.close();
+    probe::writeText(sign, first + "KND 12.5; Power 3;\n");
+    QVERIFY(open(&knd[2], &power[2]));
+    QCOMPARE(knd[2], 12.5);
+    probe::writeText(sign, first);
+    QVERIFY(open(&knd[2], &power[2]) && knd[2] == knd[0] && power[2] == power[0]);
+    // Другой файл .DAT — кэш не годен.
+    writeRow(QStringLiteral("cache.DAT"), 750, 10, 2);
+    QVERIFY(open(&knd[3], &power[3]));
+    QVERIFY(std::fabs(knd[3] / knd[0] - 1) > 0.01);
 }
 
 void TestTmcDn::polarFollowsFile()
