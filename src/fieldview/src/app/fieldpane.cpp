@@ -156,6 +156,7 @@ QString unitSuffix(const QString &u) { return u.isEmpty() ? QString() : QStringL
 FieldPane::FieldPane(std::shared_ptr<FieldDocument> doc, const ViewSettings &settings, QWidget *parent)
     : QWidget(parent), m_doc(std::move(doc)), m_s(settings)
 {
+    m_s.kind = ViewSettings::kindOf(m_doc->path());
     setAttribute(Qt::WA_DeleteOnClose);
     auto *lay = new QVBoxLayout(this);
     lay->setContentsMargins(0, 0, 0, 0);
@@ -609,7 +610,8 @@ void FieldPane::updateFieldRange()
     const bool rainbow = eff == ScaleKind::Rainbow || eff == ScaleKind::Named;
     const bool symmetric = eff == ScaleKind::Wave || (rainbow && have && s.min < 0.0);
     double zmin, zmax;
-    const double g = std::max(1.0, fs.gain);   // контраст (новое), только для авто-пределов
+    // Контраст (новое) — только для авто-пределов и не для фазы: она занимает весь оборот.
+    const double g = isPhaseFile() ? 1.0 : std::max(1.0, fs.gain);
     if (!fs.zAuto) {
         zmin = std::min(fs.zMin, fs.zMax);
         zmax = std::max(fs.zMin, fs.zMax);
@@ -1622,7 +1624,9 @@ void FieldPane::applySettings(const ViewSettings &s)
                              || s.place.yMin != m_s.place.yMin || s.place.yMax != m_s.place.yMax
                              || s.field.modulus != m_s.field.modulus || s.field.zAuto != m_s.field.zAuto
                              || s.field.scale != m_s.field.scale || s.field.named != m_s.field.named;
+    const FieldKind kind = m_s.kind;
     m_s = s;
+    m_s.kind = kind;
     if (zoneChanged)
         m_accValid = false;
     m_playTimer.setInterval(playInterval());
@@ -1775,6 +1779,7 @@ void FieldPane::setDefault()
         d.topo.colors[i] = m_s.topo.colors[i];
     d.speed = m_s.speed;
     d.propertyPage = m_s.propertyPage;
+    d.kind = m_s.kind;
     m_s = d;
     m_accValid = false;
     CameraParams c = m_view->camera();

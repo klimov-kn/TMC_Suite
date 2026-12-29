@@ -190,9 +190,23 @@ ViewSettings ViewSettings::defaults()
     return v;
 }
 
-ViewSettings ViewSettings::load()
+FieldKind ViewSettings::kindOf(const QString &path)
+{
+    if (path.endsWith(QLatin1String(".AMP"), Qt::CaseInsensitive))
+        return FieldKind::Amplitude;
+    return path.endsWith(QLatin1String(".FAZ"), Qt::CaseInsensitive) ? FieldKind::Phase : FieldKind::Signal;
+}
+
+/// @brief Ключ контраста и пределов амплитуды или фазы.
+static QString kindKey(FieldKind kind)
+{
+    return QStringLiteral("TMC_GraphOutFld_Range") + (kind == FieldKind::Phase ? QStringLiteral("FAZ") : QStringLiteral("AMP"));
+}
+
+ViewSettings ViewSettings::load(FieldKind kind)
 {
     ViewSettings v = defaults();
+    v.kind = kind;
     QSettings s;
     s.beginGroup(QString::fromLatin1(kGroup));
     if (!s.contains(QStringLiteral("TMC_GraphOutFld_Field"))) {
@@ -204,6 +218,19 @@ ViewSettings ViewSettings::load()
     v.field.zPerFrame = s.value(QStringLiteral("TMC_GraphOutFld_ZPerFrame"), false).toBool();
     v.field.heightScale = qBound(0.05, s.value(QStringLiteral("TMC_GraphOutFld_HeightScale"), 1.0).toDouble(), 10.0);
     v.field.gain = qBound(1.0, s.value(QStringLiteral("TMC_GraphOutFld_Gain"), 1.0).toDouble(), 100.0);
+    if (kind != FieldKind::Signal) {
+        // Контраст, пределы сами или заданы, нижний и верхний предел; не записано — авто без контраста.
+        const QStringList r = s.value(kindKey(kind)).toString().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+        v.field.gain = r.size() == 4 && kind != FieldKind::Phase ? qBound(1.0, r[0].toDouble(), 100.0) : 1.0;
+        v.field.zAuto = r.size() != 4 || r[1].toInt();
+        const double lo = r.value(2).toDouble(), hi = r.value(3).toDouble();
+        if (!v.field.zAuto && std::isfinite(lo) && std::isfinite(hi)) {
+            v.field.zMin = lo;
+            v.field.zMax = hi;
+        } else {
+            v.field.zAuto = true;
+        }
+    }
     v.field.phaseCyclic = s.value(QStringLiteral("TMC_GraphOutFld_PhaseCyclic"), false).toBool();
     v.field.phase = colorscale::fromText(s.value(QStringLiteral("TMC_GraphOutFld_PhaseScale")).toString(), v.field.phase);
     v.field.phaseUnits = qBound(0, s.value(QStringLiteral("TMC_GraphOutFld_PhaseUnits"), 0).toInt(), 2);
@@ -284,11 +311,23 @@ void ViewSettings::save() const
 {
     QSettings s;
     s.beginGroup(QString::fromLatin1(kGroup));
-    s.setValue(QStringLiteral("TMC_GraphOutFld_Field"), layerToString(field));
+    FieldLayerSettings common = field;
+    if (kind != FieldKind::Signal) {
+        s.setValue(kindKey(kind), QStringLiteral("%1 %2 %3 %4").arg(field.gain).arg(int(field.zAuto))
+                                      .arg(QString::number(field.zMin, 'g', 17), QString::number(field.zMax, 'g', 17)));
+        // Контраст и пределы поля в такте остаются прежними.
+        FieldLayerSettings signal;
+        layerFromString(s.value(QStringLiteral("TMC_GraphOutFld_Field")).toString(), &signal);
+        common.zAuto = signal.zAuto;
+        common.zMin = signal.zMin;
+        common.zMax = signal.zMax;
+        common.gain = s.value(QStringLiteral("TMC_GraphOutFld_Gain"), 1.0).toDouble();
+    }
+    s.setValue(QStringLiteral("TMC_GraphOutFld_Field"), layerToString(common));
     s.setValue(QStringLiteral("TMC_GraphOutFld_DrawFieldModulFlag"), field.modulus);
     s.setValue(QStringLiteral("TMC_GraphOutFld_ZPerFrame"), field.zPerFrame);
     s.setValue(QStringLiteral("TMC_GraphOutFld_HeightScale"), field.heightScale);
-    s.setValue(QStringLiteral("TMC_GraphOutFld_Gain"), field.gain);
+    s.setValue(QStringLiteral("TMC_GraphOutFld_Gain"), common.gain);
     s.setValue(QStringLiteral("TMC_GraphOutFld_PhaseCyclic"), field.phaseCyclic);
     s.setValue(QStringLiteral("TMC_GraphOutFld_PhaseUnits"), field.phaseUnits);
     s.setValue(QStringLiteral("TMC_GraphOutFld_PhaseScale"), colorscale::toText(field.phase));

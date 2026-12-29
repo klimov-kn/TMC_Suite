@@ -598,6 +598,46 @@ private slots:
         QVERIFY(w->note().contains("previous one in memory: 4"));
     }
 
+    /// @brief Контраст и пределы, выставленные для волны, не переходят на амплитуду и фазу.
+    void amplitudeAndPhaseKeepTheirOwnRange()
+    {
+        const auto wave = [](int j, int) { return 4 * std::sin(j * 0.9); };
+        QVERIFY(writeField(m_dir.filePath("own.ex"), 1, wave));
+        QVERIFY(writeField(m_dir.filePath("own.AMP"), 1, [&](int j, int i) { return std::fabs(wave(j, i)); }));
+        QVERIFY(writeField(m_dir.filePath("own.FAZ"), 1, [](int j, int) { return std::fmod(j * 25.0, 360) - 180; }));
+        const auto set = [this](const char *name, double gain, bool automatic) {
+            FieldPane *p = m_w->openFile(m_dir.filePath(QLatin1String(name)));
+            ViewSettings s = p->settings();
+            s.field.gain = gain;
+            s.field.zAuto = automatic;
+            if (!automatic)
+                s.field.zMin = -(s.field.zMax = 0.25);
+            p->applySettings(s);
+            return p;
+        };
+        const auto fresh = [this](const char *name) {
+            const ViewSettings s = ViewSettings::load(ViewSettings::kindOf(QLatin1String(name)));
+            return m_w->openFile(m_dir.filePath(QLatin1String(name)), &s);
+        };
+        set("own.ex", 10, true);
+        FieldPane *amp = fresh("own.AMP"), *faz = fresh("own.FAZ");
+        QVERIFY(std::fabs(amp->fieldZMax() - 4) < 0.05);        // шкала доходит до пика
+        QCOMPARE(amp->settings().field.gain, 1.0);
+        QCOMPARE(faz->fieldZMax(), 180.0);
+        set("own.ex", 10, false);
+        QVERIFY(ViewSettings::load(FieldKind::Amplitude).field.zAuto && ViewSettings::load(FieldKind::Phase).field.zAuto);
+        // Обратно: изменённое у амплитуды запоминается для амплитуды, волна остаётся со своим.
+        set("own.AMP", 3, true);
+        QCOMPARE(ViewSettings::load(FieldKind::Amplitude).field.gain, 3.0);
+        QCOMPARE(ViewSettings::load().field.gain, 10.0);
+        QVERIFY(!ViewSettings::load().field.zAuto);
+        QCOMPARE(ViewSettings::load().field.zMax, 0.25);
+        // Фазе контраст не нужен: шкала — весь оборот.
+        QCOMPARE(set("own.FAZ", 10, true)->fieldZMax(), 180.0);
+        set("own.ex", 1, true);
+        set("own.AMP", 1, true);
+    }
+
     /// @brief Контраст и узкие ручные пределы красят сильнее, но волну по высоте не срезают.
     void contrastKeepsThePeaks()
     {

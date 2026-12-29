@@ -8,7 +8,9 @@
 #ifdef TMC_FV_COMMON_ABOUT
 #include "aboutbox.h"
 #include "colorscaledialog.h"
+#include "filedrop.h"
 #include "fullscreen.h"
+#include "welcomepanel.h"
 #include "i18n/tmci18n.h"
 #endif
 #include "differencedocument.h"
@@ -44,8 +46,6 @@
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QDockWidget>
-#include <QDragEnterEvent>
-#include <QDropEvent>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
@@ -55,7 +55,6 @@
 #include <QMdiSubWindow>
 #include <QMenuBar>
 #include <QMessageBox>
-#include <QMimeData>
 #include <QPageSetupDialog>
 #include <QPainter>
 #include <QPrintDialog>
@@ -146,7 +145,6 @@ MainWindow::MainWindow()
 {
     setWindowTitle(QStringLiteral("FieldView — просмотр полей"));
     setWindowIcon(appIcon());
-    setAcceptDrops(true);
     m_mdi = new QMdiArea;
     m_mdi->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     m_mdi->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
@@ -165,6 +163,29 @@ MainWindow::MainWindow()
     buildToolbars();
     buildStatusBar();
     buildLevelsDock();
+    m_welcome = new WelcomePanel(m_mdi, [this]() { fileOpen(); });
+    connect(m_welcome, &WelcomePanel::openRequested, this, [this](const QString &path) { openFile(path); });
+    connect(m_welcome, &WelcomePanel::removeRequested, this, [this](const QString &path) {
+        QSettings s;
+        QStringList l = s.value(QStringLiteral("RecentFiles")).toStringList();
+        l.removeAll(path);
+        s.setValue(QStringLiteral("RecentFiles"), l);
+        updateRecentMenu();
+    });
+    connect(m_welcome, &WelcomePanel::clearRequested, this, [this]() {
+        QSettings().remove(QStringLiteral("RecentFiles"));
+        updateRecentMenu();
+    });
+    updateRecentMenu();
+    filedrop::Options drop;
+    drop.suffixes = {QStringLiteral("ex"), QStringLiteral("ey"), QStringLiteral("hz"), QStringLiteral("em"), QStringLiteral("tf"),
+                     QStringLiteral("amp"), QStringLiteral("faz"), QStringLiteral("frames"), QStringLiteral("tt")};
+    drop.many = true;
+    drop.open = [this](const QStringList &files) {
+        for (const QString &f : files)
+            openFile(f);
+    };
+    filedrop::install(this, drop);
     QSettings s;
     restoreGeometry(s.value(QStringLiteral("TMC_GraphicsOutputFieldFile/INIWND")).toByteArray());
     restoreState(s.value(QStringLiteral("TMC_GraphicsOutputFieldFile/WindowState")).toByteArray());
@@ -1084,7 +1105,7 @@ void MainWindow::updateActions()
         m_hold->setValue(p->hold());
     if (p)
         m_gain->setValue(int(std::lround(p->settings().field.gain)));
-    m_gain->setEnabled(p != nullptr);
+    m_gain->setEnabled(p && p->settings().kind != FieldKind::Phase);
     m_updating = false;
     // Имя файла к заголовку при развёрнутом окне поля приписывает сама область MDI
     // («FieldView - [файл]», как в Windows-версии); своё не добавляем, иначе оно двоится.
@@ -1414,7 +1435,7 @@ FieldPane *MainWindow::openFile(const QString &path, const ViewSettings *setting
         doc = std::make_shared<FieldDocument>();
         doc->open(abs);
     }
-    auto *pane = new FieldPane(doc, settings ? *settings : ViewSettings::load());
+    auto *pane = new FieldPane(doc, settings ? *settings : ViewSettings::load(ViewSettings::kindOf(abs)));
     addPane(pane);
     followSteps(pane);
     addRecent(abs);
@@ -1454,6 +1475,8 @@ void MainWindow::updateRecentMenu()
         connect(a, &QAction::triggered, this, [this, f]() { openFile(f); });
     }
     m_recentMenu->setEnabled(!l.isEmpty());
+    if (m_welcome)
+        m_welcome->setFiles(l);
 }
 
 void MainWindow::openLastRecent()
@@ -1479,19 +1502,6 @@ void MainWindow::newWindow()
     sub->setWindowIcon(appIcon());
     sub->show();
     m_mdi->setActiveSubWindow(sub);
-}
-
-void MainWindow::dragEnterEvent(QDragEnterEvent *e)
-{
-    if (e->mimeData()->hasUrls())
-        e->acceptProposedAction();
-}
-
-void MainWindow::dropEvent(QDropEvent *e)
-{
-    for (const QUrl &u : e->mimeData()->urls())
-        if (u.isLocalFile())
-            openFile(u.toLocalFile());
 }
 
 void MainWindow::closeEvent(QCloseEvent *e)

@@ -33,6 +33,8 @@ class QSpinBox;
 class QTableWidget;
 class QToolBar;
 
+class WelcomePanel;
+
 namespace fieldview {
 
 class FieldDocument;
@@ -129,12 +131,6 @@ protected:
     /// @brief Сохраняет размер и положение окна и панелей, закрывает окна документов.
     /// @param[in] e  событие закрытия
     void closeEvent(QCloseEvent *e) override;
-    /// @brief Принимает перетаскивание файлов.
-    /// @param[in] e  событие
-    void dragEnterEvent(QDragEnterEvent *e) override;
-    /// @brief Открывает перетащенные локальные файлы.
-    /// @param[in] e  событие
-    void dropEvent(QDropEvent *e) override;
 
 private:
     /// Действие команды над окном документа.
@@ -250,6 +246,8 @@ private:
     QList<QAction *> m_paneActions;
     /// Подменю «Последние файлы».
     QMenu *m_recentMenu = nullptr;
+    /// Пустое окно программы: недавние файлы.
+    WelcomePanel *m_welcome = nullptr;
     /// Меню «Окно».
     QMenu *m_windowMenu = nullptr;
     /// Основная панель инструментов.
