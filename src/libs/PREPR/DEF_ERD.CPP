@@ -38,6 +38,7 @@
 #include <Error1.h>
 
 #include "Prepr1.h"
+#include <TmcText.h>
 
 
 /// @brief Читает запись `#define` в позиции `buf->inp_p` и выделяет из неё имя макроса.
@@ -196,7 +197,7 @@ int load_vr_file( BUFFER *buf )
 
   char *str1;
                       /*  open time file*/
-  char szVrName[512];	/* A-19: v papke zadaniya, kak v #include i dest_prep */
+  char szVrName[TMC_PATH_BYTES];	/* A-19: v papke zadaniya, kak v #include i dest_prep */
   vr_mac_file_name();   // S-16
   if( strlen( GetCurrentPath() ) + 1 + strlen( name_vr_mac_file ) >= sizeof(szVrName) )   // N-29, T-7: it was cut
    {

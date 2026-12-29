@@ -4,6 +4,7 @@
 /// Часть модуля «Редактор заданий TPL Designer», слой интерфейса.
 /// @see https://www.tamic.ru/docs/code/tpl-designer.html#gui-properties
 #include "propertypanel.h"
+#include "numberinput.h"
 
 #include "profiledialog.h"
 #include "physics.h"
@@ -38,7 +39,7 @@ namespace {
 /// @return Новый счётчик без родителя.
 QDoubleSpinBox *mmSpin()
 {
-    auto *s = new QDoubleSpinBox;
+    auto *s = new tmcui::NumberBox;
     s->setRange(-100000, 100000);
     s->setDecimals(3);
     s->setSuffix(tpl::tr(" мм", " mm"));
@@ -49,7 +50,7 @@ QDoubleSpinBox *mmSpin()
 /// @return Новый счётчик без родителя.
 QDoubleSpinBox *degSpin()
 {
-    auto *s = new QDoubleSpinBox;
+    auto *s = new tmcui::NumberBox;
     s->setRange(-720, 720);
     s->setDecimals(1);
     s->setSuffix(QStringLiteral(" °"));
@@ -148,7 +149,7 @@ void PropertyPanel::build()
 
     // eps <= 0 — законный расчёт: запредельная среда. Справочник прямо показывает
     // eps = 0 (добавка -1) и eps = 0.25. Ограничение снизу здесь стояло зря.
-    m_eps = new QDoubleSpinBox;
+    m_eps = new tmcui::NumberBox;
     m_eps->setRange(-10000, 10000);
     m_eps->setDecimals(4);
     auto *epsRow = new QWidget;
@@ -164,7 +165,7 @@ void PropertyPanel::build()
     el->addWidget(m_epsTable);
     m_form->addRow(tpl::tr("Проницаемость eps:", "Permittivity eps:"), epsRow);
 
-    m_tanD = new QDoubleSpinBox;
+    m_tanD = new tmcui::NumberBox;
     m_tanD->setObjectName(QStringLiteral("panelTanD"));
     m_tanD->setRange(0, 100);
     m_tanD->setDecimals(6);
@@ -252,6 +253,7 @@ void PropertyPanel::build()
         "frequency the program writes the equivalent N' and σ. Without field B this is exact at "
         "FREQ, with field B it is approximate."));
     m_plasmaNuValue = new QLineEdit;
+    tmcui::watchNumber(m_plasmaNuValue);
     m_plasmaNuValue->setObjectName(QStringLiteral("panelNuValue"));
     m_form->addRow(m_plasmaNu, m_plasmaNuValue);
 
@@ -952,7 +954,7 @@ void PropertyPanel::pushToProject()
             s->plasma.nFile = rectShape ? m_plasmaNFile->text().trimmed() : QString();
             s->tanD = takeSpin(m_tanD, s->tanD);
             s->plasma.hasNu = m_plasmaNu->isChecked();
-            s->plasma.nu = m_plasmaNuValue->text().trimmed().toDouble();
+            tmcui::readNumber(m_plasmaNuValue->text(), &s->plasma.nu);
             s->plasma.hasB = m_plasmaB->isChecked();
             setPlasmaField(m_plasmaBValue->text(), &s->plasma.b, &s->plasma.bFormula);
             s->plasma.bFile = rectShape ? m_plasmaBFile->text().trimmed() : QString();

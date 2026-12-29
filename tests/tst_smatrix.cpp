@@ -20,9 +20,29 @@ class TestSmatrix : public QObject
 private slots:
     /// @brief Несимметричная матрица: S11, S21, S12, S22 не перепутаны.
     void elementsFromOwnColumns();
+    /// @brief Путь длиннее 259 байтов (русская буква — два байта): файл дописывается и читается.
+    void longPath();
     /// @brief Фаза S21 отрезка волновода, рассчитанного ядром, равна -beta*L.
     void kernelLinePhaseSign();
 };
+
+void TestSmatrix::longPath()
+{
+    QTemporaryDir dir;
+    const QDir d(dir.filePath(QString(100, QChar(0x0416)) + '/' + QString(30, QChar(0x5929))));
+    QVERIFY(d.mkpath("."));
+    const QString path = d.filePath(QStringLiteral("known.s"));
+    QVERIFY(path.toLocal8Bit().size() > 300);
+    QVERIFY(known::writeS2x2(path, 1e9, 1e8, 3, known::line2x2::s));
+    int in1 = 2, mod1 = 1, in2 = 1, mod2 = 1, n = 0;
+    _complex *s = nullptr;
+    double *f = nullptr;
+    QByteArray name = path.toLocal8Bit();
+    read_S_matrix_element(&in1, &mod1, &in2, &mod2, name.data(), &s, &f, &n);
+    QCOMPARE(n, 3);
+    delete[] s;
+    delete[] f;
+}
 
 void TestSmatrix::elementsFromOwnColumns()
 {

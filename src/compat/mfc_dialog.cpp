@@ -14,6 +14,8 @@
 #if !defined(_WIN32) || defined(TMC_QT_WIN)
 
 #include "mfc_dialog.h"
+#include "numberinput.h"
+#include "programtext.h"
 
 #ifdef TMC_QT_WIN
 #include "colorpicker.h"
@@ -71,67 +73,11 @@
 #include <map>
 
 // --- Перекодировка ------------------------------------------------------------
-// Подписи и данные приходят из файлов и ресурсов Windows-версии в CP1251.
+// Подписи и данные приходят байтовыми строками: UTF-8, из прежних файлов — CP1251.
 namespace {
 
-/// @brief Перекодирует строку CP1251 в Unicode.
-/// @param[in] s  строка или NULL
-/// @return Строка Qt; пустая для NULL.
-QString cp1251(const char* s)
-{
-    if (!s)
-        return QString();
-    static const ushort table[128] = {
-        0x0402,0x0403,0x201A,0x0453,0x201E,0x2026,0x2020,0x2021,
-        0x20AC,0x2030,0x0409,0x2039,0x040A,0x040C,0x040B,0x040F,
-        0x0452,0x2018,0x2019,0x201C,0x201D,0x2022,0x2013,0x2014,
-        0x0098,0x2122,0x0459,0x203A,0x045A,0x045C,0x045B,0x045F,
-        0x00A0,0x040E,0x045E,0x0408,0x00A4,0x0490,0x00A6,0x00A7,
-        0x0401,0x00A9,0x0404,0x00AB,0x00AC,0x00AD,0x00AE,0x0407,
-        0x00B0,0x00B1,0x0406,0x0456,0x0491,0x00B5,0x00B6,0x00B7,
-        0x0451,0x2116,0x0454,0x00BB,0x0458,0x0405,0x0455,0x0457,
-        0x0410,0x0411,0x0412,0x0413,0x0414,0x0415,0x0416,0x0417,
-        0x0418,0x0419,0x041A,0x041B,0x041C,0x041D,0x041E,0x041F,
-        0x0420,0x0421,0x0422,0x0423,0x0424,0x0425,0x0426,0x0427,
-        0x0428,0x0429,0x042A,0x042B,0x042C,0x042D,0x042E,0x042F,
-        0x0430,0x0431,0x0432,0x0433,0x0434,0x0435,0x0436,0x0437,
-        0x0438,0x0439,0x043A,0x043B,0x043C,0x043D,0x043E,0x043F,
-        0x0440,0x0441,0x0442,0x0443,0x0444,0x0445,0x0446,0x0447,
-        0x0448,0x0449,0x044A,0x044B,0x044C,0x044D,0x044E,0x044F,
-    };
-    QString out;
-    for (const char* p = s; *p; ++p) {
-        unsigned char ch = static_cast<unsigned char>(*p);
-        out.append(ch < 0x80 ? QChar(ch) : QChar(table[ch - 0x80]));
-    }
-    return out;
-}
-
-// Обратный перевод: данные, введённые пользователем, должны лечь в файл задания
-// в той же кодировке, что и на Windows.
-/// @brief Перекодирует строку Unicode в CP1251 (ASCII, кириллица А–я, Ё, ё; прочее -> `?`).
-/// @param[in] s  строка Qt
-/// @return Строка в CP1251.
-std::string toCp1251(const QString& s)
-{
-    std::string out;
-    out.reserve(size_t(s.size()));
-    for (int i = 0; i < s.size(); ++i) {
-        const ushort u = s.at(i).unicode();
-        if (u < 0x80) {
-            out.push_back(char(u));
-        } else if (u >= 0x0410 && u <= 0x044F) {
-            out.push_back(char(u - 0x0410 + 0xC0));
-        } else if (u == 0x0401) {
-            out.push_back(char(0xA8));
-        } else if (u == 0x0451) {
-            out.push_back(char(0xB8));
-        } else {
-            out.push_back('?');
-        }
-    }
-    return out;
-}
+using tmcui::fromProgram;
+using tmcui::toProgram;
 
 /// @brief Возвращает таблицу «номер диалога -> функция разметки».
 /// @return Ссылка на статическую таблицу (живёт до конца программы).
@@ -246,18 +192,18 @@ const char* MfcDialogRegistry::controlName(UINT id)
 
 void CWndCtrl::SetWindowText(const char* text)
 {
-    setWidgetText(static_cast<QWidget*>(m_widget), cp1251(text));
+    setWidgetText(static_cast<QWidget*>(m_widget), fromProgram(text));
 }
 
 int CWndCtrl::GetWindowText(char* buffer, int maxLen) const
 {
     if (!buffer || maxLen <= 0)
         return 0;
-    const std::string s = toCp1251(widgetText(static_cast<QWidget*>(m_widget)));
+    const QByteArray s = toProgram(widgetText(static_cast<QWidget*>(m_widget)));
     int n = int(s.size());
     if (n > maxLen - 1)
         n = maxLen - 1;
-    std::memcpy(buffer, s.c_str(), size_t(n));
+    std::memcpy(buffer, s.constData(), size_t(n));
     buffer[n] = 0;
     return n;
 }
@@ -436,7 +382,7 @@ int AfxMessageBox(const char* text, UINT type, UINT /*helpId*/)
         return ((type & 0x0F) == MB_YESNO) ? IDYES : IDOK;
     }
 
-    const QString message = cp1251(text);
+    const QString message = fromProgram(text);
     const QString title = QCoreApplication::applicationName();
 
     QMessageBox::StandardButtons buttons = QMessageBox::Ok;
@@ -468,7 +414,7 @@ int AfxMessageBox(const char* text, UINT type, UINT /*helpId*/)
 // главного потока); программа может поставить свой обработчик поверх.
 namespace {
 /// @brief Обработчик `AfxMessageBox(text)` по умолчанию: окно сообщения в потоке интерфейса, иначе stderr.
-/// @param[in] text  текст в CP1251
+/// @param[in] text  текст в UTF-8
 void tmcDefaultMessage(const char* text)
 {
     QCoreApplication* app = QCoreApplication::instance();
@@ -476,7 +422,7 @@ void tmcDefaultMessage(const char* text)
         std::fprintf(stderr, "%s\n", text ? text : "");
         return;
     }
-    QMessageBox box(QMessageBox::Information, QCoreApplication::applicationName(), cp1251(text),
+    QMessageBox box(QMessageBox::Information, QCoreApplication::applicationName(), fromProgram(text),
                     QMessageBox::Ok, QApplication::activeWindow());
     box.exec();
 }
@@ -1201,18 +1147,18 @@ CWndCtrl* CDialog::GetDlgItem(UINT id) const
 
 void CDialog::SetDlgItemText(UINT id, const char* text)
 {
-    setWidgetText(findControl(m_qtDialog, id), cp1251(text));
+    setWidgetText(findControl(m_qtDialog, id), fromProgram(text));
 }
 
 int CDialog::GetDlgItemText(UINT id, char* buffer, int maxLen) const
 {
     if (!buffer || maxLen <= 0)
         return 0;
-    const std::string s = toCp1251(widgetText(findControl(m_qtDialog, id)));
+    const QByteArray s = toProgram(widgetText(findControl(m_qtDialog, id)));
     int n = int(s.size());
     if (n > maxLen - 1)
         n = maxLen - 1;
-    std::memcpy(buffer, s.c_str(), size_t(n));
+    std::memcpy(buffer, s.constData(), size_t(n));
     buffer[n] = 0;
     return n;
 }
@@ -1225,7 +1171,7 @@ int CDialog::GetDlgItemText(UINT id, char* buffer, int maxLen) const
 void CDialog::SetWindowText(const char* text)
 {
     if (QDialog* d = static_cast<QDialog*>(m_qtDialog))
-        d->setWindowTitle(cp1251(text));
+        d->setWindowTitle(fromProgram(text));
 }
 
 // --- DDX / DDV ----------------------------------------------------------------
@@ -1252,9 +1198,9 @@ void DDX_Text(CDataExchange* pDX, int id, CString& value)
     if (!w)
         return;
     if (pDX->m_bSaveAndValidate)
-        value = toCp1251(widgetText(w)).c_str();
+        value = toProgram(widgetText(w)).constData();
     else
-        setWidgetText(w, cp1251(value.GetString()));
+        setWidgetText(w, fromProgram(value.GetString()));
 }
 
 void DDX_Text(CDataExchange* pDX, int id, char* value, int maxLen)
@@ -1263,14 +1209,16 @@ void DDX_Text(CDataExchange* pDX, int id, char* value, int maxLen)
     if (!w || !value)
         return;
     if (pDX->m_bSaveAndValidate) {
-        const std::string s = toCp1251(widgetText(w));
+        const QByteArray s = toProgram(widgetText(w));
         int n = int(s.size());
         if (n > maxLen - 1)
             n = maxLen - 1;
-        std::memcpy(value, s.c_str(), size_t(n));
+        while (n > 0 && n < s.size() && (s[n] & 0xC0) == 0x80)
+            --n;    // знак UTF-8 не разрезается
+        std::memcpy(value, s.constData(), size_t(n));
         value[n] = 0;
     } else {
-        setWidgetText(w, cp1251(value));
+        setWidgetText(w, fromProgram(value));
     }
 }
 
@@ -1280,7 +1228,11 @@ void DDX_Text(CDataExchange* pDX, int id, int& value)
     if (!w)
         return;
     if (pDX->m_bSaveAndValidate) {
-        value = widgetText(w).trimmed().toInt();
+        const QString text = widgetText(w).trimmed();
+        bool ok = false;
+        const int v = text.toInt(&ok);
+        if (ok || text.isEmpty())   // нечитаемое число значения не меняет
+            value = v;
     } else {
         char buf[32];
         std::snprintf(buf, sizeof(buf), "%d", value);
@@ -1308,13 +1260,17 @@ void DDX_Text(CDataExchange* pDX, int id, double& value)
     if (!w)
         return;
     if (pDX->m_bSaveAndValidate) {
-        value = widgetText(w).trimmed().toDouble();
+        const QString text = widgetText(w);
+        if (!tmcui::readNumber(text, &value) && text.trimmed().isEmpty())
+            value = 0;              // нечитаемое число значения не меняет
     } else {
         // Формат тот же, что в Windows-версии: %g не теряет значащих цифр и не
         // добавляет лишних нулей.
         char buf[64];
         std::snprintf(buf, sizeof(buf), "%g", value);
         setWidgetText(w, QString::fromLatin1(buf));
+        if (QLineEdit* edit = qobject_cast<QLineEdit*>(w))
+            tmcui::watchNumber(edit);
     }
 }
 
@@ -1438,7 +1394,7 @@ INT_PTR CFileDialog::DoModal()
     // Фильтр MFC записан как "Описание|шаблон||"; переводим в вид Qt.
     QString filter;
     if (!m_filter.empty()) {
-        const QStringList parts = cp1251(m_filter.c_str()).split(QLatin1Char('|'));
+        const QStringList parts = fromProgram(m_filter.c_str()).split(QLatin1Char('|'));
         for (int i = 0; i + 1 < parts.size(); i += 2) {
             if (parts[i].isEmpty())
                 break;
@@ -1448,7 +1404,7 @@ INT_PTR CFileDialog::DoModal()
         }
     }
 
-    const QString start = cp1251(m_fileName.c_str());
+    const QString start = fromProgram(m_fileName.c_str());
     const QString path = m_open
         ? QFileDialog::getOpenFileName(0, QString(), start, filter)
         : QFileDialog::getSaveFileName(0, QString(), start, filter);
@@ -1657,7 +1613,7 @@ INT_PTR CPropertySheet::DoModal()
     QDialog sheet;
     m_qtSheet = &sheet;
     sheet.setWindowTitle(m_caption.empty() ? QStringLiteral("Properties")
-                                           : cp1251(m_caption.c_str()));
+                                           : fromProgram(m_caption.c_str()));
 
     QVBoxLayout* layout = new QVBoxLayout(&sheet);
     QTabWidget* tabs = new QTabWidget(&sheet);
@@ -1673,7 +1629,7 @@ INT_PTR CPropertySheet::DoModal()
         page->TmcBuildIn(pageWindow);
         QString caption = pageWindow->windowTitle();
         if (caption.isEmpty() && page->m_strCaption.GetLength() > 0)
-            caption = cp1251(page->m_strCaption.GetString());
+            caption = fromProgram(page->m_strCaption.GetString());
         if (caption.isEmpty())
             caption = QStringLiteral("Page %1").arg(int(i) + 1);
         // Две страницы из одного шаблона (мелодии ядра — обе «Melody») иначе

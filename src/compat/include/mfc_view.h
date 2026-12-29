@@ -144,7 +144,7 @@ public:
     /// @return TRUE — таймер был запущен.
     virtual BOOL hostKillTimer(UINT id) = 0;
     /// @brief Показывает модальное окно сообщения.
-    /// @param[in] text     текст (CP1251)
+    /// @param[in] text     текст (UTF-8)
     /// @param[in] caption  заголовок или NULL
     /// @param[in] type     флаги `MB_*` (кнопки, значок)
     /// @return Код нажатой кнопки `IDOK`, `IDYES` …
@@ -162,7 +162,7 @@ public:
     virtual void hostScrollToPosition(const POINT& devicePos) = 0;
     /// @brief Выводит текст в поле строки состояния главного окна.
     /// @param[in] pane  номер поля (0 — основное)
-    /// @param[in] text  текст (CP1251)
+    /// @param[in] text  текст (UTF-8)
     virtual void hostSetStatusText(int pane, const char* text) = 0;
     /// @brief Возвращает логическое разрешение окна по X, точек на дюйм.
     /// @return Точек на дюйм по X.
@@ -224,7 +224,7 @@ public:
     /// @see https://www.tamic.ru/docs/code/compat.html#timers
     UINT SetTimer(UINT id, UINT elapse, void* proc = 0);
     /// @brief Показывает модальное окно сообщения.
-    /// @param[in] text     текст (CP1251)
+    /// @param[in] text     текст (UTF-8)
     /// @param[in] caption  заголовок или NULL
     /// @param[in] type     флаги `MB_*`
     /// @return Код нажатой кнопки; 0 — нет хозяина.

@@ -12,6 +12,7 @@
 
 #include "..//DiaNapr//c2DArray.h"
 #include "TMCGROUTDoc.h"
+#include <TmcText.h>
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -349,9 +350,10 @@ void CTMCGROUTDoc::ReadGraph( int nGr )
 	 return ;
  };
 
+ CTmcTextReader cReader( fd );	// имена файлов: UTF-8 или прежняя CP1251
  for(i = 0; i <= nGr ; )
  {
-	 if(fgets(ch, TMC_GROUT_MAXSTRING_BUF, fd) == NULL)
+	 if(cReader.Gets(ch, TMC_GROUT_MAXSTRING_BUF) == NULL)
 	 {
 		 sprintf( ch, "when read line number %d in data file %s", i, GetPathName());
 		 put_error_messege(ch);
@@ -850,7 +852,8 @@ void CTMCGROUTDoc::ReadGraphParameters( void )
 
  if( (fd = fopen(GetPathName(), "r")) == NULL ) return ;
 
- for( ; fgets( ch, TMC_GROUT_MAXSTRING_BUF, fd) != NULL ; )
+ CTmcTextReader cReader( fd );
+ for( ; cReader.Gets( ch, TMC_GROUT_MAXSTRING_BUF ) != NULL ; )
  {
 	 SetOneReadGraphParameters( ch );
  };

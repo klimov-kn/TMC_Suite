@@ -5,6 +5,7 @@
 /// Часть модуля «Общие средства вьюверов». Описание методов — в `spectrumwindow.h`.
 /// @see https://www.tamic.ru/docs/code/viewers-common.html#spectrum
 #include "spectrumwindow.h"
+#include "numberinput.h"
 
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -61,7 +62,7 @@ SpectrumWindow::SpectrumWindow(const Source &source, const std::function<size_t(
         return b;
     };
     const auto spin = [this](const char *name, double lo, double hi, int decimals, const QString &atZero) {
-        QDoubleSpinBox *b = new QDoubleSpinBox(this);
+        QDoubleSpinBox *b = new tmcui::NumberBox(this);
         b->setObjectName(QLatin1String(name));
         b->setDecimals(decimals);
         b->setRange(lo, hi);

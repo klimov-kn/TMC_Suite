@@ -2,6 +2,7 @@
 /// @file axisnames.cpp
 /// @brief Реализация `axisnames.h`: таблица подписей.
 #include "axisnames.h"
+#include "programtext.h"
 
 #include "curveerror.h"
 
@@ -64,21 +65,21 @@ const char *tmcAxisText(const char *name)
     const QString text = tmcAxisName(name);
     auto it = cache.find(text);
     if (it == cache.end())
-        it = cache.insert(text, tpl::toCp1251(text));
+        it = cache.insert(text, tmcui::toProgram(text));
     return it->constData();
 }
 
 const char *tmcErrorText(const char *caption)
 {
     static QHash<QString, QByteArray> cache;
-    const QString text = tmcerr::brief(QString::fromLocal8Bit(caption));
+    const QString text = tmcerr::brief(tmcui::fromProgram(caption));
     auto it = cache.find(text);
     if (it == cache.end())
-        it = cache.insert(text, tpl::toCp1251(text));
+        it = cache.insert(text, tmcui::toProgram(text));
     return it->constData();
 }
 
 QString tmcDrawnText(const char *text)
 {
-    return tpl::fromCp1251(QByteArray(text ? text : ""));
+    return tmcui::fromProgram(text);
 }

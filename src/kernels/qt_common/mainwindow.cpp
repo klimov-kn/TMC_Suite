@@ -1142,10 +1142,10 @@ void MainWindow::openDocument(const QString &pathArg)
     // тот (café\ -> cafe\) — не открываем, а объясняем (Т-20).
     if (!tmcui::pathFitsCodePage(path)) {
         QMessageBox::warning(this, windowTitle(),
-            tmci18n::tr("Путь к заданию содержит символы, которые программа не поддерживает "
-                        "(допустимы латиница и кириллица):\n%1",
-                        "The task path contains characters the program does not support "
-                        "(Latin and Cyrillic only):\n%1").arg(QDir::toNativeSeparators(path)));
+            tmci18n::tr("Путь к заданию не читается в этой версии Windows "
+                        "(нужна Windows 10 версии 1903 или новее):\n%1",
+                        "The task path cannot be read in this version of Windows "
+                        "(Windows 10 version 1903 or newer is needed):\n%1").arg(QDir::toNativeSeparators(path)));
         return;
     }
     // Препроцессор пишет временный файл ($$vr$$s.prc) в текущую папку. В Windows-версии

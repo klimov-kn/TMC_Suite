@@ -744,9 +744,6 @@ QString sigFileText(const Project &p, const Port &port)
     L << tpl::tr("! Между точками ядро интерполирует линейно.",
                  "! Between points the kernel interpolates linearly.");
     if (plan.coarsened) {
-        // В файл идут только символы, которые есть в CP1251: ни стрелок, ни знака
-        // внимания, ни греческих букв — иначе toCp1251 поднимет флаг lossy и запись
-        // задания встанет из-за косметики в комментарии.
         L << tpl::tr("! ВНИМАНИЕ: шаг укрупнён до %1 нс, чтобы файл не распух: "
                      "точек и так %2.",
                      "! WARNING: the step is coarsened to %1 ns so that the file does not swell: "
@@ -965,25 +962,17 @@ Band projectBand(const Project &p)
     return all;
 }
 
-QMap<QString, QByteArray> signalCompanions(const Project &p, bool *lossy)
+QMap<QString, QByteArray> signalCompanions(const Project &p)
 {
     QMap<QString, QByteArray> out;
     for (int i = 0; i < p.signalSteps.size(); ++i)
-        out.insert(signalCompanions(p.atSignalStep(i), lossy));
+        out.insert(signalCompanions(p.atSignalStep(i)));
     if (!p.signalSteps.isEmpty())
         return out;
     for (const Port &port : p.ports) {
         if (!portUsesSignalFile(p, port))
             continue;
-        bool l = false;
-        const QString text = sigFileText(p, port);
-        // Переводы строк — CRLF на любой системе, как и у самого задания: файл должен
-        // получаться одинаковым на Windows, macOS и Linux.
-        QString crlf = text;
-        crlf.replace(QLatin1Char('\n'), QLatin1String("\r\n"));
-        out.insert(signalFileName(p, port) + QStringLiteral(".sig"), toCp1251(crlf, &l));
-        if (lossy)
-            *lossy |= l;
+        out.insert(signalFileName(p, port) + QStringLiteral(".sig"), taskBytes(sigFileText(p, port)));
     }
     return out;
 }

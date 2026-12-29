@@ -2,6 +2,7 @@
 /// @file colorscaledialog.cpp
 /// @brief Реализация `colorscaledialog.h`.
 #include "colorscaledialog.h"
+#include "numberinput.h"
 
 #include <QCheckBox>
 #include <QDialogButtonBox>
@@ -44,11 +45,7 @@ QString number(double v) { return QString::number(v, 'g', 6); }
 
 bool read(const QLineEdit *e, double *v)
 {
-    bool ok = false;
-    const double x = e->text().trimmed().replace(QLatin1Char(','), QLatin1Char('.')).toDouble(&ok);
-    if (ok && std::isfinite(x))
-        *v = x;
-    return ok && std::isfinite(x);
+    return tmcui::readNumber(e->text(), v);
 }
 
 } // namespace
@@ -95,7 +92,7 @@ ColorScaleDialog::ColorScaleDialog(const ColorScaleSetup &setup, const ColorScal
 
     m_steps = new QCheckBox(tmci18n::tr("Ступенями, уровней:", "In bands, levels:"), this);
     m_steps->setObjectName(QStringLiteral("steps"));
-    m_levels = new QSpinBox(this);
+    m_levels = new tmcui::CountBox(this);
     m_levels->setObjectName(QStringLiteral("levels"));
     m_levels->setRange(2, 64);
     m_levels->setValue(state.choice.levels > 1 ? state.choice.levels : 16);
@@ -110,8 +107,10 @@ ColorScaleDialog::ColorScaleDialog(const ColorScaleSetup &setup, const ColorScal
     m_automatic = new QCheckBox(tmci18n::tr("Пределы по данным", "Limits from the data"), this);
     m_automatic->setObjectName(QStringLiteral("automatic"));
     m_lo = new QLineEdit(number(state.lo), this);
+    tmcui::watchNumber(m_lo);
     m_lo->setObjectName(QStringLiteral("lo"));
     m_hi = new QLineEdit(number(state.hi), this);
+    tmcui::watchNumber(m_hi);
     m_hi->setObjectName(QStringLiteral("hi"));
     auto *from = new QLabel(tmci18n::tr("минимум", "minimum"), this), *to = new QLabel(tmci18n::tr("максимум", "maximum"), this);
     limits->addWidget(m_automatic);
@@ -432,7 +431,7 @@ ColorScaleEditor::ColorScaleEditor(const Scale &s, QWidget *parent)
     auto *row = new QHBoxLayout;
     m_color = new QPushButton(tmci18n::tr("Цвет…", "Color..."), this);
     m_color->setObjectName(QStringLiteral("color"));
-    m_place = new QDoubleSpinBox(this);
+    m_place = new tmcui::NumberBox(this);
     m_place->setObjectName(QStringLiteral("place"));
     m_place->setRange(0, 100);
     m_place->setDecimals(1);

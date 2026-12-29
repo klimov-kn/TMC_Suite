@@ -2,6 +2,7 @@
 /// @file tdrwindow.cpp
 /// @brief Реализация `tdrwindow.h`.
 #include "tdrwindow.h"
+#include "numberinput.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -54,7 +55,7 @@ TdrWindow::TdrWindow(const Source &source, const std::function<size_t()> &stamp,
     plot()->setSmallestSpanY(1e-9);
     const auto label = [this](const char *text) { return new QLabel(QString::fromLatin1(text), this); };
     const auto spin = [this](const char *name, double lo, double hi, int digits, double value, double step) {
-        QDoubleSpinBox *b = new QDoubleSpinBox(this);
+        QDoubleSpinBox *b = new tmcui::NumberBox(this);
         b->setObjectName(QLatin1String(name));
         b->setDecimals(digits);
         b->setRange(lo, hi);
@@ -113,7 +114,7 @@ TdrWindow::TdrWindow(const Source &source, const std::function<size_t()> &stamp,
     row->addStretch(1);
 
     row = static_cast<QHBoxLayout *>(addControlsRow()->layout());
-    m_mode = new QSpinBox(this);
+    m_mode = new tmcui::CountBox(this);
     m_mode->setObjectName(QStringLiteral("mode"));
     m_mode->setRange(0, 20);
     m_mode->setToolTip(QStringLiteral("0 - TEM wave (no dispersion), 1 - Hm0 with m = 1, and so on"));

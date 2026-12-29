@@ -5,6 +5,7 @@
 /// Часть модуля FieldView (слой `ui`). Описание класса — в `mainwindow.h`.
 /// @see https://www.tamic.ru/docs/code/fieldview.html#mainwindow
 #include "mainwindow.h"
+#include "numberinput.h"
 #ifdef TMC_FV_COMMON_ABOUT
 #include "aboutbox.h"
 #include "colorscaledialog.h"
@@ -812,7 +813,7 @@ void MainWindow::buildToolbars()
     m_animBar->addWidget(m_frameLabel);
     auto *speedLabel = new QLabel(QStringLiteral("кадр/с"));
     speedLabel->setProperty("dim", true);
-    m_speed = new QSpinBox;
+    m_speed = new tmcui::CountBox;
     m_speed->setRange(1, 60);
     m_speed->setValue(ViewSettings::load().speed);
     m_speed->setToolTip(QStringLiteral("Скорость проигрывания тактов"));
@@ -834,7 +835,7 @@ void MainWindow::buildToolbars()
     // Серия вариантов: время показа задаёт пользователь, ядро в ней не участвует.
     auto *holdLabel = new QLabel(QStringLiteral("на вариант, с"));
     holdLabel->setProperty("dim", true);
-    m_hold = new QSpinBox;
+    m_hold = new tmcui::CountBox;
     m_hold->setObjectName(QStringLiteral("seriesHold"));
     m_hold->setRange(1, 600);
     m_hold->setValue(QSettings().value(QStringLiteral("SeriesHold"), 12).toInt());
@@ -851,7 +852,7 @@ void MainWindow::buildToolbars()
     m_animBar->addSeparator();
     auto *gainLabel = new QLabel(QStringLiteral("контраст ×"));
     gainLabel->setProperty("dim", true);
-    m_gain = new QSpinBox;
+    m_gain = new tmcui::CountBox;
     m_gain->setRange(1, 100);
     m_gain->setToolTip(QStringLiteral("Контраст раскраски: пределы шкалы цвета делятся на это число, и слабое поле видно ярче. "
                                       "Высота от него не меняется: волна показана целиком, пики не срезаются"));
@@ -1594,7 +1595,7 @@ void MainWindow::exportAnimation()
     auto *fmt = new QComboBox;
     fmt->addItem(QStringLiteral("Анимация GIF"));
     fmt->addItem(QStringLiteral("Кадры PNG в папку"));
-    auto *from = new QSpinBox, *to = new QSpinBox, *step = new QSpinBox, *fps = new QSpinBox, *width = new QSpinBox;
+    auto *from = new tmcui::CountBox, *to = new tmcui::CountBox, *step = new tmcui::CountBox, *fps = new tmcui::CountBox, *width = new tmcui::CountBox;
     const int n = p->frameCount();
     from->setRange(1, n);
     to->setRange(1, n);

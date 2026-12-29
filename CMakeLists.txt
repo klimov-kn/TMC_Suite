@@ -124,6 +124,7 @@ function(tmc_win_app_icon target prog)
       set(rc ${CMAKE_CURRENT_BINARY_DIR}/${target}_icon.rc)
       tmc_win_version_rc(ver ${prog})
       file(WRITE ${rc} "IDI_ICON1 ICON \"${ico}\"
+1 24 \"${CMAKE_SOURCE_DIR}/src/resources/tmc.manifest\"
 ${ver}")
       # Отдельная объектная библиотека: windres не переносит пробелов в путях
       # включения цели («Python Project»), а ресурсу пути включения не нужны.

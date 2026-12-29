@@ -5,6 +5,7 @@
 /// Часть модуля «Общие средства вьюверов». Описание методов — в `polarwindow.h`.
 /// @see https://www.tamic.ru/docs/code/viewers-common.html#polar
 #include "polarwindow.h"
+#include "numberinput.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -65,14 +66,14 @@ PolarWindow::PolarWindow(const Source &source, const std::function<size_t()> &st
     m_scale->setObjectName(QStringLiteral("scale"));
     m_scale->addItems({tmci18n::tr("Линейный масштаб", "Linear scale"), tmci18n::tr("Масштаб в дБ", "Scale in dB")});
     m_scale->setCurrentIndex(settings.scale == 0 ? 0 : 1);
-    m_range = new QDoubleSpinBox(this);
+    m_range = new tmcui::NumberBox(this);
     m_range->setObjectName(QStringLiteral("range"));
     m_range->setDecimals(0);
     m_range->setRange(10, 200);
     m_range->setSingleStep(10);
     m_range->setValue(settings.range);
     m_range->setToolTip(QStringLiteral("Level at the centre of the chart, dB below the maximum"));
-    m_level = new QDoubleSpinBox(this);
+    m_level = new tmcui::NumberBox(this);
     m_level->setObjectName(QStringLiteral("level"));
     m_level->setDecimals(1);
     m_level->setRange(-60, -0.1);

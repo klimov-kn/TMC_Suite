@@ -6,13 +6,11 @@
 /// закрывает кодом: добавка eps-1 вместо eps, локальные координаты и анкер, обход и
 /// замыкание полигонов, разбиение прямоугольника на стороны, восьмой параметр входа,
 /// окно пассивного порта, запись чисел без экспоненты, ровно два бэкслеша переноса в
-/// макросе, `#EOF`. Текст строится в Unicode; в CP1251 его переводит вызывающий
-/// (`writeTask`), проверка заранее ищет символы вне CP1251.
+/// макросе, `#EOF`. Текст строится в Unicode; на диск его пишет `writeTask`.
 /// @see https://www.tamic.ru/docs/code/tpl-designer.html#emitter
 #include "emitter.h"
 #include "lang.h"
 
-#include "cp1251.h"
 #include "expr.h"
 #include "physics.h"
 #include "gridaccuracy.h"
@@ -1877,7 +1875,7 @@ Diagnostics validate(const Project &p)
     // память ДН), имена выходных файлов, номера блоков, фигуры (геометрия, плазма,
     // профиль eps), порты (апертура, eps входа, плоскость, окно, сигнал из файла),
     // широкая полоса, конвейер, варианты и возбуждения, угловой свип, размещение
-    // (`checkPlacement`), символы вне CP1251 в описании; в конце — предупреждения.
+    // (`checkPlacement`); в конце — предупреждения.
     Diagnostics d;
     QStringList &e = d.errors;
 
@@ -2063,7 +2061,7 @@ Diagnostics validate(const Project &p)
         }
 
         // Имя файла. Точку ядро принимает за готовое расширение и своё `.eps` не
-        // дописывает (`AddFileEpsExtention`), а кириллица не переживёт CP1251 в имени.
+        // дописывает (`AddFileEpsExtention`), а имена файлов данных пишутся латиницей (стандарт пакета).
         // Проверяем, только если файл вообще заказан: без имени и проверять нечего.
         const QString file = epsProfileFile(s);
         if (file.contains(QLatin1Char('.'))) {
@@ -2298,6 +2296,23 @@ Diagnostics validate(const Project &p)
     checkName(p.output.sMatrixFile, tpl::tr("S-матрица", "S-matrix"), p.output.sMatrix);
     checkName(p.output.patternFile, tpl::tr("диаграмма направленности", "radiation pattern"),
               p.output.directionalPattern);
+
+    // Стандарт пакета: имя файла читается одинаково на любом языке Windows и на других системах.
+    // Предупреждение, а не ошибка: задания с прежними именами остаются рабочими.
+    static const QRegularExpression foreign(QStringLiteral("[^A-Za-z0-9_.-]"));
+    QStringList names{p.name, p.output.signalFile};
+    if (p.output.sMatrix)
+        names << p.output.sMatrixFile;
+    if (p.output.directionalPattern)
+        names << p.output.patternFile;
+    for (const Port &port : p.ports)
+        names << port.signal.file;
+    names = names.filter(foreign);
+    names.removeDuplicates();
+    if (!names.isEmpty())
+        d.warnings << tpl::tr("в именах файлов нужны только латинские буквы, цифры, «_» и «-»: %1",
+                              "file names should have only Latin letters, digits, \"_\" and \"-\": %1")
+                          .arg(names.join(QStringLiteral(", ")));
 
     if (p.ports.isEmpty())
         e << tpl::tr("не задано ни одного порта — возбуждать нечем",
@@ -2855,14 +2870,6 @@ Diagnostics validate(const Project &p)
     // Размещение фигур, окна съёма и контур ДН — по ответам автора 26.10.2026.
     checkPlacement(p, &d);
     checkGridAccuracy(p, &d);
-
-    bool lossy = false;
-    toCp1251(p.description, &lossy);
-    if (lossy)
-        e << tpl::tr("в описании есть символы, которых нет в CP1251 "
-                     "(греческие буквы, стрелки): пишите 'eps', '->'",
-                     "the description contains characters that are not in CP1251 (Greek letters, "
-                     "arrows): write 'eps', '->'");
 
     // --- предупреждения: решает пользователь ---
 

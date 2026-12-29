@@ -147,6 +147,7 @@ if(WIN32 AND EXISTS "${FV_APP_ICON_DIR}/fieldview.ico")
         tmc_win_version_rc(_fv_ver fieldview)   # ресурс версии (Т-36), из общего CMakeLists
     endif()
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/fieldview.rc" "IDI_ICON1 ICON \"fieldview.ico\"
+1 24 \"${CMAKE_SOURCE_DIR}/src/resources/tmc.manifest\"
 ${_fv_ver}")
     set(FV_EXE_RC "${CMAKE_CURRENT_BINARY_DIR}/fieldview.rc")
 endif()

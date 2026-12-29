@@ -289,7 +289,7 @@ public:
 #ifdef _WIN32
         // Как MFC (AfxFullPath): полный путь с обратными слэшами. Ядро строит
         // имена выходных файлов от каталога задания и пишет путь в заголовок .t/.s.
-        char full[_MAX_PATH * 2];
+        char full[_MAX_PATH * 4];   // байты UTF-8
         if (!m_strPathName.empty() && _fullpath(full, m_strPathName.c_str(), sizeof(full)))
             m_strPathName = full;
         for (char& c : m_strPathName)

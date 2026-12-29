@@ -947,10 +947,10 @@ void MainWindow::openDocument(const QString &path, const QString &newTitle)
         }
         if (!tmcui::pathFitsCodePage(QFileInfo(path).absoluteFilePath())) {
             QMessageBox::warning(this, windowTitle(),
-                tmci18n::tr("Путь к файлу содержит символы, которые программа не поддерживает "
-                            "(допустимы латиница и кириллица):\n%1",
-                            "The file path contains characters the program does not support "
-                            "(Latin and Cyrillic only):\n%1").arg(QDir::toNativeSeparators(path)));
+                tmci18n::tr("Путь к файлу не читается в этой версии Windows "
+                            "(нужна Windows 10 версии 1903 или новее):\n%1",
+                            "The file path cannot be read in this version of Windows "
+                            "(Windows 10 version 1903 or newer is needed):\n%1").arg(QDir::toNativeSeparators(path)));
             return;
         }
     }

@@ -5,6 +5,7 @@
 /// Часть модуля «Редактор заданий TPL Designer», слой интерфейса.
 /// @see https://www.tamic.ru/docs/code/tpl-designer.html#gui-wizard
 #include "mainwindow.h"
+#include "numberinput.h"
 
 #include "calculatordialog.h"
 #include "filemaker.h"
@@ -163,7 +164,7 @@ QString plasmaFull(const Plasma &pl)
 /// @return Новый счётчик без родителя.
 QDoubleSpinBox *spin(double v, const QString &suffix, double lo = -1e6, double hi = 1e6)
 {
-    auto *s = new QDoubleSpinBox;
+    auto *s = new tmcui::NumberBox;
     s->setRange(lo, hi);
     s->setDecimals(3);
     s->setSuffix(suffix);
@@ -491,7 +492,7 @@ QWidget *MainWindow::buildSetupPage()
     auto *chl = new QHBoxLayout;
     chl->setContentsMargins(0, 0, 0, 0);
     m_chunkOn = new QCheckBox(tpl::tr("Разложить по нескольким заданиям", "Split into several tasks"));
-    m_chunkSize = new QSpinBox;
+    m_chunkSize = new tmcui::CountBox;
     m_chunkSize->setRange(1, 99);
     m_chunkSize->setValue(10);
     m_chunkSize->setSuffix(tpl::tr(" частот в задании", " frequencies per task"));
@@ -2987,7 +2988,6 @@ void MainWindow::onGenerate()
     if (!saveTaskFiles(&dir, &wr))
         return;
     const QStringList &written = wr.written;
-    const bool lossy = wr.lossy;
 
     QString msg = tpl::tr("Записано в %1:\n\n  %2\n", "Written to %1:\n\n  %2\n")
                       .arg(dir, written.join(QStringLiteral("\n  ")));
@@ -3020,12 +3020,6 @@ void MainWindow::onGenerate()
         msg += tpl::tr("\nЗапуск: %1", "\nLaunch: %1")
                    .arg(kernelRunCommand(m_project.kernel, m_project.name,
                                          runFlags(m_project)));
-    }
-    if (lossy) {
-        msg += tpl::tr("\n\nЧасть символов описания заменена на '?': "
-                       "в кодировке задания их нет.",
-                       "\n\nSome characters of the description were replaced with '?': the task "
-                       "encoding does not have them.");
     }
     // Работа закончена — и выход из неё предлагаем сразу. Раньше окно просто
     // сообщало об успехе и оставляло пользователя на странице проверки, откуда

@@ -21,6 +21,7 @@
 #include <unistd.h>	// S-16: getpid
 #endif
 #include <TmcRTH_Indan.h>
+#include <TmcText.h>
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -80,8 +81,8 @@ void CTmcRTH_Indan::SetTplFileName( CString csFileName )
 	if( ( pfTpl = fopen( csFileName, "r") ) == NULL )
 	{
 #ifdef _WIN32
-		if( csFileName.GetLength() >= 260 )	// T-7: say why
-			csBuf.Format("can't open file %s: the path is %d characters long, at most 259 are supported", (LPCSTR)csFileName, csFileName.GetLength());
+		if( TmcPathLength( csFileName ) >= 260 )	// T-7: say why
+			csBuf.Format("can't open file %s: the path is %d characters long, at most 259 are supported", (LPCSTR)csFileName, TmcPathLength( csFileName ));
 		else
 #endif
 		csBuf.Format("can't open file %s", csFileName);
@@ -100,17 +101,23 @@ void CTmcRTH_Indan::SetTplFileName( CString csFileName )
 #endif
 #ifdef _WIN32
 	{
-		char szFull[1024];
-		DWORD dwFull = GetFullPathNameA( csTplFileNamePrepr, sizeof(szFull), szFull, NULL );
+		char szFull[TMC_PATH_BYTES];
+		// длина полного пути в знаках; 0 — путь не получен
+		auto cFull = [&szFull]( const char *psz ) -> DWORD
+		{
+			DWORD n = GetFullPathNameA( psz, sizeof(szFull), szFull, NULL );
+			return ( ( n == 0 )||( n >= sizeof(szFull) ) ) ? n : (DWORD)TmcPathLength( szFull );
+		};
+		DWORD dwFull = cFull( csTplFileNamePrepr );
 		if( ( dwFull == 0 )||( dwFull >= 260 ) )	// S-16: no room for the number - the old name, as before
 		{
 			csTplFileNamePrepr.Format("%s%s", (LPCSTR)csTplFileName, CTMCRTH_INDANPREPRFNA);
-			dwFull = GetFullPathNameA( csTplFileNamePrepr, sizeof(szFull), szFull, NULL );
+			dwFull = cFull( csTplFileNamePrepr );
 		};
 		if( ( dwFull == 0 )||( dwFull >= 260 ) )	// T-7: the temporary file of the preprocessor must fit too
 		{
 			csBuf.Format("the path to the task is too long: the temporary file %s needs %lu characters, at most 259 are supported; move the task to a shorter folder",
-				(LPCSTR)csTplFileNamePrepr, (unsigned long)dwFull);
+				(LPCSTR)csTplFileNamePrepr, (unsigned long)( ( dwFull == 0 ) ? TmcPathLength( csTplFileNamePrepr ) : dwFull ));
 			csTplFileNamePrepr.Format("");
 			cError.PutErrorMessage(csBuf);
 			return;
@@ -924,21 +931,21 @@ void MainPrepr( CString csTplFileNamePrepr,	CString csTplFileName, CString csCur
 	};
 
 //	char *ch;
-	char szSourceFileName[512];
-	char szTargetFileName[512];
+	char szSourceFileName[TMC_PATH_BYTES];
+	char szTargetFileName[TMC_PATH_BYTES];
 
-	// J-1: the paths must fit the buffers (old: strcpy without a check wrote past the 512 bytes on the stack)
+	// J-1: the paths must fit the buffers (old: strcpy without a check wrote past the buffer on the stack)
 	if( ( strlen( csTplFileName ) >= sizeof(szSourceFileName) )||( strlen( csTplFileNamePrepr ) >= sizeof(szTargetFileName) )||
 		( strlen( csCurrentPath ) >= BUF_STR_N_MAX ) )
 	{
 		delete []szPathName;
 		delete []szError;
-		cError.PutErrorMessage("The path of the task is too long for the preprocessor (more than 511 characters): "
+		cError.PutErrorMessage("The path of the task is too long for the preprocessor: "
 			"move the task to a shorter folder");
 		return;
 	};
 	
-	// Препроцессор принимает строки C; буферы имён — 512 символов.
+	// Препроцессор принимает строки C; буферы имён — TMC_PATH_BYTES.
 	strcpy( szSourceFileName, csTplFileName);
 	strcpy( szTargetFileName, csTplFileNamePrepr);
 	strcpy( szPathName, csCurrentPath);

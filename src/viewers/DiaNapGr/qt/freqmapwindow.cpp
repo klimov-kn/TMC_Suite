@@ -2,6 +2,7 @@
 /// @file freqmapwindow.cpp
 /// @brief Реализация `freqmapwindow.h`.
 #include "freqmapwindow.h"
+#include "numberinput.h"
 
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -121,7 +122,7 @@ FrequencyMapWindow::FrequencyMapWindow(const ArraySource &source, const std::fun
 {
     setObjectName(QStringLiteral("frequencyMapWindow"));
     const auto spin = [this](const char *name, double lo, double hi, int digits, double value) {
-        QDoubleSpinBox *b = new QDoubleSpinBox(this);
+        QDoubleSpinBox *b = new tmcui::NumberBox(this);
         b->setObjectName(QLatin1String(name));
         b->setDecimals(digits);
         b->setRange(lo, hi);

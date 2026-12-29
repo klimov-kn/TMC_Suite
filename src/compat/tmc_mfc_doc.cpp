@@ -319,7 +319,7 @@ namespace {
 /// @return Каталог с завершающим разделителем пути; пустая строка — путь не получен.
 std::string executableDirectory()
 {
-    char buf[MAX_PATH * 2];
+    char buf[MAX_PATH * 4];   // байты UTF-8
     const DWORD n = ::GetModuleFileNameA(NULL, buf, sizeof(buf));
     if (n == 0 || n >= sizeof(buf))
         return std::string();

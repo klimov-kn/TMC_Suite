@@ -4,6 +4,7 @@
 /// Часть интерфейса редактора заданий.
 /// @see https://www.tamic.ru/docs/code/tpl-designer.html#gui-dialogs
 #include "portdialog.h"
+#include "numberinput.h"
 
 #include "cp1251.h"
 #include "emitter.h"
@@ -55,7 +56,7 @@ namespace {
 QDoubleSpinBox *spin(double value, double lo, double hi, const QString &suffix, int decimals = 3,
                      double step = 0.1)
 {
-    auto *s = new QDoubleSpinBox;
+    auto *s = new tmcui::NumberBox;
     s->setRange(lo, hi);
     s->setDecimals(decimals);
     s->setSingleStep(step);
@@ -303,11 +304,11 @@ void PortDialog::buildExcitation(QWidget *parent)
     row(tpl::tr("Нижняя частота:", "Lower frequency:"), m_wF1);
     m_wF2 = spin(w.f2, 0.0001, 100000, tpl::tr(" ГГц", " GHz"), 4);
     row(tpl::tr("Верхняя частота:", "Upper frequency:"), m_wF2);
-    m_wTones = new QSpinBox;
+    m_wTones = new tmcui::CountBox;
     m_wTones->setRange(2, kMaxTones);
     m_wTones->setValue(std::max(2, w.tones));
     row(tpl::tr("Тонов в гребёнке:", "Tones in the comb:"), m_wTones);
-    m_wPeriods = new QSpinBox;
+    m_wPeriods = new tmcui::CountBox;
     m_wPeriods->setRange(1, 100000);
     m_wPeriods->setValue(std::max(1, w.periods));
     row(tpl::tr("Периодов в посылке:", "Periods in the burst:"), m_wPeriods);

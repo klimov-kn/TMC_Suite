@@ -5,6 +5,7 @@
 /// Часть модуля FieldView (слой `ui`). Описание класса — в `parametersdialog.h`.
 /// @see https://www.tamic.ru/docs/code/fieldview.html#dialogs
 #include "parametersdialog.h"
+#include "numberinput.h"
 #include "autocolordialog.h"
 #include "theme.h"
 #include "skin/tmcskin.h"
@@ -73,7 +74,7 @@ double getNum(QLineEdit *e, double fallback)
 /// @return Поле-счётчик.
 QDoubleSpinBox *spin(double lo, double hi, double step, int dec)
 {
-    auto *s = new QDoubleSpinBox;
+    auto *s = new tmcui::NumberBox;
     s->setRange(lo, hi);
     s->setSingleStep(step);
     s->setDecimals(dec);
@@ -286,7 +287,7 @@ QWidget *ParametersDialog::buildTopology()
     auto *sl = new QGridLayout(size);
     m_tSizeBlock = new QCheckBox(QStringLiteral("Блоков (Block)"));
     m_tSizeLink = new QCheckBox(QStringLiteral("Привязки (Link List)"));
-    m_tBlend = new QSpinBox;
+    m_tBlend = new tmcui::CountBox;
     m_tBlend->setRange(0, 100);
     sl->addWidget(m_tSizeBlock, 0, 0, 1, 2);
     sl->addWidget(m_tSizeLink, 1, 0, 1, 2);
@@ -310,7 +311,7 @@ QWidget *ParametersDialog::buildLayer(bool field)
     auto *dimGroup = new QButtonGroup(w);
     dimGroup->addButton(u.d2);
     dimGroup->addButton(u.d3);
-    u.blend = new QSpinBox;
+    u.blend = new tmcui::CountBox;
     u.blend->setRange(0, 100);
     dl->addWidget(u.surface, 0, 0, 1, 2);
     dl->addWidget(u.line, 1, 0, 1, 2);

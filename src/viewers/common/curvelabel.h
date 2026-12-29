@@ -45,7 +45,7 @@ inline std::string (*g_taskField)(const std::string &file, int field) = nullptr;
 /// Перевод подписи оси для рисования (`tmcAxisText` в axisnames.h); NULL — без перевода.
 inline const char *(*g_axisText)(const char *name) = nullptr;
 
-/// @brief Подпись оси на языке интерфейса, CP1251.
+/// @brief Подпись оси на языке интерфейса, UTF-8.
 inline const char *axis(const char *name)
 {
     return g_axisText ? g_axisText(name) : name;
@@ -96,7 +96,7 @@ inline bool isError(const char *caption)
     return caption && std::strncmp(caption, "Error_", 6) == 0;
 }
 
-/// Короткий текст ошибки в CP1251; NULL — программа без интерфейса, рисуется сама подпись.
+/// Короткий текст ошибки в UTF-8; NULL — программа без интерфейса, рисуется сама подпись.
 inline const char *(*g_errorText)(const char *caption) = nullptr;
 
 /// @brief Текст ошибки для подписи на графике.

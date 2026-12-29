@@ -4,6 +4,7 @@
 /// Часть интерфейса редактора заданий.
 /// @see https://www.tamic.ru/docs/code/tpl-designer.html#gui-run
 #include "runplanpage.h"
+#include "numberinput.h"
 
 #include "seriesdialog.h"
 
@@ -88,7 +89,7 @@ RunPlanPage::RunPlanPage(QWidget *parent)
     sl->addWidget(m_sweepShapes);
     // Фабрика полей углов и оси: диапазон, знаки, единицы, пересчёт по готовому числу.
     const auto spin = [](double lo, double hi, int dec, const QString &suffix) {
-        auto *s = new QDoubleSpinBox;
+        auto *s = new tmcui::NumberBox;
         s->setRange(lo, hi);
         s->setDecimals(dec);
         s->setSuffix(suffix);

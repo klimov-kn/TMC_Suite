@@ -4,6 +4,7 @@
 /// Часть интерфейса редактора заданий. Все величины считаются формулами `core/physics.h`.
 /// @see https://www.tamic.ru/docs/code/tpl-designer.html#gui-dialogs
 #include "calculatordialog.h"
+#include "numberinput.h"
 
 #include "gridaccuracy.h"
 #include "physics.h"
@@ -43,7 +44,7 @@ constexpr double kC = tpl::kLightSpeed;
 /// @return Новый `QDoubleSpinBox` без родителя (владельцем станет компоновка).
 QDoubleSpinBox *num(double v, const QString &suffix, double lo, double hi, int dec = 4)
 {
-    auto *s = new QDoubleSpinBox;
+    auto *s = new tmcui::NumberBox;
     s->setRange(lo, hi);
     s->setDecimals(dec);
     s->setSuffix(suffix);
@@ -111,6 +112,7 @@ CalculatorDialog::CalculatorDialog(QWidget *parent)
     auto *pl = new QGroupBox(tpl::tr("Плазма (X-мода)", "Plasma (X-mode)"));
     auto *pf = new QFormLayout(pl);
     m_n = new QLineEdit(QStringLiteral("3.1e+17"));
+    tmcui::watchNumber(m_n);
     m_n->setToolTip(tpl::tr("N пишется в задание в м^-3, B — в теслах: единицы N_UNIT и B_UNIT ядро не пересчитывает.",
                             "N is written to the task in m^-3 and B in tesla: the kernel does not convert N_UNIT and "
                             "B_UNIT."));
@@ -123,6 +125,7 @@ CalculatorDialog::CalculatorDialog(QWidget *parent)
     pf->addRow(tpl::tr("Подмагничивание B:", "Magnetization B:"), m_b);
     pf->addRow(tpl::tr("Циклотронная частота:", "Cyclotron frequency:"), m_fce);
     m_nu = new QLineEdit(QStringLiteral("0"));
+    tmcui::watchNumber(m_nu);
     m_nu->setObjectName(QStringLiteral("calcNu"));
     m_nu->setToolTip(tpl::tr("Частота столкновений электронов ν. Ядро считает плазму без столкновений: калькулятор "
                              "показывает, какими N и σ их заменить в задании.",
@@ -275,11 +278,11 @@ void CalculatorDialog::recalcDielectric()
 
 void CalculatorDialog::recalcPlasma(bool fromValues)
 {
-    if (m_busy)
-        return;
+    double N = 0, nuText = 0;
+    if (m_busy || (fromValues && !tmcui::readNumber(m_n->text(), &N)) || !tmcui::readNumber(m_nu->text(), &nuText))
+        return;     // число ещё не дописано
     m_busy = true;
 
-    double N = m_n->text().toDouble();
     double B = m_b->value();
 
     if (fromValues) {
@@ -295,7 +298,7 @@ void CalculatorDialog::recalcPlasma(bool fromValues)
 
     // Полосы считаем ровно тем же кодом, что и валидатор задания.
     const tpl::PlasmaBands pb = tpl::plasmaBands(N, B);
-    const double nu = std::max(0.0, m_nu->text().toDouble());
+    const double nu = std::max(0.0, nuText);
     const double f = m_plasmaFreq->value();
     const double delta = m_delta->value();
     m_strip->setData(pb, std::min(m_bandLo->value(), m_bandHi->value()),

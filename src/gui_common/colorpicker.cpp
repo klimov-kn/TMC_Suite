@@ -16,6 +16,7 @@
 /// Часть модуля «Общий слой интерфейса», библиотека `tmc_gui_common`.
 /// @see https://www.tamic.ru/docs/code/gui-common.html#colorpicker
 #include "colorpicker.h"
+#include "numberinput.h"
 #include "i18n/tmci18n.h"
 
 #include "theme.h"
@@ -910,7 +911,7 @@ void TmcColorPickerDialog::buildUi(const QString &title)
             setFromRgb(QColor(rgb[0], rgb[1], rgb[2]), Source::Rgb);
         };
         fields->addWidget(m_chan[i], i + 1, 1);
-        m_spin[i] = new QSpinBox(rightCard);
+        m_spin[i] = new tmcui::CountBox(rightCard);
         m_spin[i]->setRange(0, 255);
         // Стрелки убраны таблицей стилей: с NoButtons стиль Windows 11 оставляет числу место в один пиксель.
         m_spin[i]->setAlignment(Qt::AlignRight);

@@ -2,6 +2,7 @@
 /// @file networkwindow.cpp
 /// @brief Реализация `networkwindow.h`.
 #include "networkwindow.h"
+#include "numberinput.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -86,7 +87,7 @@ NetworkWindow::NetworkWindow(const Source &source, const std::function<size_t()>
     QHBoxLayout *row = static_cast<QHBoxLayout *>(addControlsRow()->layout());
     m_column = box("column");
     m_column->setToolTip(QStringLiteral("S12 and S22 need a calculation with port 2 excited: in the same file or in another one"));
-    m_z0 = new QDoubleSpinBox(this);
+    m_z0 = new tmcui::NumberBox(this);
     m_z0->setObjectName(QStringLiteral("z0"));
     m_z0->setRange(0, 1e6);
     m_z0->setSpecialValueText(QStringLiteral("—"));
@@ -96,7 +97,7 @@ NetworkWindow::NetworkWindow(const Source &source, const std::function<size_t()>
     m_xKernel->setObjectName(QStringLiteral("xKernel"));
     m_xKernel->setToolTip(QStringLiteral("PlanarRT_X writes the reflection of the field H: a metal wall gives +1. The box changes the sign, "
                                          "so that a short circuit is on the left as usual"));
-    m_freq = new QDoubleSpinBox(this);
+    m_freq = new tmcui::NumberBox(this);
     m_freq->setObjectName(QStringLiteral("freq"));
     m_freq->setDecimals(6);
     m_freq->setRange(0, 1e6);

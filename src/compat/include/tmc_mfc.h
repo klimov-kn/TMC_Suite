@@ -366,7 +366,7 @@ public:
     void Empty()           { m_p = tmc_cstr_empty(); }
 
     /// @brief Возвращает указатель на содержимое (действителен, пока строку не изменили).
-    /// @return Указатель на строку CP1251 с завершающим нулём (принадлежит объекту; не NULL).
+    /// @return Указатель на строку UTF-8 с завершающим нулём (принадлежит объекту; не NULL).
     const char* GetString() const { return m_p; }
     /// @brief Преобразует к `const char*` (тот же указатель, что `GetString`).
     operator const char*()  const { return m_p; }

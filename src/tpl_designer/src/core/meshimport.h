@@ -72,7 +72,7 @@ struct ImportShapes {
 /// @param[in] choices  выбор по каждому телу (индекс = номер тела).
 /// @param[in] pl       размещение на холсте.
 /// @param[in] firstId  номер первой новой фигуры.
-/// @return Фигуры и пояснения; имена тел очищены от символов вне CP1251.
+/// @return Фигуры и пояснения.
 ImportShapes buildImportShapes(const Mesh &mesh, const SliceResult &slice,
                                const QVector<BodyChoice> &choices, const ImportPlacement &pl,
                                int firstId);

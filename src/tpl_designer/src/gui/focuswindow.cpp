@@ -1,6 +1,7 @@
 /// @file focuswindow.cpp
 /// @brief Реализация focuswindow.h.
 #include "focuswindow.h"
+#include "numberinput.h"
 
 #include "cp1251.h"
 #include "emitter.h"
@@ -57,7 +58,7 @@ FocusWindow::FocusWindow(const tpl::Project &p, const QString &dir, QWidget *par
 {
     setObjectName(QStringLiteral("focusWindow"));
     const auto spin = [this](const char *name, double lo, double hi, const QString &suffix) {
-        QDoubleSpinBox *b = new QDoubleSpinBox(this);
+        QDoubleSpinBox *b = new tmcui::NumberBox(this);
         b->setObjectName(QLatin1String(name));
         b->setRange(lo, hi);
         b->setSuffix(suffix);
@@ -142,6 +143,7 @@ FocusWindow::FocusWindow(const tpl::Project &p, const QString &dir, QWidget *par
     m_table = addTable(3);
     m_table->setObjectName(QStringLiteral("focusTable"));
     m_table->setEditTriggers(QAbstractItemView::AllEditTriggers);
+    m_table->setItemDelegate(new tmcui::NumberDelegate(m_table));
     m_table->setMinimumHeight(120);
     m_table->setMaximumHeight(QWIDGETSIZE_MAX);
     m_table->verticalHeader()->hide();
@@ -206,11 +208,11 @@ FocusWindow::FocusWindow(const tpl::Project &p, const QString &dir, QWidget *par
     connect(m_table, &QTableWidget::cellChanged, this, [this](int row, int column) {
         if (m_filling || (column != kWeight && column != kDelay) || row >= m_weights.size())
             return;
-        bool ok = false;
-        const double v = m_table->item(row, column)->text().trimmed().replace(QLatin1Char(','), QLatin1Char('.')).toDouble(&ok);
-        if (ok && std::isfinite(v) && column == kWeight)
+        double v = 0;
+        const bool ok = tmcui::readNumber(m_table->item(row, column)->text(), &v);
+        if (ok && column == kWeight)
             m_weights[row] = v;
-        if (ok && std::isfinite(v) && v >= 0 && column == kDelay) {
+        if (ok && v >= 0 && column == kDelay) {
             if (m_method->currentIndex() != Manual)
                 m_manual = known(m_used, m_ports.size()) ? m_used : QVector<double>(m_ports.size(), 0.0);
             m_manual[row] = v;
@@ -369,7 +371,7 @@ QString FocusWindow::preliminaryText(bool sensors) const
     const QVector<tpl::TaskChunk> now = tpl::emitChunks(pre);
     // Комментарии не сравниваются: они на языке интерфейса.
     static const QRegularExpression comment(QStringLiteral("[ \\t]*![^\\n]*"));
-    return now.size() == 1 ? tpl::fromCp1251(tpl::toCp1251(now.first().tpl)).remove(QLatin1Char('\r')).remove(comment).trimmed() : QString();
+    return now.size() == 1 ? QString(now.first().tpl).remove(QLatin1Char('\r')).remove(comment).trimmed() : QString();
 }
 
 QVector<tpl::FocusWave> FocusWindow::wavesOf(const QString &sensor) const
@@ -766,9 +768,8 @@ void FocusWindow::showField()
     QString error;
     const QString text = tpl::stepsTask(m_p, m_ports, steps, m_weights, &files, &error), name = tpl::stepsTaskName(m_p) + QStringLiteral(".tpl");
     const QString base = tpl::stepName(m_p, target()->name);
-    bool lossy = false;
     if (error.isEmpty())
-        tpl::writeCp1251File(QDir(m_dir).filePath(name), text, &error, &lossy);
+        tpl::writeTaskText(QDir(m_dir).filePath(name), text, &error);
     for (auto it = files.constBegin(); error.isEmpty() && it != files.constEnd(); ++it) {
         QFile f(QDir(m_dir).filePath(it.key()));
         if (!f.open(QIODevice::WriteOnly) || f.write(it.value()) != it.value().size())

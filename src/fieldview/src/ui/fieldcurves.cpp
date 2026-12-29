@@ -5,6 +5,7 @@
 /// Часть модуля FieldView (слой `ui`). Описание классов — в `fieldcurves.h`.
 /// @see https://www.tamic.ru/docs/code/fieldview.html#analysis
 #include "fieldcurves.h"
+#include "numberinput.h"
 #include "fieldpane.h"
 #include "theme.h"
 #include "uitext.h"
@@ -79,7 +80,7 @@ FieldCurveWindow::FieldCurveWindow(const QString &title, FieldPane *pane)
 
 QDoubleSpinBox *FieldCurveWindow::createCoordinate(const char *name)
 {
-    auto *box = new QDoubleSpinBox(this);
+    auto *box = new tmcui::NumberBox(this);
     box->setObjectName(QString::fromLatin1(name));
     box->setKeyboardTracking(false);
     return box;

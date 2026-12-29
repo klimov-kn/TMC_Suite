@@ -1,6 +1,7 @@
 /// @file seriesdialog.cpp
 /// @brief Окно «Серия по параметру» (`SeriesDialog`).
 #include "seriesdialog.h"
+#include "numberinput.h"
 
 #include "lang.h"
 #include "physics.h"
@@ -73,12 +74,14 @@ SeriesDialog::SeriesDialog(const Project &project, QWidget *parent) : QDialog(pa
     m_param->setObjectName(QStringLiteral("seriesParam"));
     form->addRow(tpl::tr("Менять:", "Vary:"), m_param);
     m_from = new QLineEdit;
+    tmcui::watchNumber(m_from);
     m_from->setObjectName(QStringLiteral("seriesFrom"));
     form->addRow(tpl::tr("От:", "From:"), m_from);
     m_to = new QLineEdit;
+    tmcui::watchNumber(m_to);
     m_to->setObjectName(QStringLiteral("seriesTo"));
     form->addRow(tpl::tr("До:", "To:"), m_to);
-    m_count = new QSpinBox;
+    m_count = new tmcui::CountBox;
     m_count->setObjectName(QStringLiteral("seriesCount"));
     m_count->setRange(2, 60);
     m_count->setValue(6);
@@ -142,9 +145,9 @@ void SeriesDialog::refresh()
 {
     const SeriesParam what = SeriesParam(m_param->currentData().toInt());
     const auto number = [](const QLineEdit *e) {
-        bool ok = false;
-        const double v = e->text().trimmed().replace(QLatin1Char(','), QLatin1Char('.')).toDouble(&ok);
-        return ok ? v : NAN;
+        double v = NAN;
+        tmcui::readNumber(e->text(), &v);
+        return v;
     };
     const QVector<double> values = seriesValues(number(m_from), number(m_to), m_count->value(), m_log->isChecked());
     m_result = m_project;

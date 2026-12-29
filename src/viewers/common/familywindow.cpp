@@ -2,6 +2,7 @@
 /// @file familywindow.cpp
 /// @brief Реализация `familywindow.h`.
 #include "familywindow.h"
+#include "numberinput.h"
 
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -92,7 +93,7 @@ FamilyWindow::FamilyWindow(const Source &source, const std::function<size_t()> &
     m_view->addItems({QStringLiteral("Curves over frequency"), QStringLiteral("Over the parameter at one frequency"), QStringLiteral("Color map")});
     m_view->setCurrentIndex(std::clamp(settings.view, 0, int(FAMILY_VIEW_MAP)));
     m_freqLabel = new QLabel(QStringLiteral("Frequency, GHz:"), this);
-    m_freq = new QDoubleSpinBox(this);
+    m_freq = new tmcui::NumberBox(this);
     m_freq->setObjectName(QStringLiteral("freq"));
     m_freq->setDecimals(4);
     m_freq->setRange(0, 1e6);

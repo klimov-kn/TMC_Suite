@@ -2,6 +2,7 @@
 /// @file chartsettings.cpp
 /// @brief Реализация `chartsettings.h`.
 #include "chartsettings.h"
+#include "numberinput.h"
 
 #include <QCheckBox>
 #include <QClipboard>
@@ -92,7 +93,9 @@ QWidget *ChartSettings::axesGroup()
         r.automatic = new QCheckBox(tmci18n::tr("Пределы сами", "Auto limits"), box);
         r.automatic->setObjectName(id + QStringLiteral("Auto"));
         r.from = new QLineEdit(box);
+        tmcui::watchNumber(r.from);
         r.to = new QLineEdit(box);
+        tmcui::watchNumber(r.to);
         r.from->setObjectName(id + QStringLiteral("From"));
         r.to->setObjectName(id + QStringLiteral("To"));
         r.log = new QCheckBox(tmci18n::tr("Логарифм", "Logarithmic"), box);
@@ -143,7 +146,7 @@ QWidget *ChartSettings::colorsGroup()
     button("colorAxes", tmci18n::tr("Оси", "Axes"), &ChartLook::axes);
     button("colorText", tmci18n::tr("Подписи", "Captions"), &ChartLook::text);
     row->addWidget(new QLabel(tmci18n::tr("Толщина кривых:", "Curve width:"), box));
-    QDoubleSpinBox *width = new QDoubleSpinBox(box);
+    QDoubleSpinBox *width = new tmcui::NumberBox(box);
     width->setObjectName(QStringLiteral("curveWidth"));
     width->setRange(0.5, 10);
     width->setSingleStep(0.5);
@@ -239,10 +242,11 @@ void ChartSettings::applyLimits(int axis)
 {
     const AxisRow &r = m_axis[axis];
     const auto a = ChartWidget::Axis(axis);
-    const auto number = [](const QLineEdit *e, bool *ok) { return e->text().trimmed().replace(QLatin1Char(','), QLatin1Char('.')).toDouble(ok); };
-    bool one = false, two = false;
-    const double lo = number(r.from, &one) / m_chart->factor(a), hi = number(r.to, &two) / m_chart->factor(a);
-    if (one && two && lo < hi && !(m_chart->log(a) && lo <= 0))
+    double lo = 0, hi = 0;
+    const bool read = tmcui::readNumber(r.from->text(), &lo) && tmcui::readNumber(r.to->text(), &hi);
+    lo /= m_chart->factor(a);
+    hi /= m_chart->factor(a);
+    if (read && lo < hi && !(m_chart->log(a) && lo <= 0))
         m_chart->setLimits(a, lo, hi);
     else
         fill();     // вернуть прежние числа

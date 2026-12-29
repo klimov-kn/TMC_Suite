@@ -4,6 +4,7 @@
 /// Часть модуля «Общий слой интерфейса», библиотека `tmc_gui_common`.
 /// @see https://www.tamic.ru/docs/code/gui-common.html#recent-files
 #include "recentfiles.h"
+#include "programtext.h"
 #include "welcomepanel.h"
 
 #include <QAction>
@@ -32,7 +33,7 @@ QString keyFor(int index)
 /// Пометка пути, записанного в UTF-8.
 const char kUtf8Mark[] = "utf8:";
 
-/// @brief Читает путь из настроек: с пометкой — UTF-8, без неё — локальная кодовая страница.
+/// @brief Читает путь из настроек: с пометкой — UTF-8, без неё — запись прежней версии.
 /// @param[in] stored  значение из настроек
 /// @return Путь; пустой — записи нет.
 QString decodePath(const char *stored)
@@ -40,7 +41,7 @@ QString decodePath(const char *stored)
     const QByteArray raw(stored);
     if (raw.startsWith(kUtf8Mark))
         return QString::fromUtf8(raw.mid(int(sizeof(kUtf8Mark)) - 1));
-    return QString::fromLocal8Bit(raw);
+    return tmcui::fromProgram(raw.constData());
 }
 
 /// @brief Готовит путь к записи: пометка `utf8:` + UTF-8.

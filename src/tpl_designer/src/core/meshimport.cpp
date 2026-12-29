@@ -7,7 +7,6 @@
 #include "lang.h"
 
 #include "convexsplit.h"
-#include "cp1251.h"
 #include "emitter.h"
 #include "sigfile.h"
 
@@ -15,20 +14,6 @@
 #include <cmath>
 
 namespace tpl {
-
-namespace {
-
-/// Имя из CAD может нести знаки, которых в CP1251 нет (греческие, иероглифы, ²). В файл
-/// задания имя уходит комментарием, и такой знак запретил бы запись — заменяем его
-/// вопросом сразу, при вставке, чтобы человек видел на холсте то же, что в файле.
-/// @param[in] s  исходная строка.
-/// @return Строка, прошедшая CP1251 туда и обратно (чужие символы -> '?'), без пробелов по краям.
-QString cp1251Safe(const QString &s)
-{
-    return fromCp1251(toCp1251(s)).trimmed();
-}
-
-} // namespace
 
 QPointF placePoint(const QPointF &uv, const ImportPlacement &pl)
 {
@@ -77,7 +62,7 @@ ImportShapes buildImportShapes(const Mesh &mesh, const SliceResult &slice,
         const BodyChoice &c = choices.at(sb.body);
         if (!c.include)
             continue;
-        QString name = cp1251Safe(mesh.bodies.at(sb.body).name);
+        QString name = mesh.bodies.at(sb.body).name.trimmed();
         if (name.isEmpty())
             name = tpl::tr("тело %1", "body %1").arg(sb.body + 1);
 
@@ -169,10 +154,10 @@ ImportShapes buildImportShapes(const Mesh &mesh, const SliceResult &slice,
 
 QString sliceProvenance(const QString &fileName, SlicePlane plane, double offset)
 {
-    return cp1251Safe(tpl::tr("Геометрия: срез модели %1 плоскостью %2 при %3 = %4 мм",
+    return tpl::tr("Геометрия: срез модели %1 плоскостью %2 при %3 = %4 мм",
                               "Geometry: slice of model %1 by plane %2 at %3 = %4 mm")
                           .arg(fileName, slicePlaneName(plane), normalAxisName(plane),
-                               formatCompact(offset)));
+                               formatCompact(offset));
 }
 
 } // namespace tpl

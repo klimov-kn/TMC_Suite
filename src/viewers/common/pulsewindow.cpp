@@ -2,6 +2,7 @@
 /// @file pulsewindow.cpp
 /// @brief Реализация `pulsewindow.h`.
 #include "pulsewindow.h"
+#include "numberinput.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -120,7 +121,7 @@ PulseWindow::PulseWindow(std::function<QStringList()> files, const PulseSettings
                               "Adds the pulse at the input: in time - with its actual value, on the right axis; spectra - relative to their peaks."));
     m_input->setChecked(m_settings.input);
     const auto spin = [this](const char *name, double lo, double hi, int decimals, double value) {
-        QDoubleSpinBox *b = new QDoubleSpinBox(this);
+        QDoubleSpinBox *b = new tmcui::NumberBox(this);
         b->setObjectName(QLatin1String(name));
         b->setDecimals(decimals);
         b->setRange(lo, hi);

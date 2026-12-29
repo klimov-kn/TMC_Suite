@@ -4,6 +4,7 @@
 /// Часть модуля «Редактор заданий TPL Designer», слой интерфейса.
 /// @see https://www.tamic.ru/docs/code/tpl-designer.html#gui-dialogs
 #include "shapedialog.h"
+#include "numberinput.h"
 
 #include "epstabledialog.h"
 #include "expr.h"
@@ -41,7 +42,7 @@ namespace {
 /// @return Новое поле без родителя.
 QDoubleSpinBox *mmSpin(double v = 0.0)
 {
-    auto *s = new QDoubleSpinBox;
+    auto *s = new tmcui::NumberBox;
     s->setRange(-100000, 100000);
     s->setDecimals(3);
     s->setSuffix(tpl::tr(" мм", " mm"));
@@ -89,7 +90,7 @@ ShapeDialog::ShapeDialog(const Shape &s, const Project &project, QWidget *parent
     mf->addRow(tpl::tr("Материал:", "Material:"), m_material);
 
     // eps <= 0 — законный расчёт (запредельная среда), запрещать его нечем.
-    m_eps = new QDoubleSpinBox;
+    m_eps = new tmcui::NumberBox;
     m_eps->setRange(-10000, 10000);
     m_eps->setDecimals(4);
     m_eps->setValue(1.0);
@@ -108,7 +109,7 @@ ShapeDialog::ShapeDialog(const Shape &s, const Project &project, QWidget *parent
         }
     });
 
-    m_tanD = new QDoubleSpinBox;
+    m_tanD = new tmcui::NumberBox;
     m_tanD->setObjectName(QStringLiteral("shapeTanD"));
     m_tanD->setRange(0, 100);
     m_tanD->setDecimals(6);
@@ -166,8 +167,8 @@ ShapeDialog::ShapeDialog(const Shape &s, const Project &project, QWidget *parent
     auto *originRow = new QWidget;
     auto *originLay = new QHBoxLayout(originRow);
     originLay->setContentsMargins(0, 0, 0, 0);
-    m_epsOriginX = new QDoubleSpinBox;
-    m_epsOriginY = new QDoubleSpinBox;
+    m_epsOriginX = new tmcui::NumberBox;
+    m_epsOriginY = new tmcui::NumberBox;
     for (QDoubleSpinBox *b : {m_epsOriginX, m_epsOriginY}) {
         b->setRange(-100000.0, 100000.0);
         b->setDecimals(3);
@@ -215,6 +216,7 @@ ShapeDialog::ShapeDialog(const Shape &s, const Project &project, QWidget *parent
         "frequency the program writes the equivalent N' and σ. Without field B this is exact at "
         "FREQ, with field B it is approximate."));
     m_plasmaNuValue = new QLineEdit(QStringLiteral("0"));
+    tmcui::watchNumber(m_plasmaNuValue);
     m_plasmaNuValue->setObjectName(QStringLiteral("plasmaNuValue"));
     // Величина из файла распределения (FILE_N, FILE_B, FILE_Y — ядро X от 26.10.2026).
     // Файл пишет само ядро, если в поле величины написать [имя] перед значением.
@@ -293,10 +295,10 @@ ShapeDialog::ShapeDialog(const Shape &s, const Project &project, QWidget *parent
     m_cy = mmSpin();
     m_rMin = mmSpin(0.0);
     m_rMax = mmSpin(10.0);
-    m_fiMin = new QDoubleSpinBox;
+    m_fiMin = new tmcui::NumberBox;
     m_fiMin->setRange(0, 360);
     m_fiMin->setSuffix(QStringLiteral(" °"));
-    m_fiMax = new QDoubleSpinBox;
+    m_fiMax = new tmcui::NumberBox;
     m_fiMax->setRange(0, 360);
     m_fiMax->setSuffix(QStringLiteral(" °"));
     m_fiMax->setValue(360);
@@ -311,6 +313,7 @@ ShapeDialog::ShapeDialog(const Shape &s, const Project &project, QWidget *parent
     auto *polyPage = new QWidget;
     auto *pl = new QVBoxLayout(polyPage);
     m_points = new QTableWidget(0, 2);
+    m_points->setItemDelegate(new tmcui::NumberDelegate(m_points));
     m_points->setHorizontalHeaderLabels({tpl::tr("X, мм", "X, mm"), tpl::tr("Y, мм", "Y, mm")});
     m_points->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     m_points->verticalHeader()->setVisible(false);
@@ -356,10 +359,10 @@ ShapeDialog::ShapeDialog(const Shape &s, const Project &project, QWidget *parent
 
     auto *move = new QGroupBox(tpl::tr("Движение", "Motion"));
     auto *vf = new QFormLayout(move);
-    m_vx = new QDoubleSpinBox;
+    m_vx = new tmcui::NumberBox;
     m_vx->setRange(-1e6, 1e6);
     m_vx->setDecimals(4);
-    m_vy = new QDoubleSpinBox;
+    m_vy = new tmcui::NumberBox;
     m_vy->setRange(-1e6, 1e6);
     m_vy->setDecimals(4);
     vf->addRow(tpl::tr("Скорость Vx:", "Velocity Vx:"), m_vx);
@@ -724,7 +727,7 @@ Shape ShapeDialog::shape() const
     s.plasma.nFile = rectShape ? m_plasmaNFile->text().trimmed() : QString();
     s.tanD = takeSpin(m_tanD, m_shape.tanD);
     s.plasma.hasNu = m_plasmaNu->isChecked();
-    s.plasma.nu = m_plasmaNuValue->text().trimmed().toDouble();
+    tmcui::readNumber(m_plasmaNuValue->text(), &s.plasma.nu);
     s.plasma.hasB = m_plasmaB->isChecked();
     setPlasmaField(m_plasmaBValue->text(), &s.plasma.b, &s.plasma.bFormula);
     s.plasma.bFile = rectShape ? m_plasmaBFile->text().trimmed() : QString();
@@ -750,8 +753,9 @@ Shape ShapeDialog::shape() const
     for (int i = 0; i < m_points->rowCount(); ++i) {
         const auto *xi = m_points->item(i, 0);
         const auto *yi = m_points->item(i, 1);
-        if (xi && yi)
-            s.points << QPointF(xi->text().toDouble(), yi->text().toDouble());
+        double x = 0, y = 0;
+        if (xi && yi && tmcui::readNumber(xi->text(), &x) && tmcui::readNumber(yi->text(), &y))
+            s.points << QPointF(x, y);
     }
 
     s.vx = m_vx->value();

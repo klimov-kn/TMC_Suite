@@ -126,7 +126,7 @@ private slots:
         const auto write = [&work](const QString &name, const QString &text) {
             QFile out(work.filePath(name));
             QVERIFY(out.open(QIODevice::WriteOnly));
-            out.write(tpl::toCp1251(text));
+            out.write(tpl::taskBytes(text));
         };
         write(QStringLiteral("slab.tpl"), chunks[0].tpl);
         if (!chunks[0].stepH.isEmpty())
@@ -234,7 +234,7 @@ private slots:
         shot(w, "reference_" + run);
         // Правка слоя меняет решение; «Взять из задания» возвращает прежнее.
         const double was = cell(t, 0, "Largest |S|");
-        w->findChild<QTableWidget *>(QStringLiteral("layers"))->item(0, 1)->setText(QStringLiteral("5,5"));
+        w->findChild<QTableWidget *>(QStringLiteral("layers"))->item(0, 1)->setText(QStringLiteral("5.5"));
         QVERIFY(cell(t, 0, "Largest |S|") > 0.05);
         QVERIFY(w->note().contains(QStringLiteral("by hand")));
         w->findChild<QPushButton *>(QStringLiteral("fromTask"))->click();
@@ -274,7 +274,7 @@ private slots:
         const auto write = [&work](const QString &name, const QString &text) {
             QFile out(work.filePath(name));
             QVERIFY(out.open(QIODevice::WriteOnly));
-            out.write(tpl::toCp1251(text));
+            out.write(tpl::taskBytes(text));
         };
         write(QStringLiteral("horn.tpl"), chunks[0].tpl);
         if (!chunks[0].stepH.isEmpty())

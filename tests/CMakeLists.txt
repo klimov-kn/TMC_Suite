@@ -5,6 +5,11 @@
 
 find_package(Qt6 REQUIRED COMPONENTS Test)
 add_custom_target(tmc_tests)
+if(WIN32)
+  file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/manifest.rc "1 24 \"${CMAKE_SOURCE_DIR}/src/resources/tmc.manifest\"\n")
+  add_library(tmc_test_manifest OBJECT ${CMAKE_CURRENT_BINARY_DIR}/manifest.rc)
+  set_target_properties(tmc_test_manifest PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
+endif()
 
 # tmc_add_test(<имя> FILES <файлы> LIBS <библиотеки> [PRELUDE])
 #   PRELUDE — подставить преамбулу слоя MFC (проверка включает заголовки вьювера).
@@ -19,6 +24,9 @@ function(tmc_add_test name)
   if(A_PRELUDE)
     target_compile_options(${name} PRIVATE
         -include ${CMAKE_SOURCE_DIR}/src/compat/include/tmc_win_prelude.h)
+  endif()
+  if(WIN32)     # байтовые строки — UTF-8, как в самих программах
+    target_sources(${name} PRIVATE $<TARGET_OBJECTS:tmc_test_manifest>)
   endif()
   add_dependencies(tmc_tests ${name})
   # Журнал — в файл: в перенаправленный вывод Qt Test под Windows не пишет. Сбои показывает test_win.sh.
@@ -65,6 +73,10 @@ tmc_add_test(tst_filedrop FILES tst_filedrop.cpp LIBS tmc_ui_base)
 # Светлое и тёмное оформление: у каждого цвета есть пара, окна перекрашиваются в обе стороны.
 tmc_add_test(tst_skin FILES tst_skin.cpp LIBS tmc_ui_base)
 target_compile_definitions(tst_skin PRIVATE TMC_SRC="${CMAKE_SOURCE_DIR}/src")
+# Стандарт кодировок и чисел: поля чисел, исходники, манифест программ.
+tmc_add_test(tst_numberinput FILES tst_numberinput.cpp LIBS tmc_ui_base)
+tmc_add_test(tst_standard FILES tst_standard.cpp LIBS Qt6::Core)
+target_compile_definitions(tst_standard PRIVATE TMC_ROOT="${CMAKE_SOURCE_DIR}" TMC_KERNEL_DIR="${CMAKE_SOURCE_DIR}/dist/win64/bin")
 tmc_add_test(tst_translations FILES tst_translations.cpp LIBS Qt6::Core)
 # TPL Designer: проверка задания до запуска (ROADMAP 5.3) — точность сетки, стенка у входа, память карты.
 tmc_add_test(tst_tpldesigner FILES tst_tpldesigner.cpp LIBS tpl_core Qt6::Core)

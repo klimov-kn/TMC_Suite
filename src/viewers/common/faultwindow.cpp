@@ -2,6 +2,7 @@
 /// @file faultwindow.cpp
 /// @brief Реализация `faultwindow.h`.
 #include "faultwindow.h"
+#include "numberinput.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -51,7 +52,7 @@ FaultWindow::FaultWindow(const Source &source, const std::function<size_t()> &st
     plot()->setSmallestSpanY(1e-6);
     const auto label = [this](const char *text) { return new QLabel(QString::fromLatin1(text), this); };
     const auto spin = [this](const char *name, double lo, double hi, double value, double step) {
-        QDoubleSpinBox *b = new QDoubleSpinBox(this);
+        QDoubleSpinBox *b = new tmcui::NumberBox(this);
         b->setObjectName(QLatin1String(name));
         b->setDecimals(3);
         b->setRange(lo, hi);
@@ -76,7 +77,7 @@ FaultWindow::FaultWindow(const Source &source, const std::function<size_t()> &st
     controls()->addWidget(m_smooth);
 
     QHBoxLayout *row = static_cast<QHBoxLayout *>(addControlsRow()->layout());
-    m_mode = new QSpinBox(this);
+    m_mode = new tmcui::CountBox(this);
     m_mode->setObjectName(QStringLiteral("mode"));
     m_mode->setRange(0, 20);
     m_mode->setToolTip(QStringLiteral("0 - TEM wave (no dispersion), 1 - Hm0 with m = 1, and so on"));

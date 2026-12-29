@@ -22,6 +22,7 @@
 #include "PlanRT_HDoc.h"
 #include "MainFrm.h"
 #include "taskreport.h"
+#include <TmcText.h>
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -151,13 +152,13 @@ BOOL CPlanRT_HDoc::RunExeFile( char *lpszNameExe )
 // (that is the task folder, a file put there must not start). FALSE - not found.
 static BOOL TmcFindProgram( const char *pszName, char *pszFull, DWORD nMax )
 {
-	char szDir[MAX_PATH + 1], szName[MAX_PATH + 8];
+	char szDir[TMC_PATH_BYTES + 1], szName[TMC_PATH_BYTES + 8];
 	const char *pExt;
 	DWORD n;
 	HKEY hKey;
 	int k;
 
-	if( ( strlen( pszName ) == 0 )||( strlen( pszName ) >= MAX_PATH ) ) return FALSE;
+	if( ( strlen( pszName ) == 0 )||( strlen( pszName ) >= TMC_PATH_BYTES ) ) return FALSE;
 	strcpy( szName, pszName );
 	pExt = strrchr( szName, '.' );
 	if( pExt == NULL ) strcat( szName, ".exe" );
@@ -167,21 +168,21 @@ static BOOL TmcFindProgram( const char *pszName, char *pszFull, DWORD nMax )
 		szDir[0] = '\0';
 		if( k == 0 )
 		{
-			n = GetModuleFileNameA( NULL, szDir, MAX_PATH );
-			if( ( n == 0 )||( n >= MAX_PATH ) ) continue;
+			n = GetModuleFileNameA( NULL, szDir, TMC_PATH_BYTES );
+			if( ( n == 0 )||( n >= TMC_PATH_BYTES ) ) continue;
 			char *pS = strrchr( szDir, '\\' );
 			if( pS == NULL ) continue;
 			pS[0] = '\0';
 		};
-		if( k == 1 ) { n = GetSystemDirectoryA( szDir, MAX_PATH ); if( ( n == 0 )||( n >= MAX_PATH ) ) continue; };
-		if( k == 2 ) { n = GetWindowsDirectoryA( szDir, MAX_PATH ); if( ( n == 0 )||( n >= MAX_PATH ) ) continue; };
+		if( k == 1 ) { n = GetSystemDirectoryA( szDir, TMC_PATH_BYTES ); if( ( n == 0 )||( n >= TMC_PATH_BYTES ) ) continue; };
+		if( k == 2 ) { n = GetWindowsDirectoryA( szDir, TMC_PATH_BYTES ); if( ( n == 0 )||( n >= TMC_PATH_BYTES ) ) continue; };
 		if( strlen( szDir ) + strlen( szName ) + 2 > nMax ) continue;
 		sprintf( pszFull, "%s\\%s", szDir, szName );
 		if( GetFileAttributesA( pszFull ) != INVALID_FILE_ATTRIBUTES ) return TRUE;
 	};
 	for( k = 0; k < 2; k++ )
 	{
-		char szKey[MAX_PATH + 80];
+		char szKey[TMC_PATH_BYTES + 80];
 		DWORD dwType, dwSize = nMax;
 		sprintf( szKey, "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\%s", szName );
 		if( RegOpenKeyExA( ( k == 0 ) ? HKEY_CURRENT_USER : HKEY_LOCAL_MACHINE, szKey, 0, KEY_READ, &hKey ) != ERROR_SUCCESS ) continue;
@@ -232,17 +233,17 @@ BOOL CPlanRT_HDoc::CreatProc(char * lpszComLine)
 	char szCmdFull[N_BUF_MAX];
 	{	// T-33: the program is started by its full path
 		const char *p = lpszComLine;
-		char szProg[MAX_PATH + 8], szFull[MAX_PATH + 8];
+		char szProg[TMC_PATH_BYTES + 8], szFull[TMC_PATH_BYTES + 8];
 		int n = 0;
 		while( ( *p == ' ' )||( *p == '\t' ) ) p++;
 		if( *p == '"' )
 		{
-			for( p++; ( *p != '"' )&&( *p != '\0' )&&( n < MAX_PATH ); p++ ) szProg[n++] = *p;
+			for( p++; ( *p != '"' )&&( *p != '\0' )&&( n < TMC_PATH_BYTES ); p++ ) szProg[n++] = *p;
 			if( *p == '"' ) p++;
 		}
 		else
 		{
-			for( ; ( *p != ' ' )&&( *p != '\t' )&&( *p != '\0' )&&( n < MAX_PATH ); p++ ) szProg[n++] = *p;
+			for( ; ( *p != ' ' )&&( *p != '\t' )&&( *p != '\0' )&&( n < TMC_PATH_BYTES ); p++ ) szProg[n++] = *p;
 		};
 		szProg[n] = '\0';
 		if( strpbrk( szProg, "\\/:" ) == NULL )

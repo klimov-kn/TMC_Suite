@@ -2,6 +2,7 @@
 /// @file elementwindows.cpp
 /// @brief Реализация `elementwindows.h`.
 #include "elementwindows.h"
+#include "numberinput.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -126,7 +127,7 @@ PolarElementWindow::PolarElementWindow(const ElementSource &source, const std::f
     m_scale->addItems({QStringLiteral("Linear scale"), QStringLiteral("Decibels")});
     m_scale->setCurrentIndex(settings.decibels ? 1 : 0);
     m_rangeLabel = new QLabel(QStringLiteral("Range, dB:"), this);
-    m_range = new QDoubleSpinBox(this);
+    m_range = new tmcui::NumberBox(this);
     m_range->setObjectName(QStringLiteral("range"));
     m_range->setDecimals(0);
     m_range->setRange(5, 200);

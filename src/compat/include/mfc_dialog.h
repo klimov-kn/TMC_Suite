@@ -341,7 +341,7 @@ private:
 ///
 /// Без графического приложения (консоль, проверки) текст пишется в stderr, а
 /// ответ — `IDYES` для `MB_YESNO`, иначе `IDOK`.
-/// @param[in] text    текст в CP1251
+/// @param[in] text    текст в кодировке программы (UTF-8)
 /// @param[in] type    `MB_OK`, `MB_OKCANCEL`, `MB_YESNO` плюс значок `MB_ICON*`
 /// @param[in] helpId  номер справки (не используется)
 /// @return `IDOK`, `IDCANCEL`, `IDYES` или `IDNO`.
@@ -371,15 +371,15 @@ public:
     void     Fail() {}
 };
 
-/// @brief Обменивает текст элемента со строкой (перекодировка CP1251 <-> Unicode).
+/// @brief Обменивает текст элемента со строкой (перекодировка UTF-8 <-> Unicode).
 /// @param[in]     pDX    контекст обмена
 /// @param[in]     id     номер элемента (`IDC_*`)
-/// @param[in,out] value  строка в CP1251
+/// @param[in,out] value  строка в кодировке программы (UTF-8)
 void DDX_Text(CDataExchange* pDX, int id, CString& value);
 /// @brief Обменивает текст элемента с буфером `char`.
 /// @param[in]     pDX     контекст обмена
 /// @param[in]     id      номер элемента
-/// @param[in,out] value   буфер в CP1251
+/// @param[in,out] value   буфер в кодировке программы (UTF-8)
 /// @param[in]     maxLen  размер буфера, байт (с завершающим нулём)
 void DDX_Text(CDataExchange* pDX, int id, char* value, int maxLen);
 /// @brief Обменивает текст элемента с целым (`%d`; нечисловой текст читается как 0).
@@ -455,7 +455,7 @@ void DDV_MinMaxDouble(CDataExchange* pDX, double value, double minVal, double ma
 /// @brief Обёртка элемента управления диалога вокруг виджета Qt.
 ///
 /// Возвращается `CDialog::GetDlgItem` (принадлежит диалогу, кэшируется) или
-/// привязывается к переменной через `DDX_Control`. Тексты передаются в CP1251.
+/// привязывается к переменной через `DDX_Control`. Тексты передаются в кодировке программы (UTF-8).
 /// @see https://www.tamic.ru/docs/code/compat.html#rc-dialogs
 class CWndCtrl : public CWnd
 {
@@ -468,9 +468,9 @@ public:
     ///
     /// В Windows-сборке текст подписей и недоступных/только-для-чтения полей
     /// переводится словарём `tmci18n`; поля ввода с данными не переводятся.
-    /// @param[in] text  текст в CP1251
+    /// @param[in] text  текст в кодировке программы (UTF-8)
     void  SetWindowText(const char* text);
-    /// @brief Копирует текст элемента в буфер (CP1251; символы вне CP1251 -> `?`).
+    /// @brief Копирует текст элемента в буфер (UTF-8).
     /// @param[out] buffer  буфер
     /// @param[in]  maxLen  размер буфера, байт
     /// @return Число скопированных байт без завершающего нуля.
@@ -746,18 +746,18 @@ public:
     /// @param[in] id  номер элемента
     /// @return Обёртка (принадлежит диалогу, не NULL); если элемента нет — обёртка без виджета.
     CWndCtrl* GetDlgItem(UINT id) const;
-    /// @brief Задаёт текст элемента (CP1251; правила перевода — как у `CWndCtrl::SetWindowText`).
+    /// @brief Задаёт текст элемента (UTF-8; правила перевода — как у `CWndCtrl::SetWindowText`).
     /// @param[in] id    номер элемента
     /// @param[in] text  текст
     void      SetDlgItemText(UINT id, const char* text);
-    /// @brief Копирует текст элемента в буфер (CP1251).
+    /// @brief Копирует текст элемента в буфер (UTF-8).
     /// @param[in]  id      номер элемента
     /// @param[out] buffer  буфер
     /// @param[in]  maxLen  размер буфера, байт
     /// @return Число скопированных байт.
     int       GetDlgItemText(UINT id, char* buffer, int maxLen) const;
     /// @brief Задаёт заголовок окна диалога.
-    /// @param[in] text  заголовок в CP1251
+    /// @param[in] text  заголовок в кодировке программы (UTF-8)
     void      SetWindowText(const char* text);
 
     /// @brief Пустая карта сообщений базового диалога.
@@ -849,7 +849,7 @@ public:
 
     /// Номер строки ресурса с подписью закладки (задаётся конструктором; при построении набора слоем не читается).
     UINT    m_nCaptionID;   // подпись закладки из строковой таблицы
-    /// Подпись закладки в CP1251; используется, если у разметки страницы нет заголовка.
+    /// Подпись закладки в кодировке программы (UTF-8); используется, если у разметки страницы нет заголовка.
     CString m_strCaption;   // подпись закладки строкой
 
 private:
@@ -877,7 +877,7 @@ public:
     /// @param[in] iSelectPage  номер страницы, открываемой первой
     explicit CPropertySheet(UINT nIDCaption = 0, CWnd* parent = 0, UINT iSelectPage = 0);
     /// @brief Создаёт набор с заголовком.
-    /// @param[in] pszCaption   заголовок окна в CP1251
+    /// @param[in] pszCaption   заголовок окна в кодировке программы (UTF-8)
     /// @param[in] parent       окно-родитель (не используется)
     /// @param[in] iSelectPage  номер страницы, открываемой первой
     explicit CPropertySheet(const char* pszCaption, CWnd* parent = 0, UINT iSelectPage = 0);
@@ -916,7 +916,7 @@ public:
     virtual void OnClose() {}
 
     /// @brief Возвращает заголовок окна набора.
-    /// @return Заголовок в CP1251 (принадлежит набору); пустая строка — не задан.
+    /// @return Заголовок в кодировке программы (UTF-8) (принадлежит набору); пустая строка — не задан.
     const char* GetTitle() const { return m_caption.c_str(); }
 
 protected:
@@ -928,7 +928,7 @@ protected:
 
     /// Страницы набора (не владеет).
     std::vector<CPropertyPage*> m_pages;
-    /// Заголовок окна (CP1251).
+    /// Заголовок окна (UTF-8).
     std::string m_caption;
     /// Номер текущей страницы.
     int         m_active;
@@ -984,9 +984,9 @@ public:
     /// @brief Запоминает параметры диалога.
     /// @param[in] openFileDialog  TRUE — открыть, FALSE — сохранить
     /// @param[in] defExt          расширение по умолчанию (запоминается, не используется)
-    /// @param[in] fileName        начальное имя или путь (CP1251)
+    /// @param[in] fileName        начальное имя или путь (UTF-8)
     /// @param[in] flags           флаги `OFN_*` (не используются)
-    /// @param[in] filter          фильтр MFC «Описание|шаблон|…||» (CP1251)
+    /// @param[in] filter          фильтр MFC «Описание|шаблон|…||» (UTF-8)
     /// @param[in] parent          окно-родитель (запоминается, не используется)
     CFileDialog(BOOL openFileDialog, const char* defExt = 0, const char* fileName = 0,
                 DWORD flags = 0, const char* filter = 0, CWnd* parent = 0);
@@ -1005,7 +1005,7 @@ private:
     BOOL        m_open;
     /// Расширение по умолчанию.
     std::string m_defExt;
-    /// Начальное имя (CP1251).
+    /// Начальное имя (UTF-8).
     std::string m_fileName;
     /// Фильтр в формате MFC.
     std::string m_filter;
@@ -1092,7 +1092,7 @@ public:
     BOOL SetIndicators(const UINT*, int) { return TRUE; }
     /// @brief Выводит текст в поле строки состояния.
     /// @param[in] pane  номер поля
-    /// @param[in] text  текст в CP1251
+    /// @param[in] text  текст в кодировке программы (UTF-8)
     void SetPaneText(int pane, const char* text)
     {
         if (m_host)

@@ -12,10 +12,10 @@
 /// @param[in] name  подпись из таблиц `gr_typX`, `gr_typY`; незнакомая (своя подпись пользователя) возвращается как есть
 QString tmcAxisName(const char *name);
 
-/// @brief То же для рисования через `CDC::TextOut`: строка в CP1251, живёт до конца программы.
+/// @brief То же для рисования через `CDC::TextOut`: строка в UTF-8, живёт до конца программы.
 const char *tmcAxisText(const char *name);
 
-/// @brief Короткий текст ошибки для подписи кривой: строка в CP1251, живёт до конца программы.
+/// @brief Короткий текст ошибки для подписи кривой: строка в UTF-8, живёт до конца программы.
 /// @param[in] caption  подпись, составленная документом (`Error_…`)
 const char *tmcErrorText(const char *caption);
 

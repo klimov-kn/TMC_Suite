@@ -333,7 +333,7 @@ private slots:
         QCOMPARE(text.count("#STEP"), 3);
         QCOMPARE(text.count("#EOF"), 1);
         QCOMPARE(text.count(QRegularExpression("SENSOR [a-z]+;")), 3);
-        QVERIFY(writeCp1251File(dir.filePath("steps.tpl"), text));
+        QVERIFY(writeTaskText(dir.filePath("steps.tpl"), text));
         QProcess k;
         k.setWorkingDirectory(dir.path());
         k.start(kernel, {dir.filePath("steps.tpl"), "/Arb"});

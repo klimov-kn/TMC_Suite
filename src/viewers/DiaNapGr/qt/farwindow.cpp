@@ -2,6 +2,7 @@
 /// @file farwindow.cpp
 /// @brief Реализация `farwindow.h`.
 #include "farwindow.h"
+#include "numberinput.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -78,7 +79,7 @@ std::string sensorName(double angle)
 
 QDoubleSpinBox *spin(QWidget *parent, const char *name, double lo, double hi, int decimals, double value, const QString &suffix)
 {
-    QDoubleSpinBox *b = new QDoubleSpinBox(parent);
+    QDoubleSpinBox *b = new tmcui::NumberBox(parent);
     b->setObjectName(QLatin1String(name));
     b->setDecimals(decimals);
     b->setRange(lo, hi);
@@ -312,9 +313,8 @@ QString FarWindow::calculate()
         return f;
     };
     for (const QString &part : m_settings.angles.split(QRegularExpression(QStringLiteral("[;\\s]+")), Qt::SkipEmptyParts)) {
-        bool ok = false;
-        const double v = QString(part).replace(QLatin1Char(','), QLatin1Char('.')).toDouble(&ok);
-        if (!ok || std::fabs(v) > 360) {
+        double v = 0;
+        if (!tmcui::readNumber(part, &v) || std::fabs(v) > 360) {
             fail(text2("Угол не прочитан: %1", "The angle was not read: %1").arg(part));
             return QString();
         }

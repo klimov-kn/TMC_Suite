@@ -4,6 +4,7 @@
 /// Часть модуля «Редактор заданий TPL Designer», слой интерфейса.
 /// @see https://www.tamic.ru/docs/code/tpl-designer.html#gui-files
 #include "filemaker.h"
+#include "numberinput.h"
 
 #include "cp1251.h"
 #include "epsfile.h"
@@ -56,7 +57,7 @@ namespace {
 QDoubleSpinBox *spin(double value, double lo, double hi, const QString &suffix, int decimals = 3,
                      double step = 0.1)
 {
-    auto *s = new QDoubleSpinBox;
+    auto *s = new tmcui::NumberBox;
     s->setRange(lo, hi);
     s->setDecimals(decimals);
     s->setSingleStep(step);
@@ -240,12 +241,12 @@ QWidget *FileMakerDialog::buildSignalTab()
     m_f2 = spin(4.8, 0.0001, 100000, tpl::tr(" ГГц", " GHz"), 4);
     m_f2->setObjectName(QStringLiteral("waveF2"));
     row(tpl::tr("Верхняя частота:", "Upper frequency:"), m_f2);
-    m_tones = new QSpinBox;
+    m_tones = new tmcui::CountBox;
     m_tones->setObjectName(QStringLiteral("waveTones"));
     m_tones->setRange(2, kMaxTones);
     m_tones->setValue(10);
     row(tpl::tr("Тонов в гребёнке:", "Tones in the comb:"), m_tones);
-    m_periods = new QSpinBox;
+    m_periods = new tmcui::CountBox;
     m_periods->setRange(1, 100000);
     m_periods->setValue(1);
     row(tpl::tr("Периодов в посылке:", "Periods in the burst:"), m_periods);
@@ -275,6 +276,7 @@ QWidget *FileMakerDialog::buildSignalTab()
     m_tableBox = new QGroupBox(tpl::tr("Точки сигнала: время (нс) и значение a", "Signal points: time (ns) and value a"));
     auto *tv = new QVBoxLayout(m_tableBox);
     m_table = new QTableWidget(0, 2);
+    m_table->setItemDelegate(new tmcui::NumberDelegate(m_table));
     m_table->setHorizontalHeaderLabels({tpl::tr("t, нс", "t, ns"), QStringLiteral("a")});
     m_table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     m_table->verticalHeader()->setDefaultSectionSize(22);
@@ -549,7 +551,7 @@ void FileMakerDialog::loadTable()
         QMessageBox::warning(this, tpl::tr("Не читается", "Cannot read"), f.errorString());
         return;
     }
-    const QString text = fromCp1251(f.readAll());
+    const QString text = decodeTplBytes(f.readAll());
     const QVector<QPointF> pts = parseSigPoints(text);
     if (pts.size() < 2) {
         QMessageBox::warning(this, tpl::tr("Пусто", "Empty"),
@@ -597,7 +599,7 @@ void FileMakerDialog::openSignalFile(const QString &given)
         QMessageBox::warning(this, tpl::tr("Не читается", "Cannot read"), f.errorString());
         return;
     }
-    const QString text = fromCp1251(f.readAll());
+    const QString text = decodeTplBytes(f.readAll());
 
     Waveshape w;
     bool gotShape = false;
@@ -675,12 +677,8 @@ void FileMakerDialog::pullTable()
         QTableWidgetItem *b = m_table->item(r, 1);
         if (!a || !b)
             continue;
-        bool okT = false, okV = false;
-        const double t = a->text().trimmed().replace(QLatin1Char(','), QLatin1Char('.'))
-                             .toDouble(&okT);
-        const double v = b->text().trimmed().replace(QLatin1Char(','), QLatin1Char('.'))
-                             .toDouble(&okV);
-        if (okT && okV)
+        double t = 0, v = 0;
+        if (tmcui::readNumber(a->text(), &t) && tmcui::readNumber(b->text(), &v))
             pts << QPointF(t, v);
     }
     // Ядро читает точки подряд и интерполирует между соседними: неупорядоченное
@@ -771,16 +769,7 @@ void FileMakerDialog::saveSignal()
 {
     const Project p = signalProject();
     const QString text = sigFileText(p, p.ports.first());
-    bool lossy = false;
-    const QByteArray bytes = toCp1251(text, &lossy);
-    if (lossy) {
-        QMessageBox::warning(this, tpl::tr("Не та кодировка", "Wrong encoding"),
-                             tpl::tr("В тексте файла есть символы, которых нет в CP1251. "
-                                     "Это дефект программы — сообщите о нём.",
-                                     "The file text contains characters that are not in CP1251. This is a program "
-                                     "defect — please report it."));
-        return;
-    }
+    const QByteArray bytes = taskBytes(text);
     const QString path = QFileDialog::getSaveFileName(
         this, tpl::tr("Сохранить файл сигнала", "Save signal file"), p.name + QStringLiteral(".sig"),
         tpl::tr("Файл сигнала (*.sig)", "Signal file (*.sig)"));

@@ -11,7 +11,7 @@
 ///
 /// Запуск: `gen_lr2 [папка]` (по умолчанию — текущая папка; создаётся при необходимости).
 /// Каждый проект проходит `validate()`, предупреждения и ошибки печатаются в stdout.
-/// Пишутся в CP1251:
+/// Пишутся в UTF-8:
 /// - `wg_p1.tpl`, `wg_p2.tpl` — пустой волновод ЛР2 (ядро X, 4 ГГц), активен вход 1 / вход 2,
 ///   общий `wg.s`; `pl_p1.tpl`, `pl_p2.tpl` — то же с замагниченной плазмой (`pl.s`);
 /// - `sweep.tpl` + `sweep_step.h` — свип 3.0...5.0 ГГц (21 точка), макро-версия;
@@ -250,20 +250,17 @@ Project ultraCase()
     return p;
 }
 
-/// @brief Пишет текст в файл в CP1251 с CRLF, сообщая об ошибке и о потерях символов.
+/// @brief Пишет текст в файл в UTF-8 с CRLF, сообщая об ошибке.
 /// @param[in] path  путь к файлу.
 /// @param[in] text  текст задания.
 /// @return true — файл записан (возможно, с заменой символов на '?'); false — ошибка записи.
 bool write(const QString &path, const QString &text)
 {
     QString err;
-    bool lossy = false;
-    if (!writeCp1251File(path, text, &err, &lossy)) {
+    if (!writeTaskText(path, text, &err)) {
         out << "ОШИБКА: " << path << ": " << err << "\n";
         return false;
     }
-    if (lossy)
-        out << "ВНИМАНИЕ: " << path << ": часть символов заменена на '?'\n";
     return true;
 }
 

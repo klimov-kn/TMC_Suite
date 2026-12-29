@@ -4,6 +4,7 @@
 /// Часть модуля «Редактор заданий TPL Designer», слой интерфейса.
 /// @see https://www.tamic.ru/docs/code/tpl-designer.html#gui-samples
 #include "samplespage.h"
+#include "numberinput.h"
 
 #include "emitter.h"
 #include "geometryview.h"
@@ -679,7 +680,7 @@ void SamplesPage::rebuildParams()
         const QString key = p.key;
         switch (p.kind) {
         case Param::Number: {
-            auto *sb = new QDoubleSpinBox;
+            auto *sb = new tmcui::NumberBox;
             sb->setDecimals(p.decimals);
             sb->setRange(p.min, p.max);
             sb->setSingleStep(p.step);
@@ -695,7 +696,7 @@ void SamplesPage::rebuildParams()
             break;
         }
         case Param::Integer: {
-            auto *sb = new QSpinBox;
+            auto *sb = new tmcui::CountBox;
             sb->setRange(int(p.min), int(p.max));
             sb->setValue(int(m_values.value(key)));
             sb->setKeyboardTracking(false);

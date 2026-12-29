@@ -536,27 +536,27 @@ public:
 
     /// @brief Выводит строку; левый верхний угол текста — в точке (x, y).
     ///
-    /// Текст перекодируется из CP1251. В режиме отложенного текста (`SetDeferText`)
+    /// Текст перекодируется из кодировки программы. В режиме отложенного текста (`SetDeferText`)
     /// или без `QPainter` строка запоминается в `deferredText()`.
     /// @param[in] x     логическая X
     /// @param[in] y     логическая Y
-    /// @param[in] text  строка в CP1251
+    /// @param[in] text  строка в кодировке программы (UTF-8)
     /// @param[in] len   длина, байт; < 0 — до нуля
     /// @return FALSE — `text == NULL`.
     BOOL   TextOut(int x, int y, const char* text, int len);
     /// @brief То же для `CString`.
     /// @param[in] x     логическая X
     /// @param[in] y     логическая Y
-    /// @param[in] text  строка в CP1251 (выводится целиком)
+    /// @param[in] text  строка в кодировке программы (UTF-8) (выводится целиком)
     /// @return Как у `TextOut(int, int, const char*, int)`.
     BOOL   TextOut(int x, int y, const CString& text);
     /// @brief Возвращает размер строки в логических единицах текущим шрифтом.
-    /// @param[in] text  строка в CP1251
+    /// @param[in] text  строка в кодировке программы (UTF-8)
     /// @param[in] len   длина, байт; < 0 — до нуля
     /// @return Ширина и высота; (0, 0) — нет `QPainter` или `text == NULL`.
     CSize  GetTextExtent(const char* text, int len) const;
     /// @brief То же для `CString`.
-    /// @param[in] text  строка в CP1251 (измеряется целиком)
+    /// @param[in] text  строка в кодировке программы (UTF-8) (измеряется целиком)
     /// @return Ширина и высота, логические единицы; (0, 0) — нет `QPainter`.
     CSize  GetTextExtent(const CString& text) const;
     /// @brief Заполняет метрики текущего шрифта в логических единицах.
@@ -606,8 +606,8 @@ public:
         long     x;
         /// Координата Y левого верхнего угла, пиксели.
         long     y;
-        /// Текст в CP1251.
-        std::string text;    // в кодировке CP1251, как в исходниках
+        /// Текст в кодировке программы (UTF-8).
+        std::string text;    // UTF-8, из прежних файлов — CP1251
         /// Цвет текста.
         COLORREF color;
         /// Шрифт (нули, если шрифт не был выбран).

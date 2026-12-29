@@ -93,9 +93,59 @@ class TestTaskCheck : public QObject
 private slots:
     void allErrors_data();
     void allErrors();
+    void encodings_data();
+    void encodings();
     void sameAsKernel_data();
     void sameAsKernel();
 };
+
+void TestTaskCheck::encodings_data()
+{
+    QTest::addColumn<QString>("folder");
+    QTest::addColumn<QByteArray>("mark");
+    QTest::addColumn<bool>("old");
+    for (const char *folder : { "plain", "Задача", "天线", "Größe" }) {
+        QTest::addRow("%s, UTF-8", folder) << QString::fromUtf8(folder) << QByteArray() << false;
+        QTest::addRow("%s, UTF-8 с меткой", folder) << QString::fromUtf8(folder) << QByteArray("\xEF\xBB\xBF") << false;
+        QTest::addRow("%s, CP1251", folder) << QString::fromUtf8(folder) << QByteArray() << true;
+    }
+}
+
+/// Задание и вставка с русскими именами: UTF-8 и прежняя CP1251 читаются одинаково, папка — любая.
+void TestTaskCheck::encodings()
+{
+    QFETCH(const QString, folder);
+    QFETCH(const QByteArray, mark);
+    QFETCH(const bool, old);
+    QTemporaryDir dir;
+    const QDir d(dir.filePath(folder));
+    QVERIFY(d.mkpath("."));
+    const auto bytes = [&](const QString &s) {
+        if (!old)
+            return mark + s.toUtf8();
+        QByteArray b;
+        for (const QChar c : s)
+            b += c.unicode() < 0x80 ? char(c.unicode()) : char(c.unicode() - 0x0410 + 0xC0);
+        return b;
+    };
+    const auto write = [&](const QString &name, const QString &text) {
+        QFile f(d.filePath(name));
+        return f.open(QIODevice::WriteOnly) && f.write(bytes(text)) > 0;
+    };
+    QString text = QString::fromUtf8(kGood);
+    text.replace("#define W @ 40\n", QStringLiteral("#include размеры.h\n"));
+    QVERIFY(write(QStringLiteral("размеры.h"), QStringLiteral("! ширина\n#define W @ 40\n")));
+    QVERIFY(write(QStringLiteral("задание.tpl"), text));
+    const QString path = d.filePath(QStringLiteral("задание.tpl"));
+    QCOMPARE(kernelError(path), QString());
+    QCOMPARE(check(path).size(), 0);
+    // Русский текст в сообщении об ошибке читается.
+    QVERIFY(write(QStringLiteral("задание.tpl"), text.replace("размеры.h", "другие.h")));
+    const auto found = check(path);
+    QVERIFY(!found.isEmpty());
+    QVERIFY2(found[0].message.text.contains(QStringLiteral("другие.h")), qPrintable(found[0].message.text));
+    QCOMPARE(found[0].place.line, 2);
+}
 
 void TestTaskCheck::allErrors_data()
 {

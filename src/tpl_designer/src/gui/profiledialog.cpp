@@ -2,6 +2,7 @@
 /// @brief Окно «Профиль концентрации» (`ProfileDialog`) и его график.
 /// @see https://www.tamic.ru/docs/theory/plasma.html
 #include "profiledialog.h"
+#include "numberinput.h"
 
 #include "dtheme.h"
 #include "expr.h"
@@ -129,12 +130,14 @@ ProfileDialog::ProfileDialog(const Shape &shape, const QVector<double> &freqs, Q
 
     const double old = shape.plasma.nFormula.trimmed().isEmpty() ? shape.plasma.n : 0.0;
     m_peak = new QLineEdit(QString::number(old > 0 ? old : 1e18, 'g', 6));
+    tmcui::watchNumber(m_peak);
     m_peak->setObjectName(QStringLiteral("profilePeak"));
     m_form->addRow(tpl::tr("Наибольшая N, м^-3:", "Highest N, m^-3:"), m_peak);
     m_edge = new QLineEdit(QStringLiteral("0"));
+    tmcui::watchNumber(m_edge);
     m_edge->setObjectName(QStringLiteral("profileEdge"));
     m_form->addRow(tpl::tr("Наименьшая N, м^-3:", "Lowest N, m^-3:"), m_edge);
-    m_width = new QDoubleSpinBox;
+    m_width = new tmcui::NumberBox;
     m_width->setObjectName(QStringLiteral("profileWidth"));
     m_width->setRange(0, 1e5);
     m_width->setDecimals(3);
@@ -174,9 +177,7 @@ void ProfileDialog::refresh()
     prof.axis = ProfileAxis(m_axis->currentData().toInt());
     prof.reversed = m_reversed->isChecked();
     prof.width = m_width->value();
-    bool okPeak = false, okEdge = false;
-    prof.peak = m_peak->text().trimmed().toDouble(&okPeak);
-    prof.edge = m_edge->text().trimmed().toDouble(&okEdge);
+    const bool okPeak = tmcui::readNumber(m_peak->text(), &prof.peak), okEdge = tmcui::readNumber(m_edge->text(), &prof.edge);
     m_form->setRowVisible(m_width, profileHasWidth(prof.kind));
     m_form->setRowVisible(m_reversed, !profileSymmetric(prof.kind));
 

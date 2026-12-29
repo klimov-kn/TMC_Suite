@@ -9,6 +9,7 @@
 #pragma once
 
 #include "curveerrors.h"
+#include "programtext.h"
 #include "curvelabel.h"
 #include "markertools.h"
 
@@ -180,7 +181,7 @@ struct TmcMarkerAccess
             dc.LPtoDP(&b);
             CurveFault f;
             f.fault.curve = i;
-            f.fault.caption = QString::fromLocal8Bit(g.szGrapPodp);
+            f.fault.caption = tmcui::fromProgram(g.szGrapPodp);
             f.fault.file = QString::fromLocal8Bit(g.szFileName ? g.szFileName : "");
             f.fault.wanted = wanted(g);
             f.row = QRectF(QPointF(a.x, a.y), QPointF(b.x, b.y)).normalized();

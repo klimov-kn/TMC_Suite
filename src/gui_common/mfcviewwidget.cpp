@@ -4,6 +4,7 @@
 /// Часть модуля «Общий слой интерфейса», библиотека `tmc_gui_common`.
 /// @see https://www.tamic.ru/docs/code/gui-common.html#view-widget
 #include "mfcviewwidget.h"
+#include "programtext.h"
 #include "skin/tmcskin.h"
 
 #include <QMessageBox>
@@ -290,8 +291,8 @@ BOOL MfcViewWidget::hostKillTimer(UINT id)
 
 int MfcViewWidget::hostMessageBox(const char *text, const char *caption, UINT /*type*/)
 {
-    const QString t = text ? QString::fromLocal8Bit(text) : QString();
-    const QString c = caption ? QString::fromLocal8Bit(caption) : windowTitle();
+    const QString t = tmcui::fromProgram(text);
+    const QString c = caption ? tmcui::fromProgram(caption) : windowTitle();
 
     if (!inGuiThread()) {
         // Модальное окно из расчётного потока повесило бы программу. Показываем
@@ -339,7 +340,7 @@ void MfcViewWidget::hostSetStatusText(int pane, const char *text)
     static QElapsedTimer clock;
     if (!clock.isValid())
         clock.start();
-    const QString value = !text ? QString() : statusDecoder ? statusDecoder(text) : QString::fromLocal8Bit(text);
+    const QString value = !text ? QString() : statusDecoder ? statusDecoder(text) : tmcui::fromProgram(text);
 
     // I-17: таблица придержанных текстов — под замком (вызовы и из потока расчёта, и из окна); текст,
     // пришедший чаще 50 мс, больше не теряется: показ последнего планируется через 50 мс в потоке окна.

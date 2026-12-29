@@ -5,6 +5,7 @@
 /// Часть модуля «Общие средства вьюверов». Описание методов — в `spectrogramwindow.h`.
 /// @see https://www.tamic.ru/docs/code/viewers-common.html#spectrum
 #include "spectrogramwindow.h"
+#include "numberinput.h"
 
 #include <QApplication>
 #include <QClipboard>
@@ -56,7 +57,7 @@ double decibels(double v)
 /// @return Поле.
 QDoubleSpinBox *spinBox(QWidget *parent, const char *name, double lo, double hi, int decimals, const QString &atZero)
 {
-    QDoubleSpinBox *b = new QDoubleSpinBox(parent);
+    QDoubleSpinBox *b = new tmcui::NumberBox(parent);
     b->setObjectName(QLatin1String(name));
     b->setDecimals(decimals);
     b->setRange(lo, hi);
@@ -359,7 +360,7 @@ ResonanceWindow::ResonanceWindow(const SpectrumWindow::Source &source, const std
     m_floor->setValue(std::clamp(settings.floor, -120.0, -3.0));
     m_floor->setToolTip(tmci18n::tr("Пики спектра ниже этого уровня от наибольшего не рассматриваются",
                                     "Spectrum peaks below this level from the highest are not considered"));
-    m_most = new QSpinBox(this);
+    m_most = new tmcui::CountBox(this);
     m_most->setObjectName(QStringLiteral("most"));
     m_most->setRange(1, 50);
     m_most->setValue(std::clamp(settings.most, 1, 50));

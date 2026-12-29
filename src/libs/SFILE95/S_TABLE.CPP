@@ -23,11 +23,11 @@
  */
 
 /// @file S_TABLE.CPP
-/// @brief Печать многомодовой S-матрицы текущей частоты в листинг таблицей (`put_S_table`).
+/// @brief РџРµС‡Р°С‚СЊ РјРЅРѕРіРѕРјРѕРґРѕРІРѕР№ S-РјР°С‚СЂРёС†С‹ С‚РµРєСѓС‰РµР№ С‡Р°СЃС‚РѕС‚С‹ РІ Р»РёСЃС‚РёРЅРі С‚Р°Р±Р»РёС†РµР№ (`put_S_table`).
 ///
-/// Часть модуля «Библиотека sfile95». Наследие TAMIC: в программах Qt6-версии
-/// не вызывается, функции листинга в сборке не определены. Функция объявлена
-/// и описана в `proc_s.h`.
+/// Р§Р°СЃС‚СЊ РјРѕРґСѓР»СЏ В«Р‘РёР±Р»РёРѕС‚РµРєР° sfile95В». РќР°СЃР»РµРґРёРµ TAMIC: РІ РїСЂРѕРіСЂР°РјРјР°С… Qt6-РІРµСЂСЃРёРё
+/// РЅРµ РІС‹Р·С‹РІР°РµС‚СЃСЏ, С„СѓРЅРєС†РёРё Р»РёСЃС‚РёРЅРіР° РІ СЃР±РѕСЂРєРµ РЅРµ РѕРїСЂРµРґРµР»РµРЅС‹. Р¤СѓРЅРєС†РёСЏ РѕР±СЉСЏРІР»РµРЅР°
+/// Рё РѕРїРёСЃР°РЅР° РІ `proc_s.h`.
 /// @see https://www.tamic.ru/docs/code/lib-sfile95.html#legacy
 
 #include <string.h>
@@ -42,33 +42,33 @@
 #include <MAINWNDW.H>
 
 
-/// Единица для сравнения модулей.
+/// Р•РґРёРЅРёС†Р° РґР»СЏ СЃСЂР°РІРЅРµРЅРёСЏ РјРѕРґСѓР»РµР№.
 #define ONE       1.0f
-/// Ноль для сравнения модулей.
+/// РќРѕР»СЊ РґР»СЏ СЃСЂР°РІРЅРµРЅРёСЏ РјРѕРґСѓР»РµР№.
 #define ZERO      0.0f
-/// Порог: модуль в [1, GEN_THR) считается равным 1 (ошибка округления).
+/// РџРѕСЂРѕРі: РјРѕРґСѓР»СЊ РІ [1, GEN_THR) СЃС‡РёС‚Р°РµС‚СЃСЏ СЂР°РІРЅС‹Рј 1 (РѕС€РёР±РєР° РѕРєСЂСѓРіР»РµРЅРёСЏ).
 #define GEN_THR   1.000001f
 
-/// Формат заголовка таблицы (частота, Гц).
+/// Р¤РѕСЂРјР°С‚ Р·Р°РіРѕР»РѕРІРєР° С‚Р°Р±Р»РёС†С‹ (С‡Р°СЃС‚РѕС‚Р°, Р“С†).
 static char  title[] = "\n      S-matrix table in form \"magnitude-phase\" at frequency: %#10.4g Hz.";
-/// @name Строки рамки таблицы
-/// Строки рамки и шапки таблицы (псевдографика кодовой страницы DOS).
+/// @name РЎС‚СЂРѕРєРё СЂР°РјРєРё С‚Р°Р±Р»РёС†С‹
+/// РЎС‚СЂРѕРєРё СЂР°РјРєРё Рё С€Р°РїРєРё С‚Р°Р±Р»РёС†С‹ (РїСЃРµРІРґРѕРіСЂР°С„РёРєР° РєРѕРґРѕРІРѕР№ СЃС‚СЂР°РЅРёС†С‹ DOS, Р·Р°РїРёСЃР°РЅР° РєРѕРґР°РјРё: РёСЃС…РѕРґРЅРёРє РІ UTF-8).
 ///@{
-/** Строка рамки или шапки таблицы. */
-static char  fmt1[] = "     ЙНННННННННННННННННННСНННННННННННННННННННННННННННННННСННННННННННННННННН»";
-static char  fmt2[] = "     є     Number of     і       S-matrix elements       і   L or VSWR     є";
-static char  fmt3[] = "     ЗДДДДДДДДДВДДДДДДДДДЕДДДДДДДДДДДДДДДВДДДДДДДДДДДДДДДЕДДДДДДДДДДДДДДДДД¶";
-static char  fmt4[] = "     є  inputs і  modes  і 'S'-magnitude і'S'-phase(rad.)і   L in  dB      є";
-static char  fmt5[] = "     МННННСННННШННННСННННШНННННННННННННННШНННННННННННННННШННННННННННННННННН№";
+/** РЎС‚СЂРѕРєР° СЂР°РјРєРё РёР»Рё С€Р°РїРєРё С‚Р°Р±Р»РёС†С‹. */
+static char  fmt1[] = "     \xC9\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xD1\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xD1\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xBB";
+static char  fmt2[] = "     \xBA     Number of     \xB3       S-matrix elements       \xB3   L or VSWR     \xBA";
+static char  fmt3[] = "     \xC7\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC2\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC5\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC2\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC5\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xB6";
+static char  fmt4[] = "     \xBA  inputs \xB3  modes  \xB3 'S'-magnitude \xB3'S'-phase(rad.)\xB3   L in  dB      \xBA";
+static char  fmt5[] = "     \xCC\xCD\xCD\xCD\xCD\xD1\xCD\xCD\xCD\xCD\xD8\xCD\xCD\xCD\xCD\xD1\xCD\xCD\xCD\xCD\xD8\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xD8\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xD8\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xB9";
 ///@}
-/// Формат строки таблицы: номера входов и мод, модуль, фаза (рад), КСВН или потери (дБ).
-static char  fmt6[] = "     є %2d і %2d і %2d і %2d і  %#12.6g і %#13.6g і %5s%-11.4gє";
-/// Разделитель строк таблицы.
-static char  fmt7[] = "     ЗДДДДЕДДДДЕДДДДЕДДДДЕДДДДДДДДДДДДДДДЕДДДДДДДДДДДДДДДЕДДДДДДДДДДДДДДДДД¶";
-/// Нижняя рамка таблицы.
-static char  fmt8[] = "     ИННННПННННПННННПННННПНННННННННННННННПНННННННННННННННПНННННННННННННННННј";
-/// Пять строк шапки таблицы по порядку.
+/// Р¤РѕСЂРјР°С‚ СЃС‚СЂРѕРєРё С‚Р°Р±Р»РёС†С‹: РЅРѕРјРµСЂР° РІС…РѕРґРѕРІ Рё РјРѕРґ, РјРѕРґСѓР»СЊ, С„Р°Р·Р° (СЂР°Рґ), РљРЎР’Рќ РёР»Рё РїРѕС‚РµСЂРё (РґР‘).
+static char  fmt6[] = "     \xBA %2d \xB3 %2d \xB3 %2d \xB3 %2d \xB3  %#12.6g \xB3 %#13.6g \xB3 %5s%-11.4g\xBA";
+/// Р Р°Р·РґРµР»РёС‚РµР»СЊ СЃС‚СЂРѕРє С‚Р°Р±Р»РёС†С‹.
+static char  fmt7[] = "     \xC7\xC4\xC4\xC4\xC4\xC5\xC4\xC4\xC4\xC4\xC5\xC4\xC4\xC4\xC4\xC5\xC4\xC4\xC4\xC4\xC5\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC5\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC5\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xC4\xB6";
+/// РќРёР¶РЅСЏСЏ СЂР°РјРєР° С‚Р°Р±Р»РёС†С‹.
+static char  fmt8[] = "     \xC8\xCD\xCD\xCD\xCD\xCF\xCD\xCD\xCD\xCD\xCF\xCD\xCD\xCD\xCD\xCF\xCD\xCD\xCD\xCD\xCF\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCF\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCF\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xCD\xBC";
+/// РџСЏС‚СЊ СЃС‚СЂРѕРє С€Р°РїРєРё С‚Р°Р±Р»РёС†С‹ РїРѕ РїРѕСЂСЏРґРєСѓ.
 static char * hood[] = { fmt1, fmt2, fmt3, fmt4, fmt5 };
-/// Текст строки состояния (через `put_trace`).
+/// РўРµРєСЃС‚ СЃС‚СЂРѕРєРё СЃРѕСЃС‚РѕСЏРЅРёСЏ (С‡РµСЂРµР· `put_trace`).
 static char trace[] = "Prt. S-matr.";
 

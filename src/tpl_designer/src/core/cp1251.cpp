@@ -1,5 +1,5 @@
 /// @file cp1251.cpp
-/// @brief Реализация кодека CP1251 (таблица 0x80...0xFF) и чтения/записи файлов задания.
+/// @brief Чтение файлов задания (UTF-8 и прежняя CP1251) и запись в UTF-8.
 ///
 /// Системные кодировщики не используются: таблица своя, чтобы файл задания был
 /// одинаковым на всех системах. Описание функций — в cp1251.h.
@@ -42,78 +42,7 @@ const char16_t kHighTable[128] = {
     0x0448, 0x0449, 0x044A, 0x044B, 0x044C, 0x044D, 0x044E, 0x044F, // F8
 };
 
-/// Обратный ход: символ -> байт CP1251, или -1, если такого символа в ней нет.
-///
-/// «Похожий» символ не подставляется НИКОГДА (у Windows это делал флаг
-/// WC_NO_BEST_FIT_CHARS): иначе '→' молча уехало бы в '>', а '№' в 'N', и
-/// пользователь получил бы в задании не тот текст, который написал.
-/// @brief Находит байт CP1251 для символа UTF-16.
-/// @param[in] u  кодовая единица UTF-16 (одиночная, не суррогатная пара).
-/// @return Байт 0...255 или -1, если символа в CP1251 нет (в том числе U+FFFD).
-int cp1251ByteFor(char16_t u)
-{
-    if (u < 0x80)
-        return int(u);
-    // Непрерывный кусок А…я — почти весь русский текст попадает сюда.
-    if (u >= 0x0410 && u <= 0x044F)
-        return 0xC0 + int(u - 0x0410);
-    if (u == 0xFFFD) // «символ не разобрался» — своего байта у него нет
-        return -1;
-    for (int i = 0; i < 128; ++i) {
-        if (kHighTable[i] == u)
-            return 0x80 + i;
-    }
-    return -1;
-}
-
-/// @name Проверка суррогатных половин UTF-16
-///@{
-/// @brief Проверяет, является ли кодовая единица старшей (D800...DBFF) или младшей (DC00...DFFF) половиной пары.
-/// @param[in] u  кодовая единица UTF-16.
-/// @return true — `u` относится к соответствующему диапазону.
-bool isHighSurrogate(char16_t u) { return u >= 0xD800 && u <= 0xDBFF; }
-bool isLowSurrogate(char16_t u)  { return u >= 0xDC00 && u <= 0xDFFF; }
-///@}
-
 } // namespace
-
-QByteArray toCp1251(const QString &s, bool *lossy)
-{
-    if (lossy)
-        *lossy = false;
-    if (s.isEmpty())
-        return {};
-
-    QByteArray out;
-    out.reserve(s.size());
-    bool lost = false;
-
-    for (int i = 0; i < s.size(); ++i) {
-        const char16_t u = s.at(i).unicode();
-
-        // Символ вне BMP приходит парой суррогатов. Заменяем ПАРУ одним '?',
-        // а не каждую половину: иначе один эмодзи давал бы два вопроса.
-        if (isHighSurrogate(u) && i + 1 < s.size() && isLowSurrogate(s.at(i + 1).unicode())) {
-            out += '?';
-            lost = true;
-            ++i;
-            continue;
-        }
-
-        const int b = cp1251ByteFor(u);
-        if (b < 0) {
-            out += '?';
-            lost = true;
-        } else {
-            out += char(static_cast<unsigned char>(b));
-        }
-    }
-
-    if (lossy)
-        *lossy = lost;
-
-    return out;
-}
 
 QString fromCp1251(const QByteArray &bytes)
 {
@@ -181,23 +110,22 @@ bool readTplFileText(const QString &path, QString *text, QString *error, bool *w
     return true;
 }
 
-bool writeCp1251File(const QString &path, const QString &text, QString *error, bool *lossy)
+QByteArray taskBytes(const QString &text)
 {
-    QString normalized = text;
-    normalized.replace(QLatin1String("\r\n"), QLatin1String("\n"));
-    normalized.replace(QLatin1Char('\n'), QLatin1String("\r\n"));
+    QString s = text;
+    s.replace(QLatin1String("\r\n"), QLatin1String("\n"));
+    s.replace(QLatin1Char('\n'), QLatin1String("\r\n"));
+    return s.toUtf8();
+}
 
-    const QByteArray bytes = toCp1251(normalized, lossy);
-    if (bytes.isEmpty() && !normalized.isEmpty()) {
-        if (error)
-            *error = QStringLiteral("не удалось перекодировать текст в CP1251");
-        return false;
-    }
+bool writeTaskText(const QString &path, const QString &text, QString *error)
+{
+    const QByteArray bytes = taskBytes(text);
 
     // QSaveFile — чтобы при сбое записи не осталось обрезанного .tpl:
     // ядро прочитает такой файл и упадёт уже на счёте.
     QSaveFile f(path);
-    if (!f.open(QIODevice::WriteOnly)) { // бинарно: QTextStream перекодировал бы в UTF-8
+    if (!f.open(QIODevice::WriteOnly)) { // бинарно: переводы строк уже CRLF
         if (error)
             *error = QStringLiteral("не удалось открыть файл: %1").arg(f.errorString());
         return false;

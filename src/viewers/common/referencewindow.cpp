@@ -2,6 +2,7 @@
 /// @file referencewindow.cpp
 /// @brief Реализация `referencewindow.h`.
 #include "referencewindow.h"
+#include "numberinput.h"
 
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -54,7 +55,7 @@ ReferenceWindow::ReferenceWindow(const Source &source, const std::function<size_
     setObjectName(QStringLiteral("referenceWindow"));
     const auto label = [this](const char *text) { return new QLabel(QString::fromLatin1(text), this); };
     const auto spin = [this](const char *name, double hi) {
-        QDoubleSpinBox *b = new QDoubleSpinBox(this);
+        QDoubleSpinBox *b = new tmcui::NumberBox(this);
         b->setObjectName(QLatin1String(name));
         b->setDecimals(3);
         b->setRange(0, hi);
@@ -124,6 +125,7 @@ ReferenceWindow::ReferenceWindow(const Source &source, const std::function<size_
     QHBoxLayout *third = static_cast<QHBoxLayout *>(addControlsRow()->layout());
     m_layers = createTable(3, this);
     m_layers->setObjectName(QStringLiteral("layers"));
+    m_layers->setItemDelegate(new tmcui::NumberDelegate(m_layers));
     m_layers->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::AnyKeyPressed | QAbstractItemView::EditKeyPressed);
     third->addWidget(m_layers);
     m_table = addTable(3);
@@ -220,10 +222,10 @@ void ReferenceWindow::readSlab()
     for (int r = 0; r < m_layers->rowCount() && r < int(m_slab.layers.size()); ++r)
         for (int c = 0; c < m_layers->columnCount(); ++c) {
             const QTableWidgetItem *i = m_layers->item(r, c);
-            bool ok = false;
-            const double v = i ? i->text().trimmed().replace(QLatin1Char(','), QLatin1Char('.')).toDouble(&ok) : 0;
+            double v = 0;
+            const bool ok = i && tmcui::readNumber(i->text(), &v);
             // Отрицательными бывают только eps и B.
-            if (ok && std::isfinite(v) && (v >= 0 || c == 1 || c == 6))
+            if (ok && (v >= 0 || c == 1 || c == 6))
                 *cell(m_slab.layers[size_t(r)], c) = v;
         }
 }

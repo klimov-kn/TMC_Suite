@@ -13,6 +13,7 @@
 #include <functional>
 
 #include "curveerror.h"
+#include "programtext.h"
 #include "curvelabel.h"
 
 /// @brief Имя кривой: подпись или номер, при нескольких файлах — с именем файла.
@@ -24,9 +25,9 @@ QString tmcCurveName(const Doc &doc, int i)
 {
     const char *label = doc.psGraph[i].szGrapPodp;
     if (tmclabel::isError(label))
-        return tmcerr::brief(QString::fromLocal8Bit(label));
-    const QString text = QString::fromLocal8Bit(label ? label : "").trimmed();
-    return (text.isEmpty() ? QString::number(i + 1) : text) + QString::fromLocal8Bit(tmclabel::suffix(doc, i).c_str());
+        return tmcerr::brief(tmcui::fromProgram(label));
+    const QString text = tmcui::fromProgram(label).trimmed();
+    return (text.isEmpty() ? QString::number(i + 1) : text) + tmcui::fromProgram(tmclabel::suffix(doc, i).c_str());
 }
 
 /// @brief Строки списка «Имя файла в подписи» для `ViewportPanel::addChoice`.

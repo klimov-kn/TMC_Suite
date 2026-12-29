@@ -37,6 +37,7 @@
 #include <Error1.h>
 
 #include "Prepr1.h"
+#include <TmcText.h>
 
 
 
@@ -72,13 +73,13 @@ void MainPrepr1( char *csTplFileNamePrepr,	char *csTplFileName, char *csCurrentP
 	};
 
 	char *ch;
-	char szSourceFileName[512];
-	char szTargetFileName[512];
+	char szSourceFileName[TMC_PATH_BYTES];
+	char szTargetFileName[TMC_PATH_BYTES];
 	
 	if( (strlen( csTplFileName ) >= sizeof(szSourceFileName))||(strlen( csTplFileNamePrepr ) >= sizeof(szTargetFileName))||
-		(strlen( csCurrentPath ) >= BUF_STR_N_MAX) )	// N-29: the names are copied into 512-byte buffers
+		(strlen( csCurrentPath ) >= BUF_STR_N_MAX) )	// N-29: the names are copied into fixed buffers
 	{
-		sprintf( csError, "the task file name is too long (more than %d characters): %.200s...", (int)sizeof(szSourceFileName) - 1, csTplFileName );
+		sprintf( csError, "the task file name is too long (more than %d bytes): %.200s...", (int)sizeof(szSourceFileName) - 1, csTplFileName );
 		free_mem( szPathName );
 		free_mem( szError );
 		return;
@@ -152,7 +153,8 @@ char * main_preproc( char *szTargetFileName, char *szSourceFileName )
   // Шаг 1: файл задания построчно в буфер; каждая строка — отдельная запись с '\0',
   // комментарий '!' отрезается сразу при чтении.
   buf.inp_p = 0;
-  while( fgets( str, BUF_STR_INLINE_MAX, pfIn ) != NULL )				  /* read data in buffer */
+  CTmcTextReader cReader( pfIn );   // UTF-8 или прежняя CP1251
+  while( cReader.Gets( str, BUF_STR_INLINE_MAX ) != NULL )				  /* read data in buffer */
    {
     if( buf.inp_p < 0 )
      {

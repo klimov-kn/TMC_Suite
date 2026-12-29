@@ -3,6 +3,7 @@
 ///        стенка у входа, память видеокарты и отсутствие ложных тревог на встроенных шаблонах.
 #include <QtTest>
 
+#include "cp1251.h"
 #include "emitter.h"
 #include "gridaccuracy.h"
 #include "lang.h"
@@ -55,6 +56,39 @@ class TstTplDesigner : public QObject
 
 private slots:
     void initTestCase() { setEnglish(false); }
+
+    // --- кодировка и имена файлов (docs/standart-kodirovok-i-chisel.md) ---
+
+    void taskIsUtf8()
+    {
+        QTemporaryDir dir;
+        Project p = waveguide().project;
+        p.description = QStringLiteral("Волновод, ε = 2.5 → 波导");
+        const QString folder = dir.filePath(QStringLiteral("Größe 天线"));
+        QVERIFY(writeTask(folder, p).ok);
+        QFile f(QDir(folder).filePath(p.name + ".tpl"));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray bytes = f.readAll();
+        QVERIFY(!bytes.startsWith("\xEF\xBB\xBF"));
+        QVERIFY(bytes.contains(p.description.toUtf8()));
+        QCOMPARE(bytes.count('\n'), bytes.count("\r\n"));
+        QString text;
+        QVERIFY(readTplFileText(f.fileName(), &text));
+        QVERIFY(text.contains(p.description));
+        QCOMPARE(decodeTplBytes("! \xC2\xEE\xEB\xED\xE0"), QStringLiteral("! Волна"));    // прежняя CP1251
+    }
+
+    void latinNames()
+    {
+        const QString note = QStringLiteral("только латинские буквы");
+        Project p = waveguide().project;
+        QVERIFY(!has(validate(p).warnings, note));
+        p.output.signalFile = QStringLiteral("сигнал 1");
+        QVERIFY(has(validate(p).warnings, note));
+        QVERIFY(has(validate(p).warnings, p.output.signalFile));
+        p.output.signalFile = QStringLiteral("signal_1-a");
+        QVERIFY(!has(validate(p).warnings, note));
+    }
 
     // --- «Сохранить изменения?» ---
 

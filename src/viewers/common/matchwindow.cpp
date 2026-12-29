@@ -5,6 +5,7 @@
 /// Часть модуля «Общие средства вьюверов». Описание методов — в `matchwindow.h`.
 /// @see https://www.tamic.ru/docs/code/viewers-common.html#match
 #include "matchwindow.h"
+#include "numberinput.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -82,7 +83,7 @@ MatchWindow::MatchWindow(const Source &source, const std::function<size_t()> &st
                       text2("Согласующая цепь", "Matching network")});
     m_view->setCurrentIndex(std::clamp(settings.view, int(MATCH_VIEW_BAND), int(MATCH_VIEW_NETWORK)));
     const auto spin = [this](const char *name, double lo, double hi, int decimals, double value) {
-        QDoubleSpinBox *b = new QDoubleSpinBox(this);
+        QDoubleSpinBox *b = new tmcui::NumberBox(this);
         b->setObjectName(QLatin1String(name));
         b->setDecimals(decimals);
         b->setRange(lo, hi);

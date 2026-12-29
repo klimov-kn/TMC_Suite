@@ -18,7 +18,7 @@ qt_add_resources(tmc_i18n "tmci18n" PREFIX "/tmci18n" BASE ${CMAKE_SOURCE_DIR}/s
 # расчётный код и классы MFC не нужны.
 find_package(Qt6 REQUIRED COMPONENTS Svg)
 add_library(tmc_ui_base STATIC theme.cpp aboutbox.cpp colorpicker.cpp colorscale.cpp colorscaledialog.cpp fullscreen.cpp
-    recentpanel.cpp filedrop.cpp detailsdialog.cpp welcomepanel.cpp)
+    recentpanel.cpp filedrop.cpp detailsdialog.cpp welcomepanel.cpp numberinput.cpp)
 target_include_directories(tmc_ui_base PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(tmc_ui_base PUBLIC Qt6::Widgets Qt6::Svg tmc_i18n)
 
@@ -47,7 +47,7 @@ target_include_directories(tmc_gui_common PUBLIC
     ${TMC_INCLUDE})
 
 # PrintSupport — печать вида тем же кодом, что рисует на экране.
-target_link_libraries(tmc_gui_common PUBLIC Qt6::Widgets Qt6::PrintSupport tmc_platform tmc_i18n tmc_ui_base)
+target_link_libraries(tmc_gui_common PUBLIC Qt6::Widgets Qt6::PrintSupport tmc_platform tmc_i18n tmc_ui_base tpl_model)
 
 # Новый вид (Windows Qt6-версия): пиктограммы программ (вариант A) и тулбаров
 # (вариант Б, с индикаторами), шрифты Inter и JetBrains Mono — общие ресурсы.

@@ -15,6 +15,7 @@
 /// открытие задания, цикл событий, код возврата 0/1/2/3 (Windows).
 /// @see https://www.tamic.ru/docs/code/kernel-shell.html#startup
 #include "tmccompute.h"
+#include "programtext.h"
 #include <QFileInfo>
 #include <QApplication>
 
@@ -79,7 +80,7 @@ static void seedViewerDefaults()
     const QString dir = QCoreApplication::applicationDirPath();
     for (const auto &v : kViewers) {
         const CString stored = AfxGetApp()->GetProfileString(section, v.key, "");
-        const QString value = QString::fromLocal8Bit(static_cast<const char *>(stored));
+        const QString value = tmcui::fromProgram(stored);
         const QString program = packageViewer(value, dir, QLatin1String(v.program) + QLatin1String(kExe));
         // Путь, который не переводится в кодовую страницу Windows без потерь,
         // не записываем: ядро открыло бы по нему другой файл (Т-20).
@@ -95,7 +96,7 @@ static void seedViewerDefaults()
     // человеком существующий редактор, указанный полным путём, не трогается.
     {
         const CString stored = AfxGetApp()->GetProfileString(section, "ExternEditorName", "");
-        const QString value = QString::fromLocal8Bit(static_cast<const char *>(stored));
+        const QString value = tmcui::fromProgram(stored);
         const bool fullPath = value.contains(QLatin1Char('\\')) || value.contains(QLatin1Char('/'));
         if (!(fullPath && QFileInfo(value).isFile()) || !packageViewer(value, dir, QStringLiteral("TplDesigner.exe")).isEmpty()) {
             QString editor = QDir::toNativeSeparators(dir + QStringLiteral("/TplDesigner.exe"));
@@ -249,8 +250,8 @@ int main(int argc, char *argv[])
         // (café -> cafe: посчитал бы чужое задание и записал результат в чужую
         // папку) — ошибка задания, код 1, без окон (Т-20).
         if (!tmcui::pathFitsCodePage(QFileInfo(taskFile).absoluteFilePath())) {
-            ConsolePrint("ERROR: the task path contains characters outside the Windows code page "
-                         "(only Latin and Cyrillic are supported): %s",
+            ConsolePrint("ERROR: this version of Windows cannot pass the task path to the program "
+                         "(Windows 10 version 1903 or newer is needed): %s",
                          taskFile.toLocal8Bit().constData());
             SetRunExitCode(TMC_EXIT_TPL_ERROR);
             ConsoleReportResult();

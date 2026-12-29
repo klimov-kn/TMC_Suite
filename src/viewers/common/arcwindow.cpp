@@ -2,6 +2,7 @@
 /// @file arcwindow.cpp
 /// @brief Реализация `arcwindow.h`.
 #include "arcwindow.h"
+#include "numberinput.h"
 
 #include <QCheckBox>
 #include <QClipboard>
@@ -77,7 +78,7 @@ ArcWindow::ArcWindow(std::function<QStringList()> files, const ArcSettings &sett
     resize(1000, 760);
 
     const auto spin = [this](const char *name, double lo, double hi, int decimals, double value, const QString &special) {
-        QDoubleSpinBox *b = new QDoubleSpinBox(this);
+        QDoubleSpinBox *b = new tmcui::NumberBox(this);
         b->setObjectName(QLatin1String(name));
         b->setDecimals(decimals);
         b->setRange(lo, hi);

@@ -213,7 +213,7 @@ inline constexpr const char *kSigMarker = "@TPLD-SIG";
 /// `#FREQ`, дальше две колонки «время в нс, значение».
 /// @param[in] p     проект.
 /// @param[in] port  порт с сигналом из файла.
-/// @return Текст с переводами строк LF (CRLF и CP1251 — при записи); числа «%16.9f  %18.9e».
+/// @return Текст с переводами строк LF (CRLF и UTF-8 — при записи); числа «%16.9f  %18.9e».
 /// @note В `#FREQ` пишутся все тоны, строка может быть любой длины.
 QString sigFileText(const Project &p, const Port &port);
 
@@ -241,12 +241,10 @@ QVector<double> parseSigTones(const QString &text);
 /// @return Текст предупреждения на действующем языке или пустая строка, если тонов не больше 99.
 QString toneCutNotice(const QVector<double> &tones);
 
-/// Все файлы сигналов задания: имя С расширением -> байты в CP1251.
-/// \p lossy — что-то не легло в CP1251 (тогда писать файл нельзя).
-/// @param[in]     p      проект.
-/// @param[in,out] lossy  если не `nullptr` — к нему добавляется (через ИЛИ) признак потери символов.
-/// @return Имя файла `.sig` -> содержимое в CP1251 с CRLF, для каждого излучающего порта с сигналом из файла.
-QMap<QString, QByteArray> signalCompanions(const Project &p, bool *lossy = nullptr);
+/// @brief Все файлы сигналов задания.
+/// @param[in] p  проект.
+/// @return Имя файла `.sig` -> содержимое (`taskBytes`), для каждого излучающего порта с сигналом из файла.
+QMap<QString, QByteArray> signalCompanions(const Project &p);
 
 /// Пойдёт ли файл сигнала этого порта В ДЕЛО.
 ///

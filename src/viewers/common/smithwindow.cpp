@@ -5,6 +5,7 @@
 /// Часть модуля «Общие средства вьюверов». Описание методов — в `smithwindow.h`.
 /// @see https://www.tamic.ru/docs/code/viewers-common.html#smith
 #include "smithwindow.h"
+#include "numberinput.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -45,14 +46,14 @@ SmithWindow::SmithWindow(const Source &source, const std::function<size_t()> &st
     m_grid->setObjectName(QStringLiteral("grid"));
     m_grid->addItems({QStringLiteral("Impedance grid Z"), QStringLiteral("Admittance grid Y"), QStringLiteral("Both grids Z and Y")});
     m_grid->setCurrentIndex(std::clamp(settings.grid, int(SMITH_GRID_Z), int(SMITH_GRID_ZY)));
-    m_vswr = new QDoubleSpinBox(this);
+    m_vswr = new tmcui::NumberBox(this);
     m_vswr->setObjectName(QStringLiteral("vswr"));
     m_vswr->setRange(1, 100);
     m_vswr->setSingleStep(0.1);
     m_vswr->setSpecialValueText(QStringLiteral("—"));   // КСВ = 1: окружность — точка, то есть её нет
     m_vswr->setValue(settings.vswr);
     m_vswr->setToolTip(QStringLiteral("Circle of constant VSWR; 1 - no circle"));
-    m_z0 = new QDoubleSpinBox(this);
+    m_z0 = new tmcui::NumberBox(this);
     m_z0->setObjectName(QStringLiteral("z0"));
     m_z0->setRange(0, 1e6);
     m_z0->setSpecialValueText(QStringLiteral("—"));   // 0 — не задано

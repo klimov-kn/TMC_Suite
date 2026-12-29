@@ -4,6 +4,7 @@
 /// Часть модуля «Редактор заданий TPL Designer», слой интерфейса.
 /// @see https://www.tamic.ru/docs/code/tpl-designer.html#gui-mesh
 #include "import3ddialog.h"
+#include "numberinput.h"
 
 #include "emitter.h"
 #include "geometryview.h"
@@ -246,7 +247,7 @@ void Import3DDialog::buildUi()
     m_slider->setObjectName(QStringLiteral("sliceSlider"));
     m_slider->setRange(0, 1000);
     planeRow->addWidget(m_slider, 1);
-    m_offset = new QDoubleSpinBox;
+    m_offset = new tmcui::NumberBox;
     m_offset->setObjectName(QStringLiteral("sliceOffset"));
     m_offset->setDecimals(3);
     m_offset->setSuffix(tpl::tr(" мм", " mm"));
@@ -445,7 +446,7 @@ void Import3DDialog::fillBodies()
             kind->addItem(tpl::tr(n[0], n[1]));
         kind->setCurrentIndex(kindOf(c));
         m_bodies->setCellWidget(i, 2, kind);
-        auto *eps = new QDoubleSpinBox;
+        auto *eps = new tmcui::NumberBox;
         eps->setRange(0.001, 1e6);
         eps->setDecimals(3);
         eps->setValue(c.material == Material::Dielectric ? c.eps : 2.0);

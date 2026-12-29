@@ -3,6 +3,7 @@
 ///
 /// Часть модуля «Редактор заданий TPL Designer», слой интерфейса.
 #include "epstabledialog.h"
+#include "numberinput.h"
 
 #include "dtheme.h"
 #include "emitter.h"
@@ -25,13 +26,15 @@ using namespace tpl;
 
 namespace {
 
-/// @brief Читает число из поля: запятая допускается наравне с точкой.
+/// @brief Читает число из ячейки; дробная часть — через точку.
 /// @param[in]  text  текст ячейки
 /// @param[out] ok    true — это число
 /// @return Число; 0 при ошибке.
 double cellNumber(const QString &text, bool *ok)
 {
-    return QString(text).trimmed().replace(QLatin1Char(','), QLatin1Char('.')).toDouble(ok);
+    double v = 0;
+    *ok = tmcui::readNumber(text, &v);
+    return v;
 }
 
 } // namespace
@@ -54,6 +57,7 @@ EpsTableDialog::EpsTableDialog(const QString &title, const QVector<double> &freq
     root->addWidget(what);
 
     m_table = new QTableWidget(int(m_freqs.size()), 2);
+    m_table->setItemDelegate(new tmcui::NumberDelegate(m_table));
     m_table->setObjectName(QStringLiteral("epsTable"));
     m_table->setHorizontalHeaderLabels({tpl::tr("Частота, ГГц", "Frequency, GHz"),
                                         QStringLiteral("eps")});

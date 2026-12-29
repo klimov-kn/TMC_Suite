@@ -5,6 +5,7 @@
 /// Часть модуля «Вьювер TMC_DN». Описание методов — в `echowindow.h`.
 /// @see https://www.tamic.ru/docs/code/tmc-dn.html#echo
 #include "echowindow.h"
+#include "numberinput.h"
 
 #include <QComboBox>
 #include <QDir>
@@ -122,7 +123,7 @@ EchoWindow::EchoWindow(const EchoSeries &series, const EchoSettings &settings, c
     m_rangeBox = new QWidget(this);
     QHBoxLayout *range = new QHBoxLayout(m_rangeBox);
     range->setContentsMargins(0, 0, 0, 0);
-    m_range = new QDoubleSpinBox(m_rangeBox);
+    m_range = new tmcui::NumberBox(m_rangeBox);
     m_range->setObjectName(QStringLiteral("range"));
     m_range->setDecimals(0);
     m_range->setRange(10, 200);
@@ -154,8 +155,8 @@ EchoWindow::EchoWindow(const EchoSeries &series, const EchoSettings &settings, c
     controls()->addWidget(empty);
 
     m_bandRow = addControlsRow();
-    m_from = new QDoubleSpinBox(m_bandRow);
-    m_to = new QDoubleSpinBox(m_bandRow);
+    m_from = new tmcui::NumberBox(m_bandRow);
+    m_to = new tmcui::NumberBox(m_bandRow);
     m_from->setObjectName(QStringLiteral("from"));
     m_to->setObjectName(QStringLiteral("to"));
     QHBoxLayout *band = static_cast<QHBoxLayout *>(m_bandRow->layout());
