@@ -14,6 +14,8 @@
 struct KernelProblem {
     errorhelp::Message message;
     QString            task;        ///< путь к файлу `.tpl`
+    errorhelp::Place   place = {};  ///< место, если его уже нашла проверка задания
+    bool               placed = false; ///< true — место искать не надо
 };
 
 /// @brief Надпись строки состояния: с сообщением об ошибке выглядит как ссылка и нажимается.

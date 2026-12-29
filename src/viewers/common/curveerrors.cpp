@@ -25,6 +25,7 @@ DetailsDialog::Page CurveErrorDialog::page(int index) const
     Page p;
     p.window = tr("Почему нет кривой", "Why the curve is missing");
     p.title = r.title;
+    p.brief = r.title;
     p.message = r.message;
     p.meaning = r.meaning;
     p.fix = r.fix;

@@ -21,6 +21,7 @@
 #include "Pl_iofor.h"
 #include "PlanRT_HDoc.h"
 #include "MainFrm.h"
+#include "taskreport.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -537,6 +538,15 @@ void CPlanRT_HDoc::RunAll1( void )
 	// Число шагов #STEP — препроцессором по всему заданию (время идёт в долю «препроцессор»).
 	__int64 qTmPr = TmcTimingNow();								// TIMING
 	n = cRectNode.GetNStepMax( GetPathName() ) + 1;
+
+	// Всё задание проверяется до расчёта: ошибка последнего шага видна сразу, а не после счёта первых.
+	if( TmcReportTaskErrors( GetPathName(), nStep ) > 0 )
+	{
+		SetRunExitCode( TMC_EXIT_TPL_ERROR );
+		bIsReadData = FALSE;
+		return;
+	};
+
 	cRectNode.GetTiming().qRunPrepr += TmcTimingNow() - qTmPr;		// TIMING
 
 	// RUN STATUS: the preprocessor error or no #STEP in the .tpl - nothing to calculate

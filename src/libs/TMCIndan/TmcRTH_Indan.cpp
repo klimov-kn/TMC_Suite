@@ -33,6 +33,7 @@ CTmcRTH_Indan::CTmcRTH_Indan()
 	pfPrepr = NULL;
 	csTplFileName.Format("");
 	csTplFileNamePrepr.Format("");
+	csPreprTag.Format("");
 	csCurrentPath.Format("");
 	return;
 }
@@ -93,9 +94,9 @@ void CTmcRTH_Indan::SetTplFileName( CString csFileName )
 	SetCurrentPath();
 	// S-16: the number of the process in the name - two runs of one .tpl do not share the file
 #ifdef _WIN32
-	csTplFileNamePrepr.Format("%s%s%lu", (LPCSTR)csTplFileName, CTMCRTH_INDANPREPRFNA, (unsigned long)GetCurrentProcessId());
+	csTplFileNamePrepr.Format("%s%s%lu%s", (LPCSTR)csTplFileName, CTMCRTH_INDANPREPRFNA, (unsigned long)GetCurrentProcessId(), (LPCSTR)csPreprTag);
 #else
-	csTplFileNamePrepr.Format("%s%s%lu", (LPCSTR)csTplFileName, CTMCRTH_INDANPREPRFNA, (unsigned long)getpid());
+	csTplFileNamePrepr.Format("%s%s%lu%s", (LPCSTR)csTplFileName, CTMCRTH_INDANPREPRFNA, (unsigned long)getpid(), (LPCSTR)csPreprTag);
 #endif
 #ifdef _WIN32
 	{
@@ -679,10 +680,20 @@ void CTmcRTH_Indan::ReadOutputSection( void )
 	cOut.IsCorrectly( cError );
 	cOut.AddPath( csCurrentPath );
 
+	CheckSmatrixWindow( cError );
+	
+	ClosePreprFile();
+	return;
+}
+
+void CTmcRTH_Indan::CheckSmatrixWindow( CTmcLibError &cError1 )
+{
+	CString csBuf;
+
 	// B-3.2: with one frequency S is calculated at FREQ (TtoS reads it from the .t), the frequency of SMATRIX
 	// is only written into the .s - they must be equal. A port fed from a signal file ([name]) is the
 	// multi-frequency run (wideband post-processing), not checked.
-	if( ( !cError.IsError() )&&( cOut.bOutSMatrix ) )
+	if( ( !cError1.IsError() )&&( cOut.bOutSMatrix ) )
 	{
 		BOOL bWide = FALSE;
 		CTmcRTH_BlockList *pcBl;
@@ -702,21 +713,20 @@ void CTmcRTH_Indan::ReadOutputSection( void )
 			{
 				csBuf.Format("%s: with one frequency the window is required - %s name; %lg; Tmin; Tmax; with Tmin in the steady state",
 					CTMCRTH_SMATRIXOUT_ID, CTMCRTH_SMATRIXOUT_ID, cOut.dFreq/cParam.rFreqUnit );
-				cError.PutErrorMessage(csBuf);
+				cError1.PutErrorMessage(csBuf);
 			};
 		};
-		if( ( !cError.IsError() )&&( !bWide )&&( fabs( cOut.dFreq - cParam.rFreq ) > 1e-9*fabs( cParam.rFreq ) ) )
+		if( ( !cError1.IsError() )&&( !bWide )&&( fabs( cOut.dFreq - cParam.rFreq ) > 1e-9*fabs( cParam.rFreq ) ) )
 		{
 			csBuf.Format("%s: the frequency %lg %s differs from FREQ %lg %s of step %d. With one frequency the S-matrix"
 				" is calculated at FREQ - set the frequency in %s equal to FREQ (%s name; %lg; Tmin; Tmax;)",
 				CTMCRTH_SMATRIXOUT_ID, cOut.dFreq/cParam.rFreqUnit, (LPCSTR)cParam.csFreqUnit,
 				cParam.rFreq/cParam.rFreqUnit, (LPCSTR)cParam.csFreqUnit, nStep,
 				CTMCRTH_SMATRIXOUT_ID, CTMCRTH_SMATRIXOUT_ID, cParam.rFreq/cParam.rFreqUnit );
-			cError.PutErrorMessage(csBuf);
+			cError1.PutErrorMessage(csBuf);
 		};
 	};
 	
-	ClosePreprFile();
 	return;
 }
 

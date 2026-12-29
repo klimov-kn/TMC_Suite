@@ -1,19 +1,21 @@
 /// @file detailsdialog.h
 /// @brief Окно с подробностями ошибки: общий вид для ядер и программ просмотра.
 ///
-/// Тексты готовит программа, здесь только показ, перелистывание и копирование.
+/// Тексты готовит программа, здесь только показ, список и копирование.
 #pragma once
 
 #include <QDialog>
 
 QT_BEGIN_NAMESPACE
 class QLabel;
+class QListWidget;
 class QPushButton;
 QT_END_NAMESPACE
 
 /// @brief Окно ошибки: исходное сообщение, описание, что сделать, место.
 ///
-/// Наследник отдаёт содержимое через `page()`; пустые поля страницы не показываются.
+/// Наследник отдаёт содержимое через `page()`; пустые поля страницы не показываются. Одна ошибка
+/// показывается сразу, несколько — ещё и нумерованным списком сверху.
 class DetailsDialog : public QDialog
 {
     Q_OBJECT
@@ -23,6 +25,7 @@ public:
 protected:
     /// Одно сообщение; тексты — на языке интерфейса.
     struct Page {
+        QString brief;              ///< строка списка ошибок, без номера
         QString window;             ///< заголовок окна
         QString title;              ///< крупная строка вверху
         bool    warning = false;    ///< true — предупреждение: жёлтое, а не красное
@@ -60,8 +63,7 @@ private:
     QLabel      *m_placeTitle = nullptr;
     QLabel      *m_code = nullptr;
     QLabel      *m_note = nullptr;
-    QLabel      *m_counter = nullptr;
-    QPushButton *m_prev = nullptr;
-    QPushButton *m_next = nullptr;
+    QLabel      *m_listTitle = nullptr;
+    QListWidget *m_list = nullptr;
     QPushButton *m_open = nullptr;
 };

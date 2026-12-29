@@ -341,6 +341,8 @@ public:
 	void Read( CString &csCh, CTmcLibError &cError1 );
 	/// @brief Возвращает все параметры к значениям по умолчанию (GHz, mm, s, radian, Tl, m3; нули).
 	void DeleteData( void );
+	/// @brief Сбрасывает ошибку чтения, значения остаются: проверка задания читает следующую строку.
+	void ClearError( void ) { cError.Clear(); }
 	/// @brief Создаёт параметры со значениями по умолчанию (как `DeleteData`).
 	CTmcRTH_IndanParam();
 

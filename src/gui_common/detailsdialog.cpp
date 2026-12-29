@@ -10,6 +10,7 @@
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QListWidget>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QUrl>
@@ -21,6 +22,8 @@ namespace {
 const int kTextWidth = 540;
 /// Предел исходного сообщения в окне, символов; целиком оно в подсказке и при копировании.
 const int kMessageChars = 330;
+/// Строк списка ошибок, видимых без прокрутки.
+const int kListRows = 8;
 
 } // namespace
 
@@ -36,7 +39,11 @@ DetailsDialog::DetailsDialog(QWidget *parent) : QDialog(parent)
         "QLabel#errorMessage, QLabel#errorCode { background: %5; border: 1px solid %6; border-radius: 6px;"
         " padding: 8px 10px; font-family: '%7'; font-size: 9.5pt; }"
         "QLabel#errorFix { font-weight: 600; }"
-        "QLabel#errorNote { color: %8; }")
+        "QLabel#errorNote { color: %8; }"
+        "QListWidget#errorList { background: %5; color: %2; border: 1px solid %6; border-radius: 6px;"
+        " font-family: '%3'; font-size: 10pt; outline: none; }"
+        "QListWidget#errorList::item { padding: 3px 8px; }"
+        "QListWidget#errorList::item:selected { background: %8; color: %1; }")
         .arg(theme::bg().name(), theme::text().name(), theme::uiFontFamily(), theme::textMute().name(),
              theme::surface().name(), theme::line().name(), theme::monoFontFamily(), theme::danger().name()));
 
@@ -60,6 +67,17 @@ DetailsDialog::DetailsDialog(QWidget *parent) : QDialog(parent)
         root->addWidget(l);
         return l;
     };
+    m_listTitle = add("errorListTitle", true);
+    m_listTitle->setContentsMargins(0, 0, 0, 0);
+    m_list = new QListWidget(this);
+    m_list->setObjectName(QStringLiteral("errorList"));
+    m_list->setProperty("tmcNoTranslate", true);
+    m_list->setFixedWidth(kTextWidth);
+    m_list->setTextElideMode(Qt::ElideRight);
+    m_list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_list->setUniformItemSizes(true);
+    root->addWidget(m_list);
+    root->addSpacing(6);
     m_title = add("errorTitle");
     m_message = add("errorMessage");
     m_message->setTextInteractionFlags(Qt::NoTextInteraction);  // в тексте есть знаки переноса — копирует кнопка
@@ -83,14 +101,6 @@ DetailsDialog::DetailsDialog(QWidget *parent) : QDialog(parent)
         row->addWidget(b);
         return b;
     };
-    m_prev = button("errorPrev", QStringLiteral("‹"));
-    m_prev->setAccessibleName(tmci18n::tr("Предыдущее сообщение", "Previous message"));
-    m_counter = new QLabel(this);
-    m_counter->setObjectName(QStringLiteral("errorCount"));
-    m_counter->setProperty("tmcNoTranslate", true);
-    row->addWidget(m_counter);
-    m_next = button("errorNext", QStringLiteral("›"));
-    m_next->setAccessibleName(tmci18n::tr("Следующее сообщение", "Next message"));
     row->addStretch(1);
     m_open = button("errorFolder", tmci18n::tr("Открыть папку", "Open the folder"));
     QPushButton *copy = button("errorCopy", tmci18n::tr("Копировать", "Copy"));
@@ -98,8 +108,12 @@ DetailsDialog::DetailsDialog(QWidget *parent) : QDialog(parent)
     close->setDefault(true);
     root->addLayout(row);
 
-    connect(m_prev, &QPushButton::clicked, this, [this] { --m_current; showPage(); });
-    connect(m_next, &QPushButton::clicked, this, [this] { ++m_current; showPage(); });
+    connect(m_list, &QListWidget::currentRowChanged, this, [this](int n) {
+        if (n < 0 || n == m_current)
+            return;
+        m_current = n;
+        showPage();
+    });
     connect(copy, &QPushButton::clicked, this, [this] { QGuiApplication::clipboard()->setText(m_copy); });
     connect(m_open, &QPushButton::clicked, this, [this] { QDesktopServices::openUrl(QUrl::fromLocalFile(m_folder)); });
     connect(close, &QPushButton::clicked, this, &QDialog::close);
@@ -109,7 +123,25 @@ void DetailsDialog::setPages(int count, int current)
 {
     m_count = qMax(1, count);
     m_current = qBound(0, current, m_count - 1);
+    const bool many = m_count > 1;
+    m_list->clear();
+    for (int i = 0; many && i < m_count; ++i) {
+        const QString text = QStringLiteral("%1: %2").arg(i + 1).arg(page(i).brief);
+        auto *item = new QListWidgetItem(text, m_list);
+        item->setToolTip(text);
+    }
+    if (many) {
+        m_list->setFixedHeight(m_list->sizeHintForRow(0) * qMin(m_count, kListRows) + 2 * m_list->frameWidth() + 2);
+        m_list->setCurrentRow(m_current);
+        m_list->setFocus();
+    }
+    m_listTitle->setText(tmci18n::tr("Найдено: %1. Выберите строку, чтобы увидеть подробности.",
+                                     "Found: %1. Select a line to see the details.").arg(m_count));
+    m_listTitle->setVisible(many);
+    m_list->setVisible(many);
     showPage();
+    if (many)
+        m_list->scrollToItem(m_list->currentItem());
 }
 
 void DetailsDialog::showPage()
@@ -144,12 +176,4 @@ void DetailsDialog::showPage()
     m_code->setVisible(!p.placeTitle.isEmpty());
     m_note->setVisible(!p.note.isEmpty());
     m_open->setVisible(!p.folder.isEmpty());
-
-    const bool many = m_count > 1;
-    m_prev->setVisible(many);
-    m_next->setVisible(many);
-    m_counter->setVisible(many);
-    m_prev->setEnabled(m_current > 0);
-    m_next->setEnabled(m_current + 1 < m_count);
-    m_counter->setText(tr("%1 из %2", "%1 of %2").arg(m_current + 1).arg(m_count));
 }

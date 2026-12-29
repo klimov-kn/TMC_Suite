@@ -3922,6 +3922,33 @@ double CTmcRTHNodeDiel::SetAbsorberAdmitance( double dFreq, double dDelta )
 
 
 // R-1 (author 29.10): the absorber load by the medium of its nodes, (7.54) (old: always the vacuum, dYInput = 0)
+CTmcLibError &CTmcRTHNodeDiel::CheckNodeTypes( int nX, TmcIdx nNodes )
+{
+	if( cError.IsError() ) return cError;
+	if( ( nType != CTMCRTH_BLCKNTYPE_ABSORBER )&&( nType != CTMCRTH_BLCKNTYPE_MAGNETIC ) ) return cError;
+	for( TmcIdx i = 0; ( i < nNumNode )&&( pcNodeDielOne != NULL ); i++ )
+	{
+		TmcIdx n = pcNodeDielOne[i].nNodeGlobal;
+		if( ( n - 1 < 0 )||( n - nX < 0 )||( n + 1 >= nNodes )||( n + nX >= nNodes ) ) continue;
+		const char *psz = NULL;
+		switch( pcNodeDielOne[i].nType )
+		{
+			case CTMCRTH_BLCKNTYPE_ABSR_0001: psz = "0001"; break;
+			case CTMCRTH_BLCKNTYPE_ABSR_0010: psz = "0010"; break;
+			case CTMCRTH_BLCKNTYPE_ABSR_0100: psz = "0100"; break;
+			case CTMCRTH_BLCKNTYPE_ABSR_0101: psz = "0101"; break;
+			case CTMCRTH_BLCKNTYPE_ABSR_1000: psz = "1000"; break;
+			case CTMCRTH_BLCKNTYPE_ABSR_1010: psz = "1010"; break;
+		};
+		if( psz == NULL ) continue;
+		CString csBuf;
+		csBuf.Format("Bad Absorber or Magnetic Type %s in block %d", psz, nBlock);
+		cError.PutErrorMessage(csBuf);
+		break;
+	};
+	return cError;
+}
+
 CTmcLibError &CTmcRTHNodeDiel::SetAbsorberLoadByMedium( CTmcRTH_IndanParam &cParam, _real *prYNode, int nStride, int nSlot, TmcIdx nNodes )
 {
 	if( cError.IsError() ) return cError;

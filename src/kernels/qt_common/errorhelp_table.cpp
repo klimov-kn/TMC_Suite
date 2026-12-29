@@ -95,7 +95,7 @@ const Rule kRules[] = {
 { "\\(macro ([^)]+)\\)",
   "При вызове макроса %1 не хватает параметра.", "Перечислите все параметры, после каждого поставьте «;».",
   "A parameter is missing in the call of the macro %1.", "List all parameters and put ';' after each of them." },
-{ "Missing separator or mac name|Missing separator$|not separator or error in formal|Missing formal param|error in formal param|error in macro define",
+{ "Missing separator or mac name|Missing separator$|Missing separator in: #define|not separator or error in formal|Missing formal param|error in formal param|error in macro define",
   "Определение макроса записано неверно.", "Проверьте запись: #define ИМЯ параметр1; параметр2; @ текст.",
   "The macro definition is wrong.", "Check the form: #define NAME param1; param2; @ text." },
 { "Number of formal parameters",
@@ -454,7 +454,12 @@ const Rule kRules[] = {
 { "very big Delta\\*Frequence",
   "Шаг сетки слишком велик для этой частоты.", "Уменьшите DELTA.",
   "The grid step is too large for this frequency.", "Reduce DELTA." },
-{ "is NULL|isn't initial|Bad Absorber or Magnetic|preprocessor error|Maska num|BlockList add|TFileName|Wideband:",
+{ "Bad Absorber or Magnetic",
+  "Область ABSORBER или MAGNETIC на сетке получилась неверной: в одном из узлов материал не образует ни угла, ни границы.",
+  "Уберите наложение областей ABSORBER и MAGNETIC друг на друга. Если наложения нет, сделайте область толще двух шагов сетки.",
+  "The ABSORBER or MAGNETIC region is wrong on the grid: at one of the nodes the material forms neither a corner nor a border.",
+  "Do not let ABSORBER and MAGNETIC regions overlap. If they do not overlap, make the region thicker than two grid steps." },
+{ "is NULL|isn't initial|preprocessor error|Maska num|BlockList add|TFileName|Wideband:",
   "Внутренняя ошибка программы.", "Запустите ещё раз. Если повторится, отправьте задание разработчикам.",
   "An internal error of the program.", "Run again. If it repeats, send the task to the developers." },
 };
@@ -463,9 +468,15 @@ const Rule kRules[] = {
 
 Help explain(const QString &text)
 {
-    for (const Rule &r : kRules) {
-        const QRegularExpressionMatch m =
-            QRegularExpression(QString::fromUtf8(r.pattern), QRegularExpression::DotMatchesEverythingOption).match(text);
+    static const QVector<QRegularExpression> patterns = [] {
+        QVector<QRegularExpression> v;
+        for (const Rule &r : kRules)
+            v << QRegularExpression(QString::fromUtf8(r.pattern), QRegularExpression::DotMatchesEverythingOption);
+        return v;
+    }();
+    for (int n = 0; n < patterns.size(); ++n) {
+        const Rule &r = kRules[n];
+        const QRegularExpressionMatch m = patterns[n].match(text);
         if (!m.hasMatch())
             continue;
         Help h;

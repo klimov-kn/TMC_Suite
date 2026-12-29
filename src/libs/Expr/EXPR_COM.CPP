@@ -65,6 +65,12 @@ _real  expr_comp( int cod, char   *oper1, int n1, char   *oper2, int n2 )
   if( expr_get_error_cod() != 0  ) return 0;
 
 
+  /// Пропущенный левый операнд — ноль только для унарных «-x» и «+x»; у `* / ^` это ошибка (автор, 29.12.2026).
+  if( (n1 == 0)&&((cod == '*')||(cod == '/')||(cod == '^')) )
+   {
+    expr_set_error_cod( ERROR_EXPRESSION );
+    return( (_real)0 );
+    };
   if( n1 == 0 ) op1 = (_real) 0.0;             /* if n1 != 0*/
    else op1=expr_inter( oper1, n1);            /* calculation op1*/
                                                /* op1  -significance oper1*/

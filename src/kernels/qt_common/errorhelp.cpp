@@ -85,8 +85,7 @@ struct Source {
     Text                 text;
     QVector<Line>        rows;
     QVector<Macro>       macros;
-    Pos                  badCall;   ///< первый вызов макроса с нехваткой параметров
-    QString              badName;
+    QVector<QPair<Pos, QString>> badCalls;      ///< вызовы макросов с нехваткой параметров: место и имя
     QVector<QPair<Pos, QString>> includes;      ///< ненайденные вставки: место и имя
     bool ok = false;
 };
@@ -272,10 +271,7 @@ Text substitute(const Text &in, const Macro &m, Source *src)
             args << in.mid(b, e - b);
         }
         if (bad) {
-            if (src->badName.isEmpty()) {
-                src->badCall = call;
-                src->badName = m.name;
-            }
+            src->badCalls << qMakePair(call, m.name);
             while (i < j)
                 out << in[i++];
             continue;
@@ -790,13 +786,10 @@ FormulaHint checkFormula(const QString &f)
 
 // --- Место в задании --------------------------------------------------------------------
 
-Place locate(const QString &tplPath, const Message &message)
+static Place locateIn(const Source &src, const Message &message)
 {
     const QString &t = message.text;
-    if (message.kind == Kind::None || t.isEmpty() || !QFileInfo(tplPath).isFile())
-        return {};
-    const Source src = readSource(tplPath);
-    if (src.files.isEmpty())
+    if (message.kind == Kind::None || t.isEmpty() || src.files.isEmpty())
         return {};
     QRegularExpressionMatch m;
 
@@ -808,6 +801,12 @@ Place locate(const QString &tplPath, const Message &message)
                 return makePlace(src, inc.first, 0, false);
         return {};
     }
+    if ((m = rx("in: #define\\s+([^\\s;@]+)").match(t)).hasMatch()) {
+        for (const Macro &d : src.macros)
+            if (d.name == m.captured(1))
+                return makePlace(src, d.at, 0, false);
+        return {};
+    }
     if ((m = rx("Redefined (\\S+)").match(t)).hasMatch()) {
         int seen = 0;
         for (const Macro &d : src.macros)
@@ -816,7 +815,12 @@ Place locate(const QString &tplPath, const Message &message)
         return {};
     }
     if ((m = rx("^(?!.*recursive).*\\(macro ([^)]+)\\)").match(t)).hasMatch())
-        return src.badName == m.captured(1) ? makePlace(src, src.badCall, src.badName.size(), false) : Place();
+    {
+        for (const auto &c : src.badCalls)
+            if (c.second == m.captured(1))
+                return makePlace(src, c.first, c.second.size(), false);
+        return {};
+    }
     if (rx("Missing separator( or mac name)?$").match(t).hasMatch() && t.contains(QLatin1String("prepr"))) {
         for (const Macro &d : src.macros)
             if (!d.valid)
@@ -830,7 +834,17 @@ Place locate(const QString &tplPath, const Message &message)
     int step = message.step;
     if ((m = rx("in (\\d+) step").match(t)).hasMatch())
         step = m.captured(1).toInt();
-    const auto inStep = [&](const Line &row) { return step == 0 || row.step == step; };
+    // Проверка всего задания называет строку сама; по тексту уточняется только место внутри неё.
+    const bool exact = message.row >= 0 && message.row < src.rows.size() && !message.rowText.isEmpty()
+        && squeezed(toString(src.text, src.rows[message.row].begin, src.rows[message.row].end)) == squeezed(message.rowText);
+    const Span ownRow = exact ? Span{ src.rows[message.row].begin, src.rows[message.row].end } : Span();
+    const auto orRow = [&](const Place &p) { return p.found() || !exact ? p : placeOf(src, ownRow); };
+    const auto inStep = [&](const Line &row) {
+        if (!exact)
+            return step == 0 || row.step == step;
+        const int n = int(&row - src.rows.constData());
+        return n >= message.row && n <= qMax(message.row, message.rowEnd);
+    };
     // Без номера шага место показывается, только если оно в задании одно.
     const auto pick = [&](const QVector<Span> &list) {
         Span s;
@@ -862,7 +876,7 @@ Place locate(const QString &tplPath, const Message &message)
         const QString formula = squeezed(second ? m.captured(QStringLiteral("f")) : m.captured(3));
         const Span whole = pick(findFragment(src, m.captured(1), inStep));
         if (!whole.found())
-            return {};
+            return orRow({});
         for (int b = whole.b; b < whole.e;) {
             Span line = firstLine(src, { b, whole.e });
             for (const Span &p : parameters(src, line))
@@ -879,8 +893,8 @@ Place locate(const QString &tplPath, const Message &message)
         const QVector<Span> list = findFragment(src, m.captured(1), [&](const Line &row) {
             return inStep(row) && row.block > 0 && (block == 0 || row.block == block);
         });
-        if (list.size() != 1)
-            return {};
+        if (list.isEmpty() || (list.size() > 1 && !exact))
+            return orRow({});
         return refineFormula(src, list.first(), block ? QString() : m.captured(2));
     }
 
@@ -891,6 +905,8 @@ Place locate(const QString &tplPath, const Message &message)
         const QVector<Span> heads = linesOf(QStringLiteral("#TOPOLOGY"), QRegularExpression(head));
         const QVector<Span> links = linesOf(QStringLiteral("#LINK_LIST"),
                                             QRegularExpression(QStringLiteral("^T\\s+%1\\s*;").arg(block)));
+        if (exact && rx("[Dd]ublicated|absent in|Missing string|number at").match(t).hasMatch())
+            return placeOf(src, ownRow);
         if (t.contains(QLatin1String("Dublicated")))
             return heads.size() > 1 && step > 0 ? placeOf(src, heads[1]) : Place();
         if (t.contains(QLatin1String("dublicated")))
@@ -900,12 +916,12 @@ Place locate(const QString &tplPath, const Message &message)
         if (t.contains(QLatin1String("absent in #LINK_LIST")) || t.contains(QLatin1String("Missing string")))
             return placeOf(src, pick(heads));
 
-        const Span at = pick(heads);
+        const Span at = exact ? ownRow : pick(heads);
         if (!at.found())
             return {};
-        Span shape;                                 // первая строка фигуры после BLOCK n;
+        Span shape = exact ? ownRow : Span();                                 // первая строка фигуры после BLOCK n;
         for (const Line &row : src.rows)
-            if (row.begin > at.b && row.block == block) {
+            if (!exact && row.begin > at.b && row.block == block) {
                 shape = { row.begin, row.end };
                 break;
             }
@@ -952,7 +968,7 @@ Place locate(const QString &tplPath, const Message &message)
                 bad = { row.begin, row.end };
                 ++count;
             }
-        return count == 1 ? bracketPlace(src, bad) : Place();
+        return orRow(count == 1 ? bracketPlace(src, bad) : Place());
     }
 
     // Датчик по имени.
@@ -981,13 +997,67 @@ Place locate(const QString &tplPath, const Message &message)
             { "Xmin\\(", "X_MIN" }, { "Ymin\\(", "Y_MIN" } };
         for (const auto &p : parm)
             if (rx(p.pattern).match(t).hasMatch())
-                return placeOf(src, keyword("#PARM", QLatin1String(p.word)));
+                return orRow(placeOf(src, keyword("#PARM", QLatin1String(p.word))));
     }
     if (rx("^(?:Error ?: )*SMATRIX|the window is required|differs from FREQ|the SMATRIX window").match(t).hasMatch())
         return placeOf(src, keyword("#OUTPUT", QStringLiteral("SMATRIX")));
     if (rx("Missing section").match(t).hasMatch())
         return placeOf(src, pick(linesOf(QString(), QRegularExpression(QStringLiteral("^#STEP")))));
-    return {};
+    return orRow({});
+}
+
+Place locate(const QString &tplPath, const Message &message)
+{
+    if (message.kind == Kind::None || message.text.isEmpty() || !QFileInfo(tplPath).isFile())
+        return {};
+    return locateIn(readSource(tplPath), message);
+}
+
+QVector<Found> locateAll(const QString &tplPath, const QVector<Message> &messages)
+{
+    QVector<Found> list;
+    if (messages.isEmpty())
+        return list;
+    const Source src = readSource(tplPath);
+    QSet<QString> seen;
+    const auto add = [&](const Message &m, const Place &p) {
+        const QString key = p.found() ? p.file + QLatin1Char('|') + QString::number(p.line) : m.text;
+        if (seen.contains(key))
+            return;
+        seen.insert(key);
+        list << Found{ m, p };
+    };
+    for (const Message &m : messages)
+        add(m, locateIn(src, m));
+    if (!messages.first().prepr)
+        return list;
+
+    // Препроцессор остановился на первой ошибке; остальные его ошибки видны по тексту.
+    const auto also = [&](const QString &text, const Pos &at, int length) {
+        Message m;
+        m.kind = Kind::Error;
+        m.text = text;
+        m.prepr = true;
+        add(m, makePlace(src, at, length, false));
+    };
+    for (const auto &inc : src.includes)
+        also(QStringLiteral("can't open include file %1").arg(inc.second), inc.first, 0);
+    QSet<QString> names;
+    for (const Macro &d : src.macros) {
+        if (!d.valid)
+            also(QStringLiteral("Missing separator in: #define %1").arg(d.name), d.at, 0);
+        else if (names.contains(d.name))
+            also(QStringLiteral("Redefined %1").arg(d.name), d.at, 0);
+        names.insert(d.name);
+    }
+    for (const auto &c : src.badCalls)
+        also(QStringLiteral("Fact parameters: a parameter or ';' is missing (macro %1)").arg(c.second), c.first, c.second.size());
+    std::stable_sort(list.begin(), list.end(), [&](const Found &a, const Found &b) {
+        if (a.place.file != b.place.file)
+            return src.files.indexOf(a.place.file) < src.files.indexOf(b.place.file);
+        return a.place.line < b.place.line;
+    });
+    return list;
 }
 
 } // namespace errorhelp

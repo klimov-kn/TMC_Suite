@@ -86,6 +86,8 @@ void MainPrepr( CString csTplFileNamePrepr,	CString csTplFileName, CString csCur
 /// @see https://www.tamic.ru/docs/code/lib-tmcindan.html#reading
 class CTmcRTH_Indan //: public CWnd
 {
+	/// Проверка всего задания (TmcTaskCheck.cpp) читает строки и разделы теми же функциями.
+	friend class CTmcTaskCheck;
 // Construction
 public:
 	/// @brief Возвращает число блоков топологии текущего шага.
@@ -297,6 +299,11 @@ private:
 	CString csTplFileName;
 	/// Путь к временному файлу препроцессора (пусто — не создан).
 	CString csTplFileNamePrepr;
+	/// Добавка к имени временного файла: проверка задания не делит файл с расчётом. Обычно пусто.
+	CString csPreprTag;
+	/// @brief Проверяет окно и частоту `SMATRIX` прочитанного шага (одночастотный расчёт).
+	/// @param[in,out] cError1  сюда пишется ошибка; если она уже есть, ничего не проверяется
+	void CheckSmatrixWindow( CTmcLibError &cError1 );
 public:
 };
 

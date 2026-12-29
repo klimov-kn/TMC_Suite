@@ -118,6 +118,8 @@ public:
 	/// @note Флаги `bOutField1`, `bOutFieldU`, `bOutFieldSinchronization` и `bSoundEffect`
 	///       не сбрасываются — это переключатели интерфейса.
 	void DeleteData( void );
+	/// @brief Сбрасывает ошибку чтения, значения остаются: проверка задания читает следующую строку.
+	void ClearError( void ) { cError.Clear(); }
 	/// @brief Создаёт пустое описание вывода (звук включён).
 	CTmcRTH_IndanOutput();
 

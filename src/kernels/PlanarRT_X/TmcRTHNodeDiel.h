@@ -626,6 +626,14 @@ private:
 	/// @see https://www.tamic.ru/docs/theory/boundaries.html#absorber
 public:	// R-1: called by CTmcRTHRectNode
 	CTmcLibError &SetAbsorberLoadByMedium( CTmcRTH_IndanParam &cParam, _real *prYNode, int nStride, int nSlot, TmcIdx nNodes );
+	/// @brief Проверяет до расчёта, что у всех узлов ABSORBER и MAGNETIC допустимое соседство.
+	///
+	/// Те же коды, при которых `RunBlockNode` останавливает счёт, но с номером блока в тексте.
+	/// Узлы у края сетки, которые счёт пропускает, не проверяются.
+	/// @param[in] nX       узлов в строке сетки
+	/// @param[in] nNodes   узлов в сетке
+	/// @return Ошибка блока.
+	CTmcLibError &CheckNodeTypes( int nX, TmcIdx nNodes );
 	/// @brief Р-1: число узлов поглотителя, у которых в их среде волна не распространяется (оставлена прежняя нагрузка).
 	/// @return Число таких узлов после `SetAbsorberLoadByMedium` (0 — у прочих блоков).
 	TmcIdx GetAbsorberNoWave( void ) { return nAbsorberNoWave; }

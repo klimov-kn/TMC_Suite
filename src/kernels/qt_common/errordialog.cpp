@@ -130,7 +130,7 @@ DetailsDialog::Page ErrorDialog::page(int index) const
 {
     using tmci18n::tr;
     const KernelProblem &p = m_problems[index];
-    const errorhelp::Place place = errorhelp::locate(p.task, p.message);
+    const errorhelp::Place place = p.placed ? p.place : errorhelp::locate(p.task, p.message);
     const errorhelp::Help help = errorhelp::explain(p.message, place);
 
     Page out;
@@ -141,6 +141,14 @@ DetailsDialog::Page ErrorDialog::page(int index) const
     out.message = p.message.text;
     out.meaning = help.known() ? help.meaning : tr("Для этого сообщения пояснения пока нет.", "There is no explanation for this message yet.");
     out.fix = help.known() ? help.fix : QString();
+    QStringList where;
+    if (p.message.step > 0)
+        where << tr("шаг %1", "step %1").arg(p.message.step);
+    if (place.found())
+        where << (QFileInfo(place.file) == QFileInfo(p.task) ? QString() : QFileInfo(place.file).fileName() + QStringLiteral(", "))
+                     + tr("строка %1", "line %1").arg(place.line);
+    out.brief = (where.isEmpty() ? QString() : where.join(QStringLiteral(", ")) + QStringLiteral(" — "))
+              + (help.known() ? help.meaning : p.message.text.simplified());
     if (place.found()) {
         out.placeTitle = tr("Место: %1, строка %2", "Place: %1, line %2").arg(QFileInfo(place.file).fileName()).arg(place.line);
         const int width = QString::number(place.context.last().number).size();

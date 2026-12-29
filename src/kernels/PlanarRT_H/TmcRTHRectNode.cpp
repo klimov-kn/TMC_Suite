@@ -1056,6 +1056,15 @@ void CTmcRTHRectNode::InitDielArray( void )
 	__int64 qTm = TmcTimingNow();				// TIMING
 	SetDielTopology();
 	if( !IsError() ) TmcJoinMagneticWalls( pcNodeDiel, nDiel );	// defect 191: walls that touch or overlap
+	{
+		CTmcLibError cFirst;
+		for( int iT = 0; ( iT < nDiel )&&( !IsError() )&&( pcNodeDiel != NULL ); iT++ )
+		{
+			cError = pcNodeDiel[iT].CheckNodeTypes( nX, nNumNode );
+			if( IsError() ) KeepBlockError( cFirst );
+		};
+		if( cFirst.IsError() ) cError = cFirst;
+	};
 	m_cTiming.Add( TMCT_BLOCKGEOM, qTm );			// TIMING
 	qTm = TmcTimingNow();						// TIMING
 	SetDielInNodeList();
@@ -1097,6 +1106,16 @@ void CTmcRTHRectNode::DeleteDielArray( void )
 	
 }
 
+void CTmcRTHRectNode::KeepBlockError( CTmcLibError &cFirst )
+{
+	CString csBuf;
+	csBuf.Format("Step:%d;%s", cIndan.GetnStep(), (LPCSTR)cError.GetErrorMessage());
+	PutTrace(csBuf);
+	if( cFirst.IsError() ) ConsolePrint( "ERROR in calculation (step %d): %s", cIndan.GetnStep(), (LPCSTR)cError.GetErrorMessage() );
+	else cFirst = cError;		// первую напишет RunAll
+	cError.Clear();
+}
+
 void CTmcRTHRectNode::SetDielTopology( void )
 {
 	if( IsError() ) return;
@@ -1115,13 +1134,15 @@ void CTmcRTHRectNode::SetDielTopology( void )
 	};
 	
 	int i;
+	CTmcLibError cFirst;		// ошибки всех блоков показываются сразу, шаг заканчивается первой
 	CTmcRTH_BlockList * pcNextBlockList;
 	for( i = 0, pcNextBlockList = cIndan.GetTopology().GetBlockList(); i < nDiel; i++)
 	{
 		pcNodeDiel[i].SetTimingCounters( m_cTiming.Counter( TMCT_SIGNALFILE ), m_cTiming.Counter( TMCT_EPSFILE ) );	// TIMING
 		pcNodeDiel[i].SetTimingEpsCounters( m_cTiming.Counter( TMCT_EPSREAD ), &(m_cTiming.cur.nEpsWritten), &(m_cTiming.cur.nEpsRead) );	// TIMING
 		cError = pcNodeDiel[i].SetBlock( pcNextBlockList, cParam, GetOutput(), prYNode, &bIsReadData, cIndan.GetCurrentPath() );
-		if( IsError() ) return;
+		if( IsError() ) KeepBlockError( cFirst );
+		if( !bIsReadData ) break;
 		pcNextBlockList = pcNextBlockList->GetNext();
 		if( pcNextBlockList == NULL )
 		{
@@ -1131,6 +1152,11 @@ void CTmcRTHRectNode::SetDielTopology( void )
 			return;
 		};
 	}
+	if( cFirst.IsError() )
+	{
+		cError = cFirst;
+		return;
+	};
 
 //  The tone list only exists once the blocks have been read, so it is handed
 //  to the integrator here - and the accumulation arrays are laid out again,

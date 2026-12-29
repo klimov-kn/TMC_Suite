@@ -15,6 +15,7 @@
 #include <QStandardPaths>
 #include "aboutbox.h"
 #include "mainwindow.h"
+#include "taskreport.h"
 #include "filedrop.h"
 
 #include <QApplication>
@@ -594,6 +595,10 @@ void MainWindow::createStatusBar()
 
 void MainWindow::setStatusPane(int pane, const QString &text)
 {
+    if (pane == 0 && text.startsWith(QLatin1String(kTaskErrorsMark))) {
+        takeTaskErrors();
+        return;
+    }
     if (pane == 0)
         m_quiet.start();
     updateProgressFromStatus(pane, text);   // разбор — по исходному английскому тексту ядра
@@ -638,6 +643,25 @@ errorhelp::Kind MainWindow::noteProblem(const QString &text)
     return m.kind;
 }
 
+void MainWindow::takeTaskErrors()
+{
+    const QVector<errorhelp::Found> found = TmcTaskErrors();
+    if (found.isEmpty())
+        return;
+    TmcPlanRtWindow *d = activeDocument();
+    const QString task = d ? QString::fromLocal8Bit(d->doc->GetPathName()) : QString();
+    m_problems.clear();
+    for (const errorhelp::Found &f : found)
+        m_problems << KernelProblem{ f.message, task, f.place, true };
+    m_taskErrors = true;
+    m_shownProblem = 0;
+    m_quiet.start();
+    m_statusTrace->setText(found.size() > 1
+        ? tmci18n::tr("Ошибок в задании: %1. Щёлкните, чтобы увидеть список.", "Errors in the task: %1. Click to see the list.").arg(found.size())
+        : tmci18n::translate(found.first().message.text));
+    m_statusTrace->setProblem(errorhelp::Kind::Error);
+}
+
 void MainWindow::showProblems()
 {
     if (m_problems.isEmpty())
@@ -660,6 +684,10 @@ void MainWindow::restoreProblem(TmcPlanRtWindow *d)
 {
     if (m_shownProblem >= 0)
         return;
+    if (m_taskErrors) {
+        takeTaskErrors();
+        return;
+    }
     const auto isError = [](const KernelProblem &p) { return p.message.kind == errorhelp::Kind::Error; };
     auto it = std::find_if(m_problems.cbegin(), m_problems.cend(), isError);
     if (it != m_problems.cend()) {
@@ -981,6 +1009,7 @@ void MainWindow::prepareProgress(UINT commandId)
     TmcPlanRtWindow *d = activeDocument();
     if (!d || d->doc->IsRun())
         return;
+    m_taskErrors = false;
     m_problems.clear();             // список сообщений — свой у каждого расчёта
     m_shownProblem = -1;
     m_traceStep = 0;
@@ -1124,6 +1153,7 @@ void MainWindow::openDocument(const QString &pathArg)
     // проводника текущей может оказаться Program Files без права записи.
     QDir::setCurrent(QFileInfo(path).absolutePath());
 
+    m_taskErrors = false;
     m_problems.clear();
     m_shownProblem = -1;
     TmcPlanRtWindow *d = new TmcPlanRtWindow;

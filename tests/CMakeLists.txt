@@ -54,6 +54,10 @@ set(KERNEL_QT ${CMAKE_SOURCE_DIR}/src/kernels/qt_common)
 tmc_add_test(tst_errorhelp FILES tst_errorhelp.cpp ${KERNEL_QT}/errorhelp.cpp ${KERNEL_QT}/errorhelp_table.cpp LIBS tpl_model tmc_i18n Qt6::Core)
 target_include_directories(tst_errorhelp PRIVATE ${KERNEL_QT})
 target_compile_definitions(tst_errorhelp PRIVATE TMC_SRC="${CMAKE_SOURCE_DIR}/src")
+# Проверка всего задания: все ошибки сразу, по одной на строку; на верных заданиях молчит.
+tmc_add_test(tst_taskcheck PRELUDE FILES tst_taskcheck.cpp ${KERNEL_QT}/errorhelp.cpp ${KERNEL_QT}/errorhelp_table.cpp
+    LIBS -Wl,--start-group ${TMC_MATH_LIBS} planarrt_h_ttos -Wl,--end-group tmc_compat tpl_model tmc_i18n Qt6::Core)
+target_include_directories(tst_taskcheck PRIVATE ${KERNEL_QT})
 # Вьюверы: ошибка в подписи кривой, файл, брошенный в окно.
 tmc_add_test(tst_curveerror FILES tst_curveerror.cpp LIBS tmc_viewer_ui)
 target_compile_definitions(tst_curveerror PRIVATE TMC_SRC="${CMAKE_SOURCE_DIR}/src")

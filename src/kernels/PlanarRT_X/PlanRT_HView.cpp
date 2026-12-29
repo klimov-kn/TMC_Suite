@@ -20,6 +20,7 @@
 
 #include "PlanRT_HDoc.h"
 #include "PlanRT_HView.h"
+#include "taskreport.h"
 #include "TmcDialogStatistics.h"
 #include "TmcRTH_DialogFormatOutFile.h"
 #include "Pl_iofor.h"
@@ -439,7 +440,8 @@ void CPlanRT_HView::ReadData( void )
 	pDoc->ReadData();
 
 	csBuf.Format( "Step:%d;%s", pDoc->GetnStep(), pDoc->GetErrorMessage() );
-	PutTrace( csBuf );
+	// Ошибки всех шагов видны до запуска; нет их — состояние прочитанного шага.
+	if( TmcReportTaskErrors( pDoc->GetPathName(), pDoc->GetnStep(), false ) == 0 ) PutTrace( csBuf );
 	bIsReadData = FALSE;
 	return;
 }

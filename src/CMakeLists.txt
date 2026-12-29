@@ -98,7 +98,7 @@ tmc_add_library(prepr       DIRS libs/PREPR        FILES
 
 tmc_add_library(TMCIndan    DIRS libs/TMCIndan     FILES
     FieldIntegrated.cpp TmcRTH_BolckList.cpp TmcRTH_Indan.cpp TmcRTH_IndanOutput.cpp
-    TmcRTH_IndanParam.cpp TmcRTH_IndanTopology.cpp TmcSensor.cpp)
+    TmcRTH_IndanParam.cpp TmcRTH_IndanTopology.cpp TmcSensor.cpp TmcTaskCheck.cpp)
 
 # --- Зависимости между библиотеками ------------------------------------------
 # Направление «зависящая -> зависимость». Между prepr и sfile95 есть ВЗАИМНАЯ
