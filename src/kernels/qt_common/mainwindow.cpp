@@ -28,6 +28,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QRegularExpression>
+#include <QScrollBar>
 #include <QStatusBar>
 #include <QThread>
 #include <QTimer>
@@ -329,6 +330,9 @@ MainWindow::MainWindow(QWidget *parent)
 
     m_mdi = new QMdiArea(this);
     m_mdi->setViewMode(QMdiArea::SubWindowView);
+    // Ядро в области документа ничего не рисует, только фон: высоту и ширину окна она не ограничивает,
+    // его можно сжать до меню, кнопок и строки состояния.
+    m_mdi->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
     setCentralWidget(m_mdi);
     connect(m_mdi, &QMdiArea::subWindowActivated, this, &MainWindow::onSubWindowActivated);
 
@@ -1121,6 +1125,9 @@ void MainWindow::openDocument(const QString &pathArg)
 
     d->widget = new MfcViewWidget(this);
     d->widget->setView(d->view);
+    // Прокручивать нечего: вид ядра — сплошной фон.
+    d->widget->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    d->widget->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     connect(d->widget, &MfcViewWidget::statusTextChanged, this, &MainWindow::setStatusPane);
 
     d->sub = m_mdi->addSubWindow(d->widget);
@@ -1151,6 +1158,8 @@ void MainWindow::openDocument(const QString &pathArg)
     if (IsAutoRun())
         prepareProgress(ID_RUN_RUN);
     d->widget->initialUpdate();
+    d->widget->horizontalScrollBar()->setRange(0, 0);   // иначе колесо мыши сдвигало бы невидимый лист
+    d->widget->verticalScrollBar()->setRange(0, 0);
 
     updateCommandStates();
 }
