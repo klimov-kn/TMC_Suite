@@ -71,8 +71,7 @@ void Server::onConnection()
             else
                 reply = QStringLiteral("ERROR unknown request");
             s->write(reply.toUtf8() + '\n');
-            s->flush();
-            s->disconnectFromServer();
+            s->flush();     // канал закрывает спросивший: при закрытии отсюда Windows выбрасывает непрочитанный ответ
         });
     }
 }
@@ -86,10 +85,9 @@ static SendResult send(const QString &server, const QString &request, QString *d
     if (!s.waitForConnected(timeoutMs))
         return SendResult::NoKernel;
     s.write(request.toUtf8() + '\n');
-    if (!s.waitForBytesWritten(timeoutMs))
-        return SendResult::Failed;
+    s.waitForBytesWritten(timeoutMs);   // false бывает и тогда, когда ответ уже пришёл
     while (!s.canReadLine()) {
-        if (!s.waitForReadyRead(timeoutMs))
+        if (!s.waitForReadyRead(timeoutMs) && !s.canReadLine())
             return SendResult::Failed;
     }
     const QString reply = QString::fromUtf8(s.readLine()).trimmed();
