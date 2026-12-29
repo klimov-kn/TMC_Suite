@@ -22,9 +22,12 @@ function(tmc_add_test name)
   endif()
   add_dependencies(tmc_tests ${name})
   # Журнал — в файл: в перенаправленный вывод Qt Test под Windows не пишет. Сбои показывает test_win.sh.
+  # Своя папка настроек: проверки и запущенные ими программы не трогают профиль пользователя.
+  set(profile ${CMAKE_CURRENT_BINARY_DIR}/profile/${name})
+  file(MAKE_DIRECTORY ${profile})
   add_test(NAME ${name} COMMAND ${name} -o ${CMAKE_CURRENT_BINARY_DIR}/${name}.log,txt)
   set_tests_properties(${name} PROPERTIES TIMEOUT 180
-      ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_PLUGIN_PATH=${QT6_INSTALL_PREFIX}/${QT6_INSTALL_PLUGINS}")
+      ENVIRONMENT "APPDATA=${profile};QT_QPA_PLATFORM=offscreen;QT_PLUGIN_PATH=${QT6_INSTALL_PREFIX}/${QT6_INSTALL_PLUGINS}")
 endfunction()
 
 tmc_add_test(tst_phasetools FILES tst_phasetools.cpp LIBS tmc_viewer_math Qt6::Core)
@@ -101,5 +104,7 @@ tmc_add_test(tst_fieldview FILES tst_fieldview.cpp LIBS fieldview_app)
 tmc_add_test(tst_medium FILES tst_medium.cpp LIBS fieldview_app)
 target_compile_definitions(tst_medium PRIVATE TMC_KERNEL_DIR="${CMAKE_SOURCE_DIR}/dist/win64/bin")
 # Картинка строится видеокартой (или программным WARP), без экрана Qt её не даёт.
-set_tests_properties(tst_fieldview tst_medium PROPERTIES
-    ENVIRONMENT "QT_PLUGIN_PATH=${QT6_INSTALL_PREFIX}/${QT6_INSTALL_PLUGINS}")
+foreach(name tst_fieldview tst_medium)
+  set_tests_properties(${name} PROPERTIES
+      ENVIRONMENT "APPDATA=${CMAKE_CURRENT_BINARY_DIR}/profile/${name};QT_PLUGIN_PATH=${QT6_INSTALL_PREFIX}/${QT6_INSTALL_PLUGINS}")
+endforeach()
