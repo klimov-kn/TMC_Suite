@@ -1045,6 +1045,7 @@ void CTmcWideband::MakeAndSave()
 	for( k = 0; k < nPort; k++ )
 	{
 		CString csW;
+		if( dPortFreq[k] <= 0.0 ) continue;		// порт-мультиплексор согласован на каждой частоте, поправки нет
 		if( !nPortEven[k] )
 			csW.Format( "Wideband: the medium across port %d is not uniform - the mismatch correction uses the medium "
 				"of the middle of the aperture and is approximate", k + 1 );

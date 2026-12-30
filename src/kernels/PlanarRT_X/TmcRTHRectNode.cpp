@@ -819,6 +819,7 @@ void CTmcRTHRectNode::RunKernel( void )
 
 	// После цикла: матрица рассеяния по сигналам .t (файлы ДН пишутся только по команде меню).
 	__int64 qTmPost = TmcTimingNow();			// TIMING
+	if( ( bIsReadData )&&( nTCurrent >= nTMax ) ) MuxCheckSettled();
 	PutSmatrix();
 	m_cTiming.Add( TMCT_SMATRIX, qTmPost );		// TIMING
 	
@@ -1323,19 +1324,45 @@ void CTmcRTHRectNode::MuxRefuse( const std::string &sWhy )
 	ConsolePrint( "%s", (LPCSTR)csBuf );
 }
 
+// Мультиплексор: порт с устройством ещё не установился к концу счёта — S-матрица неточна.
+void CTmcRTHRectNode::MuxCheckSettled( void )
+{
+	if( IsError()||( !m_cMuxKey.bOn )||( pcNodeDiel == NULL ) ) return;
+	double dWorst = 0.0, dF = 0.0;
+	for( size_t k = 0; k < m_cMuxKey.vFreq.size(); k++ )
+	{
+		double dA = 0.0, dR = 0.0;
+		for( int i = 0; i < nDiel; i++ )
+		{
+			if( !pcNodeDiel[i].m_cMux.IsOn() ) continue;
+			dA = __max( dA, pcNodeDiel[i].m_cMux.GetIn( k ) );
+			dR = __max( dR, pcNodeDiel[i].m_cMux.GetRest( k ) );
+		};
+		if( ( dA > 0.0 )&&( dR/dA > dWorst ) ) { dWorst = dR/dA; dF = m_cMuxKey.vFreq[k]; };
+	};
+	if( dWorst < TMC_MUX_WARN ) return;
+	CString csW;
+	csW.Format( "WARNING: the multi-frequency port has not settled: the S-matrix at %lg %s may be wrong by %.1g - make the calculation longer",
+		dF/cParam.rFreqUnit, (LPCSTR)cParam.csFreqUnit, dWorst );
+	ConsolePrint( "%s", (LPCSTR)csW );
+	PutTrace( csW );
+	SetRunWarning( csW );
+}
+
 // Возвращает TRUE, если от мультиплексора пришлось отказаться и среду узлов надо построить заново.
 BOOL CTmcRTHRectNode::SetMuxPorts( void )
 {
 	if( IsError()||( !m_cMuxKey.bOn )||( pcNodeDiel == NULL ) ) return FALSE;
 	std::string sHead = "# Multi-frequency ports. Columns: t, s; port block; f, Hz; Re a; Im a; Re b; Im b (window of 4 periods of the least frequency step); power of the control channel\n", sWhy;
-	double dSettle = 0.0;
+	double dSettle = 0.0, dSpread = 0.0;
 	int i;
 	for( i = 0; ( i < nDiel )&&sWhy.empty(); i++ )
 	{
 		if( !pcNodeDiel[i].IsInputBlock() ) continue;
-		sWhy = pcNodeDiel[i].SetMuxPort( m_cMuxKey, cParam, prYNode, nX, nNumNode, dT, m_dMuxTime, dSettle );
+		sWhy = pcNodeDiel[i].SetMuxPort( m_cMuxKey, cParam, prYNode, nX, nNumNode, dT, m_dMuxTime, dSettle, dSpread );
 		if( pcNodeDiel[i].m_cMux.IsOn() ) sHead += pcNodeDiel[i].m_cMux.Describe( pcNodeDiel[i].GetBlockNumber() );
 	};
+	if( sWhy.empty()&&( dSpread < TMC_MUX_FLAT )&&( TmcMuxForce() != 1 ) ) sWhy = "it is not needed, the ordinary port is matched at all frequencies of the set";
 	if( !sWhy.empty() )
 	{
 		for( i = 0; i < nDiel; i++ ) pcNodeDiel[i].m_cMux.Clear();

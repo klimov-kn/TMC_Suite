@@ -99,6 +99,9 @@ target_include_directories(tst_power PRIVATE ${TPL_GUI})
 target_compile_definitions(tst_power PRIVATE TMC_KERNEL_DIR="${CMAKE_SOURCE_DIR}/dist/win64/bin")
 tmc_add_test(tst_slab PRELUDE FILES tst_slab.cpp LIBS tmcgrout_gui tpl_core)
 target_compile_definitions(tst_slab PRIVATE TMC_KERNEL_DIR="${CMAKE_SOURCE_DIR}/dist/win64/bin")
+# Порт для набора частот: настоящие ядра.
+tmc_add_test(tst_muxport FILES tst_muxport.cpp)
+target_compile_definitions(tst_muxport PRIVATE TMC_KERNEL_DIR="${CMAKE_SOURCE_DIR}/dist/win64/bin")
 # Идеальный поглотитель: слой на сетке и настоящие ядра против большой области.
 tmc_add_test(tst_ideal FILES tst_ideal.cpp)
 target_include_directories(tst_ideal PRIVATE "${CMAKE_SOURCE_DIR}/src/Include")

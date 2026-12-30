@@ -10077,7 +10077,7 @@ double CTmcRTHNodeDiel::dSignalFromFile( double dtCurrent, CTmcRTH_IndanParam &c
 
 // ==================== Многочастотный порт-мультиплексор (TmcMuxPort.h) ====================
 
-std::string CTmcRTHNodeDiel::SetMuxPort( const TmcMuxKey &key, CTmcRTH_IndanParam &cParam, const _real *prYNode, int nX, TmcIdx nNodes, double dTau, double dTime, double &dSettle )
+std::string CTmcRTHNodeDiel::SetMuxPort( const TmcMuxKey &key, CTmcRTH_IndanParam &cParam, const _real *prYNode, int nX, TmcIdx nNodes, double dTau, double dTime, double &dSettle, double &dSpread )
 {
 	const std::string sPort = "port block " + std::to_string( nBlock ) + ": ";
 	if( ( pcNodeDielOne == NULL )||( nNumNode < 3 ) ) return sPort + "less than three nodes";
@@ -10122,6 +10122,8 @@ std::string CTmcRTHNodeDiel::SetMuxPort( const TmcMuxKey &key, CTmcRTH_IndanPara
 			return sPort + (LPCSTR)csBuf;
 		};
 	};
+	const double dYlo = *std::min_element( vY.begin(), vY.end() ), dYhi = *std::max_element( vY.begin(), vY.end() );
+	dSpread = __max( dSpread, ( dYhi - dYlo )/( dYhi + dYlo ) );
 	if( !cMid.Y0( dSpan*dMean, dCosB, dYc ) ) for( size_t k = 0; k < vY.size(); k++ ) dYc += vY[k]/vY.size();
 	for( i = 0; i < nNumNode; i++ ) vShape[i] = bPlane ? 1.0 : ( ( ( i == 0 )||( i == nNumNode - 1 ) ) ? 0.0 : sin( i*TMC_MUX_PI/( nNumNode - 1 ) ) );
 	m_cMux.Build( key, dTau, cParam.rDelta, vY, true, dYc, vShape, vMed );

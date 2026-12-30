@@ -210,7 +210,7 @@ public:
 	/// @param[in] key набор частот; prYNode, nNodes — среда узлов сетки (ядро X берёт её у соседа внутрь области); dTau — подтакт, с
 	/// @param[in] dTime время до окна обработки, с;  @param[in,out] dSettle наибольшее время установления портов, с
 	/// @return причина, по которой порт нельзя сделать многочастотным; пусто — построен
-	std::string SetMuxPort( const TmcMuxKey &key, CTmcRTH_IndanParam &cParam, const _real *prYNode, int nX, TmcIdx nNodes, double dTau, double dTime, double &dSettle );
+	std::string SetMuxPort( const TmcMuxKey &key, CTmcRTH_IndanParam &cParam, const _real *prYNode, int nX, TmcIdx nNodes, double dTau, double dTime, double &dSettle, double &dSpread );
 	/// @brief Мультиплексор: подтакт nSlot порта с каналами (вместо одночастотной формулы ExciteInputs).
 	void ExciteMux( CTmcLibError &cError1, double dT, _ELEM_VAL_RTH *pr1, int nX, CTmcRTH_IndanParam &cParam, double dtCurrent, int nSlot );
 	/// Порт с мультиплексором; IsOn() == false — обычный порт.

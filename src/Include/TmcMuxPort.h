@@ -48,8 +48,13 @@ inline std::string TmcMuxFileName( const char *pszT )
 
 /// Допустимый остаток установления (доля амплитуды тона) к началу окна обработки.
 #define TMC_MUX_TOL			1.0e-4
-/// Запас времени установления на отражения внутри самой структуры: оценка берёт порт с согласованным волноводом.
-#define TMC_MUX_RESERVE		1.5
+/// Запас времени установления: оценка берёт один порт с согласованным волноводом, а два порта с устройством между ними образуют
+/// резонатор на частотах между тонами и у краёв набора, и он затихает дольше. С запасом 1,5 ошибка доходила до 3 %, с 3 — до 0,05 %.
+#define TMC_MUX_RESERVE		3.0
+/// Проводимости порта на всех тонах отличаются меньше — порт согласован на всём наборе и без мультиплексора (волна без дисперсии).
+#define TMC_MUX_FLAT		3.0e-3
+/// Ожидаемая ошибка S от неустановившегося порта, с которой ядро предупреждает.
+#define TMC_MUX_WARN		3.0e-3
 /// Быстрее, чем за столько периодов наименьшего шага частот, мультиплексор не устанавливается.
 #define TMC_MUX_MINPERIODS	8.0
 
@@ -483,11 +488,27 @@ public:
 					vCa[4*i], vCa[4*i+1], vCa[4*i+2], vCa[4*i+3], dPc );
 				sLine += sz;
 			};
+			vWin.push_back( vCa );
+			if( vWin.size() > 3 ) vWin.erase( vWin.begin() );
 			vCa.assign( 4*N, 0.0 );
 			dPc = 0.0;
 			nIn = 0;
 		};
 		return dUo;
+	}
+
+	/// @brief Амплитуда падающей волны тона i в последнем законченном окне.
+	double GetIn( size_t i ) const { return vWin.empty() ? 0.0 : std::hypot( vWin.back()[4*i], vWin.back()[4*i+1] ); }
+
+	/// @brief Насколько отражённая волна тона i ещё изменится: по трём последним окнам, как у геометрической прогрессии.
+	/// @return 0, если законченных окон меньше трёх: судить не по чему.
+	double GetRest( size_t i ) const
+	{
+		if( vWin.size() < 3 ) return 0.0;
+		double d1 = std::hypot( vWin[1][4*i+2] - vWin[0][4*i+2], vWin[1][4*i+3] - vWin[0][4*i+3] );
+		double d2 = std::hypot( vWin[2][4*i+2] - vWin[1][4*i+2], vWin[2][4*i+3] - vWin[1][4*i+3] );
+		double q = ( d1 > 0.0 ) ? std::min( d2/d1, 0.9 ) : 0.0;
+		return d2*q/( 1.0 - q );
 	}
 
 	/// @brief Описание каналов порта для заголовка файла .mux.
@@ -551,6 +572,7 @@ private:
 	std::vector<double> vML, vMC, vA, vGt;		// ветвь L-C среды, A узла, проводимость узла для нового U
 	std::vector<double> vJ1, vJ2;				// J подтакта tau-1 и tau-2
 	std::vector<double> vE, vI, vBt, vCa;
+	std::vector< std::vector<double> > vWin;	// суммы трёх последних законченных окон
 	double dIn, dPc, dPcNow;
 	long long nWin, nIn;
 };
