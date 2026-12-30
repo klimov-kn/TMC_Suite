@@ -616,6 +616,23 @@ void PortDialog::refresh()
                              "program will set it itself.")
                          .arg(want, 0, 'f', 4);
         }
+        // Порт-мультиплексор ядра: устанавливается примерно за 24 периода шага частот, запас считает само ядро.
+        const QVector<double> tones = waveTones(p.signal.wave);
+        double step = 0.0;
+        for (int i = 1; i < tones.size(); ++i)
+            step = i == 1 ? tones.at(1) - tones.at(0) : std::min(step, tones.at(i) - tones.at(i - 1));
+        if (step > 0.0) {
+            const double need = 48.0 / step;
+            const bool toEnd = waveSupport(p.signal.wave).tMax >= m_project.timeMax;
+            parts << (toEnd && m_project.timeMax >= need
+                          ? tpl::tr("Порт согласуется на каждом тоне (счёт длиннее %1 нс, тоны идут до его конца).",
+                                    "The port is matched at every tone (the run is longer than %1 ns and the tones last to its end).").arg(need, 0, 'f', 0)
+                          : tpl::tr("Чтобы порт согласовался на каждом тоне, а не только на FREQ, тоны должны идти до конца счёта, "
+                                    "а счёт — быть не короче примерно %1 нс (сейчас %2 нс).",
+                                    "For the port to be matched at every tone and not only at FREQ, the tones must last to the end of the "
+                                    "run, and the run must be at least about %1 ns (now %2 ns).")
+                                .arg(need, 0, 'f', 0).arg(m_project.timeMax, 0, 'g', 5));
+        }
         const Band b = waveBand(p.signal.wave);
         if (b.known && a > 0.0 && p.mode == PortMode::H10) {
             if (b.hi > cutoffH20(a, eps)) {

@@ -1125,10 +1125,11 @@ void CTmcRTHRectNode::ReadMuxKey( void )
 	if( m_bMuxOff ) return;
 	CTmcRTH_IndanOutput *pOut = cIndan.GetOutput();
 	CFieldIntegrated &cDn = pOut->GetFieldIntegrated();
-	// Начало первого окна обработки (S-матрица, диаграмма); окон нет — середина счёта.
+	// Начало первого окна обработки (S-матрица, диаграмма); окон нет — середина счёта. SMATRIX без окна обрабатывает весь
+	// счёт: это отношение спектров, время установления на него не влияет.
 	m_dMuxTime = 0.5*( cParam.rTmax - cParam.rTmin );
 	BOOL bWin = FALSE;
-	if( pOut->bOutSMatrix&&( pOut->dTmax > pOut->dTmin ) ) { m_dMuxTime = pOut->dTmin - cParam.rTmin; bWin = TRUE; };
+	if( pOut->bOutSMatrix&&( pOut->dTmin > cParam.rTmin ) ) { m_dMuxTime = pOut->dTmin - cParam.rTmin; bWin = TRUE; };
 	if( ( cDn.GetTmax() > cDn.GetTmin() )&&( !bWin||( cDn.GetTmin() - cParam.rTmin < m_dMuxTime ) ) ) m_dMuxTime = cDn.GetTmin() - cParam.rTmin;
 	int i = 0;
 	for( CTmcRTH_BlockList *p = cIndan.GetTopology().GetBlockList(); ( p != NULL )&&( i < nDiel ); p = p->GetNext(), i++ )
