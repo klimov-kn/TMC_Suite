@@ -74,6 +74,7 @@ void CTmcBlockTpl::DeleteData()
 	if( pdSurfaceB != NULL ) delete []pdSurfaceB;
 	pdSurfaceB = NULL;
 	bHasPlasma = 0;
+	vSensor.clear();
 
 	CTmcRTH_BlockList::DeleteData();
 	return;
@@ -327,9 +328,9 @@ void CTmcBlockTpl::ReadData()
 		ppArr[0] = &pdSurfaceN;
 		ppArr[1] = &pdSurfaceY;
 		ppArr[2] = &pdSurfaceB;
-		bHasPlasma = 1;
+		bHasPlasma = ReadSensors( fp ) ? 0 : 1;	// the kernel H writes the sensor list right after eps
 		int g;
-		for( g = 0; g < 3; g++ )
+		for( g = 0; ( g < 3 )&&bHasPlasma; g++ )
 		{
 			double *pd = new double[nn];
 			if( pd == NULL ) { bHasPlasma = 0; break; }
@@ -347,6 +348,7 @@ void CTmcBlockTpl::ReadData()
 			if( !bOk ) { delete []pd; bHasPlasma = 0; break; }
 			*(ppArr[g]) = pd;
 		}
+		if( bHasPlasma ) ReadSensors( fp );
 		if( !bHasPlasma )
 		{
 			if( pdSurfaceN != NULL ) { delete []pdSurfaceN; pdSurfaceN = NULL; }
@@ -421,6 +423,39 @@ double * CTmcBlockTpl::GetpdSurfaceByType( int nType )
 	default: break;
 	}
 	return pdSurface;
+}
+
+BOOL CTmcBlockTpl::ReadSensors( FILE *fp )
+{
+	static const char szBegin[] = "#SensorListBegin";
+	char szBuf[65536];
+	__int64 nPos = _ftelli64( fp );
+	size_t n = fread( szBuf, 1, 24, fp );
+	szBuf[n] = 0;
+	const char *p = strstr( szBuf, szBegin );	// the list may be preceded by an end of line
+	_fseeki64( fp, nPos, SEEK_SET );
+	if( p == NULL ) return FALSE;
+
+	while( fgets( szBuf, sizeof(szBuf), fp ) != NULL )
+	{
+		if( strncmp( szBuf, "#SensorListEnd", 14 ) == 0 ) break;
+		char *pNext = NULL, *pWord = strtok_s( szBuf, " \r\n", &pNext );
+		if( pWord == NULL ) continue;
+		CTmcTopSensor s;
+		if( strcmp( pWord, "POINT" ) == 0 ) s.nKind = CTmcTopSensor::POINT;
+		else if( strcmp( pWord, "ARC" ) == 0 ) s.nKind = CTmcTopSensor::ARC;
+		else if( strcmp( pWord, "LINE" ) == 0 ) s.nKind = CTmcTopSensor::LINE;
+		else continue;
+		s.csName = strtok_s( NULL, " \r\n", &pNext );
+		char *pX, *pY;
+		while( ( ( pX = strtok_s( NULL, " \r\n", &pNext ) ) != NULL )&&( ( pY = strtok_s( NULL, " \r\n", &pNext ) ) != NULL ) )
+		{
+			s.x.push_back( atof( pX ) );
+			s.y.push_back( atof( pY ) );
+		}
+		if( !s.x.empty() ) vSensor.push_back( s );
+	}
+	return TRUE;
 }
 
 int CTmcBlockTpl::HasPlasma( void )

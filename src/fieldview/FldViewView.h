@@ -182,6 +182,12 @@ protected:
 	afx_msg void OnViewTopologyBoundaryInput();
 	afx_msg void OnUpdateViewTopologyBoundaryInput(CCmdUI* pCmdUI);
 	afx_msg void OnViewTopologyBoundaryAbsorber();
+	afx_msg void OnViewTopologySensors();
+	std::vector<unsigned char> *pvShot;	// not NULL: DrawScene puts the picture here (BGR, bottom row first)
+	afx_msg void OnTmcPicture( void );
+	afx_msg void OnTmcChart( UINT nID );	// FldCharts.cpp
+	afx_msg void OnUpdateTmcChart( CCmdUI *pCmdUI );
+	afx_msg void OnUpdateViewTopologySensors(CCmdUI* pCmdUI);
 	afx_msg void OnUpdateViewTopologyBoundaryAbsorber(CCmdUI* pCmdUI);
 	afx_msg void OnViewFieldSize();
 	afx_msg void OnUpdateViewFieldSize(CCmdUI* pCmdUI);
@@ -202,6 +208,8 @@ private:
 	void VTextOut( CDC *pDC, int nX, int nY, CString cText);
 	void DrawTopInputNum( void );
 	void DrawTopInputNum2( void );
+	public: CTmcBlockTpl & Topology( void ) { return cBlockTpl; } private:
+	void DrawTopSensors( double dZ );	// field sensors of the task: points, arcs and lines with their names
 	int nInputNum;
 	void DrawSize3( void );
 	void DrawSize2( void );
@@ -350,6 +358,7 @@ private:
 	BOOL	bDrawFlagEps;
 	BOOL	bDrawFlagInput;
 	BOOL	bDrawFlagAbsorber;
+	BOOL	bDrawFlagSensor;
 	GLfloat	wAngleY;
     GLfloat	wAngleX;
     GLfloat	wAngleZ;

@@ -5,6 +5,15 @@
 
 #include <TmcLibError.h>
 #include <TmcRTH_BolckList.h>
+#include <vector>
+
+/// Field sensor of the task: name and points in the coordinates of the .tpl.
+struct CTmcTopSensor
+{
+	enum { POINT, ARC, LINE } nKind;
+	CString csName;
+	std::vector<double> x, y;
+};
 
 
 class CTmcBlockTpl : public CTmcRTH_BlockList
@@ -16,6 +25,7 @@ public:
 	double GetdGridY0( void ) { return dYmin; }
 	double * GetpdSurfaceByType( int nType );
 	int HasPlasma( void );
+	const std::vector<CTmcTopSensor> & GetSensors( void ) const { return vSensor; }
 	void DeleteData( void );
 	void Read( CString csTplFileName1, CTmcLibError &cError1 );
 	CString GetTplFileName( void );
@@ -36,6 +46,8 @@ private:
 	double *pdSurfaceB; // B magnetic field (X-mode plasma)
 	int bHasPlasma;     // 1 if N/Y/B grids present in .tt 
 	void ReadData( void );
+	BOOL ReadSensors( FILE *fp );	// reads the sensor list if the file stands at its beginning
+	std::vector<CTmcTopSensor> vSensor;
 	CString csTplFileName;
 	CTmcLibError cError;
 };

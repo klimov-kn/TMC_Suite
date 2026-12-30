@@ -232,6 +232,8 @@ BEGIN
 
                 MENUITEM "&Input\tI",                   ID_VIEW_TOPOLOGY_BOUNDARY_INPUT
 
+                MENUITEM "&Sensors\tShift+K",          ID_VIEW_TOPOLOGY_SENSORS
+
             END
         END
         POPUP "&Eps"
@@ -383,6 +385,7 @@ BEGIN
     "A",            ID_VIEW_TOPOLOGY_BOUNDARY_ABSORBER, VIRTKEY, NOINVERT
     "E",            ID_VIEW_TOPOLOGY_BOUNDARY_EPS, VIRTKEY, NOINVERT
     "I",            ID_VIEW_TOPOLOGY_BOUNDARY_INPUT, VIRTKEY, NOINVERT
+    "K",            ID_VIEW_TOPOLOGY_SENSORS, VIRTKEY, SHIFT, NOINVERT
     "N",            ID_VIEW_TOPOLOGY_BOUNDARY_MAGNETIC, VIRTKEY, NOINVERT
     "M",            ID_VIEW_TOPOLOGY_BOUNDARY_METAL, VIRTKEY, NOINVERT
     "J",            ID_VIEW_TOPOLOGY_DIMENSIONS_ALONGANXAXIES, VIRTKEY, 
@@ -1104,6 +1107,7 @@ BEGIN
                             "Draw boundary for magnetic\nDraw boundary for magnetic"
     ID_VIEW_TOPOLOGY_BOUNDARY_ABSORBER 
                             "Draw boundary for absorber\nDraw boundary for absorber"
+    ID_VIEW_TOPOLOGY_SENSORS "Draw field sensors\nDraw field sensors"
     ID_VIEW_TOPOLOGY_BOUNDARY_INPUT 
                             "Draw boundary for input\nDraw boundary for input"
     ID_VIEW_EPS_SIZE        "Draw eps - Z axies\nDraw eps - Z axies"

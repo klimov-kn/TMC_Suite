@@ -83,6 +83,8 @@ BOOL CFldViewApp::InitInstance()
 		RUNTIME_CLASS(CChildFrame), // custom MDI child frame
 		RUNTIME_CLASS(CFldViewView));
 	AddDocTemplate(pDocTemplate);
+	void FldChartMenu( CMultiDocTemplate * );
+	FldChartMenu( pDocTemplate );	// menu Charts
 
 	// create main MDI Frame window
 	CMainFrame* pMainFrame = new CMainFrame;

@@ -163,6 +163,11 @@ BEGIN_MESSAGE_MAP(CFldViewView, CScrollView)
 	ON_COMMAND(ID_VIEW_TOPOLOGY_BOUNDARY_INPUT, OnViewTopologyBoundaryInput)
 	ON_UPDATE_COMMAND_UI(ID_VIEW_TOPOLOGY_BOUNDARY_INPUT, OnUpdateViewTopologyBoundaryInput)
 	ON_COMMAND(ID_VIEW_TOPOLOGY_BOUNDARY_ABSORBER, OnViewTopologyBoundaryAbsorber)
+	ON_COMMAND(ID_VIEW_TOPOLOGY_SENSORS, OnViewTopologySensors)
+	ON_COMMAND_RANGE( 0x9000, 0x903F, OnTmcChart )
+	ON_COMMAND( 0x9040, OnTmcPicture )
+	ON_UPDATE_COMMAND_UI_RANGE( 0x9000, 0x903F, OnUpdateTmcChart )
+	ON_UPDATE_COMMAND_UI(ID_VIEW_TOPOLOGY_SENSORS, OnUpdateViewTopologySensors)
 	ON_UPDATE_COMMAND_UI(ID_VIEW_TOPOLOGY_BOUNDARY_ABSORBER, OnUpdateViewTopologyBoundaryAbsorber)
 	ON_COMMAND(ID_VIEW_FIELD_SIZE, OnViewFieldSize)
 	ON_UPDATE_COMMAND_UI(ID_VIEW_FIELD_SIZE, OnUpdateViewFieldSize)
@@ -229,7 +234,9 @@ CFldViewView::CFldViewView()
 	m_pOldPalette = NULL;
 	m_play = FALSE;
 
+	pvShot = NULL;
 	SetDefaultValue();
+	bDrawFlagSensor = AfxGetApp()->GetProfileInt( "Settings", "DrawSensors", TRUE );
 
 	nX = 0;
 	nY = 0;
@@ -883,6 +890,16 @@ void CFldViewView::DrawScene( void )
 	glPopMatrix();
 
     glFinish();
+
+	if( pvShot != NULL )
+	{
+		CRect rect;
+		GetClientRect( &rect );
+		pvShot->resize( size_t( ( 3*rect.Width() + 3 )/4*4 )*rect.Height() );
+		glPixelStorei( GL_PACK_ALIGNMENT, 4 );
+		glReadBuffer( GL_BACK );
+		glReadPixels( 0, 0, rect.Width(), rect.Height(), GL_BGR_EXT, GL_UNSIGNED_BYTE, &(*pvShot)[0] );
+	}
 
     SwapBuffers(wglGetCurrentDC());
 
@@ -3708,7 +3725,7 @@ void CFldViewView::PrepareBoundaryTpl()
 		nType = pcBoundBlockTpl[i].GetnType();
 		if( ((nType == CTMCRTH_BLCKNTYPE_EPS)&&(bDrawFlagEps))||
 			(((nType == CTMCRTH_BLCKNTYPE_INPXLEFT)||(nType == CTMCRTH_BLCKNTYPE_INPXRIGHT)||(nType == CTMCRTH_BLCKNTYPE_INPYTOP)||(nType == CTMCRTH_BLCKNTYPE_INPYBOT))&&(bDrawFlagInput))||
-			((nType == CTMCRTH_BLCKNTYPE_ABSORBER)&&(bDrawFlagAbsorber))||
+			(((nType == CTMCRTH_BLCKNTYPE_ABSORBER)||(nType == CTMCRTH_BLCKNTYPE_IDEAL))&&(bDrawFlagAbsorber))||
 			((nType == CTMCRTH_BLCKNTYPE_METAL)&&(bDrawFlagMetal))||
 			((nType == CTMCRTH_BLCKNTYPE_MAGNETIC)&&(bDrawFlagMagnetic)) )
 		{
@@ -3795,7 +3812,7 @@ void CFldViewView::CalcnTopPolygon()
 		nType = pcBoundBlockTpl[i].GetnType();
 		if( ((nType == CTMCRTH_BLCKNTYPE_EPS)&&(bDrawFlagEps))||
 			(((nType == CTMCRTH_BLCKNTYPE_INPXLEFT)||(nType == CTMCRTH_BLCKNTYPE_INPXRIGHT)||(nType == CTMCRTH_BLCKNTYPE_INPYTOP)||(nType == CTMCRTH_BLCKNTYPE_INPYBOT))&&(bDrawFlagInput))||
-			((nType == CTMCRTH_BLCKNTYPE_ABSORBER)&&(bDrawFlagAbsorber))||
+			(((nType == CTMCRTH_BLCKNTYPE_ABSORBER)||(nType == CTMCRTH_BLCKNTYPE_IDEAL))&&(bDrawFlagAbsorber))||
 			((nType == CTMCRTH_BLCKNTYPE_METAL)&&(bDrawFlagMetal))||
 			((nType == CTMCRTH_BLCKNTYPE_MAGNETIC)&&(bDrawFlagMagnetic)) )
 		{
@@ -3828,11 +3845,13 @@ void CFldViewView::DrawTopology()
 			DrawTopSurface2();
 			DrawTopdLine2();
 			DrawTopInputNum2();
+			DrawTopSensors( 0.04 );
 			break;
 		case TMCFIELDVIEW_3DDraw:
 			DrawTopSurface();
 			DrawTopdLine();
 			DrawTopInputNum();
+			DrawTopSensors( dZtopol );
 			break;
 	};
 	
@@ -3912,6 +3931,7 @@ void CFldViewView::SetColornType(int nType)
 			SetColor(scColorMet, nBlendTopology);
 			break;
 		case CTMCRTH_BLCKNTYPE_ABSORBER:
+		case CTMCRTH_BLCKNTYPE_IDEAL:
 			SetColor(scColorAbs, nBlendTopology);
 			break;
 		case CTMCRTH_BLCKNTYPE_INPXLEFT:
@@ -4273,6 +4293,21 @@ void CFldViewView::OnViewTopologyBoundaryAbsorber()
 	PrepareData();
 	DrawScene();
 	WriteIniFile();
+	return;
+}
+
+void CFldViewView::OnViewTopologySensors() 
+{
+	bDrawFlagSensor = !bDrawFlagSensor;
+	AfxGetApp()->WriteProfileInt( "Settings", "DrawSensors", bDrawFlagSensor );
+	DrawScene();
+	return;
+}
+
+void CFldViewView::OnUpdateViewTopologySensors(CCmdUI* pCmdUI) 
+{
+	pCmdUI->SetCheck( bDrawFlagSensor );
+	pCmdUI->Enable( ( bDrawSurfaceFlagTopology||bDrawLineFlagTopology )&&!cBlockTpl.GetSensors().empty() );
 	return;
 }
 
@@ -4750,6 +4785,81 @@ void CFldViewView::DrawTopInputNum2()
 		csBuf.Format( "Inp %d", i+1 );
 		glText1.DrawString( csBuf, pdTopXinp[i], pdTopYinp[i], 0.02 );
 	};
+
+	return;
+}
+
+void CFldViewView::DrawTopSensors( double dZ )
+{
+	if( cError.IsError() || !bDrawFlagSensor || !( bDrawLineFlagTopology||bDrawSurfaceFlagTopology ) ) return;
+
+	const std::vector<CTmcTopSensor> &v = cBlockTpl.GetSensors();
+	const COLORREF scColor = RGB( 255, 0, 200 );
+	const double dStep = 3.14159265358979/12;	// 24 parts of a circle
+	const float fZ = (float)dZ, fR = 0.02f;	// size of a sign in units of the scene
+	const auto Line = [fZ]( double x1, double y1, double x2, double y2 )
+	{
+		glVertex3f( (float)x1, (float)y1, fZ );
+		glVertex3f( (float)x2, (float)y2, fZ );
+	};
+
+	glLineWidth( 2.f );
+	for( size_t i = 0; i < v.size(); i++ )
+	{
+		std::vector<double> x, y;
+		for( size_t k = 0; k < v[i].x.size(); k++ )
+		{
+			// the field is shown from the first node of the grid, a sensor has the coordinates of the task
+			double dX = v[i].x[k] - cBlockTpl.GetdGridX0(), dY = v[i].y[k] - cBlockTpl.GetdGridY0();
+			if( ( dX < dXmin - 0.1*dDelta )||( dX > dXmax + 0.1*dDelta )||( dY < dYmin - 0.1*dDelta )||( dY > dYmax + 0.1*dDelta ) ) continue;
+			x.push_back( XtoGLWinCoord( dX ) );
+			y.push_back( YtoGLWinCoord( dY ) );
+		}
+		if( x.empty() ) continue;
+
+		glColor3f( GetRValue( scColor )/255.f, GetGValue( scColor )/255.f, GetBValue( scColor )/255.f );
+		glBegin( GL_LINES );
+		double dXname = x[0] + 1.5*fR, dYname = y[0];
+		if( v[i].nKind == CTmcTopSensor::POINT )
+		{
+			for( int k = 0; k < 24; k++ ) Line( x[0] + fR*cos( k*dStep ), y[0] + fR*sin( k*dStep ), x[0] + fR*cos( (k+1)*dStep ), y[0] + fR*sin( (k+1)*dStep ) );
+			Line( x[0] - 1.6*fR, y[0], x[0] + 1.6*fR, y[0] );
+			Line( x[0], y[0] - 1.6*fR, x[0], y[0] + 1.6*fR );
+		}
+		else if( v[i].nKind == CTmcTopSensor::ARC )
+		{
+			double dXlast = -1e30, dYlast = -1e30;
+			for( size_t k = 0; k < x.size(); k++ )
+			{
+				if( hypot( x[k] - dXlast, y[k] - dYlast ) < fR ) continue;	// frequent points would merge into a band
+				Line( x[k] - 0.3*fR, y[k], x[k] + 0.3*fR, y[k] );
+				Line( x[k], y[k] - 0.3*fR, x[k], y[k] + 0.3*fR );
+				dXlast = x[k];
+				dYlast = y[k];
+			}
+			dXname = x[x.size()/2] + fR;
+			dYname = y[x.size()/2];
+		}
+		else if( x.size() == 2 )
+		{
+			// the arrow shows the direction of a positive flow: to the right of the direction "point 1 - point 2"
+			double dL = __max( hypot( x[1] - x[0], y[1] - y[0] ), 1e-9 ), ax = fR*( x[1] - x[0] )/dL, ay = fR*( y[1] - y[0] )/dL;
+			double cx = 0.5*( x[0] + x[1] ), cy = 0.5*( y[0] + y[1] ), tx = cx + 3*ay, ty = cy - 3*ax;
+			Line( x[0], y[0], x[1], y[1] );
+			Line( cx, cy, tx, ty );
+			Line( tx, ty, tx - ay + 0.6*ax, ty + ax + 0.6*ay );
+			Line( tx, ty, tx - ay - 0.6*ax, ty + ax - 0.6*ay );
+			dXname = x[1] + fR;
+			dYname = y[1];
+		}
+		glEnd();
+
+		CTmcGLText glText1;
+		glText1.SetColor( scColor );
+		glText1.SetFont( &lfAxiesFont );
+		glText1.DrawString( v[i].csName, dXname, dYname, dZ );
+	}
+	glLineWidth( 1.f );
 
 	return;
 }
