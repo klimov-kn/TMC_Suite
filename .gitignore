@@ -132,3 +132,6 @@ src/**/*.TOS
 src/**/*.dat
 src/**/*.DAT
 src/**/*.ex
+
+# --- Code graph (local tool) ---
+/graphify-out/

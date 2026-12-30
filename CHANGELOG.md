@@ -21,7 +21,7 @@ TPL Designer в издание на MFC не входит.
 
 ### Добавлено
 
-- **Ядра H и X:** порт-мультиплексор (схема К. Н. Климова). Если на вход подан набор тонов из файла `.sig` со строкой `#FREQ`, порт
+- **Ядра H и X:** порт-мультиплексор. Если на вход подан набор тонов из файла `.sig` со строкой `#FREQ`, порт
   согласован на каждой частоте набора сразу: S-матрица, поле и диаграммы получаются такими же, как в отдельных расчётах. Включается сам.
 - **Ядра H и X:** идеальный поглотитель `ABSORBER_IDEAL` — слой у края области, в который волна входит без отражения под любым углом.
 - **Ядра H и X:** датчики поля `SENSOR`, `SENSOR_ARC`, `SENSOR_LINE` в разделе `#OUTPUT`, файлы `.sns`.
@@ -71,7 +71,7 @@ same numbers. TPL Designer is not part of the MFC edition.
 > **Compute again** the radiation patterns (with some region sizes the last radiator of the contour was lost, up to 2 %) and the
 > multi-frequency patterns (the frequencies of the set were mixed, up to 11 %).
 
-**Added:** the multiplexer port for a set of frequencies (scheme by K. N. Klimov); the ideal absorber `ABSORBER_IDEAL`; field sensors
+**Added:** the multiplexer port for a set of frequencies; the ideal absorber `ABSORBER_IDEAL`; field sensors
 `SENSOR`, `SENSOR_ARC`, `SENSOR_LINE`; a check of the whole task before the run and the *View → Errors…* window; `#FREQ` lists of any length;
 new charts by the right mouse button in TMCGROUT, TMCROS, TMC_DN and FieldView, with a table and saving to PNG and CSV.
 
@@ -367,7 +367,7 @@ A bug-fix release. The node formulas are the same; the results change only where
   результаты сборки разделены по `dist/win32/` и `dist/win64/`. Дублирования кода нет.
 - **Property sheets** (`build/Common.props`, `LibOutput.props`, `ExeOutput.props`) —
   централизованная настройка путей к заголовкам, библиотекам и папкам вывода.
-  Жёсткие пути вида `D:\work\...`, `E:\WORK\...`, `c:\tmc\exe\...` удалены из всех проектов.
+  Жёсткие пути к папкам на диске удалены из всех проектов.
 - **Общее решение `src/tamic.slnx`** — сборка всех 12 проектов сразу, с автоматическим
   порядком зависимостей.
 - **Расчёт плазмы в X-моде.** Поддержаны блоки `.tpl`:

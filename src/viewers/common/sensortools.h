@@ -2,8 +2,8 @@
 /// @file sensortools.h
 /// @brief Датчик из задания (`SENSOR`, `SENSOR_ARC`, `SENSOR_LINE`): поле E, H, вектор Пойнтинга и показатели импульса.
 ///
-/// Часть модуля «Общие средства вьюверов», библиотека `tmc_viewer_math`: без Qt и MFC, проверяется отдельно
-/// (tests/tst_sensortools). Файл пишет ядро (`src/Include/TmcSensor.h`), пересчёт в поле — `TmcSensorField.h`.
+/// Часть модуля «Общие средства вьюверов», библиотека `tmc_viewer_math`: без Qt и MFC.
+/// Файл пишет ядро (`src/Include/TmcSensor.h`), пересчёт в поле — `TmcSensorField.h`.
 /// Поле — в В/м и А/м при падающей волне мощностью Up^2 Вт на метр по z.
 #pragma once
 
