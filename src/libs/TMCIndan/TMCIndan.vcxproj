@@ -156,6 +156,8 @@
     <ClCompile Include="TmcRTH_IndanOutput.cpp" />
     <ClCompile Include="TmcRTH_IndanParam.cpp" />
     <ClCompile Include="TmcRTH_IndanTopology.cpp" />
+    <ClCompile Include="TmcSensor.cpp" />
+    <ClCompile Include="TmcTaskCheck.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\INCLUDE\FieldIntegrated.h" />

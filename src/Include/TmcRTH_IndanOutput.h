@@ -17,6 +17,7 @@
 
 #include <TmcLibError.h>
 #include <FieldIntegrated.h>
+#include <TmcSensor.h>
 
 class CTmcRTH_BlockList;	// D-1
 
@@ -27,6 +28,8 @@ class CTmcRTH_IndanOutput //: public CWnd
 public:
 	void AddPath( CString csPath );
 	CTmcRTH_IndanOutput& operator=( CTmcRTH_IndanOutput& cOut );
+	/// Датчики шага: строки `SENSOR`, `SENSOR_ARC`, `SENSOR_LINE`.
+	std::vector<CTmcSensorSpec> vSensor;
 	double dTmin;
 	double dTmax;
 	double dFreq;
@@ -52,6 +55,8 @@ public:
 	void IsCorrectly( CTmcLibError &cError1 );
 	void Read( CString &csCh, CTmcLibError &cError1 );
 	void DeleteData( void );
+	/// @brief Сбрасывает ошибку чтения, значения остаются: проверка задания читает следующую строку.
+	void ClearError( void ) { cError.Clear(); }
 	CTmcRTH_IndanOutput();
 
 // Attributes
@@ -69,9 +74,14 @@ public:
 public:
 	CFieldIntegrated& GetFieldIntegrated( void );
 	void PutSmatrix( void );
+	/// @param[in] nPort число входов (или список блоков шага `pcBl`, по которому они считаются)
+	int PutSmatrixZero( int nPort );
+	/// @overload
 	int PutSmatrixZero( CTmcRTH_BlockList *pcBl );	// D-1: zeros at the frequency of SMATRIX (1 - written, 0 - not needed, -1 - error)
 	CString csSMatrixError;		// A-21: oshibka poslednego PutSmatrix ("" - net oshibki)
 	CString csSMatrixWarning;	// B-22: preduprezhdenie poslednego PutSmatrix ("" - net)
+	/// Файл `.s`, который записал последний `PutSmatrix`: `csFileNameSMatrix` или, если частот больше 99, `имя_1.s`.
+	CString csSMatrixWritten;	// AN-11
 	void SetFreqAndTimeUnit( double dFr, double dTim );
 	void OnOffSoundEffects( void );
 	BOOL bSoundEffect;

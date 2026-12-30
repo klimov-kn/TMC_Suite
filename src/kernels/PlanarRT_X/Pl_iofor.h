@@ -43,6 +43,7 @@ void SetTimeReportOff( void );
 BOOL IsTimeReport( void );
 void SetProcessInformation( PROCESS_INFORMATION piProcInfo1 );
 PROCESS_INFORMATION GetProcessInformation( void );
+void SetTaskPath( const char *pszPath );
 void SetPointerClassView( CPlanRT_HView* pcView1 );
 void RunOnViewField1( void );
 

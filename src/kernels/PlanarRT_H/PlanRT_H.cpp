@@ -11,6 +11,7 @@
 #include "PlanRT_HDoc.h"
 #include "PlanRT_HView.h"
 #include "Pl_iofor.h"
+#include "TmcViewers.h"
 #include <TmcShellKeys.h>	// дефект 193
 
 #ifdef _DEBUG
@@ -69,6 +70,7 @@ BOOL CPlanRT_HApp::InitInstance()
 	// Хранить настройки/MRU в реестре HKCU, а не в %WINDIR%\*.INI
 	// (на современной Windows системный каталог недоступен для записи).
 	SetRegistryKey( "PlanarRT_H" );
+	TmcSeedViewers( PLANRT_H_RAZDEL_INI );	// программы пакета вместо «winword.exe»
 
 	// Standard initialization
 	// If you are not using these features and wish to reduce the size

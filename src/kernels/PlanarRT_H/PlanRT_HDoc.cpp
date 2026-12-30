@@ -8,7 +8,11 @@
 
 #include "Pl_iofor.h"
 #include "PlanRT_HDoc.h"
+#include "TmcViewers.h"
 #include "MainFrm.h"
+#include "errorwindow.h"
+#include "taskreport.h"
+#include <TmcText.h>
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -34,9 +38,9 @@ END_MESSAGE_MAP()
 CPlanRT_HDoc::CPlanRT_HDoc()
 {
 	// TODO: add one-time construction code here
-	csEditorName.Format("winword.exe");
-	csExternViewer.Format("winword.exe");
-	csExternViewerField.Format("winword.exe");
+	csEditorName.Format("NOTEPAD.EXE");
+	csExternViewer.Format("TMCROS.EXE");
+	csExternViewerField.Format("FieldView.exe");
 	nStep = 1;
 	bIsReadData = FALSE;
 	m_hRunThread = NULL;
@@ -128,13 +132,13 @@ BOOL CPlanRT_HDoc::RunExeFile( char *lpszNameExe )
 // (that is the task folder, a file put there must not start). FALSE - not found.
 static BOOL TmcFindProgram( const char *pszName, char *pszFull, DWORD nMax )
 {
-	char szDir[MAX_PATH + 1], szName[MAX_PATH + 8];
+	char szDir[TMC_PATH_BYTES + 1], szName[TMC_PATH_BYTES + 8];
 	const char *pExt;
 	DWORD n;
 	HKEY hKey;
 	int k;
 
-	if( ( strlen( pszName ) == 0 )||( strlen( pszName ) >= MAX_PATH ) ) return FALSE;
+	if( ( strlen( pszName ) == 0 )||( strlen( pszName ) >= TMC_PATH_BYTES ) ) return FALSE;
 	strcpy( szName, pszName );
 	pExt = strrchr( szName, '.' );
 	if( pExt == NULL ) strcat( szName, ".exe" );
@@ -144,21 +148,21 @@ static BOOL TmcFindProgram( const char *pszName, char *pszFull, DWORD nMax )
 		szDir[0] = '\0';
 		if( k == 0 )
 		{
-			n = GetModuleFileNameA( NULL, szDir, MAX_PATH );
-			if( ( n == 0 )||( n >= MAX_PATH ) ) continue;
+			n = GetModuleFileNameA( NULL, szDir, TMC_PATH_BYTES );
+			if( ( n == 0 )||( n >= TMC_PATH_BYTES ) ) continue;
 			char *pS = strrchr( szDir, '\\' );
 			if( pS == NULL ) continue;
 			pS[0] = '\0';
 		};
-		if( k == 1 ) { n = GetSystemDirectoryA( szDir, MAX_PATH ); if( ( n == 0 )||( n >= MAX_PATH ) ) continue; };
-		if( k == 2 ) { n = GetWindowsDirectoryA( szDir, MAX_PATH ); if( ( n == 0 )||( n >= MAX_PATH ) ) continue; };
+		if( k == 1 ) { n = GetSystemDirectoryA( szDir, TMC_PATH_BYTES ); if( ( n == 0 )||( n >= TMC_PATH_BYTES ) ) continue; };
+		if( k == 2 ) { n = GetWindowsDirectoryA( szDir, TMC_PATH_BYTES ); if( ( n == 0 )||( n >= TMC_PATH_BYTES ) ) continue; };
 		if( strlen( szDir ) + strlen( szName ) + 2 > nMax ) continue;
 		sprintf( pszFull, "%s\\%s", szDir, szName );
 		if( GetFileAttributesA( pszFull ) != INVALID_FILE_ATTRIBUTES ) return TRUE;
 	};
 	for( k = 0; k < 2; k++ )
 	{
-		char szKey[MAX_PATH + 80];
+		char szKey[TMC_PATH_BYTES + 80];
 		DWORD dwType, dwSize = nMax;
 		sprintf( szKey, "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\%s", szName );
 		if( RegOpenKeyExA( ( k == 0 ) ? HKEY_CURRENT_USER : HKEY_LOCAL_MACHINE, szKey, 0, KEY_READ, &hKey ) != ERROR_SUCCESS ) continue;
@@ -209,17 +213,17 @@ BOOL CPlanRT_HDoc::CreatProc(char * lpszComLine)
 	char szCmdFull[N_BUF_MAX];
 	{	// T-33: the program is started by its full path
 		const char *p = lpszComLine;
-		char szProg[MAX_PATH + 8], szFull[MAX_PATH + 8];
+		char szProg[TMC_PATH_BYTES + 8], szFull[TMC_PATH_BYTES + 8];
 		int n = 0;
 		while( ( *p == ' ' )||( *p == '\t' ) ) p++;
 		if( *p == '"' )
 		{
-			for( p++; ( *p != '"' )&&( *p != '\0' )&&( n < MAX_PATH ); p++ ) szProg[n++] = *p;
+			for( p++; ( *p != '"' )&&( *p != '\0' )&&( n < TMC_PATH_BYTES ); p++ ) szProg[n++] = *p;
 			if( *p == '"' ) p++;
 		}
 		else
 		{
-			for( ; ( *p != ' ' )&&( *p != '\t' )&&( *p != '\0' )&&( n < MAX_PATH ); p++ ) szProg[n++] = *p;
+			for( ; ( *p != ' ' )&&( *p != '\t' )&&( *p != '\0' )&&( n < TMC_PATH_BYTES ); p++ ) szProg[n++] = *p;
 		};
 		szProg[n] = '\0';
 		if( strpbrk( szProg, "\\/:" ) == NULL )
@@ -506,17 +510,26 @@ void CPlanRT_HDoc::RunAll1( void )
 
 	int i, n;
 	int nErrStep = 0;		// D-1: steps calculated with an error
+	int nSkip = 0, nFirst = nStep;	// шаги с ошибкой в задании: пропускаются, остальные считаются
+	CString csSkip;
 	SetRunWarning( "" );		// the warnings of this run
 	CString csErrFirst, csErrSteps;
 
 	__int64 qTmPr = TmcTimingNow();								// TIMING
 	n = cRectNode.GetNStepMax( GetPathName() ) + 1;
+
+	// Всё задание проверяется до расчёта: ошибка последнего шага видна сразу, а не после счёта первых.
+	// Расчёт она не отменяет: пропускаются только шаги с ошибками.
+	SetTaskPath( GetPathName() );
+	TmcClearErrors();
+	int nTaskErr = TmcReportTaskErrors( GetPathName(), nStep );
+
 	cRectNode.GetTiming().qRunPrepr += TmcTimingNow() - qTmPr;		// TIMING
 
 	// RUN STATUS: the preprocessor error or no #STEP in the .tpl - nothing to calculate
 	if( cRectNode.IsError() )
 	{
-		ConsolePrint( "ERROR in .tpl: %s", (LPCTSTR)cRectNode.GetErrorMessage() );
+		if( nTaskErr == 0 ) ConsolePrint( "ERROR in .tpl: %s", (LPCTSTR)cRectNode.GetErrorMessage() );
 		SetRunExitCode( TMC_EXIT_TPL_ERROR );
 		bIsReadData = FALSE;
 		return;
@@ -546,11 +559,21 @@ void CPlanRT_HDoc::RunAll1( void )
 		cRectNode.ReadData( GetPathName(), nStep );
 		if( cRectNode.IsError() )
 		{
-			ConsolePrint( "ERROR in .tpl (step %d of %d): %s", nStep, n - 1,	// RUN STATUS
-				(LPCTSTR)cRectNode.GetErrorMessage() );
-			SetRunExitCode( TMC_EXIT_TPL_ERROR );
-			bIsReadData = FALSE;
-			return;
+			// Шаг с ошибкой в задании пропускается; код 1 — в конце. Нули в .s — как при ошибке расчёта (D-1).
+			if( !TmcTaskStepHasError( nStep ) )
+				ConsolePrint( "ERROR in .tpl (step %d of %d): %s", nStep, n - 1, (LPCTSTR)cRectNode.GetErrorMessage() );	// RUN STATUS
+			int nZero = cRectNode.PutSmatrixZeroSkipped();
+			ConsolePrint( "Step %d of %d: SKIPPED because of the error in .tpl%s", nStep, n - 1,
+				( nZero > 0 ) ? " - the S-matrix of this step is zeros in the .s" :
+				( ( nZero < 0 ) ? " - zeros could not be written to the .s" : "" ) );
+			if( nSkip < 10 )
+			{
+				CString csS;
+				csS.Format( "%s%d", ( nSkip > 0 ) ? ", " : "", nStep );
+				csSkip += csS;
+			};
+			nSkip++;
+			continue;
 		};
 
 		csBuf.Format("Start step %d", nStep);
@@ -614,6 +637,23 @@ void CPlanRT_HDoc::RunAll1( void )
 		ConsolePrint( "Step %d of %d: done", nStep, n - 1 );			// RUN STATUS
 	};
 
+	// Итог: шаги с ошибкой в задании пропущены — код 1, сколько посчитано и какие нет.
+	if( nSkip > 0 )
+	{
+		csBuf.Format( "Calculated %d of %d steps, skipped because of errors in the task: %s%s", n - nFirst - nSkip - nErrStep,
+			n - nFirst, (LPCTSTR)csSkip, ( nSkip > 10 ) ? ", ..." : "" );
+		if( nErrStep > 0 )
+		{
+			CString csS;
+			csS.Format( "; errors in the calculation: %s%s", (LPCTSTR)csErrSteps, ( nErrStep > 10 ) ? ", ..." : "" );
+			csBuf += csS;
+		};
+		ConsolePrint( "%s", (LPCTSTR)csBuf );
+		PutTrace( csBuf );
+		SetRunExitCode( TMC_EXIT_TPL_ERROR );
+		bIsReadData = FALSE;
+		return;
+	};
 	if( nErrStep > 0 )	// D-1: all steps are done, some with an error
 	{
 		csBuf.Format( "Calculated with errors at %d step(s): %s%s - the S-matrix there is zeros. First: %s",
@@ -744,16 +784,18 @@ BOOL CPlanRT_HDoc::RunViewerField()
 BOOL CPlanRT_HDoc::RunViewerSmatrix()
 {
 	FILE *fd;
-	if( ( fd = fopen( (cRectNode.GetOutput())->csFileNameSMatrix, "r") ) == NULL )
+	CString csS = (cRectNode.GetOutput())->csSMatrixWritten;	// AN-11: more than 99 frequencies - name_1.s
+	if( csS.GetLength() == 0 ) csS = (cRectNode.GetOutput())->csFileNameSMatrix;
+	if( ( fd = fopen( csS, "r") ) == NULL )
 	{
-		if( ( fd = fopen( (cRectNode.GetOutput())->csFileNameSMatrix, "w") ) != NULL )
+		if( ( fd = fopen( csS, "w") ) != NULL )
 			fclose( fd );
 	}
 	else
 	{
 		fclose( fd );
 	};
-	return RunExeFile( csExternViewerSmatrix, (cRectNode.GetOutput())->csFileNameSMatrix);
+	return RunExeFile( csExternViewerSmatrix, csS );
 }
 
 void CPlanRT_HDoc::OnOffSinchronizationFieldOutput()
@@ -855,7 +897,7 @@ BOOL CPlanRT_HDoc::RunViewerDirectPattern()
 	{
 		fclose( fd );
 	};
-	return RunExeFile( csExternViewerDirectPattern, ((cRectNode.GetOutput())->GetFieldIntegrated()).GetcsDirectPatternFile());
+	return RunExeFile( csExternViewerDirectPattern, TmcPatternFile( ((cRectNode.GetOutput())->GetFieldIntegrated()).GetcsDirectPatternFile() ) );	// several frequencies: name_3000MHz.DAT ...
 }
 
 void CPlanRT_HDoc::SetExternViewerDirectionalpattern(CString csFileName)

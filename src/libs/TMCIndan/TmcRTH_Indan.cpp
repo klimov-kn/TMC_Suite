@@ -1,7 +1,9 @@
 // TmcRTH_Indan.cpp : implementation file
 //
 
-#include "stdafx.h"
+
+#include "STDAFX.H"
+#include <Tmcgrviw.h>	// метки блоков-входов
 #include <TmcRTH_Indan.h>
 #include <prepr1.h>
 #include <map>		// T-8
@@ -10,7 +12,8 @@
 #ifndef _WIN32
 #include <unistd.h>	// S-16: getpid
 #endif
-#include <tmcrth_indan.h>
+#include <TmcRTH_Indan.h>
+#include <TmcText.h>
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -23,6 +26,7 @@ CTmcRTH_Indan::CTmcRTH_Indan()
 	pfPrepr = NULL;
 	csTplFileName.Format("");
 	csTplFileNamePrepr.Format("");
+	csPreprTag.Format("");
 	csCurrentPath.Format("");
 	return;
 }
@@ -69,8 +73,8 @@ void CTmcRTH_Indan::SetTplFileName( CString csFileName )
 	if( ( pfTpl = fopen( csFileName, "r") ) == NULL )
 	{
 #ifdef _WIN32
-		if( csFileName.GetLength() >= 260 )	// T-7: say why
-			csBuf.Format("can't open file %s: the path is %d characters long, at most 259 are supported", (LPCSTR)csFileName, csFileName.GetLength());
+		if( TmcPathLength( csFileName ) >= 260 )	// T-7: say why
+			csBuf.Format("can't open file %s: the path is %d characters long, at most 259 are supported", (LPCSTR)csFileName, TmcPathLength( csFileName ));
 		else
 #endif
 		csBuf.Format("can't open file %s", csFileName);
@@ -82,23 +86,29 @@ void CTmcRTH_Indan::SetTplFileName( CString csFileName )
 	SetCurrentPath();
 	// S-16: the number of the process in the name - two runs of one .tpl do not share the file
 #ifdef _WIN32
-	csTplFileNamePrepr.Format("%s%s%lu", (LPCSTR)csTplFileName, CTMCRTH_INDANPREPRFNA, (unsigned long)GetCurrentProcessId());
+	csTplFileNamePrepr.Format("%s%s%lu%s", (LPCSTR)csTplFileName, CTMCRTH_INDANPREPRFNA, (unsigned long)GetCurrentProcessId(), (LPCSTR)csPreprTag);
 #else
-	csTplFileNamePrepr.Format("%s%s%lu", (LPCSTR)csTplFileName, CTMCRTH_INDANPREPRFNA, (unsigned long)getpid());
+	csTplFileNamePrepr.Format("%s%s%lu%s", (LPCSTR)csTplFileName, CTMCRTH_INDANPREPRFNA, (unsigned long)getpid(), (LPCSTR)csPreprTag);
 #endif
 #ifdef _WIN32
 	{
-		char szFull[1024];
-		DWORD dwFull = GetFullPathNameA( csTplFileNamePrepr, sizeof(szFull), szFull, NULL );
+		char szFull[TMC_PATH_BYTES];
+		// длина полного пути в знаках; 0 Ч путь не получен
+		auto cFull = [&szFull]( const char *psz ) -> DWORD
+		{
+			DWORD n = GetFullPathNameA( psz, sizeof(szFull), szFull, NULL );
+			return ( ( n == 0 )||( n >= sizeof(szFull) ) ) ? n : (DWORD)TmcPathLength( szFull );
+		};
+		DWORD dwFull = cFull( csTplFileNamePrepr );
 		if( ( dwFull == 0 )||( dwFull >= 260 ) )	// S-16: no room for the number - the old name, as before
 		{
 			csTplFileNamePrepr.Format("%s%s", (LPCSTR)csTplFileName, CTMCRTH_INDANPREPRFNA);
-			dwFull = GetFullPathNameA( csTplFileNamePrepr, sizeof(szFull), szFull, NULL );
+			dwFull = cFull( csTplFileNamePrepr );
 		};
 		if( ( dwFull == 0 )||( dwFull >= 260 ) )	// T-7: the temporary file of the preprocessor must fit too
 		{
 			csBuf.Format("the path to the task is too long: the temporary file %s needs %lu characters, at most 259 are supported; move the task to a shorter folder",
-				(LPCSTR)csTplFileNamePrepr, (unsigned long)dwFull);
+				(LPCSTR)csTplFileNamePrepr, (unsigned long)( ( dwFull == 0 ) ? TmcPathLength( csTplFileNamePrepr ) : dwFull ));
 			csTplFileNamePrepr.Format("");
 			cError.PutErrorMessage(csBuf);
 			return;
@@ -429,13 +439,159 @@ void CTmcRTH_Indan::ReadParamSection( void )
 	if( IsError() ) return;
 
 	int i;
+	TmcBadParam mBad, mOwn;
+	std::set<std::string> sGood;
 
-	for( i = 1; i <= nStep; i++ )
+	// ќшибка прошлого шага не мешает этому: каждый шаг Ч отдельное задание. ¬ажны только строки, которые шаг наследует.
+	for( i = 1; ( i < nStep )&&( !IsError() ); i++ ) ReadParamTolerant( i, mBad );
+	if( !mBad.empty() )
 	{
-		ReadParamSection( i );
+		ReadParamTolerant( nStep, mOwn, &sGood );
+		CheckInherited( mBad, sGood );
 	};
+	ReadParamSection( nStep );
 
 	return;
+}
+
+/// @brief  лючевое слово строки: текст до первого пробела или Ђ;ї.
+static std::string TmcKeyWord( const CString &cs )
+{
+	std::string s( (const char *)cs );
+	return s.substr( 0, s.find_first_of( " ;\n" ) );
+}
+
+/// @brief ќб€зательные в каждом шаге величины: из прошлого шага они не берутс€.
+static bool TmcIsOwnParam( const std::string &sKey )
+{
+	return ( sKey == "X_MIN" )||( sKey == "X_MAX" )||( sKey == "Y_MIN" )||( sKey == "Y_MAX" )||
+		( sKey == "DELTA" )||( sKey == "TIME" )||( sKey == "FREQ" );
+}
+
+/// @brief —лова раздела `#PARM`, действующие и на следующие шаги.
+static bool TmcIsInheritedParam( const std::string &sKey )
+{
+	return ( sKey == "LONG_UNIT" )||( sKey == "TIME_UNIT" )||( sKey == "ANGLE_UNIT" )||( sKey == "FREQ_UNIT" )||
+		( sKey == "B_UNIT" )||( sKey == "N_UNIT" )||( sKey == "HEIGHT" )||( sKey == "DELTA_T_MECHANICAL" );
+}
+
+/// @brief «аданы ли в шаге все основные единицы: тогда непон€тное слово прошлого шага на него не вли€ет.
+static bool TmcHasAllUnits( const std::set<std::string> &sGood )
+{
+	return sGood.count( "LONG_UNIT" )&&sGood.count( "TIME_UNIT" )&&sGood.count( "ANGLE_UNIT" )&&sGood.count( "FREQ_UNIT" );
+}
+
+void CTmcRTH_Indan::ReadParamTolerant( int nStep1, TmcBadParam &mBad, std::set<std::string> *psGood )
+{
+	if( IsError() ) return;
+	if( nStep1 == 1 ) cParam.DeleteData();
+	FindStep( nStep1 );
+	cParam.BeginSection();
+	CString csCh;
+	std::set<std::string> sGood;
+	bool bIn = false;
+	while( GetLine( csCh ) != EOF )
+	{
+		if( IsError() ) break;
+		if( strncmp( csCh, CTMCRTH_INDANMET_PARAM, strlen(CTMCRTH_INDANMET_PARAM) ) == 0 ) { bIn = true; continue; };
+		std::string sKey = TmcKeyWord( csCh );
+		if( csCh[0] == '#' )
+		{
+			if( bIn ) break;				// #END_PARM или следующий раздел
+			if( strncmp( csCh, CTMCRTH_INDANMET_ENDSTEP, strlen(CTMCRTH_INDANMET_ENDSTEP) ) == 0 ) break;
+			continue;
+		};
+		CTmcLibError cErr;
+		if( bIn ) cParam.Read( csCh, cErr );
+		else if( !TmcIsInheritedParam( sKey ) ) continue;	// метки #PARM нет: из строк важны только единицы
+		if( bIn && ( !cErr.IsError() ) )
+		{
+			sGood.insert( sKey );
+			mBad.erase( sKey );
+			continue;
+		};
+		cParam.ClearError();
+		if( TmcIsOwnParam( sKey ) ) continue;
+		std::string sLine( (const char *)csCh );
+		while( ( !sLine.empty() )&&( ( sLine.back() == '\n' )||( sLine.back() == ' ' ) ) ) sLine.pop_back();
+		mBad[sKey] = std::make_pair( sLine, nStep1 );
+	};
+	if( TmcHasAllUnits( sGood ) )
+		for( TmcBadParam::iterator it = mBad.begin(); it != mBad.end(); )
+			if( TmcIsInheritedParam( it->first )||( it->second.second == nStep1 ) ) ++it;
+			else it = mBad.erase( it );
+	if( !IsError() )
+	{
+		CTmcLibError cErr;
+		cParam.IsCorrectly( cErr );
+		cParam.ClearError();
+	};
+	ClosePreprFile();
+	if( psGood != NULL ) *psGood = sGood;
+	return;
+}
+
+void CTmcRTH_Indan::CheckInherited( const TmcBadParam &mBad, const std::set<std::string> &sGood )
+{
+	if( IsError() ) return;
+	for( TmcBadParam::const_iterator it = mBad.begin(); it != mBad.end(); ++it )
+	{
+		if( TmcIsInheritedParam( it->first ) ? ( sGood.count( it->first ) > 0 ) : TmcHasAllUnits( sGood ) ) continue;
+		CString csBuf;
+		csBuf.Format( "{%s} in step %d is wrong, and step %d uses the units of the steps before it", it->second.first.c_str(),
+			it->second.second, nStep );
+		cError.PutErrorMessage( csBuf );
+		return;
+	};
+	return;
+}
+
+int CTmcRTH_Indan::PutSmatrixZeroSkipped( void )
+{
+	CTmcLibError cSave = cError;
+	cError.Clear();
+	int i, nPort = 0, nRet = 0;
+	bool bSmatrix = false, bWide = false;
+	TmcBadParam mBad;
+	std::set<std::string> sGood;
+	CString csCh;
+
+	for( i = 1; ( i <= nStep )&&( !IsError() ); i++ ) ReadParamTolerant( i, mBad, &sGood );
+	cOut.DeleteData();
+	cOut.SetFreqAndTimeUnit( cParam.rFreqUnit, cParam.rTimeUnit );
+	FindStep( nStep );
+	while( ( !IsError() )&&( GetLine( csCh ) != EOF ) )
+	{
+		if( strncmp( csCh, CTMCRTH_INDANMET_ENDSTEP, strlen(CTMCRTH_INDANMET_ENDSTEP) ) == 0 ) break;
+		if( ( strncmp( csCh, CTMCRTH_INDANBLCK_INPUT_X, strlen(CTMCRTH_INDANBLCK_INPUT_X) ) == 0 )||
+			( strncmp( csCh, CTMCRTH_INDANBLCK_INPUT_Y, strlen(CTMCRTH_INDANBLCK_INPUT_Y) ) == 0 ) )
+		{
+			nPort++;
+			if( csCh.Find( '[' ) >= 0 ) bWide = true;	// падающа€ волна из файла: много частот, нули здесь не пишутс€
+		}
+		else if( strncmp( csCh, CTMCRTH_SMATRIXOUT_ID, strlen(CTMCRTH_SMATRIXOUT_ID) ) == 0 )
+		{
+			CTmcLibError cErr;
+			cOut.Read( csCh, cErr );
+			bSmatrix = !cErr.IsError();
+			cOut.ClearError();
+		};
+	};
+	ClosePreprFile();
+	cOut.AddPath( csCurrentPath );
+	// „астота берЄтс€ из SMATRIX: нужна верна€ единица; читаетс€ и FREQ Ч они должны совпасть.
+	if( ( !IsError() )&& bSmatrix &&( !bWide )&&( mBad.empty() || sGood.count( "FREQ_UNIT" ) )&&
+		( ( !sGood.count( "FREQ" ) )||( fabs( cOut.dFreq - cParam.rFreq ) <= 1e-9*fabs( cParam.rFreq ) ) ) )
+	{
+		FILE *fp = fopen( cOut.csFileNameSMatrix, "rb" );	// нет файла Ч нет и точки прошлого расчЄта
+		if( fp != NULL )
+		{
+			fclose( fp );
+			nRet = cOut.PutSmatrixZero( nPort );
+		};
+	};
+	cError = cSave;
+	return nRet;
 }
 
 void CTmcRTH_Indan::ReadParamSection( int nStep1 )
@@ -658,10 +814,20 @@ void CTmcRTH_Indan::ReadOutputSection( void )
 	cOut.IsCorrectly( cError );
 	cOut.AddPath( csCurrentPath );
 
+	CheckSmatrixWindow( cError );
+	
+	ClosePreprFile();
+	return;
+}
+
+void CTmcRTH_Indan::CheckSmatrixWindow( CTmcLibError &cError1 )
+{
+	CString csBuf;
+
 	// B-3.2: with one frequency S is calculated at FREQ (TtoS reads it from the .t), the frequency of SMATRIX
 	// is only written into the .s - they must be equal. A port fed from a signal file ([name]) is the
 	// multi-frequency run (wideband post-processing), not checked.
-	if( ( !cError.IsError() )&&( cOut.bOutSMatrix ) )
+	if( ( !cError1.IsError() )&&( cOut.bOutSMatrix ) )
 	{
 		BOOL bWide = FALSE;
 		CTmcRTH_BlockList *pcBl;
@@ -681,21 +847,20 @@ void CTmcRTH_Indan::ReadOutputSection( void )
 			{
 				csBuf.Format("%s: with one frequency the window is required - %s name; %lg; Tmin; Tmax; with Tmin in the steady state",
 					CTMCRTH_SMATRIXOUT_ID, CTMCRTH_SMATRIXOUT_ID, cOut.dFreq/cParam.rFreqUnit );
-				cError.PutErrorMessage(csBuf);
+				cError1.PutErrorMessage(csBuf);
 			};
 		};
-		if( ( !cError.IsError() )&&( !bWide )&&( fabs( cOut.dFreq - cParam.rFreq ) > 1e-9*fabs( cParam.rFreq ) ) )
+		if( ( !cError1.IsError() )&&( !bWide )&&( fabs( cOut.dFreq - cParam.rFreq ) > 1e-9*fabs( cParam.rFreq ) ) )
 		{
 			csBuf.Format("%s: the frequency %lg %s differs from FREQ %lg %s of step %d. With one frequency the S-matrix"
 				" is calculated at FREQ - set the frequency in %s equal to FREQ (%s name; %lg; Tmin; Tmax;)",
 				CTMCRTH_SMATRIXOUT_ID, cOut.dFreq/cParam.rFreqUnit, (LPCSTR)cParam.csFreqUnit,
 				cParam.rFreq/cParam.rFreqUnit, (LPCSTR)cParam.csFreqUnit, nStep,
 				CTMCRTH_SMATRIXOUT_ID, CTMCRTH_SMATRIXOUT_ID, cParam.rFreq/cParam.rFreqUnit );
-			cError.PutErrorMessage(csBuf);
+			cError1.PutErrorMessage(csBuf);
 		};
 	};
 	
-	ClosePreprFile();
 	return;
 }
 
@@ -925,20 +1090,21 @@ void MainPrepr( CString csTplFileNamePrepr,	CString csTplFileName, CString csCur
 	};
 
 //	char *ch;
-	char szSourceFileName[512];
-	char szTargetFileName[512];
+	char szSourceFileName[TMC_PATH_BYTES];
+	char szTargetFileName[TMC_PATH_BYTES];
 
-	// J-1: the paths must fit the buffers (old: strcpy without a check wrote past the 512 bytes on the stack)
+	// J-1: the paths must fit the buffers (old: strcpy without a check wrote past the buffer on the stack)
 	if( ( strlen( csTplFileName ) >= sizeof(szSourceFileName) )||( strlen( csTplFileNamePrepr ) >= sizeof(szTargetFileName) )||
 		( strlen( csCurrentPath ) >= BUF_STR_N_MAX ) )
 	{
 		delete []szPathName;
 		delete []szError;
-		cError.PutErrorMessage("The path of the task is too long for the preprocessor (more than 511 characters): "
+		cError.PutErrorMessage("The path of the task is too long for the preprocessor: "
 			"move the task to a shorter folder");
 		return;
 	};
 	
+	// ѕрепроцессор принимает строки C; буферы имЄн Ч TMC_PATH_BYTES.
 	strcpy( szSourceFileName, csTplFileName);
 	strcpy( szTargetFileName, csTplFileNamePrepr);
 	strcpy( szPathName, csCurrentPath);

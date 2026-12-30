@@ -35,8 +35,13 @@
 //
 /////////////////////////////////////////////////////////////////////////////
 
-#include <typedef.h>
+#include <string>
+#include <vector>
 
+#include <Typedef.h>
+
+/// Ќаибольшее число частот в одном файле `.s` (`FREQ_MAX_NUM - 1`) и наибольшее число портов в заголовке `.t`.
+/// „астот в расчЄте может быть больше: тогда S-матрица пишетс€ част€ми, см. `CTmcWideband::SPartName`.
 #define TMC_WIDEBAND_MAXFREQ	99		// FREQ_MAX_NUM - 1, see TMCLIMIT.H
 
 class CTmcWideband
@@ -61,6 +66,12 @@ public:
 	int GetPointNumber( void ) { return nPoint; }
 	int GetInputNumber( void ) { return nInput; }
 	double GetFreqValue( int k ) { return ( ( k >= 0 )&&( k < nFreq ) ) ? dFreq[k] : 0.0; }
+	/// @brief »м€ файла `.s`, в который попадЄт частота: до 99 частот Ч само им€, больше Ч `им€_1.s`, `им€_2.s`, Е
+	/// @param[in] csName заданное им€ файла `.s`
+	/// @param[in] k      номер частоты с 0
+	/// @param[in] nAll   число частот расчЄта
+	/// @return »м€ файла дл€ этой частоты.
+	static CString SPartName( CString csName, int k, int nAll );
 
 private:
 	void DeleteData( void );
@@ -120,7 +131,7 @@ private:
 
 	int nFreqNamed;			// how many frequencies the signal file named
 	int nFreq;
-	double dFreq[TMC_WIDEBAND_MAXFREQ];
+	std::vector<double> dFreq;	// AN-11: any number, not 99
 
 	//  port data from the header
 	int nPort;

@@ -12,10 +12,17 @@
 #include <TmcLibError.h>
 #include <TmcRTH_IndanParam.h>
 
+#include <vector>
+
 
 class CFieldIntegrated  
 {
 public:
+	/// @brief Отодвигает контур от слоёв `ABSORBER_IDEAL`: внутри слоя поле затухает, диаграмма по нему неверна.
+	/// @param[in] n   отступ от левого, правого, нижнего и верхнего края сетки, узлов (10 — обычный контур)
+	/// @param[in] nX1, nY1  размер сетки
+	/// @param[in] dX, dY, d  узел (0, 0) и шаг сетки, м
+	void SetPatternMargin( const int n[4], int nX1, int nY1, double dX, double dY, double d );
 	void ExportToDirectionalPattern( CTmcRTH_IndanParam &cParam1 );
 	CString GetcsDirectPatternFile( void );
 	BOOL bIsItegratedInMemory( void );
@@ -34,6 +41,8 @@ public:
 	double GetTmin( void );
 	void SetTmax( double dTmax1 );
 	double GetTmax( void );
+	/// Конец окна, как он записан в задании (до округления до целого числа периодов FREQ), с; 0 — не задан.
+	double dTmaxTask = 0.0;
 	void SetFreq( double dF );
 	void SetFile(char* szFile_ft);
 	void SetnXnY( int nX1, int nY1 );
@@ -62,6 +71,7 @@ private:
 	void AddDirectionalPatternFileXmax( void );
 	void AddDirectionalPatternFileXmin( void );
 	int GetNumberOfEmittersAlongY( void );
+	/// @return `(dDirPatXmax - dDirPatXmin)/Delta`, округлённое до целого; 0 при ошибке.
 	int GetNumberOfEmittersAlongX( void );
 	void MakeDirectionalPatternFileZagolovok( void );
 	BOOL IsDirectionalPatternDataCorrect( void );
@@ -111,6 +121,7 @@ public:
 //  A wide-band run carries many tones; the pattern is wanted for each
 //  of them. One pair of quadratures per frequency is kept, which is
 //  affordable exactly because only the border strips are stored.
+	/// @param[in] csList    список частот (строка любой длины)
 	void   SetFreqList( CString csList, double dFreqUnit );
 	void   InitArrayForIntegrate( void );
 	int    GetFreqNum( void ) { return nFreqNum; }
@@ -121,7 +132,36 @@ public:
 	void   IntegrateInMemoryOneFreq( _real *prUNode1, _real rCosCurrent,
 			_real rSinCurrent, TmcIdx iBase );
 	TmcIdx BorderSlot( int ix, int iy );
+	/// @brief Узлы полос в порядке их хранения: номер узла сетки `iy*nX + ix`, -1 — место не занято.
+	/// По этому списку ядро читает с видеокарты только узлы контура, а не всю сетку.
+	/// @return Пустой список — полос нет или они накладываются друг на друга (контур уже 6 узлов).
+	const std::vector<TmcIdx>& GetBorderNodes( void ) { return vBorderNode; }
+	/// @brief Число потоков накопления и записи ДН.
+	/// @return Все логические процессоры, кроме 1 из каждых 8; переменная `TMC_DN_THREADS` задаёт число явно.
+	static int GetThreads( void );
 private:
+	/// @brief Готовит накопление порциями: список узлов полос и размер порции.
+	void   PrepareBorderBuffer( void );
+	/// @brief Запоминает поле узлов полос на текущем подтакте; полную порцию сразу накапливает.
+	void   StoreBorder( _real *prUNode1 );
+	/// @brief Прибавляет накопленную порцию подтактов к квадратурам всех тонов (в нескольких потоках).
+	/// Порядок сложения для каждого узла и тона тот же, что при сложении на каждом подтакте:
+	/// результат совпадает бит в бит и от числа потоков не зависит.
+	void   FlushBorder( void );
+	/// @brief Пишет файлы `.DAT` всех тонов, каждый файл — в своём потоке.
+	/// @param[in] csBase имя файла без расширения
+	/// @param[in] nDig   число знаков частоты в имени
+	void   ExportAllTones( const CString &csBase, int nDig );
+	/// Узлы полос по местам хранения (см. `GetBorderNodes`).
+	std::vector<TmcIdx> vBorderNode;
+	/// Поле узлов полос за подтакты порции: подряд `nBorderSize` значений на подтакт.
+	std::vector<_real> vBufU;
+	/// Время подтактов порции, с.
+	std::vector<double> vBufTime;
+	/// Подтактов в полной порции.
+	int    nBufMax;
+	/// Открытый файл `.DAT`: пишется целиком за одно открытие.
+	FILE  *fpDat;
 	void   BorderGeometry( void );
 	BOOL   bBorderOnly;
 	int    nBX0, nBX1, nBY0, nBY1;	// contour rectangle widened by one node

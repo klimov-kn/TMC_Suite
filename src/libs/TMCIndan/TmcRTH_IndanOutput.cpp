@@ -64,6 +64,7 @@ void CTmcRTH_IndanOutput::DeleteData( void )
 	cError.Clear();
 //{	CString csBuf1;
 	cFieldDistr.DeleteData();
+	vSensor.clear();
 	csFileName.Format("");
 	csFileNameField.Format("");
 	csFileNameField1.Format("");
@@ -134,8 +135,14 @@ void CTmcRTH_IndanOutput::Read( CString &csCh, CTmcLibError &cError1 )
 		return;
 	};
 
+	if( TmcReadSensor( csCh, vSensor, cError ) )
+	{
+		cError1 = cError;
+		return;
+	};
+
 	CString csBuf;
-	csBuf.Format( "Unknown keyword {%s}, use {%s} {%s} {%s} {%s} {%s}", csCh,
+	csBuf.Format( "Unknown keyword {%s}, use {%s} {%s} {%s} {%s} {%s} {SENSOR}", csCh,
 		CTMCRTH_FILEOUT_ID, CTMCRTH_TOPOLOGYOUT_ID, CTMCRTH_FIELDSOUT_ID, CTMCRTH_SMATRIXOUT_ID, CTMCRTH_FLDSDSTROUT_ID);
 	cError.PutErrorMessage(csBuf);
 	cError1 = cError;
@@ -337,6 +344,7 @@ CTmcRTH_IndanOutput& CTmcRTH_IndanOutput::operator=( CTmcRTH_IndanOutput& cOut )
 	dFreqUnit = cOut.dFreqUnit;
 	dTimeUnit = cOut.dTimeUnit;
 	cFieldDistr = cOut.cFieldDistr;
+	vSensor = cOut.vSensor;
 	cError = cOut.cError;
 	return (*this);
 }
@@ -547,6 +555,7 @@ void CTmcRTH_IndanOutput::PutSmatrix()
 {
 	csSMatrixError.Format("");	// A-21
 	csSMatrixWarning.Format("");	// B-22
+	csSMatrixWritten = csFileNameSMatrix;	// AN-11
 	if( !bOutSMatrix ) return;
 
 //  A run excited by a multi-frequency incident wave carries the whole sweep.
@@ -559,6 +568,7 @@ void CTmcRTH_IndanOutput::PutSmatrix()
 		CTmcWideband cWide;
 		cWide.Process( csFileName, csFileNameSMatrix, dTmin, dTmax );
 		csSMatrixWarning = cWide.GetWarningMessage();	// B-22
+		csSMatrixWritten = CTmcWideband::SPartName( csFileNameSMatrix, 0, cWide.GetFreqNumber() );
 		if( cWide.IsError() )
 		{
 			CString csBuf1;
@@ -590,11 +600,7 @@ void CTmcRTH_IndanOutput::PutSmatrix()
 // Returns 1 - zeros are written, 0 - nothing to write, -1 - the .s can not be written.
 int CTmcRTH_IndanOutput::PutSmatrixZero( CTmcRTH_BlockList *pcBl )
 {
-	if( !bOutSMatrix ) return 0;
-	if( !( dFreq > 0.0 ) ) return 0;
-	if( csFileNameSMatrix.GetLength() == 0 ) return 0;
-
-	int i, nPort = 0, nRet = 1;
+	int nPort = 0;
 	for( ; pcBl != NULL; pcBl = pcBl->GetNext() )
 	{
 		int nT = pcBl->GetnType();
@@ -603,7 +609,16 @@ int CTmcRTH_IndanOutput::PutSmatrixZero( CTmcRTH_BlockList *pcBl )
 		if( ( csV.GetLength() > 0 )&&( ((LPCSTR)csV)[0] == '[' ) ) return 0;
 		nPort++;
 	};
+	return PutSmatrixZero( nPort );
+}
+
+int CTmcRTH_IndanOutput::PutSmatrixZero( int nPort )
+{
+	if( !bOutSMatrix ) return 0;
+	if( !( dFreq > 0.0 ) ) return 0;
+	if( csFileNameSMatrix.GetLength() == 0 ) return 0;
 	if( nPort < 1 ) return 0;
+	int i, nRet = 1;
 
 	_complex *pcZ = new _complex[nPort];
 	for( i = 0; i < nPort; i++ ) { pcZ[i].x = 0.0; pcZ[i].y = 0.0; };
@@ -721,8 +736,10 @@ void CTmcRTH_IndanOutput::ReadFileDistr( CString &csCh, char *ch )
 
 	// B-13: a whole number of periods, rounded up with 0.9999 (old: +1 - one more period when the window
 	// already was a whole number of periods): rTmax = rTmin + ((int)((rTmax - rTmin)*rFreq+1))/rFreq;
+	r = rTmax;
 	rTmax = rTmin + ((int)((rTmax - rTmin)*rFreq+0.9999))/rFreq;
 	cFieldDistr.SetTmax( rTmax );
+	cFieldDistr.dTmaxTask = r;		// a multi-tone run may need the window as it is in the task, see SetFreqList
 	
 	return;
 }

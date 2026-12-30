@@ -30,7 +30,8 @@
 #include <mainwndw.h>
 #include <tpl_file.h>
 
-#include "prepr1.h"
+#include "Prepr1.h"
+#include <TmcText.h>
 
 static char  szDefine1[] = "#define ";
 static char  szDefine2[] = "#define\t";
@@ -155,8 +156,8 @@ int def_include( BUFFER *buf )
 	  };
 
       pszName = str + i;
-      nPath = strlen( GetCurrentPath() );
-      nName = strlen( pszName );
+      nPath = TmcPathLength( GetCurrentPath() );   // в знаках: предел Windows считается в них
+      nName = TmcPathLength( pszName );
 
       if( nPath + 1 + nName > FILENAME_MAX  )     // T-2, T-7: the length is checked before the full name is built
         {
@@ -207,7 +208,8 @@ int def_include( BUFFER *buf )
 
       setbuf( in, FgetsBuff );
 
-      while( fgets( str1, BUF_STR_N_MAX, in) != NULL )
+      CTmcTextReader cReader( in );             /*  UTF-8 or the former CP1251*/
+      while( cReader.Gets( str1, BUF_STR_N_MAX ) != NULL )
        {
 		   DeleteComment(str1);
         /* comments skipping */

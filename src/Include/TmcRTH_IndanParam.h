@@ -158,6 +158,8 @@ public:
 	void IsCorrectly( CTmcLibError &cError1 );
 	void Read( CString &csCh, CTmcLibError &cError1 );
 	void DeleteData( void );
+	/// @brief Сбрасывает ошибку чтения, значения остаются: проверка задания читает следующую строку.
+	void ClearError( void ) { cError.Clear(); }
 	CTmcRTH_IndanParam();
 
 // Attributes

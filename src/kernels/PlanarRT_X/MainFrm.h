@@ -5,12 +5,14 @@
 #ifndef __RTHMAINFRAME___
 #define __RTHMAINFRAME___
 
+#include "errorwindow.h"
+
 class CMainFrame : public CMDIFrameWnd
 {
 	DECLARE_DYNAMIC(CMainFrame)
 public:
 	CMainFrame();
-	CStatusBar  m_wndStatusBar;
+	CTmcErrorBar m_wndStatusBar;
 
 // Attributes
 public:
@@ -45,6 +47,8 @@ protected:
 	afx_msg BOOL OnQueryEndSession();
 	afx_msg void OnDestroy();
 	afx_msg void OnClose();
+	afx_msg void OnViewErrors();
+	afx_msg void OnUpdateViewErrors(CCmdUI* pCmdUI);
 	//}}AFX_MSG
 	DECLARE_MESSAGE_MAP()
 };

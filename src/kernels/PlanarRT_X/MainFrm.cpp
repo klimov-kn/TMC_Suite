@@ -27,6 +27,8 @@ BEGIN_MESSAGE_MAP(CMainFrame, CMDIFrameWnd)
 	ON_WM_QUERYENDSESSION()
 	ON_WM_DESTROY()
 	ON_WM_CLOSE()
+	ON_COMMAND(ID_VIEW_ERRORS, OnViewErrors)
+	ON_UPDATE_COMMAND_UI(ID_VIEW_ERRORS, OnUpdateViewErrors)
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 
@@ -133,6 +135,18 @@ void CMainFrame::OnUpdateViewStatusBar(CCmdUI* pCmdUI)
 	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( (m_wndStatusBar.GetStyle() & WS_VISIBLE) != 0 );	
 	return;	
+}
+
+void CMainFrame::OnViewErrors()
+{
+	TmcShowErrors( this );
+	return;
+}
+
+void CMainFrame::OnUpdateViewErrors(CCmdUI* pCmdUI)
+{
+	pCmdUI->Enable( TmcHasErrors() );
+	return;
 }
 
 BOOL CMainFrame::OnQueryEndSession() 

@@ -143,6 +143,8 @@
 	#define CTMCRTH_INDANBLCK_TYPEMET	  "METAL"
 	#define CTMCRTH_INDANBLCK_TYPEMAG	  "MAGNETIC"
 #define CTMCRTH_INDANBLCK_TYPEABS	  "ABSORBER"
+/// Ключевое слово материала блока: идеальный поглотитель — слой у края области (TmcIdealAbsorber.h).
+#define CTMCRTH_INDANBLCK_TYPEIDEAL	  "ABSORBER_IDEAL"
 
 #define CTMCRTH_BLCKNTYPE_EPS		   0
 #define CTMCRTH_BLCKNTYPE_MAGNETIC	 107
@@ -152,6 +154,8 @@
 #define CTMCRTH_BLCKNTYPE_INPYTOP	 104
 #define CTMCRTH_BLCKNTYPE_INPYBOT	 105
 #define CTMCRTH_BLCKNTYPE_ABSORBER	 100
+/// Код блока идеального поглотителя: своих узлов у блока нет, слой строит `CTmcRTHRectNode::SetIdealAbsorber`.
+#define CTMCRTH_BLCKNTYPE_IDEAL		 108
 #define CTMCRTH_BLCKNTYPE_ABSR_0000	  16
 #define CTMCRTH_BLCKNTYPE_ABSR_0001	   1
 #define CTMCRTH_BLCKNTYPE_ABSR_0010	   2

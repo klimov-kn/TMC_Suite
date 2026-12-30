@@ -19,13 +19,14 @@
 #include <string.h>   // N-29
 #include <typedef.h>
 
-#include "prepr1.h"
+#include "Prepr1.h"
+#include <TmcText.h>
 
 
 
 int dest_prep( void )
  {
-   char szName[512];
+   char szName[TMC_PATH_BYTES];
    if( strlen( GetCurrentPath() ) + 1 + strlen( vr_mac_file_name() ) >= sizeof(szName) ) return -1;   // N-29
    sprintf( szName, "%s\\%s", GetCurrentPath(), vr_mac_file_name());   // S-16
 

@@ -201,6 +201,7 @@ BEGIN
         MENUITEM "S-&matrix\tCtrl+Shift+F4",    ID_CONFIG_SMATRIX
         MENUITEM "&Directional Pattern\tCtrl+Alt+F4", 
                                                 ID_VIEW_DIRECTIONALPATTERN
+        MENUITEM "&Errors...",                  ID_VIEW_ERRORS
         MENUITEM SEPARATOR
         MENUITEM "&Toolbar",                    ID_VIEW_TOOLBAR
         MENUITEM "&Status Bar",                 ID_VIEW_STATUS_BAR

@@ -211,6 +211,7 @@ void CTmcRTHRectNode::DeleteData( void )
 	
 	DeleteNodeArray();
 	DeleteDielArray();
+	m_cSensor.Clear();
 
 	return;
 }
@@ -326,6 +327,7 @@ void CTmcRTHRectNode::RunStep( void )
 	{
 		cError.PutErrorMessage( "Exception in calculation" );
 	};
+	m_cSensor.Close();
 	TmcOutTClose( cIndan.GetOutput()->csFileName );	// T-5: the step is over (done, stopped or error) - the .t is closed
 	m_cTiming.cur.nTDone = nTCurrent;			// TIMING
 	m_cTiming.EndRunStep( ( cError.IsError() || cIndan.IsError() ) ? 4 :
@@ -590,6 +592,11 @@ void CTmcRTHRectNode::InitKernel( void )
 	};
 
 	qTm = TmcTimingNow();						// TIMING
+	{
+		int nM[4] = { 10, 10, 10, 10 };
+		TmcIdealAbsorber::PatternMargin( IdealRects(), nX, nY, nM );
+		cIndan.GetOutput()->GetFieldIntegrated().SetPatternMargin( nM, nX, nY, dXmin, dYmin, dDelta );
+	}
 	cIndan.GetOutput()->GetFieldIntegrated().InitAllFile( nX, nY, dDelta, dXmin, dYmin, cParam, dT );
 	m_cTiming.Add( TMCT_DISTRINIT, qTm );			// TIMING
 
@@ -609,7 +616,26 @@ void CTmcRTHRectNode::InitKernel( void )
 		return;
 	};
 	
+	{	// датчики: узлы на сетке
+		CString csW;
+		m_cSensor.Prepare( cIndan.GetOutput()->vSensor, nX, nY, dDelta, dXmin, dYmin, cParam.rLongUnit, cError, csW );
+		if( csW.GetLength() > 0 )
+		{
+			CString csW1;
+			csW1.Format( "WARNING: %s", (LPCSTR)csW );
+			ConsolePrint( "%s", (LPCSTR)csW1 );
+			PutTrace( csW1 );
+			SetRunWarning( csW1 );
+		};
+	};
+	m_bMuxOff = m_bMuxRebuild = m_bMuxMedium = FALSE;
 	InitDielArray();
+	if( m_bMuxRebuild&&!IsError() )
+	{
+		m_bMuxOff = TRUE;
+		InitNodeArray();
+		InitDielArray();
+	};
 	if( IsError() ) 
 	{
 		DeleteDielArray();
@@ -619,6 +645,7 @@ void CTmcRTHRectNode::InitKernel( void )
 		return;
 	};
 	PutPortInfo();
+	OpenSensors();
 	
 	return;
 }
@@ -648,16 +675,18 @@ void CTmcRTHRectNode::RunKernel( void )
 		ltime_start = ltime_current - ltime_start;
 	};
 
-	BOOL bGpu = g_cGpuX.Begin( prUNode1, prYNode, nX, nY, pcNodeDiel, nDiel ) ? TRUE : FALSE;	// GPU
+	BOOL bGpu = g_cGpuX.Begin( prUNode1, prYNode, nX, nY, pcNodeDiel, nDiel, m_cSensor.GetNodes(), m_cIdeal ) ? TRUE : FALSE;	// GPU
 	strncpy( m_cTiming.cur.szCompute, (LPCTSTR)g_cGpuX.csInfo, sizeof(m_cTiming.cur.szCompute) - 1 );	// GPU
 	if( g_cGpuX.csInfo != "CPU" ) PutTrace( g_cGpuX.csInfo );	// GPU
 	__int64 qTmLoop = TmcTimingNow();					// TIMING
+	DWORD dwStatus = ::GetTickCount() - 500;	// ход счёта: сразу и дальше не реже двух раз в секунду (с FieldView 100 проходов длятся десятки секунд)
 	for( ; nTCurrent < nTMax;  ii+=4)
 	{
-		if( IsError() ) { if( bGpu ) g_cGpuX.End( prUNode1, pcNodeDiel ); m_cTiming.Add( TMCT_LOOPWALL, qTmLoop ); m_cTiming.cur.nTDone = nTCurrent; return; }	// TIMING, GPU
+		if( IsError() ) { if( bGpu ) g_cGpuX.End( prUNode1, pcNodeDiel, m_cIdeal ); m_cTiming.Add( TMCT_LOOPWALL, qTmLoop ); m_cTiming.cur.nTDone = nTCurrent; return; }	// TIMING, GPU
 		if( !bIsReadData ) 
 		{
-			if( bGpu ) g_cGpuX.End( prUNode1, pcNodeDiel );	// GPU
+			if( bGpu ) g_cGpuX.End( prUNode1, pcNodeDiel, m_cIdeal );	// GPU
+			m_cSensor.RecordPending( prUNode1, cError );
 			m_cTiming.Add( TMCT_LOOPWALL, qTmLoop );	// TIMING
 			m_cTiming.cur.nTDone = nTCurrent;		// TIMING
 			time( &ltime_current );
@@ -668,8 +697,10 @@ void CTmcRTHRectNode::RunKernel( void )
 			PutStatistics(csBuf);
 			return;
 		};
-		if( ii == 100 )
+		// Каждые 100 подтактов и не реже двух раз в секунду — ход счёта и прошедшее время в строку состояния.
+		if( ( ii >= 100 )||( ::GetTickCount() - dwStatus >= 500 ) )
 		{
+			dwStatus = ::GetTickCount();
 			__int64 qTmSt = TmcTimingNow();			// TIMING
 			time( &ltime_current );
 			nBuf = (int)( (dTCurrent/cParam.rTimeUnit)*100 + 0.5 );
@@ -705,8 +736,9 @@ void CTmcRTHRectNode::RunKernel( void )
 	m_cTiming.Add( TMCT_LOOPWALL, qTmLoop );			// TIMING
 	if( bGpu )	// GPU: the grid and absorber states back for PutSmatrix and the next step (one-off, outside the loop time)
 	{
-		g_cGpuX.End( prUNode1, pcNodeDiel );
+		g_cGpuX.End( prUNode1, pcNodeDiel, m_cIdeal );
 		if( ( !g_cGpuX.csError.IsEmpty() )&&( !IsError() ) ) cError.PutErrorMessage( g_cGpuX.csError );
+		if( !IsError() ) m_cSensor.RecordPending( prUNode1, cError );
 	};
 	m_cTiming.cur.nTDone = nTCurrent;					// TIMING
 
@@ -726,6 +758,8 @@ void CTmcRTHRectNode::RunKernel( void )
 	};
 
 	__int64 qTmPost = TmcTimingNow();			// TIMING
+	CheckFinite();
+	if( ( bIsReadData )&&( nTCurrent >= nTMax ) ) MuxCheckSettled();
 	PutSmatrix();
 	m_cTiming.Add( TMCT_SMATRIX, qTmPost );		// TIMING
 	
@@ -771,14 +805,17 @@ void CTmcRTHRectNode::RunKernel1T( void )
 	RunSaveInputs();
 	qTm1 = TmcTimingNow(); m_cTiming.cur.q[TMCT_EXCITE] += qTm1 - qTm0;		// TIMING
 	RunScatteringNode();
+	if( m_cIdeal.IsOn() ) m_cIdeal.Apply( prUNode1, 6, 0, prYNode, 0, 5 );
 	qTm0 = TmcTimingNow(); m_cTiming.cur.q[TMCT_SCATTER] += qTm0 - qTm1;		// TIMING
 	RunRestoreInputs();
 	RunBlockNode();
 	RunRestorePlaneWaveInputs();	// B-1: the plane-wave port wins over the walls
+	if( m_cIdeal.IsOn() ) { m_cIdeal.ApplyWalls( prUNode1, 6, 0, prYNode, 0 ); m_cIdeal.Update( prUNode1, 6, 0, 3 ); };
 	qTm1 = TmcTimingNow(); m_cTiming.cur.q[TMCT_BLOCKNODE] += qTm1 - qTm0;	// TIMING
 	PutField( 0 );
 	m_cTiming.cur.q[TMCT_FIELDFILE] += TmcTimingNow() - qTm1;				// TIMING
 	DistributionIntegrated( 0 );
+	m_cSensor.Record( prUNode1, 0, nTCurrent, dTCurrent, cError );
 	nTCurrent++;
 	dTCurrent += dT;
 
@@ -789,14 +826,17 @@ void CTmcRTHRectNode::RunKernel1T( void )
 	RunSaveInputs();
 	qTm1 = TmcTimingNow(); m_cTiming.cur.q[TMCT_EXCITE] += qTm1 - qTm0;		// TIMING
 	RunScatteringNode1();
+	if( m_cIdeal.IsOn() ) m_cIdeal.Apply( prUNode1, 6, 1, prYNode, 0, 4 );
 	qTm0 = TmcTimingNow(); m_cTiming.cur.q[TMCT_SCATTER] += qTm0 - qTm1;		// TIMING
 	RunRestoreInputs();
 	RunBlockNode1();
 	RunRestorePlaneWaveInputs();	// B-1: the plane-wave port wins over the walls
+	if( m_cIdeal.IsOn() ) { m_cIdeal.ApplyWalls( prUNode1, 6, 1, prYNode, 0 ); m_cIdeal.Update( prUNode1, 6, 1, 0 ); };
 	qTm1 = TmcTimingNow(); m_cTiming.cur.q[TMCT_BLOCKNODE] += qTm1 - qTm0;	// TIMING
 	PutField( 1 );
 	m_cTiming.cur.q[TMCT_FIELDFILE] += TmcTimingNow() - qTm1;				// TIMING
 	DistributionIntegrated( 1 );
+	m_cSensor.Record( prUNode1, 1, nTCurrent, dTCurrent, cError );
 	nTCurrent++;
 	dTCurrent += dT;
 
@@ -807,14 +847,17 @@ void CTmcRTHRectNode::RunKernel1T( void )
 	RunSaveInputs();
 	qTm1 = TmcTimingNow(); m_cTiming.cur.q[TMCT_EXCITE] += qTm1 - qTm0;		// TIMING
 	RunScatteringNode2();
+	if( m_cIdeal.IsOn() ) m_cIdeal.Apply( prUNode1, 6, 2, prYNode, 0, 5 );
 	qTm0 = TmcTimingNow(); m_cTiming.cur.q[TMCT_SCATTER] += qTm0 - qTm1;		// TIMING
 	RunRestoreInputs();
 	RunBlockNode2();
 	RunRestorePlaneWaveInputs();	// B-1: the plane-wave port wins over the walls
+	if( m_cIdeal.IsOn() ) { m_cIdeal.ApplyWalls( prUNode1, 6, 2, prYNode, 0 ); m_cIdeal.Update( prUNode1, 6, 2, 1 ); };
 	qTm1 = TmcTimingNow(); m_cTiming.cur.q[TMCT_BLOCKNODE] += qTm1 - qTm0;	// TIMING
 	PutField( 2 );
 	m_cTiming.cur.q[TMCT_FIELDFILE] += TmcTimingNow() - qTm1;				// TIMING
 	DistributionIntegrated( 2 );
+	m_cSensor.Record( prUNode1, 2, nTCurrent, dTCurrent, cError );
 	nTCurrent++;
 	dTCurrent += dT;
 
@@ -825,14 +868,17 @@ void CTmcRTHRectNode::RunKernel1T( void )
 	RunSaveInputs();
 	qTm1 = TmcTimingNow(); m_cTiming.cur.q[TMCT_EXCITE] += qTm1 - qTm0;		// TIMING
 	RunScatteringNode3();
+	if( m_cIdeal.IsOn() ) m_cIdeal.Apply( prUNode1, 6, 3, prYNode, 0, 4 );
 	qTm0 = TmcTimingNow(); m_cTiming.cur.q[TMCT_SCATTER] += qTm0 - qTm1;		// TIMING
 	RunRestoreInputs();
 	RunBlockNode3();
 	RunRestorePlaneWaveInputs();	// B-1: the plane-wave port wins over the walls
+	if( m_cIdeal.IsOn() ) { m_cIdeal.ApplyWalls( prUNode1, 6, 3, prYNode, 0 ); m_cIdeal.Update( prUNode1, 6, 3, 2 ); };
 	qTm1 = TmcTimingNow(); m_cTiming.cur.q[TMCT_BLOCKNODE] += qTm1 - qTm0;	// TIMING
 	PutField( 3 );
 	m_cTiming.cur.q[TMCT_FIELDFILE] += TmcTimingNow() - qTm1;				// TIMING
 	DistributionIntegrated( 3 );
+	m_cSensor.Record( prUNode1, 3, nTCurrent, dTCurrent, cError );
 	nTCurrent++;
 	dTCurrent += dT;
 
@@ -1031,6 +1077,15 @@ void CTmcRTHRectNode::InitDielArray( void )
 	__int64 qTm = TmcTimingNow();				// TIMING
 	SetDielTopology();
 	if( !IsError() ) TmcJoinMagneticWalls( pcNodeDiel, nDiel );	// defect 191: walls that touch or overlap
+	{
+		CTmcLibError cFirst;
+		for( int iT = 0; ( iT < nDiel )&&( !IsError() )&&( pcNodeDiel != NULL ); iT++ )
+		{
+			cError = pcNodeDiel[iT].CheckNodeTypes( nX, nNumNode );
+			if( IsError() ) KeepBlockError( cFirst );
+		};
+		if( cFirst.IsError() ) cError = cFirst;
+	};
 	m_cTiming.Add( TMCT_BLOCKGEOM, qTm );			// TIMING
 	qTm = TmcTimingNow();						// TIMING
 	SetDielInNodeList();
@@ -1051,7 +1106,10 @@ void CTmcRTHRectNode::InitDielArray( void )
 			SetRunWarning( csW );
 		};
 	};
+	m_bMuxRebuild = SetMuxPorts()&&m_bMuxMedium;
+	SetIdealAbsorber();
 	m_cTiming.Add( TMCT_ADMITTANCE, qTm );		// TIMING
+	if( m_bMuxRebuild ) return;		// узлы плазмы построены для мультиплексора — InitKernel построит их заново
 	qTm = TmcTimingNow();						// TIMING
 	PutTopology();
 	m_cTiming.Add( TMCT_TOPOLOGYFILE, qTm );		// TIMING
@@ -1059,9 +1117,78 @@ void CTmcRTHRectNode::InitDielArray( void )
 	return;
 }
 
+std::vector<TmcIdealAbsorber::Rect> CTmcRTHRectNode::IdealRects( void )
+{
+	std::vector<TmcIdealAbsorber::Rect> v;
+	for( CTmcRTH_BlockList *p = cIndan.GetTopology().GetBlockList(); p != NULL; p = p->GetNext() )
+	{
+		if( p->GetnType() != CTMCRTH_BLCKNTYPE_IDEAL ) continue;
+		TmcIdealAbsorber::Rect r;
+		double d = cParam.rDelta;
+		r.nBlock = abs( p->GetnBlock() );
+		// за краем области блок обрезается: номера узлов не должны выйти за int
+		r.x0 = (int)floor( __max( -1.0, __min( nX + 1.0, ( p->GetXmin() + p->GetX0() - cParam.rXmin )/d + 0.5 ) ) );
+		r.x1 = (int)floor( __max( -1.0, __min( nX + 1.0, ( p->GetXmax() + p->GetX0() - cParam.rXmin )/d + 0.5 ) ) );
+		r.y0 = (int)floor( __max( -1.0, __min( nY + 1.0, ( p->GetYmin() + p->GetY0() - cParam.rYmin )/d + 0.5 ) ) );
+		r.y1 = (int)floor( __max( -1.0, __min( nY + 1.0, ( p->GetYmax() + p->GetY0() - cParam.rYmin )/d + 0.5 ) ) );
+		v.push_back( r );
+	};
+	return v;
+}
+
+void CTmcRTHRectNode::SetIdealAbsorber( void )
+{
+	m_cIdeal.Clear();
+	if( ( IsError() )||( pcNodeDiel == NULL ) ) return;
+	int i;
+	const std::vector<TmcIdealAbsorber::Rect> vR = IdealRects();
+	if( vR.empty() ) return;
+	for( const TmcIdealAbsorber::Rect &r : vR ) m_cIdeal.Add( r, nX, nY );
+
+	std::vector<long long> vZero;
+	std::vector<TmcIdealAbsorber::Wall> vMag;
+	CString csBad;
+	for( i = 0; i < nDiel; i++ )
+	{
+		int nT;
+		TmcIdx k, nNum;
+		sTmcRTHNodeDielOne *q;
+		pcNodeDiel[i].GpuView( nT, nNum, q );
+		if( ( q == NULL )||( nT == CTMCRTH_BLCKNTYPE_EPS ) ) continue;
+		BOOL bIn = FALSE;
+		for( k = 0; k < nNum; k++ )
+		{
+			if( nT == CTMCRTH_BLCKNTYPE_METAL ) vZero.push_back( q[k].nNodeGlobal );
+			else if( nT == CTMCRTH_BLCKNTYPE_MAGNETIC )
+			{
+				TmcIdealAbsorber::Wall w;
+				w.n = q[k].nNodeGlobal; w.nCode = q[k].nType; w.pR = ( prYNode[ 6*q[k].nNodeGlobal + 3 ] != 0.0 ) ? &q[k].rU_Cur2 : NULL;
+				vMag.push_back( w );
+			}
+			else if( m_cIdeal.Inside( q[k].nNodeGlobal ) ) bIn = TRUE;
+		};
+		if( bIn ) { CString cs; cs.Format( "%s%d", csBad.IsEmpty() ? "" : ", ", i + 1 ); csBad += cs; };
+	};
+	m_cIdeal.SetFreq( 2.*PI___*cParam.rFreq*dT );
+	std::string sErr = m_cIdeal.Build( vZero, vMag );
+	if( !sErr.empty() ) { cError.PutErrorMessage( sErr.c_str() ); m_cIdeal.Clear(); return; };
+	if( !csBad.IsEmpty() )
+	{
+		CString csW;
+		csW.Format( "WARNING: a port or an ABSORBER is inside the layer of ABSORBER_IDEAL (block %s) - the layer reflects there; "
+			"the layer must hold only the medium and walls", (LPCSTR)csBad );
+		ConsolePrint( "%s", (LPCSTR)csW );
+		PutTrace( csW );
+		SetRunWarning( csW );
+	};
+	csBad.Format( "ABSORBER_IDEAL: %d cells of the grid", (int)m_cIdeal.Cells().size() );
+	PutTrace( csBad );
+}
+
 void CTmcRTHRectNode::DeleteDielArray( void )
 {
 	int i;
+	if( pcNodeDiel == NULL ) return;		// уже удалены, а nDiel ещё прежнее
 	for( i = 0; i < nDiel; i++  ) pcNodeDiel[i].DeleteData();
 
 	if( pcNodeDiel != NULL )
@@ -1070,6 +1197,132 @@ void CTmcRTHRectNode::DeleteDielArray( void )
 		pcNodeDiel = NULL;
 	};
 	
+}
+
+void CTmcRTHRectNode::KeepBlockError( CTmcLibError &cFirst )
+{
+	CString csBuf;
+	csBuf.Format("Step:%d;%s", cIndan.GetnStep(), (LPCSTR)cError.GetErrorMessage());
+	PutTrace(csBuf);
+	if( cFirst.IsError() ) ConsolePrint( "ERROR in calculation (step %d): %s", cIndan.GetnStep(), (LPCSTR)cError.GetErrorMessage() );
+	else cFirst = cError;		// первую напишет RunAll
+	cError.Clear();
+}
+
+// Многочастотный порт-мультиплексор: включается сам, если все порты задания с сигналом из файла получают один и тот же
+// набор тонов. Окончательное решение — в SetMuxPorts, когда известна среда портов.
+void CTmcRTHRectNode::ReadMuxKey( void )
+{
+	m_cMuxKey = TmcMuxKey();
+	if( m_bMuxOff ) return;
+	CTmcRTH_IndanOutput *pOut = cIndan.GetOutput();
+	CFieldIntegrated &cDn = pOut->GetFieldIntegrated();
+	// Начало первого окна обработки (S-матрица, диаграмма); окон нет — середина счёта. SMATRIX без окна обрабатывает весь
+	// счёт: это отношение спектров, время установления на него не влияет.
+	m_dMuxTime = 0.5*( cParam.rTmax - cParam.rTmin );
+	BOOL bWin = FALSE;
+	if( pOut->bOutSMatrix&&( pOut->dTmin > cParam.rTmin ) ) { m_dMuxTime = pOut->dTmin - cParam.rTmin; bWin = TRUE; };
+	if( ( cDn.GetTmax() > cDn.GetTmin() )&&( !bWin||( cDn.GetTmin() - cParam.rTmin < m_dMuxTime ) ) ) m_dMuxTime = cDn.GetTmin() - cParam.rTmin;
+	int i = 0;
+	for( CTmcRTH_BlockList *p = cIndan.GetTopology().GetBlockList(); ( p != NULL )&&( i < nDiel ); p = p->GetNext(), i++ )
+	{
+		int nT = p->GetnType();
+		if( ( nT != CTMCRTH_BLCKNTYPE_INPXLEFT )&&( nT != CTMCRTH_BLCKNTYPE_INPXRIGHT )&&
+			( nT != CTMCRTH_BLCKNTYPE_INPYTOP )&&( nT != CTMCRTH_BLCKNTYPE_INPYBOT ) ) continue;
+		std::string s = (const char *)p->GetcsVx();
+		size_t n = s.find( ']' );
+		if( s.empty()||( s[0] != '[' )||( n == std::string::npos ) ) continue;
+		s = s.substr( 1, n - 1 );
+		if( s.find( '.' ) == std::string::npos ) s += ".sig";
+		CString csPath = cIndan.GetCurrentPath();
+		if( ( csPath.GetLength() > 0 )&&( s.find( '\\' ) == std::string::npos )&&( s.find( ':' ) == std::string::npos ) )
+			s = std::string( (const char *)csPath ) + "\\" + s;
+		TmcMuxKey k;
+		std::string sWhy = k.Read( s.c_str(), cParam.rFreqUnit, cParam.rTimeUnit, m_dMuxTime, cParam.rTmax );
+		if( sWhy.empty()&&m_cMuxKey.bOn&&( k.vFreq != m_cMuxKey.vFreq ) ) sWhy = "the ports have different lists of frequencies";
+		if( !sWhy.empty() ) { MuxRefuse( sWhy ); return; };
+		if( !k.bOn ) { m_cMuxKey = TmcMuxKey(); return; };		// одна частота — прежний порт
+		m_cMuxKey = k;
+	};
+}
+
+// Мультиплексор не подходит: прежний порт, согласованный на FREQ, S-матрица — с поправкой на рассогласование.
+void CTmcRTHRectNode::MuxRefuse( const std::string &sWhy )
+{
+	m_cMuxKey = TmcMuxKey();
+	CString csBuf;
+	csBuf.Format( "Model: the port is matched at FREQ (the S-matrix is corrected), the multi-frequency port is not used: %s", sWhy.c_str() );
+	PutTrace( csBuf );
+	ConsolePrint( "%s", (LPCSTR)csBuf );
+}
+
+// Расходящийся счёт — ошибка, а не готовый результат.
+void CTmcRTHRectNode::CheckFinite( void )
+{
+	if( IsError()||( prUNode1 == NULL ) ) return;
+	for( TmcIdx i = 0; i < nNumNode; i++ )
+	{
+		const double u = fabs( (double)prUNode1[ i*6 ] );
+		if( u <= 1.0e25 ) continue;
+		cError.PutErrorMessage( "The field has grown without limit: the calculation is unstable, its results are wrong" );
+		return;
+	};
+}
+
+// Мультиплексор: порт с устройством ещё не установился к концу счёта — S-матрица неточна.
+void CTmcRTHRectNode::MuxCheckSettled( void )
+{
+	if( IsError()||( !m_cMuxKey.bOn )||( pcNodeDiel == NULL ) ) return;
+	double dWorst = 0.0, dF = 0.0;
+	for( size_t k = 0; k < m_cMuxKey.vFreq.size(); k++ )
+	{
+		double dA = 0.0, dR = 0.0;
+		for( int i = 0; i < nDiel; i++ )
+		{
+			if( !pcNodeDiel[i].m_cMux.IsOn() ) continue;
+			dA = __max( dA, pcNodeDiel[i].m_cMux.GetIn( k ) );
+			dR = __max( dR, pcNodeDiel[i].m_cMux.GetRest( k ) );
+		};
+		if( ( dA > 0.0 )&&( dR/dA > dWorst ) ) { dWorst = dR/dA; dF = m_cMuxKey.vFreq[k]; };
+	};
+	if( dWorst < TMC_MUX_WARN ) return;
+	CString csW;
+	csW.Format( "WARNING: the multi-frequency port has not settled: the S-matrix at %lg %s may be wrong by %.1g - make the calculation longer",
+		dF/cParam.rFreqUnit, (LPCSTR)cParam.csFreqUnit, dWorst );
+	ConsolePrint( "%s", (LPCSTR)csW );
+	PutTrace( csW );
+	SetRunWarning( csW );
+}
+
+// Возвращает TRUE, если от мультиплексора пришлось отказаться и среду узлов надо построить заново.
+BOOL CTmcRTHRectNode::SetMuxPorts( void )
+{
+	if( IsError()||( !m_cMuxKey.bOn )||( pcNodeDiel == NULL ) ) return FALSE;
+	std::string sHead = "# Multi-frequency ports. Columns: t, s; port block; f, Hz; Re a; Im a; Re b; Im b (window of 4 periods of the least frequency step); power of the control channel\n", sWhy;
+	double dSettle = 0.0, dSpread = 0.0;
+	int i;
+	for( i = 0; ( i < nDiel )&&sWhy.empty(); i++ )
+	{
+		if( !pcNodeDiel[i].IsInputBlock() ) continue;
+		sWhy = pcNodeDiel[i].SetMuxPort( m_cMuxKey, cParam, prYNode, nX, nNumNode, dT, m_dMuxTime, dSettle, dSpread );
+		if( pcNodeDiel[i].m_cMux.IsOn() ) sHead += pcNodeDiel[i].m_cMux.Describe( pcNodeDiel[i].GetBlockNumber() );
+	};
+	if( sWhy.empty()&&( dSpread < TMC_MUX_FLAT )&&( TmcMuxForce() != 1 ) ) sWhy = "it is not needed, the ordinary port is matched at all frequencies of the set";
+	if( !sWhy.empty() )
+	{
+		for( i = 0; i < nDiel; i++ ) pcNodeDiel[i].m_cMux.Clear();
+		MuxRefuse( sWhy );
+		return TRUE;
+	};
+	CString csBuf;
+	csBuf.Format( "Model: multi-frequency port (multiplexer), %d frequencies, settles in %.4g ns", (int)m_cMuxKey.vFreq.size(), dSettle*1e9 );
+	PutTrace( csBuf );
+	ConsolePrint( "%s", (LPCSTR)csBuf );
+	CString csName = cIndan.GetOutput()->csFileName;
+	if( csName.GetLength() == 0 ) return FALSE;
+	FILE *fp = TmcFopenWait( TmcMuxFileName( csName ).c_str(), "w", FALSE, NULL );
+	if( fp != NULL ) { fputs( sHead.c_str(), fp ); fclose( fp ); };
+	return FALSE;
 }
 
 void CTmcRTHRectNode::SetDielTopology( void )
@@ -1090,13 +1343,21 @@ void CTmcRTHRectNode::SetDielTopology( void )
 	};
 	
 	int i;
+	CTmcLibError cFirst;		// ошибки всех блоков показываются сразу, шаг заканчивается первой
+	ReadMuxKey();
+	if( IsError() ) return;
 	CTmcRTH_BlockList * pcNextBlockList;
 	for( i = 0, pcNextBlockList = cIndan.GetTopology().GetBlockList(); i < nDiel; i++)
 	{
 		pcNodeDiel[i].SetTimingCounters( m_cTiming.Counter( TMCT_SIGNALFILE ), m_cTiming.Counter( TMCT_EPSFILE ) );	// TIMING
 		pcNodeDiel[i].SetTimingEpsCounters( m_cTiming.Counter( TMCT_EPSREAD ), &(m_cTiming.cur.nEpsWritten), &(m_cTiming.cur.nEpsRead) );	// TIMING
+		{	// мультиплексор: the plasma set as Delta eps < 0 (right at FREQ) becomes its concentration N
+			double w = cParam.rFreq*2.*PI___;
+			pcNodeDiel[i].m_dMuxN = m_cMuxKey.bOn ? ELECTRON_M___*EPS0___*w*w/( ELECTRON_Q___*ELECTRON_Q___ ) : 0.0;
+		};
 		cError = pcNodeDiel[i].SetBlock( pcNextBlockList, cParam, GetOutput(), prYNode, &bIsReadData, cIndan.GetCurrentPath() );
-		if( IsError() ) return;
+		if( IsError() ) KeepBlockError( cFirst );
+		if( !bIsReadData ) break;
 		pcNextBlockList = pcNextBlockList->GetNext();
 		if( pcNextBlockList == NULL )
 		{
@@ -1106,6 +1367,11 @@ void CTmcRTHRectNode::SetDielTopology( void )
 			return;
 		};
 	}
+	if( cFirst.IsError() )
+	{
+		cError = cFirst;
+		return;
+	};
 
 //  A-20: spisok tonov signala peredaetsya v FieldIntegrated, kak v H-yadre	// BORDER
 	for( i = 0; i < nDiel; i++ )
@@ -1113,6 +1379,21 @@ void CTmcRTHRectNode::SetDielTopology( void )
 		CString csFL = pcNodeDiel[i].GetSigFreqList();
 		if( csFL.GetLength() < 1 ) continue;
 		cIndan.GetOutput()->GetFieldIntegrated().SetFreqList( csFL, cParam.rFreqUnit );
+		if( cIndan.GetOutput()->GetFieldIntegrated().bIsFieldDistr() )	// AN-11: not silently
+		{
+			const char *pF = csFL;
+			char *pE;
+			int nF = 0;
+			for( ; strtod( pF, &pE ), pE != pF ; pF = pE ) nF++;
+			if( nF > cIndan.GetOutput()->GetFieldIntegrated().GetFreqNum() )
+			{
+				CString csW;
+				csW.Format( "WARNING: the signal has %d frequencies, the directional pattern is calculated at the first %d of them", nF,
+					cIndan.GetOutput()->GetFieldIntegrated().GetFreqNum() );
+				PutTrace( csW );
+				ConsolePrint( "%s", (LPCSTR)csW );
+			};
+		};
 		if( ( cIndan.GetOutput()->GetFieldIntegrated().GetFreqNum() > 1 )&&	// A-5
 			( cIndan.GetOutput()->GetFieldIntegrated().bIsFieldDistr() )&&
 			( !cIndan.GetOutput()->GetFieldIntegrated().bIsItegratedInMemory() ) )
@@ -1337,7 +1618,9 @@ void CTmcRTHRectNode::SetDielInNodeList( void )
 		TmcIdx k;
 		for( k = 0; k < nNumNode; k++ )
 		{
+			if( m_cMuxKey.bOn&&( prYNode[ k*6 + 1 ] != 0.0 ) ) m_bMuxMedium = TRUE;
 			if( !( prYNode[ k*6 ] > 0.0 ) ) continue;
+			if( m_cMuxKey.bOn&&( prYNode[ k*6 + 4 ] == 0.0 ) ) continue;	// мультиплексор: such a node is exact at all frequencies
 			if( fabs( prYNode[ k*6 + 1 ] ) > DBL_MIN )
 			{
 				dEpsN += 1.0;
@@ -1386,6 +1669,19 @@ void CTmcRTHRectNode::SetDielInNodeList( void )
 		{
 			d_EpsAdd = 0.0;
 			d_N_ElectronConcentr = 0.0;
+		};
+		// мультиплексор: плазма N и диэлектрик Delta eps > 0 в одном узле без поля B. Сведение к одной концентрации верно
+		// только на FREQ, а многочастотному счёту нужен узел, верный на всех частотах сразу: шлейф КЗ плазмы
+		// y5 = (wp*tau)^2 и отдельно шлейф ХХ диэлектрика C = 4*Delta eps. Это частный случай четырёхслойного узла:
+		// ветвь (Y3, Y4) с Y4 = -2 — одна ёмкость Y3/2.
+		if( m_cMuxKey.bOn&&( d_EpsAdd > 0.0 )&&( d_N_ElectronConcentr > DBL_MIN )&&( d_B_MagneticField == 0.0 ) )
+		{
+			prYNode[ ii + 1 ] = (_real)( -dT*dT*d_N_ElectronConcentr*koef_wp2 );
+			prYNode[ ii + 3 ] = (_real)( 8.*d_EpsAdd );
+			prYNode[ ii + 4 ] = (_real)(-2.);
+			prYNode[ ii + 5 ] = (_real)( -4.*d_EpsAdd );
+			prYNode[ ii ] = (_real)( 2./( 4. + fabs( prYNode[ ii + 1 ] ) + prYNode[ ii + 2 ] + prYNode[ ii + 3 ]/2. ) );
+			continue;
 		};
 		if( (d_EpsAdd < 0.0) || ( fabs(d_N_ElectronConcentr) > DBL_MIN ) )
 		{
@@ -2161,6 +2457,7 @@ void CTmcRTHRectNode::PutField( TmcIdx ii )	// INT64
 		if( bFieldReaderLost && !IsFieldFileRead() ) bFieldReaderLost = FALSE;	// FieldView snova chitaet
 		for( i = 0; (!bFieldReaderLost)&&(IsFieldFileRead())&&(cOut->bOutFieldSinchronization)&&(cOut->bOutField)&&(bIsReadData)&&( i < 500 ) ; i++)
 		{
+			if( i == 20 ) PutTrace( "Waiting for FieldView to read the field" );
 			Sleep(50);
 			cOut = cIndan.GetOutput();
 		};
@@ -2478,6 +2775,7 @@ void CTmcRTHRectNode::PutTopology()
 		};
 	};
 
+	fprintf( fp, "%s", (LPCSTR)m_cSensor.GetTopologyList() );	// sensors: read by FieldView, older programs stop at the grids
 	fclose(fp);
 
 	return;
@@ -2621,13 +2919,11 @@ void CTmcRTHRectNode::PutPortInfo( void )
 		CString csL = pcNodeDiel[i].GetSigFreqList();
 		if( csL.GetLength() < 1 ) continue;
 		{
-			char szF[CTMCRTH_INDANSBUF];
-			char *pS;
+			const char *pS;			// AN-11: no copy into a buffer - the list may be of any length
 			double dV;
 			int nCh;
-			strcpy( szF, ( const char * )csL );
 			fprintf( fp, "%c%s", 10, TMC_GROTS_FLOUTSigFreq_ID );
-			for( pS = szF; sscanf( pS, "%lg%n", &dV, &nCh ) == 1 ; pS += nCh )
+			for( pS = ( const char * )csL; sscanf( pS, "%lg%n", &dV, &nCh ) == 1 ; pS += nCh )
 			{
 				fprintf( fp, " %.10lg", dV*cParam.rFreqUnit );
 			};
@@ -2643,12 +2939,12 @@ void CTmcRTHRectNode::PutPortInfo( void )
 			pcNodeDiel[i].GetBlockNumber(),
 			cParam.rDelta,
 			pcNodeDiel[i].GetWidthWaveg(),
-			cParam.rFreq,
+			pcNodeDiel[i].m_cMux.IsOn() ? 0.0 : cParam.rFreq,	// мультиплексор: the port is matched at every frequency - no correction
 			pcNodeDiel[i].IsSignalFromFile() ? 1 : 0 );
 		//  defect 190: the medium of the port - plane wave 1/0, stub by W, node stub, branches of B (sum, ratio),
 		//  even 1/0. Only for a multi-frequency file and only when the port is not a plain one in the
 		//  vacuum: the other .t files stay as they were, the old programs read the first five numbers.
-		if( nWide > 0 )
+		if( ( nWide > 0 )&&( !pcNodeDiel[i].m_cMux.IsOn() ) )
 		{
 			int nPlane, nEven;
 			double dW, dY[3];
@@ -2681,6 +2977,7 @@ void CTmcRTHRectNode::RunKernel1TGpu( void )
 	{
 		qTm0 = TmcTimingNow();
 		if( !g_cGpuX.PortsDown( prUNode1 ) ) { cError.PutErrorMessage( g_cGpuX.csError ); return; };
+		m_cSensor.RecordPending( prUNode1, cError );	// the nodes of the sensors came with the ports: the sub-step before
 		switch( k )
 		{
 			case 0: RunExciteInputs(); break;
@@ -2692,21 +2989,69 @@ void CTmcRTHRectNode::RunKernel1TGpu( void )
 		if( IsError() ) return;
 		if( !g_cGpuX.PortsUp( prUNode1 ) ) { cError.PutErrorMessage( g_cGpuX.csError ); return; };
 		qTm1 = TmcTimingNow(); m_cTiming.cur.q[TMCT_EXCITE] += qTm1 - qTm0;
-		if( ( !g_cGpuX.Pass( k ) )||( !g_cGpuX.Restore() )||( !g_cGpuX.Blocks( k ) )||( !g_cGpuX.RestorePlane() ) ) { cError.PutErrorMessage( g_cGpuX.csError ); return; };	// B-1: RestorePlane
+		if( ( !g_cGpuX.Pass( k ) )||( !g_cGpuX.Layer( k, true ) )||( !g_cGpuX.Restore() )||( !g_cGpuX.Blocks( k ) )||( !g_cGpuX.RestorePlane() )||( !g_cGpuX.Layer( k, false ) ) ) { cError.PutErrorMessage( g_cGpuX.csError ); return; };	// B-1: RestorePlane
 		qTm0 = TmcTimingNow(); m_cTiming.cur.q[TMCT_SCATTER] += qTm0 - qTm1;
 //  the whole grid is needed only for FIELDS and inside the directional pattern window
 		cOut = cIndan.GetOutput();
 		bWhole = cOut->bOutField;
 		if( ( cOut->GetFieldIntegrated().bIsFieldDistr() )&&
 			( dTCurrent >= cOut->GetFieldIntegrated().GetTmin() )&&
-			( dTCurrent <= cOut->GetFieldIntegrated().GetTmax() ) ) bWhole = TRUE;
+			( dTCurrent <= cOut->GetFieldIntegrated().GetTmax() )&&( !bWhole ) )
+		{
+			// накопление по полосам: с карты нужны только узлы контура
+			const std::vector<TmcIdx> &vN = cOut->GetFieldIntegrated().GetBorderNodes();
+			if( vN.empty() ) bWhole = TRUE;
+			else if( !g_cGpuX.NodesDown( prUNode1, vN, k ) ) { cError.PutErrorMessage( g_cGpuX.csError ); return; };
+		};
 		if( bWhole && ( !g_cGpuX.Download( prUNode1 ) ) ) { cError.PutErrorMessage( g_cGpuX.csError ); return; };
 		PutField( k );
 		m_cTiming.cur.q[TMCT_FIELDFILE] += TmcTimingNow() - qTm0;
 		DistributionIntegrated( k );
+		m_cSensor.SetPending( k, nTCurrent, dTCurrent );
 		nTCurrent++;
 		dTCurrent += dT;
 	};
 
+	return;
+}
+
+// Датчики: среда узлов готова - создать файлы .sns; предупредить о датчиках на металле и на входе.
+void CTmcRTHRectNode::OpenSensors( void )
+{
+	if( IsError() ) return;
+	TmcDeleteSensorFiles( cIndan.GetOutput()->csFileName );
+	if( !m_cSensor.IsOn() ) return;
+	const std::vector<TmcIdx> &vN = m_cSensor.GetNodes();
+	for( int i = 0; i < nDiel; i++ )
+	{
+		int nT;
+		TmcIdx k, nNum;
+		sTmcRTHNodeDielOne *p;
+		pcNodeDiel[i].GpuView( nT, nNum, p );
+		if( ( p == NULL )||( nT == CTMCRTH_BLCKNTYPE_EPS ) ) continue;
+		for( k = 0; k < nNum; k++ )
+		{
+			if( !std::binary_search( vN.begin(), vN.end(), p[k].nNodeGlobal ) ) continue;
+			CString csW;
+			csW.Format( "WARNING: sensor %s touches a wall, an absorber or a port (block %d) - the field there is not the field "
+				"of the free space, move the sensor away by several grid steps",
+				(LPCSTR)m_cSensor.GetNameByNode( p[k].nNodeGlobal ), pcNodeDiel[i].GetBlockNumber() );
+			ConsolePrint( "%s", (LPCSTR)csW );
+			PutTrace( csW );
+			SetRunWarning( csW );
+			break;
+		};
+	};
+	CString csMedium;
+	m_cSensor.Open( prYNode, 6, cIndan.GetOutput()->csFileName, dT, cParam.rFreq, cParam.csLongUnit, cParam.rLongUnit,
+		cParam.csTimeUnit, cParam.rTimeUnit, cError, csMedium );
+	if( csMedium.GetLength() > 0 )
+	{
+		CString csW;
+		csW.Format( "WARNING: %s", (LPCSTR)csMedium );
+		ConsolePrint( "%s", (LPCSTR)csW );
+		PutTrace( csW );
+		SetRunWarning( csW );
+	};
 	return;
 }

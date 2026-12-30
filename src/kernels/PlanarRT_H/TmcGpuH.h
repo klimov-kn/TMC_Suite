@@ -18,6 +18,7 @@
 #define _TMC_GPU_H_H
 
 #include "TmcOcl.h"
+#include <TmcIdealGpu.h>
 #include <algorithm>
 
 // below this number of nodes /GPU stays on the CPU (measured, see research/gpu); TMC_GPU_MIN_NODES overrides
@@ -84,6 +85,13 @@ static const char *g_szTmcGpuHSrc =
 "	ru[i] = o[n];\n"
 "}\n"
 // nodes around the ports: card <-> CPU
+// one component of the nodes of the directional pattern contour: card -> CPU
+"__kernel void hnodes( __global const double *u, __global const long *idx, __global double *pk, long nNum )\n"
+"{\n"
+"	long i = get_global_id(0);\n"
+"	if( i >= nNum ) return;\n"
+"	pk[i] = ( idx[i] < 0 ) ? 0. : u[idx[i]];\n"
+"}\n"
 "__kernel void hgather( __global const double *u0, __global const double *u1,\n"
 "	__global const long *idx, __global double *pk, long nNum )\n"
 "{\n"
@@ -105,7 +113,7 @@ class CTmcGpuH
 {
 public:
 	CTmcGpuH() : bOn( false ), ctx( NULL ), idDev( NULL ), q( NULL ), prg( NULL ), kPass( NULL ), kMetal( NULL ), kAbs( NULL ),
-		kGather( NULL ), kScatter( NULL ), mU0( NULL ), mU1( NULL ), mY0( NULL ), mY1( NULL ), mBIdx( NULL ),
+		kGather( NULL ), kScatter( NULL ), kNodes( NULL ), mDIdx( NULL ), mDPk( NULL ), mU0( NULL ), mU1( NULL ), mY0( NULL ), mY1( NULL ), mBIdx( NULL ),
 		mBTyp( NULL ), mBRy( NULL ), mBRu( NULL ), mPIdx( NULL ), mPPk( NULL ), nX( 0 ), nY( 0 ), nN( 0 ), nPort( 0 ) {}
 	~CTmcGpuH() {}	// the end of the process frees the card (no OpenCL calls from static destructors)
 
@@ -156,7 +164,10 @@ public:
 	}
 
 	// upload the step to the card; false - the loop stays on the CPU (csInfo says why)
-	bool Begin( _ELEM_VAL_RTH *prU, _real *prY, int nX1, int nY1, CTmcRTHNodeDiel *pDiel, int nDiel )
+	/// @param[in] vSensor  узлы датчиков: копируютс€ с карты вместе с узлами портов
+	/// @param[in] cIdeal  слой идеального поглотител€ (может быть пустым)
+	bool Begin( _ELEM_VAL_RTH *prU, _real *prY, int nX1, int nY1, CTmcRTHNodeDiel *pDiel, int nDiel,
+		const std::vector<TmcIdx> &vSensor, TmcIdealAbsorber &cIdeal )
 	{
 		Release();
 		csError = "";
@@ -227,13 +238,14 @@ public:
 				if( vChk[k].first == vChk[k + 1].first ) vTyp[ s.nOff + vChk[k].second ] = -1;
 			vSeg.push_back( s );
 		}
+		vPort.insert( vPort.end(), vSensor.begin(), vSensor.end() );	// the sensors read their nodes after PortsDown
 		if( !vPort.empty() ) AddWindow( vPort, 0 );	// ExciteInputs reads node 0 at the ends of a port
 		std::sort( vPort.begin(), vPort.end() );
 		vPort.erase( std::unique( vPort.begin(), vPort.end() ), vPort.end() );
 		nPort = (TmcIdx)vPort.size();
 
 		// memory
-		double dNeed = 32.0*nN + 28.0*vIdx.size() + 24.0*nPort;	// J-4: 28 bytes per block node (old: 20)
+		double dNeed = 32.0*nN + 28.0*vIdx.size() + 24.0*nPort + TmcIdealGpu::Need( cIdeal );	// J-4: 28 bytes per block node (old: 20)
 		if( 8.0*nN > (double)dev.nMaxAlloc || dNeed > 0.92*dev.nGlobalMem )
 		{
 			csInfo.Format( "CPU (the grid needs %.2f GB, card %s has %.2f GB)", dNeed/1073741824.0, dev.sName.c_str(), dev.nGlobalMem/1073741824.0 );
@@ -251,13 +263,14 @@ public:
 			if( e == CL_SUCCESS ) e = ocl.clBuildProgram( prg, 1, &dev.idDevice, "", NULL, NULL );
 			if( e != CL_SUCCESS ) { csInfo.Format( "CPU (OpenCL start on %s failed: %s)", dev.sName.c_str(), TmcOclErr( e ) ); ReleaseAll(); return false; }
 			// J-4: every clCreateKernel is checked (old: the result was not checked, a NULL kernel ran on)
-			cl_int eK[5];
+			cl_int eK[6];
 			kPass = ocl.clCreateKernel( prg, "hpass", &eK[0] );
 			kMetal = ocl.clCreateKernel( prg, "hmetal", &eK[1] );
 			kAbs = ocl.clCreateKernel( prg, "habs", &eK[2] );
 			kGather = ocl.clCreateKernel( prg, "hgather", &eK[3] );
 			kScatter = ocl.clCreateKernel( prg, "hscatter", &eK[4] );
-			for( int iK = 0; iK < 5; iK++ ) if( eK[iK] != CL_SUCCESS ) { e = eK[iK]; break; }
+			kNodes = ocl.clCreateKernel( prg, "hnodes", &eK[5] );
+			for( int iK = 0; iK < 6; iK++ ) if( eK[iK] != CL_SUCCESS ) { e = eK[iK]; break; }
 			if( e != CL_SUCCESS ) { csInfo.Format( "CPU (OpenCL start on %s failed: %s)", dev.sName.c_str(), TmcOclErr( e ) ); ReleaseAll(); return false; }
 			idDev = dev.idDevice;
 		}
@@ -272,6 +285,7 @@ public:
 		if( csError.IsEmpty() ) Upload( prU, mU0, mU1 );
 		if( csError.IsEmpty() ) Upload( prY, mY0, mY1 );
 		if( csError.IsEmpty() ) { e = ocl.clFinish( q ); if( e != CL_SUCCESS ) csError.Format( "upload: %s", TmcOclErr( e ) ); }
+		if( csError.IsEmpty() && !cLayer.Begin( ocl, ctx, dev.idDevice, q, cIdeal, nX ) ) csError.Format( "upload: absorber layer: %s", TmcOclErr( cLayer.nErr ) );
 		if( !csError.IsEmpty() )
 		{
 			csInfo.Format( "CPU (memory on %s: %s)", dev.sName.c_str(), (LPCTSTR)csError );
@@ -286,10 +300,12 @@ public:
 	}
 
 	// grid and absorber states back into the CPU arrays, card released
-	void End( _ELEM_VAL_RTH *prU, CTmcRTHNodeDiel *pDiel )
+	/// @param[out] cIdeal  состо€ни€ сло€ идеального поглотител€
+	void End( _ELEM_VAL_RTH *prU, CTmcRTHNodeDiel *pDiel, TmcIdealAbsorber &cIdeal )
 	{
 		if( !bOn ) return;
 		if( csError.IsEmpty() ) Download( prU );
+		if( csError.IsEmpty() && !cLayer.End( cIdeal ) ) csError.Format( "read of absorber states: %s", TmcOclErr( cLayer.nErr ) );
 		if( csError.IsEmpty() && ( mBRu != NULL ) )
 		{
 			std::vector<double> vRu( Total() );
@@ -315,6 +331,15 @@ public:
 		size_t lc[2] = { 64, 4 };
 		size_t gl[2] = { ( (size_t)( nX - 2 ) + 63 )/64*64, ( (size_t)( nY - 2 ) + 3 )/4*4 };
 		return Check( ocl.clEnqueueNDRangeKernel( q, kPass, 2, NULL, gl, lc, 0, NULL, NULL ), "node update" );
+	}
+
+	/// @brief —лой идеального поглотител€ за подтакт: до блоков (`bBefore`) Ч добавочный ток, после них Ч стенки и состо€ни€.
+	/// @return `true` Ч команды поставлены в очередь или сло€ нет; `false` Ч ошибка, текст в `csError`.
+	bool Layer( int nHalf, bool bBefore )
+	{
+		cl_mem w = nHalf ? mU1 : mU0, o = nHalf ? mU0 : mU1;
+		if( bBefore ) return Check( cLayer.Apply( w, mY1, NULL ) ? CL_SUCCESS : cLayer.nErr, "ABSORBER_IDEAL" );
+		return Check( cLayer.Update( w, mY1, o ) ? CL_SUCCESS : cLayer.nErr, "ABSORBER_IDEAL" );
 	}
 
 	// METAL / ABSORBER / MAGNETIC blocks in the CPU order: nHalf 0 - RunBlockNode, 1 - RunBlockNode1
@@ -373,6 +398,31 @@ public:
 		return Check( ocl.clEnqueueNDRangeKernel( q, kScatter, 1, NULL, &gl, &lc, 0, NULL, NULL ), "ports" );
 	}
 
+	/// @brief  опирует одну компоненту узлов контура ƒЌ с карты в массив процессора.
+	/// ¬нутри окна накоплени€ ƒЌ вс€ сетка не нужна: достаточно узлов полос вдоль контура.
+	/// „тение блокирующее Ч ждЄт окончани€ поставленных команд.
+	/// @param[in,out] prU    массив напр€жений сетки процессора, 2 значений на узел; мен€ютс€ только эти узлы
+	/// @param[in]     vNode  номера узлов (`CFieldIntegrated::GetBorderNodes`), -1 Ч пропуск; список один на весь шаг
+	/// @param[in]     nComp  номер компоненты, 0..1
+	bool NodesDown( _ELEM_VAL_RTH *prU, const std::vector<TmcIdx> &vNode, int nComp )
+	{
+		cl_long n = (cl_long)vNode.size();
+		if( n == 0 ) return true;
+		if( mDIdx == NULL )
+		{
+			std::vector<cl_long> v( vNode.begin(), vNode.end() );
+			mDIdx = Buf( 8*v.size(), &v[0] ); mDPk = Buf( 8*v.size() ); vDPk.resize( v.size() );
+			if( !csError.IsEmpty() ) return false;
+		}
+		Arg( kNodes, 0, ( nComp == 0 ) ? mU0 : mU1 ); Arg( kNodes, 1, mDIdx ); Arg( kNodes, 2, mDPk );
+		ocl.clSetKernelArg( kNodes, 3, 8, &n );
+		size_t lc = 64, gl = ( (size_t)n + 63 )/64*64;
+		if( !Check( ocl.clEnqueueNDRangeKernel( q, kNodes, 1, NULL, &gl, &lc, 0, NULL, NULL ), "pattern" ) ) return false;
+		if( !Check( ocl.clEnqueueReadBuffer( q, mDPk, CL_TRUE, 0, 8*(size_t)n, &vDPk[0], 0, NULL, NULL ), "pattern read" ) ) return false;
+		for( size_t i = 0; i < (size_t)n; i++ ) if( vNode[i] >= 0 ) prU[ 2*vNode[i] + nComp ] = vDPk[i];
+		return true;
+	}
+
 	// whole grid card -> CPU array (FIELDS, directional pattern window)
 	bool Download( _ELEM_VAL_RTH *prU )
 	{
@@ -393,6 +443,12 @@ public:
 private:
 	struct Seg { int nBlock; bool bMetal; TmcIdx nOff, nNum; };
 
+
+
+
+
+	/// —лой идеального поглотител€ на карте.
+	TmcIdealGpu cLayer;
 	TmcOcl ocl;
 	TmcOclDevice dev;
 	bool bOn;
@@ -401,6 +457,12 @@ private:
 	cl_command_queue q;
 	cl_program prg;
 	cl_kernel kPass, kMetal, kAbs, kGather, kScatter;
+	/// ядро `hnodes` Ч одна компонента узлов контура ƒЌ.
+	cl_kernel kNodes;
+	/// Ќомера узлов контура ƒЌ и упаковка их значений (создаютс€ при первом `NodesDown`).
+	cl_mem mDIdx, mDPk;
+	/// ”паковка значений узлов контура на процессоре.
+	std::vector<double> vDPk;
 	cl_mem mU0, mU1, mY0, mY1, mBIdx, mBTyp, mBRy, mBRu, mPIdx, mPPk;
 	int nX, nY;
 	TmcIdx nN, nPort;
@@ -461,17 +523,19 @@ private:
 
 	void Release( void )
 	{
-		cl_mem *ms[] = { &mU0, &mU1, &mY0, &mY1, &mBIdx, &mBTyp, &mBRy, &mBRu, &mPIdx, &mPPk };
+		cl_mem *ms[] = { &mU0, &mU1, &mY0, &mY1, &mBIdx, &mBTyp, &mBRy, &mBRu, &mPIdx, &mPPk, &mDIdx, &mDPk };
 		if( q != NULL ) ocl.clFinish( q );
-		for( int i = 0; i < 10; i++ ) if( *ms[i] != NULL ) { ocl.clReleaseMemObject( *ms[i] ); *ms[i] = NULL; }
+		cLayer.Release();
+		for( int i = 0; i < 12; i++ ) if( *ms[i] != NULL ) { ocl.clReleaseMemObject( *ms[i] ); *ms[i] = NULL; }
 		bOn = false;	// nPort/nRest are set by Begin (ReleaseAll inside Begin must not clear them)
 	}
 
 	void ReleaseAll( void )
 	{
-		cl_kernel *ks[] = { &kPass, &kMetal, &kAbs, &kGather, &kScatter };
+		cl_kernel *ks[] = { &kPass, &kMetal, &kAbs, &kGather, &kScatter, &kNodes };
+		cLayer.ReleaseAll();
 		Release();
-		for( int i = 0; i < 5; i++ ) if( *ks[i] != NULL ) { ocl.clReleaseKernel( *ks[i] ); *ks[i] = NULL; }
+		for( int i = 0; i < 6; i++ ) if( *ks[i] != NULL ) { ocl.clReleaseKernel( *ks[i] ); *ks[i] = NULL; }
 		if( prg != NULL ) { ocl.clReleaseProgram( prg ); prg = NULL; }
 		if( q != NULL ) { ocl.clReleaseCommandQueue( q ); q = NULL; }
 		if( ctx != NULL ) { ocl.clReleaseContext( ctx ); ctx = NULL; }

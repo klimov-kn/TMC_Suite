@@ -266,7 +266,21 @@ static int write_offset_table( WORD cnFrq )
 
 static int write_string( char *string )
  {
-  INT_1 length = (INT_1)strlen( string );                 /* string length*/
+  // „итающие программы, и прежние тоже, принимают не больше 259 байтов: от более длинного
+  // пути (в UTF-8 русска€ буква Ч два байта) записываетс€ им€ файла. »м€ нужно только дл€ справки.
+  const size_t nMax = 259;
+  if( strlen( string ) > nMax )
+    {
+     const char *pszName = strrchr( string, '\\' );
+     if( pszName != NULL ) string = (char *)pszName + 1;
+    }
+  size_t nLen = strlen( string );
+  if( nLen > nMax )
+    {
+     nLen = nMax;
+     while( ( nLen > 0 )&&( ( string[nLen] & 0xC0 ) == 0x80 ) ) nLen--;   /* a UTF-8 character is not cut */
+    }
+  INT_1 length = (INT_1)nLen;                             /* string length*/
 
   if( write_S( &length, (size_t)sizeof( INT_1 )) != 0) return -1;           /* write string length*/
   if( write_S( string, (size_t)sizeof( char )*length ) != 0 ) return -1;   /* write string*/

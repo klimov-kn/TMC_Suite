@@ -8,7 +8,8 @@
 
 #define _CTMCRTHRECTNODE__ 
 
-#include <typerth.h>
+#include <Typerth.h>
+#include <TmcIdealAbsorber.h>
 #include "TmcRTHNodeDiel.h"
 #include <TmcLibError.h>
 #include <TmcRTH_Indan.h>
@@ -25,6 +26,8 @@ public:
 	void Stop( void );
 	CTmcRTH_IndanOutput* GetOutput( void );
 	CTmcRTH_IndanTopology& GetTopology( void );
+	/// @brief Шаг пропущен из-за ошибки в задании: нули на его частоте в `.s` (см. `CTmcRTH_Indan::PutSmatrixZeroSkipped`).
+	int PutSmatrixZeroSkipped( void ) { return cIndan.PutSmatrixZeroSkipped(); }
 	CTmcRTH_IndanParam& GetParam( void );
 	int GetNStepMax( CString csFileName );
 	CString GetErrorMessage( void );
@@ -76,6 +79,9 @@ private:
 	void RunBlockNode2( void );
 	void RunBlockNode1( void );
 	void RunBlockNode( void );
+	/// @brief Показывает ошибку блока и продолжает: остальные блоки шага тоже проверяются.
+	/// @param[in,out] cFirst  первая ошибка шага; с ней шаг и заканчивается
+	void KeepBlockError( CTmcLibError &cFirst );
 	void PutField( TmcIdx ii );	// INT64
 	void RunScatteringNode1line( _ELEM_VAL_RTH *pr_111, _real *prY_111, int nx_111, int nX_111);
 	void RunScatteringNode1line1( _ELEM_VAL_RTH *pr_111, _real *prY_111, int nx_111, int nX_111);
@@ -83,6 +89,29 @@ private:
 	void RunScatteringNode1line3( _ELEM_VAL_RTH *pr_111, _real *prY_111, int nx_111, int nX_111);
 	void OutputnT( void );
 	void DeleteOutputFile( void );
+	/// Идеальный поглотитель (`ABSORBER_IDEAL`): слой у края области.
+	TmcIdealAbsorber m_cIdeal;
+	/// @brief Строит слой идеального поглотителя по блокам шага; предупреждает о портах и поглотителях внутри слоя.
+	void SetIdealAbsorber( void );
+	/// @brief Блоки `ABSORBER_IDEAL` шага в номерах узлов сетки.
+	std::vector<TmcIdealAbsorber::Rect> IdealRects( void );
+	/// Набор частот многочастотного порта-мультиплексора; bOn == false — обычные порты.
+	TmcMuxKey m_cMuxKey;
+	/// Время от начала счёта до первого окна обработки, с: к нему порт обязан установиться.
+	double m_dMuxTime = 0.0;
+	/// Мультиплексор отвергнут, узлы строятся заново / среду узлов надо построить заново / в задании есть плазма (ядро X).
+	BOOL m_bMuxOff = FALSE, m_bMuxRebuild = FALSE, m_bMuxMedium = FALSE;
+	/// @brief Читает частоты из файлов сигнала портов и решает, многочастотный ли расчёт (до построения блоков).
+	void ReadMuxKey( void );
+	/// @brief Отказывается от мультиплексора и пишет причину в журнал.
+	void MuxRefuse( const std::string &sWhy );
+	/// @brief Строит мультиплексоры всех портов и заголовок файла .mux (после коэффициентов узлов).
+	/// @return TRUE — хотя бы один порт не подошёл, работают обычные порты.
+	BOOL SetMuxPorts( void );
+	/// @brief Предупреждает, если к концу счёта порты-мультиплексоры ещё не установились.
+	/// @brief Проверяет поле в конце шага: расходящийся счёт (не число или больше 1e25) — ошибка, а не готовый результат.
+	void CheckFinite( void );
+	void MuxCheckSettled( void );
 	void PutPortInfo( void );		// wideband: port data for post-processing
 	void RunExciteInputs3( void );
 	void RunExciteInputs2( void );
@@ -152,6 +181,10 @@ private:
 //	sTmcRTH_DielNodeList ** pcNodeDielList; // array node dielectric list for each node
 	TmcIdx nNumNode;			// number of all node = nX*nY	// INT64
 	CTmcCalcTiming m_cTiming;	// TIMING: calculation time report
+	/// Датчики шага (`SENSOR...` секции `#OUTPUT`): только читают узлы, расчёт не меняют.
+	CTmcSensorRecorder m_cSensor;
+	/// Готовит датчики шага после построения среды узлов и создаёт файлы `.sns`.
+	void OpenSensors( void );
 };
 
 

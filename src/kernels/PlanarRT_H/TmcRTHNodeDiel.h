@@ -13,6 +13,7 @@
 #include "TmcRTH_IndanParam.h"
 #include "TmcRTH_BolckList.h"
 #include "TmcRTH_IndanOutput.h"
+#include <TmcMuxPort.h>
 
 #define TMC_RTH_EPSFILE_EXT_	"eps"
 #define TMC_RTH_EPSFILE_ID_		"#TamicRTH_planar_DistributionDielectricPermeability_File_V2.00 2000"
@@ -69,6 +70,15 @@ public:
 	void SetTimingCounters( __int64 *pqSignalFile, __int64 *pqEpsFile ) { m_pqSignalFileTicks = pqSignalFile; m_pqEpsFileTicks = pqEpsFile; }	// TIMING
 	void SetTimingEpsCounters( __int64 *pqEpsRead, int *pnEpsWritten, int *pnEpsRead ) { m_pqEpsReadTicks = pqEpsRead; m_pnEpsWritten = pnEpsWritten; m_pnEpsRead = pnEpsRead; }	// TIMING
 	// --- wideband post-processing: port data for the .t header
+	/// @brief ћультиплексор: строит многочастотный порт блока-входа.
+	/// @param[in] key набор частот; prYNode, nNodes Ч среда узлов сетки (€дро X берЄт еЄ у соседа внутрь области); dTau Ч подтакт, с
+	/// @param[in] dTime врем€ до окна обработки, с;  @param[in,out] dSettle наибольшее врем€ установлени€ портов, с
+	/// @return причина, по которой порт нельз€ сделать многочастотным; пусто Ч построен
+	std::string SetMuxPort( const TmcMuxKey &key, CTmcRTH_IndanParam &cParam, const _real *prYNode, int nX, TmcIdx nNodes, double dTau, double dTime, double &dSettle, double &dSpread );
+	/// @brief ћультиплексор: подтакт nSlot порта с каналами (вместо одночастотной формулы ExciteInputs).
+	void ExciteMux( CTmcLibError &cError1, double dT, _ELEM_VAL_RTH *pr1, int nX, CTmcRTH_IndanParam &cParam, double dtCurrent, int nSlot );
+	/// ѕорт с мультиплексором; IsOn() == false Ч обычный порт.
+	TmcMuxPort m_cMux;
 	BOOL IsSignalFromFile( void ) { return bSigFile; }
 	BOOL IsInputBlock( void );
 	int GetBlockNumber( void ) { return nBlock; }
@@ -174,6 +184,14 @@ private:
 	/// @see https://www.tamic.ru/docs/theory/boundaries.html#absorber
 public:	// R-1: called by CTmcRTHRectNode
 	CTmcLibError &SetAbsorberLoadByMedium( CTmcRTH_IndanParam &cParam, _real *prYNode, int nStride, int nSlot, TmcIdx nNodes );
+	/// @brief ѕровер€ет до расчЄта, что у всех узлов ABSORBER и MAGNETIC допустимое соседство.
+	///
+	/// “е же коды, при которых `RunBlockNode` останавливает счЄт, но с номером блока в тексте.
+	/// ”злы у кра€ сетки, которые счЄт пропускает, не провер€ютс€.
+	/// @param[in] nX       узлов в строке сетки
+	/// @param[in] nNodes   узлов в сетке
+	/// @return ќшибка блока.
+	CTmcLibError &CheckNodeTypes( int nX, TmcIdx nNodes );
 	/// @brief –-1: число узлов поглотител€, у которых в их среде волна не распростран€етс€ (оставлена прежн€€ нагрузка).
 	/// @return „исло таких узлов после `SetAbsorberLoadByMedium` (0 Ч у прочих блоков).
 	TmcIdx GetAbsorberNoWave( void ) { return nAbsorberNoWave; }

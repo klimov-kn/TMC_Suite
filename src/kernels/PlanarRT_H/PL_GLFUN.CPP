@@ -45,6 +45,20 @@ UINT RunAllGlobal( LPVOID pParam )
 	return 0;
 }
 
+// the task file of the active document: its errors are looked for in this file
+static CString csTaskPath;
+
+void SetTaskPath( const char *pszPath )
+{
+	csTaskPath = pszPath;
+	return;
+}
+
+static CString TmcTaskPath( void )
+{
+	return csTaskPath;
+}
+
 void PutTrace( CString csTrace )
 {
 	CMainFrame *pFrame = ( CMainFrame * ) AfxGetApp()->m_pMainWnd;
@@ -52,7 +66,7 @@ void PutTrace( CString csTrace )
 
 	if( pStatus )
 	{
-		pStatus->SetPaneText( 0, csTrace );
+		pStatus->SetPaneText( 0, TmcNoteTrace( csTrace, TmcTaskPath() ) );
 	};
 
 	pStatus->RedrawWindow();

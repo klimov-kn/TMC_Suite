@@ -13,4 +13,15 @@
     <OutDir>$(TmcDist)\bin\</OutDir>
   </PropertyGroup>
 
+  <ItemDefinitionGroup>
+    <!-- В программе остаётся только имя .pdb, без папки машины сборки -->
+    <Link>
+      <AdditionalOptions>/PDBALTPATH:%_PDB% %(AdditionalOptions)</AdditionalOptions>
+    </Link>
+    <!-- Байтовые строки — UTF-8: имена файлов на любом языке при любом языке Windows -->
+    <Manifest>
+      <AdditionalManifestFiles>$(MSBuildThisFileDirectory)tmc.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
+    </Manifest>
+  </ItemDefinitionGroup>
+
 </Project>

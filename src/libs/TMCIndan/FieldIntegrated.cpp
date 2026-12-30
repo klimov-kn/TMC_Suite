@@ -6,6 +6,12 @@
 #include <tmcgrviw.h>
 #include <FieldIntegrated.h>
 
+#include <atomic>
+#include <charconv>
+#include <functional>
+#include <system_error>
+#include <thread>
+
 
 #ifdef _DEBUG
 #undef THIS_FILE
@@ -21,6 +27,8 @@ CFieldIntegrated::CFieldIntegrated()
 {
 	nNodeStep = 2;
 	bBorderOnly = FALSE;	// BORDER
+	nBufMax = 0;
+	fpDat = NULL;
 	nFreqNum = 0;
 	nFreqCur = 0;
 	nBX0 = nBX1 = nBY0 = nBY1 = 0;
@@ -70,6 +78,10 @@ CFieldIntegrated::~CFieldIntegrated()
 
 void CFieldIntegrated::DeleteData()
 {
+	vBorderNode.clear();
+	vBufU.clear();
+	vBufTime.clear();
+
 	if( prCos != NULL )
 	{
 		delete []prCos;
@@ -158,6 +170,7 @@ CFieldIntegrated& CFieldIntegrated::operator=( CFieldIntegrated& cFieldIntegr )
 	dT = cFieldIntegr.dT;
 	dTmin = cFieldIntegr.dTmin;
 	dTmax = cFieldIntegr.dTmax;
+	dTmaxTask = cFieldIntegr.dTmaxTask;
 	dFreq = cFieldIntegr.dFreq;
 	nX = cFieldIntegr.nX;
 	nY = cFieldIntegr.nY;
@@ -445,6 +458,7 @@ void CFieldIntegrated::Integrate(double dTCurrent1, int nTCurrent1, _real *prUNo
 		if( dTCurrent >= dTmax )
 		{
 			bIsBeginIntegreted = FALSE;
+			FlushBorder();
 			MakeFileAmplitudeAndFaza();
 			MakeFileAmplitudeAndFazaFromMemory();
 			ExportToDirectionalPattern();
@@ -461,7 +475,11 @@ void CFieldIntegrated::Integrate(double dTCurrent1, int nTCurrent1, _real *prUNo
 	Integrate( csFileCos, prUNode1, (_real)(cos(dTCurrent*2*3.141592653589*dFreq)) );
 	Integrate( csFileSin, prUNode1, (_real)(sin(dTCurrent*2*3.141592653589*dFreq)) );
 
-	if( nFreqNum > 1 )	// BORDER
+	if( ( !vBorderNode.empty() )&& bIsIntegretedInMemory )
+	{
+		StoreBorder( prUNode1 );	// полосы: накопление порциями подтактов
+	}
+	else if( nFreqNum > 1 )	// BORDER
 	{
 //  every tone gets its own pair of quadratures, side by side in the
 //  same array: tone k occupies [k*nBorderSize .. (k+1)*nBorderSize).
@@ -687,6 +705,10 @@ void CFieldIntegrated::InitArrayForIntegrate()
 
 	TmcIdx i, nNumNode;	// INT64
 
+	vBorderNode.clear();
+	vBufU.clear();
+	vBufTime.clear();
+
 	if( prCos != NULL )
 	{
 		delete []prCos;
@@ -733,6 +755,7 @@ void CFieldIntegrated::InitArrayForIntegrate()
 		prCos[i] = 0.0;
 		prSin[i] = 0.0;
 	};
+	if( bBorderOnly ) PrepareBorderBuffer();
 
 	return;
 }
@@ -760,21 +783,30 @@ void CFieldIntegrated::InitArrayForIntegrate()
 //  An empty list means the usual single frequency.
 void CFieldIntegrated::SetFreqList( CString csList, double dFreqUnit )
 {
-	char szBuf[2048];
-	char *pS;
+	const char *pS;		// AN-11: the list may be of any length (old: longer than 2047 characters - all of it was ignored)
 	double dV;
 	int nCh;
 
 	nFreqNum = 0;
 	if( csList.GetLength() < 1 ) return;
-	if( csList.GetLength() >= (int)sizeof(szBuf) ) return;
-
-	strcpy( szBuf, (const char *)csList );
-	for( pS = szBuf; sscanf( pS, "%lg%n", &dV, &nCh ) == 1; pS += nCh )
+	for( pS = (const char *)csList; sscanf( pS, "%lg%n", &dV, &nCh ) == 1; pS += nCh )
 	{
 		if( nFreqNum >= TMC_DN_MAXFREQ ) break;
 		dFreqList[ nFreqNum ] = dV*dFreqUnit;
 		nFreqNum++;
+	};
+
+	// Окно, кратное периоду биений всех тонов, берётся как в задании: округление до целого числа периодов FREQ
+	// (5 нс -> 5.128 нс при FREQ = 3.9 ГГц) нарушает кратность, и тоны подмешиваются друг в друга (до 11 % амплитуды).
+	if( ( nFreqNum > 1 )&&( dTmaxTask > dTmin ) )
+	{
+		int k;
+		for( k = 1; k < nFreqNum; k++ )
+		{
+			double d = fabs( dFreqList[k] - dFreqList[k-1] )*( dTmaxTask - dTmin );
+			if( ( d < 0.5 )||( fabs( d - floor( d + 0.5 ) ) > 0.01 ) ) break;
+		};
+		if( k == nFreqNum ) dTmax = dTmaxTask;
 	};
 
 	return;
@@ -908,6 +940,191 @@ void CFieldIntegrated::IntegrateInMemoryOneFreq( _real *prUNode1,
 
 	return;
 }
+
+//  ================= полосы порциями и в потоках =================
+//
+//  На каждом подтакте запоминается только поле узлов полос. Когда набралась порция подтактов, она прибавляется
+//  к квадратурам: по кускам узлов, помещающимся в кеш, и по группам тонов в нескольких потоках. Слагаемые каждой
+//  пары «узел, тон» складываются в том же порядке, что и раньше, поэтому результат тот же до последнего бита.
+
+/// Узлов в одном куске: 64 подтакта куска занимают 256 КБ.
+#define TMC_DN_BLOCK 512
+/// Тонов в одном задании потока.
+#define TMC_DN_TONES 8
+
+/// @brief Выполняет задания `0..nTask-1` в `nThreads` потоках (вызывающий поток — один из них).
+static void TmcDnParallel( TmcIdx nTask, int nThreads, const std::function<void( TmcIdx )> &fTask )
+{
+	std::atomic<TmcIdx> nNext( 0 );
+	auto fRun = [&]() { for( TmcIdx n; ( n = nNext++ ) < nTask; ) fTask( n ); };
+	std::vector<std::thread> vThread;
+	if( nThreads > nTask ) nThreads = (int)nTask;
+	try
+	{
+		for( int i = 1; i < nThreads; i++ )
+		{
+			vThread.push_back( std::thread( fRun ) );
+			SetThreadPriority( (HANDLE)vThread.back().native_handle(), THREAD_PRIORITY_BELOW_NORMAL );	// Windows остаётся отзывчивой
+		};
+	}
+	catch( const std::system_error & ) {}	// потоков больше не дают: считают уже созданные
+	fRun();
+	for( size_t i = 0; i < vThread.size(); i++ ) vThread[i].join();
+	return;
+}
+
+int CFieldIntegrated::GetThreads( void )
+{
+	int n = (int)std::thread::hardware_concurrency();
+	const char *psz = getenv( "TMC_DN_THREADS" );
+
+	if( ( psz != NULL )&&( atoi( psz ) > 0 ) ) n = atoi( psz );
+	else if( n > 1 ) n -= ( n + 7 )/8;
+	return ( n < 1 ) ? 1 : ( ( n > 64 ) ? 64 : n );
+}
+
+void CFieldIntegrated::PrepareBorderBuffer( void )
+{
+	if( nBorderSize < 1 ) return;
+	int i, j, nPart, jlo, jhi;
+	TmcIdx jj;
+
+	vBorderNode.assign( nBorderSize, -1 );
+	for( i = nBY0; i <= nBY1; i++ )
+	{
+		for( nPart = 0; nPart < 2; nPart++ )
+		{
+			if( ( i <= nBY0 + 2 )||( i >= nBY1 - 2 ) )
+			{
+				if( nPart > 0 ) break;
+				jlo = nBX0;  jhi = nBX1;
+			}
+			else if( nPart == 0 ) { jlo = nBX0;      jhi = nBX0 + 2; }
+			else                  { jlo = nBX1 - 2;  jhi = nBX1;     };
+
+			for( j = jlo; j <= jhi; j++ )
+			{
+				jj = BorderSlot( j, i );
+				if( jj < 0 ) continue;
+				if( vBorderNode[jj] >= 0 )	// полосы накладываются: остаётся прежнее накопление на каждом подтакте
+				{
+					vBorderNode.clear();
+					return;
+				};
+				vBorderNode[jj] = ((TmcIdx)i)*nX + j;
+			};
+		};
+	};
+	// Порция — 64 подтакта, но не больше 64 МБ.
+	double d = 67108864.0/( (double)sizeof(_real)*nBorderSize );
+	nBufMax = ( d > 64 ) ? 64 : ( ( d < 4 ) ? 4 : (int)d );
+	return;
+}
+
+void CFieldIntegrated::StoreBorder( _real *prUNode1 )
+{
+	if( IsError() ) return;
+	if( vBufU.empty() ) vBufU.resize( nBorderSize*nBufMax );
+	_real *prU = &vBufU[ nBorderSize*(TmcIdx)vBufTime.size() ];
+	const TmcIdx *pnNode = &vBorderNode[0];
+	for( TmcIdx i = 0; i < nBorderSize; i++ ) prU[i] = ( pnNode[i] < 0 ) ? 0.0 : prUNode1[ pnNode[i]*nNodeStep ];
+	vBufTime.push_back( dTCurrent );
+	if( (int)vBufTime.size() >= nBufMax ) FlushBorder();
+	return;
+}
+
+void CFieldIntegrated::FlushBorder( void )
+{
+	const int nStep = (int)vBufTime.size();
+	if( ( nStep < 1 )||( prCos == NULL )||( prSin == NULL ) ) return;
+
+	const int nF = ( nFreqNum > 1 ) ? nFreqNum : 1;
+	const TmcIdx nBlocks = ( nBorderSize + TMC_DN_BLOCK - 1 )/TMC_DN_BLOCK;
+	const int nGroups = ( nF + TMC_DN_TONES - 1 )/TMC_DN_TONES;
+	std::vector<_real> vC( (size_t)nF*nStep ), vS( (size_t)nF*nStep );
+	for( int k = 0; k < nF; k++ )
+	{
+		const double f = ( nFreqNum > 1 ) ? dFreqList[k] : dFreq;
+		for( int m = 0; m < nStep; m++ )
+		{
+			vC[ (size_t)k*nStep + m ] = (_real)(cos(vBufTime[m]*2*3.141592653589*f));
+			vS[ (size_t)k*nStep + m ] = (_real)(sin(vBufTime[m]*2*3.141592653589*f));
+		};
+	};
+
+	auto fTask = [&]( TmcIdx nTask )
+	{
+		const TmcIdx n0 = ( nTask/nGroups )*TMC_DN_BLOCK;
+		const TmcIdx n = __min( (TmcIdx)TMC_DN_BLOCK, nBorderSize - n0 );
+		const int k0 = (int)( nTask%nGroups )*TMC_DN_TONES, k1 = __min( k0 + TMC_DN_TONES, nF );
+		const double d = dT;
+		for( int k = k0; k < k1; k++ )
+		{
+			_real * __restrict prC = prCos + ((TmcIdx)k)*nBorderSize + n0;
+			_real * __restrict prS = prSin + ((TmcIdx)k)*nBorderSize + n0;
+			const _real *pC = &vC[ (size_t)k*nStep ], *pS = &vS[ (size_t)k*nStep ];
+			int m = 0;
+			for( ; m + 4 <= nStep; m += 4 )		// по 4 подтакта за проход: порядок сложения прежний
+			{
+				const _real *u0 = &vBufU[ m*nBorderSize + n0 ], *u1 = u0 + nBorderSize, *u2 = u1 + nBorderSize, *u3 = u2 + nBorderSize;
+				const _real c0 = pC[m], c1 = pC[m+1], c2 = pC[m+2], c3 = pC[m+3], s0 = pS[m], s1 = pS[m+1], s2 = pS[m+2], s3 = pS[m+3];
+				for( TmcIdx i = 0; i < n; i++ )
+				{
+					prC[i] = (((prC[i] + u0[i]*c0*d) + u1[i]*c1*d) + u2[i]*c2*d) + u3[i]*c3*d;
+					prS[i] = (((prS[i] + u0[i]*s0*d) + u1[i]*s1*d) + u2[i]*s2*d) + u3[i]*s3*d;
+				};
+			};
+			for( ; m < nStep; m++ )
+			{
+				const _real *u0 = &vBufU[ m*nBorderSize + n0 ];
+				const _real c0 = pC[m], s0 = pS[m];
+				for( TmcIdx i = 0; i < n; i++ )
+				{
+					prC[i] = prC[i] + u0[i]*c0*d;
+					prS[i] = prS[i] + u0[i]*s0*d;
+				};
+			};
+		};
+	};
+	// Поток окупается примерно с полумиллиона сложений.
+	const double dWork = (double)nBorderSize*nF*nStep/500000.0;
+	const int nThreads = GetThreads();
+	TmcDnParallel( nBlocks*nGroups, ( dWork < nThreads ) ? 1 + (int)dWork : nThreads, fTask );
+
+	vBufTime.clear();
+	return;
+}
+
+void CFieldIntegrated::ExportAllTones( const CString &csBase, int nDig )
+{
+	if( IsError() ) return;
+	std::vector<CTmcLibError> vError( nFreqNum );
+	std::atomic<bool> bStop( false );
+	TmcDnParallel( nFreqNum, GetThreads(), [&]( TmcIdx k )
+	{
+		if( bStop ) return;
+		CFieldIntegrated c;		// свои амплитуды, фазы и файл; квадратуры общие и только читаются
+		c.nX = nX;  c.nY = nY;  c.dDelta = dDelta;  c.dXmin = dXmin;  c.dYmin = dYmin;
+		c.dTmin = dTmin;  c.dTmax = dTmax;  c.cParam = cParam;
+		c.dDirPatXmin = dDirPatXmin;  c.dDirPatXmax = dDirPatXmax;
+		c.dDirPatYmin = dDirPatYmin;  c.dDirPatYmax = dDirPatYmax;
+		c.bBorderOnly = bBorderOnly;  c.nBorderSize = nBorderSize;
+		c.nBX0 = nBX0;  c.nBX1 = nBX1;  c.nBY0 = nBY0;  c.nBY1 = nBY1;  c.nBW = nBW;  c.nBHm = nBHm;
+		c.nFreqCur = (int)k;
+		c.dFreq = dFreqList[k];
+		c.csFileDirectPattern.Format( "%s_%.*lfMHz.DAT", (const char *)csBase, nDig, dFreqList[k]/1.0e6 );
+		c.prCos = prCos;
+		c.prSin = prSin;
+		c.MakeDirectionalPatternFile();
+		c.prCos = NULL;
+		c.prSin = NULL;
+		if( c.IsError() ) { vError[k] = c.cError; bStop = true; };
+	} );
+	for( int k = 0; k < nFreqNum; k++ )
+		if( vError[k].IsError() ) { cError = vError[k]; break; };
+	return;
+}
+
 void CFieldIntegrated::IntegrateInMemory(_real *prUNode1, _real rCosCurrent, _real rSinCurrent)
 {
 	if( IsError() ) return;
@@ -1082,6 +1299,7 @@ void CFieldIntegrated::ExportToDirectionalPattern( CTmcRTH_IndanParam &cParam1 )
 void CFieldIntegrated::ExportToDirectionalPattern()
 {
 	if( IsError() ) return;
+	FlushBorder();		// расчёт остановлен внутри окна: учесть и неполную порцию
 
 	if( !bBorderOnly ) ReadParamFromFile();	// BORDER
 	SetDirectionalPatternParamDefault();
@@ -1091,8 +1309,6 @@ void CFieldIntegrated::ExportToDirectionalPattern()
 //  one pattern per tone: the file name gets the frequency in MHz so that
 //  the whole set can be opened in TMC_DN side by side.
 		CString csBase = csFileDirectPattern;
-		CString csOne;
-		double dFreqSave = dFreq;
 		int k, nCut;
 
 		nCut = csBase.ReverseFind( '.' );
@@ -1113,18 +1329,7 @@ void CFieldIntegrated::ExportToDirectionalPattern()
 			if( !bSame ) break;
 		};
 
-		for( k = 0; k < nFreqNum; k++ )
-		{
-			nFreqCur = k;
-			dFreq    = dFreqList[k];
-			csOne.Format( "%s_%.*lfMHz.DAT", (const char *)csBase, nDig, dFreqList[k]/1.0e6 );
-			csFileDirectPattern = csOne;
-			MakeDirectionalPatternFile();
-			if( IsError() ) break;
-		};
-
-		nFreqCur = 0;
-		dFreq = dFreqSave;
+		ExportAllTones( csBase, nDig );
 		csFileDirectPattern = csBase + ".DAT";
 		return;
 	};
@@ -1364,6 +1569,14 @@ void CFieldIntegrated::ReadParamFrom1File(FILE *pfDataA, int &nTCurrentA, int &n
 	return;
 }
 
+void CFieldIntegrated::SetPatternMargin( const int n[4], int nX1, int nY1, double dX, double dY, double d )
+{
+	if( n[0] > 10 ) dDirPatXmin = dX + n[0]*d;
+	if( n[1] > 10 ) dDirPatXmax = dX + ( nX1 - n[1] )*d;
+	if( n[2] > 10 ) dDirPatYmin = dY + n[2]*d;
+	if( n[3] > 10 ) dDirPatYmax = dY + ( nY1 - n[3] )*d;
+}
+
 void CFieldIntegrated::SetDirectionalPatternParamDefault()
 {
 	if( IsError() ) return;
@@ -1446,10 +1659,20 @@ void CFieldIntegrated::MakeDirectionalPatternFile()
 	MakeDirectionalPatternFileZagolovok();
 	if( bBorderOnly ) MakeAmpFazFromMemory();	// BORDER
 	else              ReadAmplitudaAndFazaEzMInit();
+	if( IsError() ) return;
+	if( ( fpDat = fopen( csFileDirectPattern , "a") ) == NULL )
+	{
+		cError.PutErrorMessage("Error when add emitter to output data file for directional pattern");
+		return;
+	};
+	setvbuf( fpDat, NULL, _IOFBF, 1 << 18 );
 	AddDirectionalPatternFileXmin();
 	AddDirectionalPatternFileXmax();
 	AddDirectionalPatternFileYmin();
 	AddDirectionalPatternFileYmax();
+	if( ( fclose( fpDat ) != 0 )&&( !IsError() ) )	// место на диске кончилось: последняя порция записывается здесь
+		cError.PutErrorMessage("Error when add emitter to output data file for directional pattern");
+	fpDat = NULL;
 }
 
 BOOL CFieldIntegrated::IsDirectionalPatternDataCorrect()
@@ -1569,7 +1792,7 @@ int CFieldIntegrated::GetNumberOfEmittersAlongX()
 		return 0;
 	};
 
-	return (int)( (dDirPatXmax - dDirPatXmin)/dDelta);
+	return (int)( (dDirPatXmax - dDirPatXmin)/dDelta + 0.5 );	// стороны — целое число шагов; без округления терялся последний излучатель
 }
 
 int CFieldIntegrated::GetNumberOfEmittersAlongY()
@@ -1583,7 +1806,7 @@ int CFieldIntegrated::GetNumberOfEmittersAlongY()
 		return 0;
 	};
 
-	return (int)( (dDirPatYmax - dDirPatYmin)/dDelta );
+	return (int)( (dDirPatYmax - dDirPatYmin)/dDelta + 0.5 );
 }
 
 void CFieldIntegrated::AddDirectionalPatternFileXmin()
@@ -1893,15 +2116,7 @@ void CFieldIntegrated::AddDirectionalPatternFileOneEmitter(double &x, double &y,
 {
 	if( IsError() ) return;
 
-	FILE *fp;
-	CString csBuf;
 	double koef;
-
-	if( ( fp = fopen( csFileDirectPattern , "a") ) == NULL ) 
-	{
-		cError.PutErrorMessage("Error when add emitter to output data file for directional pattern");
-		return;
-	};
 
 //	koef = 0.5*(dDelta*299792458/dFreq)*sqrt(sqrt((12.566370614e-7)/(8.854187817e-12)));
 //	double dW0, dA_111, dDkL;
@@ -1915,34 +2130,28 @@ void CFieldIntegrated::AddDirectionalPatternFileOneEmitter(double &x, double &y,
 	/// по типу границы (З-14).
 	koef = sqrt(dDelta/3.*0.999996/0.9361811)*dDkL/sqrt(dFreq/299792458);
 
-	nEmitterInFile++;
-	csBuf.Format("1.");
-	if( fprintf( fp, "%d   X = %lg mm; Y = %lg mm; Amplitude = %lg; Faza = %lg degree; FiMin = %lg degree; FiMax = %lg degree; %s\n", nEmitterInFile, x*1000., y*1000., aEz*koef, fEz/3.141592653589*180., dFimin, dFimax, (LPCSTR)( csBuf ) ) < 0 ) 
+	// Три излучателя точки: электрический вибратор и два магнитных тока.
+	const struct { double dAmp, dFaz; const char *pszPattern; } sE[3] =
+		{ { aEz, fEz, "1." }, { aHy, fHy, "cos(f)" }, { aHx, fHx, "sin(f)" } };
+	char szBuf[1024], *p = szBuf;
+	auto fText = [&]( const char *psz ) { while( *psz != 0 ) *p++ = *psz++; };
+	// Число как у "%lg". Не fprintf: в MinGW он переводит числа под общей блокировкой, и потоки ждут друг друга.
+	auto fNum = [&]( double d ) { p = std::to_chars( p, szBuf + sizeof(szBuf), d, std::chars_format::general, 6 ).ptr; };
+	for( int i = 0; i < 3; i++ )
 	{
-		cError.PutErrorMessage("Error when add emitter to output data file for directional pattern");
-		fclose(fp);
-		return;
+		p = std::to_chars( p, szBuf + sizeof(szBuf), ++nEmitterInFile ).ptr;
+		fText( "   X = " );  fNum( x*1000. );
+		fText( " mm; Y = " );  fNum( y*1000. );
+		fText( " mm; Amplitude = " );  fNum( sE[i].dAmp*koef );
+		fText( "; Faza = " );  fNum( sE[i].dFaz/3.141592653589*180. );
+		fText( " degree; FiMin = " );  fNum( dFimin );
+		fText( " degree; FiMax = " );  fNum( dFimax );
+		fText( " degree; " );  fText( sE[i].pszPattern );
+		fText( "\n" );
 	};
-
-	nEmitterInFile++;
-	csBuf.Format("cos(f)");
-	if( fprintf( fp, "%d   X = %lg mm; Y = %lg mm; Amplitude = %lg; Faza = %lg degree; FiMin = %lg degree; FiMax = %lg degree; %s\n", nEmitterInFile, x*1000., y*1000., aHy*koef, fHy/3.141592653589*180., dFimin, dFimax, (LPCSTR)( csBuf ) ) < 0 ) 
-	{
+	if( fwrite( szBuf, 1, p - szBuf, fpDat ) != (size_t)( p - szBuf ) )
 		cError.PutErrorMessage("Error when add emitter to output data file for directional pattern");
-		fclose(fp);
-		return;
-	};
 
-	nEmitterInFile++;
-	csBuf.Format("sin(f)");
-	if( fprintf( fp, "%d   X = %lg mm; Y = %lg mm; Amplitude = %lg; Faza = %lg degree; FiMin = %lg degree; FiMax = %lg degree; %s\n", nEmitterInFile, x*1000., y*1000., aHx*koef, fHx/3.141592653589*180., dFimin, dFimax, (LPCSTR)( csBuf ) ) < 0 ) 
-	{
-		cError.PutErrorMessage("Error when add emitter to output data file for directional pattern");
-		fclose(fp);
-		return;
-	};
-
-	fclose(fp);
 	return;
 }
 
