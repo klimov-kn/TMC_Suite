@@ -762,7 +762,10 @@ void MainWindow::onStatusText(int pane, const QString &text)
 
 TmcDocumentWindow *MainWindow::activeDocument() const
 {
+    // activeSubWindow() пуст, когда главное окно не на переднем плане; currentSubWindow() помнит последнее.
     QMdiSubWindow *sub = m_mdi->activeSubWindow();
+    if (!sub)
+        sub = m_mdi->currentSubWindow();
     if (!sub)
         return nullptr;
     for (TmcDocumentWindow *d : m_documents) {

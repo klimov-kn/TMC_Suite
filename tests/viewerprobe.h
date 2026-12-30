@@ -163,7 +163,7 @@ inline void resizeTo(MainWindow &w, int width, int height)
 inline QString checkAutoFit(MainWindow &w)
 {
     CTMCGROUTView *v = activeView(w);
-    MfcViewWidget *host = qobject_cast<MfcViewWidget *>(w.findChild<QMdiArea *>()->activeSubWindow()->widget());
+    MfcViewWidget *host = qobject_cast<MfcViewWidget *>(w.findChild<QMdiArea *>()->currentSubWindow()->widget());
     QAction *fit = action(w, "actionAutoFit");
     if (!fit || !fit->isChecked())
         return QStringLiteral("подгон по умолчанию выключен");
@@ -243,7 +243,7 @@ inline QString checkAutoFit(MainWindow &w)
 /// @return Виджет.
 inline MfcViewWidget *activeHost(MainWindow &w)
 {
-    return qobject_cast<MfcViewWidget *>(w.findChild<QMdiArea *>()->activeSubWindow()->widget());
+    return qobject_cast<MfcViewWidget *>(w.findChild<QMdiArea *>()->currentSubWindow()->widget());
 }
 
 /// @brief Ведёт указатель с нажатой левой кнопкой: QTest::mouseMove двигает только курсор экрана.
