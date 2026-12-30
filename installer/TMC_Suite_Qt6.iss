@@ -21,6 +21,13 @@
 #define AppPublisher "К. Н. Климов"
 #define AppURL       "http://www.tamic.ru"
 #define AppYear      "2026"
+; Номер версии нарисован и на картинках мастера: после смены AppVer — make_wizard_images.py
+#define ImgFile FileOpen(SourcePath + "assets\version.txt")
+#define ImgVer FileRead(ImgFile)
+#expr FileClose(ImgFile)
+#if ImgVer != AppVer
+  #error На картинках мастера другой номер версии: запустите make_wizard_images.py
+#endif
 ; Поставка из другой папки: ISCC /DDistDir=<папка>
 #ifndef DistDir
   #define DistDir    "..\dist\TMC_Suite_Qt6_win64"
@@ -237,7 +244,9 @@ Name: "{group}\{cm:IconLicense}"; Filename: "{app}\LICENSE_ru.txt"; Languages: r
 Name: "{group}\{cm:IconLicense}"; Filename: "{app}\LICENSE_en.txt"; Languages: en
 Name: "{group}\{cm:IconThirdParty}"; Filename: "{app}\licenses\README.txt"
 Name: "{group}\{cm:ProgramOnTheWeb,{#AppName}}"; Filename: "{#AppURL}"
-Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"
+; Windows прячет в меню «Пуск» ярлык, цель которого в точности совпадает с командой удаления из
+; списка приложений; с параметром ярлык виден (/NORESTART: перезагрузка для удаления не нужна).
+Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"; Parameters: "/NORESTART"
 ; --- рабочий стол (по галочке): точки входа — ядра и TPL Designer; вьюверы ядра запускают сами ---
 Name: "{autodesktop}\PlanarRT H";   Filename: "{app}\planarrt_h.exe";  WorkingDir: "{userdocs}"; Tasks: desktopicon
 Name: "{autodesktop}\PlanarRT X";   Filename: "{app}\planarrt_x.exe";  WorkingDir: "{userdocs}"; Tasks: desktopicon
