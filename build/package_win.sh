@@ -48,8 +48,6 @@ cp "$SAMPLES/MULTIFREQ/README.md" "$SAMPLES"/MULTIFREQ/wg_*.tpl "$SAMPLES/MULTIF
 # Графики вьюверов по шагам: задания, готовые результаты, инструкции (страницы собирает tools/graph_samples/build_guide.py).
 # Берётся зафиксированное в git: файлы, пересохранённые при просмотре, и рабочие файлы пользователя в поставку не попадают.
 ( cd "$TMC_ROOT" && git archive HEAD samples/GRAPHS samples/ABSORBER_IDEAL samples/MULTIPLEXER ) | tar -x -C "$OUT"
-# Без личных путей машины сборки и без служебных файлов вьюверов (Т-35, п. 4).
-python -X utf8 "$HERE/build/sanitize_samples.py" "$OUT/samples" || exit 1
 cd "$OUT"
 for exe in *.exe; do
   windeployqt --release --no-translations --no-system-d3d-compiler --compiler-runtime \

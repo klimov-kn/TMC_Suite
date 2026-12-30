@@ -58,7 +58,7 @@ if (WIN32)
     list(APPEND GUI_SOURCES $<TARGET_OBJECTS:app_res>)
 endif()
 
-# Комплекты заданий из роликов (data/kits, собирает tools/kits/build_kits.py) — внутри программы:
+# Комплекты заданий из роликов (data/kits, файлы .tkit) — внутри программы:
 # так они одинаково доступны на Windows, Linux и macOS. Данные уже сжаты, повторно не сжимаем.
 qt_add_big_resources(GUI_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/../../data/kits/kits.qrc OPTIONS --no-compress)
 

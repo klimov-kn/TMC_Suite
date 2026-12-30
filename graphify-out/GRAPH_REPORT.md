@@ -1,16 +1,16 @@
 # Graph Report - TMC_Suite_github  (2026-12-30)
 
 ## Corpus Check
-- 703 files · ~1,441,028 words
+- 650 files · ~1,353,968 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 10141 nodes · 22064 edges · 589 communities (440 shown, 149 thin omitted)
-- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 1903 edges (avg confidence: 0.8)
+- 8853 nodes · 19687 edges · 557 communities (410 shown, 147 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 1541 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b487cca4`
+- Built from commit: `f13dc0f8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -257,7 +257,6 @@
 - [[_COMMUNITY_Community 240|Community 240]]
 - [[_COMMUNITY_Community 241|Community 241]]
 - [[_COMMUNITY_Community 242|Community 242]]
-- [[_COMMUNITY_Community 243|Community 243]]
 - [[_COMMUNITY_Community 244|Community 244]]
 - [[_COMMUNITY_Community 245|Community 245]]
 - [[_COMMUNITY_Community 246|Community 246]]
@@ -359,6 +358,7 @@
 - [[_COMMUNITY_Community 342|Community 342]]
 - [[_COMMUNITY_Community 343|Community 343]]
 - [[_COMMUNITY_Community 348|Community 348]]
+- [[_COMMUNITY_Community 361|Community 361]]
 - [[_COMMUNITY_Community 362|Community 362]]
 - [[_COMMUNITY_Community 363|Community 363]]
 - [[_COMMUNITY_Community 364|Community 364]]
@@ -453,29 +453,13 @@
 - [[_COMMUNITY_Community 453|Community 453]]
 - [[_COMMUNITY_Community 454|Community 454]]
 - [[_COMMUNITY_Community 455|Community 455]]
-- [[_COMMUNITY_Community 456|Community 456]]
-- [[_COMMUNITY_Community 457|Community 457]]
-- [[_COMMUNITY_Community 458|Community 458]]
-- [[_COMMUNITY_Community 459|Community 459]]
 - [[_COMMUNITY_Community 460|Community 460]]
 - [[_COMMUNITY_Community 461|Community 461]]
-- [[_COMMUNITY_Community 462|Community 462]]
-- [[_COMMUNITY_Community 463|Community 463]]
-- [[_COMMUNITY_Community 464|Community 464]]
-- [[_COMMUNITY_Community 465|Community 465]]
 - [[_COMMUNITY_Community 466|Community 466]]
-- [[_COMMUNITY_Community 467|Community 467]]
-- [[_COMMUNITY_Community 468|Community 468]]
 - [[_COMMUNITY_Community 469|Community 469]]
 - [[_COMMUNITY_Community 470|Community 470]]
-- [[_COMMUNITY_Community 471|Community 471]]
 - [[_COMMUNITY_Community 472|Community 472]]
 - [[_COMMUNITY_Community 473|Community 473]]
-- [[_COMMUNITY_Community 474|Community 474]]
-- [[_COMMUNITY_Community 475|Community 475]]
-- [[_COMMUNITY_Community 476|Community 476]]
-- [[_COMMUNITY_Community 477|Community 477]]
-- [[_COMMUNITY_Community 478|Community 478]]
 - [[_COMMUNITY_Community 479|Community 479]]
 - [[_COMMUNITY_Community 480|Community 480]]
 - [[_COMMUNITY_Community 481|Community 481]]
@@ -487,11 +471,8 @@
 - [[_COMMUNITY_Community 487|Community 487]]
 - [[_COMMUNITY_Community 488|Community 488]]
 - [[_COMMUNITY_Community 489|Community 489]]
-- [[_COMMUNITY_Community 490|Community 490]]
 - [[_COMMUNITY_Community 491|Community 491]]
 - [[_COMMUNITY_Community 492|Community 492]]
-- [[_COMMUNITY_Community 493|Community 493]]
-- [[_COMMUNITY_Community 494|Community 494]]
 - [[_COMMUNITY_Community 495|Community 495]]
 - [[_COMMUNITY_Community 496|Community 496]]
 - [[_COMMUNITY_Community 497|Community 497]]
@@ -510,10 +491,6 @@
 - [[_COMMUNITY_Community 510|Community 510]]
 - [[_COMMUNITY_Community 511|Community 511]]
 - [[_COMMUNITY_Community 512|Community 512]]
-- [[_COMMUNITY_Community 513|Community 513]]
-- [[_COMMUNITY_Community 514|Community 514]]
-- [[_COMMUNITY_Community 515|Community 515]]
-- [[_COMMUNITY_Community 516|Community 516]]
 - [[_COMMUNITY_Community 517|Community 517]]
 - [[_COMMUNITY_Community 518|Community 518]]
 - [[_COMMUNITY_Community 519|Community 519]]
@@ -531,14 +508,12 @@
 - [[_COMMUNITY_Community 531|Community 531]]
 - [[_COMMUNITY_Community 532|Community 532]]
 - [[_COMMUNITY_Community 533|Community 533]]
-- [[_COMMUNITY_Community 534|Community 534]]
 - [[_COMMUNITY_Community 535|Community 535]]
 - [[_COMMUNITY_Community 536|Community 536]]
 - [[_COMMUNITY_Community 537|Community 537]]
 - [[_COMMUNITY_Community 538|Community 538]]
 - [[_COMMUNITY_Community 539|Community 539]]
 - [[_COMMUNITY_Community 540|Community 540]]
-- [[_COMMUNITY_Community 541|Community 541]]
 - [[_COMMUNITY_Community 542|Community 542]]
 - [[_COMMUNITY_Community 543|Community 543]]
 - [[_COMMUNITY_Community 544|Community 544]]
@@ -551,68 +526,61 @@
 - [[_COMMUNITY_Community 551|Community 551]]
 - [[_COMMUNITY_Community 552|Community 552]]
 - [[_COMMUNITY_Community 553|Community 553]]
-- [[_COMMUNITY_Community 554|Community 554]]
 - [[_COMMUNITY_Community 555|Community 555]]
-- [[_COMMUNITY_Community 556|Community 556]]
 - [[_COMMUNITY_Community 557|Community 557]]
 - [[_COMMUNITY_Community 558|Community 558]]
 - [[_COMMUNITY_Community 559|Community 559]]
 - [[_COMMUNITY_Community 560|Community 560]]
 - [[_COMMUNITY_Community 561|Community 561]]
 - [[_COMMUNITY_Community 562|Community 562]]
-- [[_COMMUNITY_Community 563|Community 563]]
 - [[_COMMUNITY_Community 564|Community 564]]
-- [[_COMMUNITY_Community 565|Community 565]]
 - [[_COMMUNITY_Community 566|Community 566]]
 - [[_COMMUNITY_Community 567|Community 567]]
 - [[_COMMUNITY_Community 568|Community 568]]
 - [[_COMMUNITY_Community 569|Community 569]]
 - [[_COMMUNITY_Community 570|Community 570]]
-- [[_COMMUNITY_Community 571|Community 571]]
 - [[_COMMUNITY_Community 573|Community 573]]
-- [[_COMMUNITY_Community 574|Community 574]]
-- [[_COMMUNITY_Community 575|Community 575]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `QLatin1String` - 204 edges
-2. `QFileInfo` - 151 edges
-3. `AfxGetApp()` - 77 edges
-4. `validate()` - 65 edges
-5. `UpdateData()` - 62 edges
-6. `TestTmcgrout` - 54 edges
-7. `Lang` - 51 edges
-8. `GetDocument()` - 51 edges
-9. `QHBoxLayout` - 50 edges
-10. `GetDocument()` - 49 edges
+1. `QLatin1String` - 174 edges
+2. `QFileInfo` - 140 edges
+3. `AfxGetApp()` - 73 edges
+4. `UpdateData()` - 62 edges
+5. `GetDocument()` - 51 edges
+6. `QHBoxLayout` - 50 edges
+7. `GetDocument()` - 49 edges
+8. `GetDocument()` - 49 edges
+9. `GetDlgItem()` - 48 edges
+10. `validate()` - 46 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `curveColors()` --calls--> `TmcPenColor()`  [INFERRED]
-  tests/tst_tmc_dn.cpp → src/compat/mfc_gdi.cpp
-- `faultDistance()` --calls--> `AfxGetApp()`  [INFERRED]
-  tests/tst_tmcgrout.cpp → src/compat/tmc_mfc_doc.cpp
-- `menuSwitchesView()` --calls--> `AfxGetApp()`  [INFERRED]
-  tests/tst_tmcgrout.cpp → src/compat/tmc_mfc_doc.cpp
-- `openAllFrequencies()` --calls--> `Content`  [INFERRED]
-  tests/tst_tmc_dn.cpp → src/gui_common/fullscreen.cpp
-- `markersLayout()` --calls--> `settle()`  [INFERRED]
-  tests/tst_tmcgrout.cpp → src/tpl_designer/src/gui/focuswindow.cpp
+- `setActive()` --calls--> `m_content`  [INFERRED]
+  src/gui_common/fullscreen.cpp → src/compat/mfc_dialog.cpp
+- `OnButtonsource()` --calls--> `UpdateData()`  [INFERRED]
+  src/viewers/DiaNapGr/cDeviation.cpp → src/compat/mfc_dialog.cpp
+- `OnButtondistramplfaza()` --calls--> `UpdateData()`  [INFERRED]
+  src/viewers/DiaNapGr/DeviatDirPat.cpp → src/compat/mfc_dialog.cpp
+- `OnButtonrequrdirectpattern()` --calls--> `UpdateData()`  [INFERRED]
+  src/viewers/DiaNapGr/DeviatDirPat.cpp → src/compat/mfc_dialog.cpp
+- `OnChangeSfiledelet()` --calls--> `UpdateData()`  [INFERRED]
+  src/viewers/DiaNapGr/DialogTtoS.cpp → src/compat/mfc_dialog.cpp
 
 ## Import Cycles
 - None detected.
 
-## Communities (589 total, 149 thin omitted)
+## Communities (557 total, 147 thin omitted)
 
 ### Community 0 - "Community 0"
 Cohesion: 0.12
 Nodes (29): scale(), cancelDrawing(), finishChain(), GeometryView(), keyPressEvent(), leaveEvent(), niceGridStep(), render() (+21 more)
 
 ### Community 1 - "Community 1"
-Cohesion: 0.07
-Nodes (79): CheckFinite(), DeleteData(), DeleteDielArray(), DeleteNodeArray(), DeleteOutputFile(), DistributionIntegrated(), ExportToDirectionalPatter(), GetErrorMessage() (+71 more)
+Cohesion: 0.13
+Nodes (31): DeleteOutputFile(), GetFieldFlag(), GetOutput(), GetSinchronizationFieldOutput(), GetSoundEffect(), GetTopologyFlag(), IsDataInit(), IsFieldFileRead() (+23 more)
 
 ### Community 2 - "Community 2"
-Cohesion: 0.15
-Nodes (37): CTMCGROUTDoc, UINT_PTR, GetDocument(), GetXAxiesUnit(), OnConfigColorAxis(), OnConfigColorBackground(), OnConfigColorGraphics(), OnConfigColorGrid() (+29 more)
+Cohesion: 0.13
+Nodes (34): CTMCGROUTDoc, UINT_PTR, GetDocument(), GetXAxiesUnit(), OnConfigColorAxis(), OnConfigColorBackground(), OnConfigColorGraphics(), OnConfigColorGrid() (+26 more)
 
 ### Community 3 - "Community 3"
 Cohesion: 0.07
@@ -623,56 +591,56 @@ Cohesion: 0.12
 Nodes (35): exactValues(), FieldDocument(), fieldPathForTopology(), fileAttributes(), fileName(), frame(), frameBytes(), loadFrame() (+27 more)
 
 ### Community 5 - "Community 5"
-Cohesion: 0.06
-Nodes (63): CDialog, AddPage(), AfxMessageBox(), ApplyPages(), asTree(), CColorDialog(), CDialog(), CFileDialog() (+55 more)
+Cohesion: 0.05
+Nodes (75): AfxMessageBox(), ApplyPages(), asTree(), CColorDialog(), CDialog(), CFileDialog(), CFontDialog(), controlName() (+67 more)
 
 ### Community 6 - "Community 6"
-Cohesion: 0.32
-Nodes (17): aboutText(), architectureName(), decorate(), decorateRaw(), findManual(), makeChip(), makeLabel(), manualPath() (+9 more)
+Cohesion: 0.31
+Nodes (17): aboutText(), architectureName(), decorate(), decorateRaw(), findManual(), kTextMute(), makeChip(), makeLabel() (+9 more)
 
 ### Community 7 - "Community 7"
-Cohesion: 0.15
-Nodes (43): areaPoints(), boundsOf(), boxInterior(), y, checkFilling(), checkPlacement(), defaultRecordWindow(), fitRecordWindow() (+35 more)
+Cohesion: 0.16
+Nodes (41): areaPoints(), boundsOf(), boxInterior(), y, checkFilling(), checkPlacement(), formulaVaries(), hasConcentration() (+33 more)
 
 ### Community 8 - "Community 8"
 Cohesion: 0.06
 Nodes (72): apply(), loadFonts(), monoFont(), styleSheet(), uiFont(), appIcon(), apply(), commandIcon() (+64 more)
 
 ### Community 9 - "Community 9"
-Cohesion: 0.06
-Nodes (82): addButtons(), collapseIssues(), escape(), report(), setIssues(), setLead(), withoutLine(), askToSave() (+74 more)
+Cohesion: 0.07
+Nodes (71): askToSave(), buildGeometryPage(), buildOutputPage(), buildRunPlanPage(), buildSetupPage(), buildSummaryPage(), buildToolPalette(), collectFreqs() (+63 more)
 
 ### Community 10 - "Community 10"
-Cohesion: 0.06
-Nodes (84): addLineGeometry(), advanceWave(), applyCamera(), applySettings(), arrow(), drawCutoff(), drawHaloText(), drawLabelsSprite() (+76 more)
+Cohesion: 0.08
+Nodes (56): advanceWave(), applyCamera(), applySettings(), arrow(), epsAvailable(), epsUnavailableReason(), fieldColor(), fieldLevels() (+48 more)
 
 ### Community 11 - "Community 11"
-Cohesion: 0.19
-Nodes (23): ChooseString(), ChooseString1(), read_S_matrix_element(), read_S_matrix_element_CST(), read_S_matrix_element_HFSS(), SMatrixElementCST_FreqArray(), SMatrixElementCST_FreqArrayAllocation(), SMatrixElementCST_FreqArrayCalculation() (+15 more)
+Cohesion: 0.25
+Nodes (20): ChooseString(), ChooseString1(), read_S_matrix_element(), read_S_matrix_element_CST(), read_S_matrix_element_HFSS(), SMatrixElementCST_FreqArray(), SMatrixElementCST_FreqArrayAllocation(), SMatrixElementCST_FreqArrayCalculation() (+12 more)
 
 ### Community 12 - "Community 12"
-Cohesion: 0.04
-Nodes (63): DoDataExchange(), GetDlgItem(), UpdateData(), CWndCtrl, DoModal(), OnGrParamColor(), OnInitDialog(), OnOK() (+55 more)
+Cohesion: 0.06
+Nodes (54): GetDlgItem(), UpdateData(), CWndCtrl, DoModal(), OnGrParamColor(), OnInitDialog(), OnOK(), OnPaint() (+46 more)
 
 ### Community 13 - "Community 13"
 Cohesion: 0.05
 Nodes (40): CalculateDiagrNapr(), CalculateField(), CalculateField_ForKip(), CopyIzlSector(), DeleteAngle(), DeleteData(), GetKip(), GetKip_dB() (+32 more)
 
 ### Community 14 - "Community 14"
-Cohesion: 0.09
-Nodes (20): Dump(), GetExternEditorName(), GetExternViewer(), GetExternViewerDirectPat(), GetExternViewerField(), GetExternViewerSmatrix(), OnCloseDocument(), Serialize() (+12 more)
+Cohesion: 0.07
+Nodes (44): CanCloseFrame(), CreatProc(), Dump(), GetExternEditorName(), GetExternViewer(), GetExternViewerDirectPat(), GetExternViewerField(), GetExternViewerSmatrix() (+36 more)
 
 ### Community 15 - "Community 15"
-Cohesion: 0.08
-Nodes (25): Dump(), GetErrorMessage(), GetExternEditorName(), GetExternViewer(), GetExternViewerDirectPat(), GetExternViewerField(), GetExternViewerSmatrix(), OnCloseDocument() (+17 more)
+Cohesion: 0.06
+Nodes (49): CanCloseFrame(), CreatProc(), Dump(), GetErrorMessage(), GetExternEditorName(), GetExternViewer(), GetExternViewerDirectPat(), GetExternViewerField() (+41 more)
 
 ### Community 16 - "Community 16"
 Cohesion: 0.08
 Nodes (54): BUFFER, MACROS, def_macro_message(), def_main_macdef(), def_main_macro(), def_separ_mac_name(), def_set_formal_param(), def_subst_mac() (+46 more)
 
 ### Community 17 - "Community 17"
-Cohesion: 0.08
-Nodes (58): BOOL, CString, CTmcLibError, CTmcRTH_IndanParam, FILE, function, _real, TmcIdx (+50 more)
+Cohesion: 0.11
+Nodes (19): BOOL, CString, AddPath(), bIsFieldDistr(), bIsItegratedInMemory(), BorderGeometry(), CFieldIntegrated(), DeleteData() (+11 more)
 
 ### Community 18 - "Community 18"
 Cohesion: 0.12
@@ -683,28 +651,28 @@ Cohesion: 0.08
 Nodes (56): CBrush, CGdiObject, applyFont(), applyPen(), Attach(), darkThemed(), deviceX(), deviceY() (+48 more)
 
 ### Community 20 - "Community 20"
-Cohesion: 0.06
-Nodes (56): cl_device_id, cl_device_info, TmcIdealGpu(), TmcOclDevStr(), TmcOclErr(), TmcOclListGpus(), Arg(), Check() (+48 more)
+Cohesion: 0.05
+Nodes (60): cl_device_id, cl_device_info, TmcIdealGpu(), TmcOclDevStr(), TmcOclErr(), TmcOclListGpus(), Arg(), Check() (+52 more)
 
 ### Community 21 - "Community 21"
-Cohesion: 0.05
-Nodes (34): AfxMessageBox(), CString(), AssertValid(), CArchive(), CCmdUI(), CDocument(), CDumpContext(), CException() (+26 more)
+Cohesion: 0.10
+Nodes (11): AfxMessageBox(), CString(), Left(), Mid(), Replace(), Right(), tmc_cstr_dup(), tmc_message_handler_slot() (+3 more)
 
 ### Community 22 - "Community 22"
 Cohesion: 0.07
-Nodes (52): from(), plasmaPeak(), profileFloor(), profileFormula(), activePorts(), atSignalStep(), bounds(), distToSegment() (+44 more)
+Nodes (64): checkFileSignal(), checkFormulaPulse(), checkModes(), densestFreq(), portWindow(), validate(), validateByFreq(), shapeEpsAt() (+56 more)
 
 ### Community 23 - "Community 23"
 Cohesion: 0.07
 Nodes (36): ConsoleInit(), ConsolePrint(), ConsoleReportResult(), GetMainFramePointer__(), GetRunExitCode(), IsAutoRun(), IsBatchRun(), IsDemoRun() (+28 more)
 
 ### Community 24 - "Community 24"
-Cohesion: 0.08
-Nodes (55): DestroyWindow(), Dump(), GetDocument(), OnConfigColorBackGround(), OnConfigDirectionalpattern(), OnConfigEditor(), OnConfigFormatOutputDataFile(), OnConfigSetup() (+47 more)
+Cohesion: 0.10
+Nodes (48): GetDocument(), OnConfigColorBackGround(), OnConfigDirectionalpattern(), OnConfigEditor(), OnConfigFormatOutputDataFile(), OnConfigSetup(), OnConfigSinchronization(), OnConfigSmatrix() (+40 more)
 
 ### Community 25 - "Community 25"
-Cohesion: 0.08
-Nodes (55): DestroyWindow(), Dump(), GetDocument(), OnConfigColorBackGround(), OnConfigDirectionalpattern(), OnConfigEditor(), OnConfigFormatOutputDataFile(), OnConfigSetup() (+47 more)
+Cohesion: 0.10
+Nodes (46): GetDocument(), OnConfigColorBackGround(), OnConfigDirectionalpattern(), OnConfigEditor(), OnConfigFormatOutputDataFile(), OnConfigSinchronization(), OnConfigSmatrix(), OnConfigSound() (+38 more)
 
 ### Community 26 - "Community 26"
 Cohesion: 0.09
@@ -715,52 +683,52 @@ Cohesion: 0.07
 Nodes (36): ConsoleInit(), ConsolePrint(), ConsoleReportResult(), GetMainFramePointer__(), GetRunExitCode(), IsAutoRun(), IsBatchRun(), IsDemoRun() (+28 more)
 
 ### Community 28 - "Community 28"
-Cohesion: 0.07
-Nodes (101): ampExpression(), argsFor(), buildBlocks(), carriesConcentration(), Combo, exciter, title, variant (+93 more)
+Cohesion: 0.10
+Nodes (82): ampExpression(), argsFor(), buildBlocks(), carriesConcentration(), Combo, exciter, title, variant (+74 more)
 
 ### Community 29 - "Community 29"
-Cohesion: 0.09
-Nodes (42): AcceptOwnWrite(), AddGraphicsInDoc(), AngleRange(), CalcNDirInPathName(), del_bl2(), del_bl3(), DocFileNewData(), Dump() (+34 more)
+Cohesion: 0.08
+Nodes (47): AcceptOwnWrite(), AddGraphicsInDoc(), AngleRange(), CalcNDirInPathName(), CreatProc(), del_bl2(), del_bl3(), DocFileDelData() (+39 more)
 
 ### Community 30 - "Community 30"
 Cohesion: 0.15
 Nodes (22): CColorDialog(), CComboBox(), CDataExchange(), CDialog(), CFileDialog(), CFontDialog(), CFormView(), CFrameWnd() (+14 more)
 
 ### Community 31 - "Community 31"
-Cohesion: 0.10
-Nodes (50): markerInterval(), showReflections(), showResonances(), showSensorArc(), showSensorPulse(), showSensors(), showSpectrogram(), showSpectrum() (+42 more)
+Cohesion: 0.14
+Nodes (41): markerInterval(), showReflections(), showResonances(), showSensorArc(), showSensorPulse(), showSensors(), showSpectrogram(), showSpectrum() (+33 more)
 
 ### Community 32 - "Community 32"
-Cohesion: 0.15
-Nodes (23): configPath(), CreateProcess(), executableDirectory(), GetProfileInt(), GetProfileString(), iniRead(), iniSave(), isExecutable() (+15 more)
+Cohesion: 0.09
+Nodes (41): CloseHandle(), CompareFileTime(), configPath(), CreateFile(), CreateProcess(), executableDirectory(), FileTimeHandle, valid (+33 more)
 
 ### Community 33 - "Community 33"
-Cohesion: 0.11
-Nodes (55): AfxGetApp(), CWinApp, FamilyFile, FaultCurve, createPhaseChoice(), dataFiles(), elementCurves(), elementSettings() (+47 more)
+Cohesion: 0.16
+Nodes (39): AfxGetApp(), CWinApp, createPhaseChoice(), elementSettings(), inputWidth(), showBalance(), showFamily(), showFault() (+31 more)
 
 ### Community 34 - "Community 34"
 Cohesion: 0.05
-Nodes (106): BOOL, CCmdUI, CDC, CDumpContext, CPoint, CPrintInfo, CREATESTRUCT, CRect (+98 more)
+Nodes (107): BOOL, CCmdUI, CDC, CDumpContext, CPoint, CPrintInfo, CREATESTRUCT, CRect (+99 more)
 
 ### Community 35 - "Community 35"
-Cohesion: 0.10
-Nodes (41): BOOL, CArchive, CDumpContext, _complex, CTMCGROUTDoc(), AddGraphicsInDoc(), CalcNDirInPathName(), CreatProc() (+33 more)
+Cohesion: 0.09
+Nodes (42): BOOL, CArchive, CDumpContext, _complex, CTMCGROUTDoc(), AddGraphicsInDoc(), CalcNDirInPathName(), CreatProc() (+34 more)
 
 ### Community 36 - "Community 36"
 Cohesion: 0.14
 Nodes (36): BOOL, CString, CTmcLibError, _real, TmcIdx, CalcnNodeGlobal(), CalcnNodeGlobalFM(), CalcnX() (+28 more)
 
 ### Community 37 - "Community 37"
-Cohesion: 0.09
-Nodes (69): readTplFileText(), applyMaterial(), applyPlasma(), buildStep(), collectBlockLabels(), collectVariantTitles(), commonPrefix(), Ctx (+61 more)
+Cohesion: 0.12
+Nodes (49): readTplFileText(), applyMaterial(), applyPlasma(), collectBlockLabels(), collectVariantTitles(), commonPrefix(), deleteComment(), expandMacros() (+41 more)
 
 ### Community 38 - "Community 38"
-Cohesion: 0.10
-Nodes (38): BOOL, CArchive, CDumpContext, _complex, CString, CTMCGROUTDoc(), AddGraphicsInDoc(), CalcNDirInPathName() (+30 more)
+Cohesion: 0.08
+Nodes (46): rgb, CPlanRT_HView(), CPlanRT_HView(), CWnd, CTmcGrParColTypWid(), BOOL, CArchive, CDumpContext (+38 more)
 
 ### Community 39 - "Community 39"
-Cohesion: 0.07
-Nodes (70): signalHeader(), formatBytes(), ramEstimate(), cyclePos(), gaussCenter(), hasFileSignal(), kernelTimeStep(), num() (+62 more)
+Cohesion: 0.12
+Nodes (43): cyclePos(), gaussCenter(), hasFileSignal(), kernelTimeStep(), num(), parseSigMarker(), parseSigPoints(), parseSigTones() (+35 more)
 
 ### Community 40 - "Community 40"
 Cohesion: 0.06
@@ -775,24 +743,24 @@ Cohesion: 0.09
 Nodes (42): ctrl(), DDV_MaxChars(), DDV_MinMaxDouble(), DDV_MinMaxInt(), DDX_Check(), DDX_Control(), DDX_Radio(), DDX_Text() (+34 more)
 
 ### Community 43 - "Community 43"
-Cohesion: 0.16
-Nodes (21): CalculatedXYCenter(), dAmplitude(), DeleteData(), DeleteSignalData(), dFaza(), dSignalFromFile(), ExciteInputs(), ExciteInputs1() (+13 more)
+Cohesion: 0.32
+Nodes (14): CalculatedXYCenter(), dAmplitude(), dFaza(), dSignalFromFile(), ExciteInputs(), ExciteInputs1(), ExciteMux(), OutputUpUo() (+6 more)
 
 ### Community 44 - "Community 44"
-Cohesion: 0.05
-Nodes (79): Accept, FormulaHint, badBracket(), bracketPlace(), Ch, at, c, call (+71 more)
+Cohesion: 0.07
+Nodes (73): Accept, FormulaHint, badBracket(), bracketPlace(), Ch, at, c, call (+65 more)
 
 ### Community 45 - "Community 45"
-Cohesion: 0.16
-Nodes (20): GetFieldFlag(), GetOutput(), GetSinchronizationFieldOutput(), GetSoundEffect(), GetTopologyFlag(), IsDataInit(), IsFieldFileRead(), IsReadData() (+12 more)
+Cohesion: 0.12
+Nodes (31): DeleteOutputFile(), GetFieldFlag(), GetOutput(), GetSinchronizationFieldOutput(), GetSoundEffect(), GetTopologyFlag(), IsDataInit(), IsFieldFileRead() (+23 more)
 
 ### Community 46 - "Community 46"
-Cohesion: 0.06
-Nodes (46): devicePoint(), flushPendingStatus(), hostGetClientRect(), hostInvalidate(), hostKillTimer(), hostMessageBox(), hostScrollPosition(), hostScrollToPosition() (+38 more)
+Cohesion: 0.07
+Nodes (41): devicePoint(), flushPendingStatus(), hostGetClientRect(), hostInvalidate(), hostKillTimer(), hostMessageBox(), hostScrollPosition(), hostScrollToPosition() (+33 more)
 
 ### Community 47 - "Community 47"
-Cohesion: 0.10
-Nodes (49): epsFileBytes(), epsGridFor(), epsValues(), nodeWeight(), numberLine(), readEpsHeader(), readEpsValues(), epsVariables() (+41 more)
+Cohesion: 0.16
+Nodes (31): buildEpsTab(), buildSignalTab(), clear(), epsGrid(), loadTable(), mmText(), openEpsFile(), openSignalFile() (+23 more)
 
 ### Community 48 - "Community 48"
 Cohesion: 0.15
@@ -803,36 +771,36 @@ Cohesion: 0.06
 Nodes (32): sEpsFastJob, dDelta, dFImax, dFImin, dRRmax, dRRmin, nCancel, nCount (+24 more)
 
 ### Community 50 - "Community 50"
-Cohesion: 0.17
-Nodes (32): settleTime(), addWaveguides(), buildBend(), buildFilter(), buildIris(), buildLoad(), buildPost(), buildSection() (+24 more)
+Cohesion: 0.16
+Nodes (33): addWaveguides(), buildBend(), buildFilter(), buildIris(), buildLoad(), buildPost(), buildSection(), buildStep() (+25 more)
 
 ### Community 51 - "Community 51"
 Cohesion: 0.11
-Nodes (38): Entry, buildFor(), currentSample(), esc(), group(), kernelText(), onDeleteUser(), onOpen() (+30 more)
+Nodes (37): Entry, buildFor(), currentSample(), esc(), group(), kernelText(), onDeleteUser(), onOpen() (+29 more)
 
 ### Community 52 - "Community 52"
 Cohesion: 0.06
 Nodes (31): sEpsFastJob, dDelta, dFImax, dFImin, dRRmax, dRRmin, nCancel, nCount (+23 more)
 
 ### Community 53 - "Community 53"
-Cohesion: 0.12
-Nodes (38): chooseDelta(), ghz(), addMedia(), buildAirfoil(), buildCoated(), buildColumn(), buildCylinder(), buildEpsFile() (+30 more)
+Cohesion: 0.18
+Nodes (30): chooseDelta(), ghz(), settleTime(), buildAirfoil(), buildCoated(), buildColumn(), buildCylinder(), buildEpsFile() (+22 more)
 
 ### Community 54 - "Community 54"
-Cohesion: 0.06
-Nodes (63): CheckReport, cl_command_queue, cl_context, cl_mem_flags, cl_program, bitExactCheck(), clErr(), cpuPass() (+55 more)
+Cohesion: 0.16
+Nodes (27): bitExactCheck(), clErr(), cpuPass(), cpuPassRows(), cpuSpeed(), cpuThreadsForCalc(), driverAdvice(), enumerateDevices() (+19 more)
 
 ### Community 55 - "Community 55"
 Cohesion: 0.07
 Nodes (34): 07.10.2026 — дефекты 20–21, [1.0.0] — 2026-07-30, [1.3.0] — 2026-10-29, 23.10.2026 — дефекты 22–46, 24–25.10.2026 — дефекты 47–127, 26.10.2026 — дефекты 128–154, 29.10.2026 — дефекты 155–189, 30.09.2026 — дефект 19 (+26 more)
 
 ### Community 56 - "Community 56"
-Cohesion: 0.14
-Nodes (29): Beep(), SetScrollSizes(), OnConfigSoundMelody(), OnInitialUpdate(), BeepAllEnd(), BeepStepEnd(), GetMelody1(), GetMelody1Interval() (+21 more)
+Cohesion: 0.12
+Nodes (31): Beep(), SetScrollSizes(), OnConfigSoundMelody(), OnInitialUpdate(), BeepAllEnd(), BeepStepEnd(), GetMelody1(), GetMelody1Interval() (+23 more)
 
 ### Community 57 - "Community 57"
-Cohesion: 0.11
-Nodes (42): accept(), buildUi(), drawHandle(), edge(), fillRecentRow(), hexOf(), kAccent(), kBg() (+34 more)
+Cohesion: 0.12
+Nodes (39): buildUi(), drawHandle(), edge(), fillRecentRow(), hexOf(), kAccent(), kBg(), kBg2() (+31 more)
 
 ### Community 58 - "Community 58"
 Cohesion: 0.12
@@ -843,8 +811,8 @@ Cohesion: 0.12
 Nodes (27): ChangeGraphicsPar(), DoDataExchange(), GetGraphParam(), OnColorLevelAutoSet(), OnColorLevelAutoSet10(), OnColorLevelAutoSet11(), OnColorLevelAutoSet12(), OnColorLevelAutoSet13() (+19 more)
 
 ### Community 60 - "Community 60"
-Cohesion: 0.09
-Nodes (31): CWnd, CDialogDoc(), class, CDataExchange, CWnd, TMC_GR_DOC1, CTmcGroutColorGraphDialog(), CTMCGROUTApp() (+23 more)
+Cohesion: 0.12
+Nodes (27): CDataExchange, CWnd, TMC_GR_DOC1, CTmcGroutColorGraphDialog(), ChangeGraphicsPar(), DoDataExchange(), GetGraphParam(), OnColorLevelAutoSet() (+19 more)
 
 ### Community 61 - "Community 61"
 Cohesion: 0.12
@@ -855,8 +823,8 @@ Cohesion: 0.17
 Nodes (26): accept(), checkLine(), ComputeDialog(), dialogStyle(), esc(), fastestPassedGpu(), fillDeviceCombo(), fillTable() (+18 more)
 
 ### Community 63 - "Community 63"
-Cohesion: 0.05
-Nodes (44): dropPaddingPoints(), foldFreqTables(), FreqCollector, m_single, m_table, m_varies, RawOutput, fields (+36 more)
+Cohesion: 0.09
+Nodes (30): buildStep(), dropPaddingPoints(), foldFreqTables(), FreqCollector, m_single, m_table, m_varies, RawStep (+22 more)
 
 ### Community 64 - "Community 64"
 Cohesion: 0.23
@@ -864,59 +832,59 @@ Nodes (26): AllocSArray(), AllocTArray(), CalcNInput(), CalcNPoint(), CTmcSMatri
 
 ### Community 65 - "Community 65"
 Cohesion: 0.06
-Nodes (20): ChartWidget(), tpl(), MeshView(), QWidget, class, WelcomePanel(), class, MainWindow() (+12 more)
+Nodes (22): ChartWidget(), ComparePreview, m_hoverWas, m_now, m_was, onRevert, MeshView(), QWidget (+14 more)
 
 ### Community 66 - "Community 66"
 Cohesion: 0.23
 Nodes (26): BOOL, _complex, CString, AllocSArray(), AllocTArray(), CalcNInput(), CalcNPoint(), CTmcSMatrix() (+18 more)
 
 ### Community 67 - "Community 67"
-Cohesion: 0.06
-Nodes (68): acrossText(), antennaText(), block(), Channel, a0, a1, alongX, from (+60 more)
+Cohesion: 0.09
+Nodes (55): acrossText(), antennaText(), block(), Channel, a0, a1, alongX, from (+47 more)
 
 ### Community 68 - "Community 68"
-Cohesion: 0.05
-Nodes (81): colorAt(), colorsFromString(), colorsToString(), defaults(), image(), kindKey(), kindOf(), layerFromString() (+73 more)
+Cohesion: 0.17
+Nodes (25): ParametersContext, function, LayerSettings, QColor, QDoubleSpinBox, QLineEdit, QPixmap, QWidget (+17 more)
 
 ### Community 69 - "Community 69"
-Cohesion: 0.08
-Nodes (23): CPlanRT_HApp(), OnInitDialog(), OnRefresh(), ShowReport(), DoDataExchange(), OnOK(), OnTmcblockbuttonnext(), OnTmcblockbuttonprev() (+15 more)
+Cohesion: 0.10
+Nodes (16): CPlanRT_HApp(), OnInitDialog(), OnRefresh(), ShowReport(), DoDataExchange(), class, BOOL, CWnd (+8 more)
 
 ### Community 70 - "Community 70"
-Cohesion: 0.09
-Nodes (50): activeDocument(), closeEvent(), createMenus(), createStatusBar(), createToolBar(), dispatch(), followField(), launchTplDesigner() (+42 more)
+Cohesion: 0.10
+Nodes (47): QFileInfo, main(), restoreShellKeys(), seedViewerDefaults(), activeDocument(), closeEvent(), createMenus(), createStatusBar() (+39 more)
 
 ### Community 71 - "Community 71"
 Cohesion: 0.16
 Nodes (25): addAntennas(), buildArray(), buildHorn(), buildLensHorn(), buildOpenWg(), buildReflector(), Feed, a (+17 more)
 
 ### Community 72 - "Community 72"
-Cohesion: 0.21
-Nodes (14): defaultWaveguide(), eia(), fc10(), gost(), makeSubstrates(), makeWaveguides(), substrateChoices(), waveguideChoices() (+6 more)
+Cohesion: 0.13
+Nodes (21): addMedia(), helpOpen(), helpTem(), stdIndex(), stdParam(), defaultWaveguide(), eia(), fc10() (+13 more)
 
 ### Community 73 - "Community 73"
 Cohesion: 0.19
 Nodes (26): BOOL, _complex, CString, ApplyWindow(), CTmcWideband(), DeleteData(), DetectSignalKind(), FindFrequencies() (+18 more)
 
 ### Community 74 - "Community 74"
-Cohesion: 0.11
-Nodes (22): GetClientRect(), GetDeviceScrollPosition(), HostDpiDevice, dpiX, dpiY, Invalidate(), InvalidateRect(), MessageBox() (+14 more)
+Cohesion: 0.10
+Nodes (23): GetClientRect(), GetDeviceScrollPosition(), HostDpiDevice, dpiX, dpiY, Invalidate(), InvalidateRect(), MessageBox() (+15 more)
 
 ### Community 75 - "Community 75"
 Cohesion: 0.10
 Nodes (29): bounds(), Cell, x, y, z, qHash(), size(), weld() (+21 more)
 
 ### Community 76 - "Community 76"
-Cohesion: 0.08
-Nodes (28): view(), Dictionary, enRu, enRuBare, enRuTpl, loaded, ruEn, ruEnBare (+20 more)
+Cohesion: 0.09
+Nodes (23): view(), Dictionary, enRu, enRuBare, enRuTpl, loaded, ruEn, ruEnBare (+15 more)
 
 ### Community 77 - "Community 77"
-Cohesion: 0.10
-Nodes (20): checkFileSignal(), checkFormulaPulse(), checkModes(), portWindow(), validate(), gridWavelengthError(), portEps(), plural() (+12 more)
+Cohesion: 0.16
+Nodes (24): addLineGeometry(), drawCutoff(), drawHaloText(), drawLabelsSprite(), drawSensors(), Geo, lin, tri (+16 more)
 
 ### Community 78 - "Community 78"
-Cohesion: 0.20
-Nodes (20): add(), clear(), files(), full(), remove(), same(), without(), QLatin1String (+12 more)
+Cohesion: 0.53
+Nodes (9): add(), clear(), files(), full(), remove(), same(), without(), QString (+1 more)
 
 ### Community 79 - "Community 79"
 Cohesion: 0.14
@@ -924,63 +892,63 @@ Nodes (19): BOOL, _complex, CalcNGraphExpession(), CTMCGrExpression(), DeleteDat
 
 ### Community 80 - "Community 80"
 Cohesion: 0.06
-Nodes (66): AxisUnit, ChartLook, addExtreme(), axisUnits(), axisWithUnit(), clearLimits(), clearMarkers(), colorKey() (+58 more)
+Nodes (68): AxisUnit, ChartLook, addExtreme(), axisUnits(), axisWithUnit(), clearLimits(), clearMarkers(), colorKey() (+60 more)
 
 ### Community 81 - "Community 81"
 Cohesion: 0.15
 Nodes (27): sliceProvenance(), axisValue(), chain(), distToSegment(), douglasPeucker(), edgeKey(), normalAxisName(), planeAxes() (+19 more)
 
 ### Community 82 - "Community 82"
-Cohesion: 0.08
-Nodes (17): StatusBarHost, m_owner, BOOL, CPoint, MainWindow, POINT, MenuItem, id (+9 more)
+Cohesion: 0.07
+Nodes (19): MainWindow, MfcQtHost, StatusBarHost, m_owner, main(), BOOL, CPoint, POINT (+11 more)
 
 ### Community 83 - "Community 83"
 Cohesion: 0.22
 Nodes (21): Block, onSave(), setKit(), QJsonValue, kitPicture(), kitReadme(), kitRunCommand(), kitTime() (+13 more)
 
 ### Community 84 - "Community 84"
-Cohesion: 0.19
-Nodes (17): colors, labelMaterial(), labelName(), readStepFile(), Walker, deflection, emptyFaces, faces (+9 more)
+Cohesion: 0.05
+Nodes (61): colors, analyse(), Grid, a, circle, v, makeGrid(), Peak (+53 more)
 
 ### Community 85 - "Community 85"
-Cohesion: 0.20
-Nodes (24): decodeTplBytes(), fromCp1251(), taskBytes(), writeTaskText(), chunkFileNames(), runBat(), runFlags(), runSh() (+16 more)
+Cohesion: 0.22
+Nodes (23): emitChunks(), needsMacro(), signalFileName(), chunkFileNames(), runBat(), runFlags(), runSh(), scriptNames() (+15 more)
 
 ### Community 86 - "Community 86"
 Cohesion: 0.11
-Nodes (29): compile(), eval(), evalEps(), evalExpression(), ExprCompiler, kMaxNesting, kMaxTreeDepth, m_bad (+21 more)
+Nodes (30): compile(), epsVariables(), eval(), evalEps(), evalExpression(), ExprCompiler, kMaxNesting, kMaxTreeDepth (+22 more)
 
 ### Community 87 - "Community 87"
-Cohesion: 0.07
-Nodes (65): Arrival, Centre, accumulate(), analytic(), arcProfile(), arrivals(), band(), crossing() (+57 more)
+Cohesion: 0.11
+Nodes (43): Arrival, Centre, accumulate(), analytic(), arcProfile(), arrivals(), band(), crossing() (+35 more)
 
 ### Community 88 - "Community 88"
-Cohesion: 0.17
-Nodes (21): build(), cover(), cover_field(), eps_back(), eps_block(), field(), fig_png(), fit() (+13 more)
+Cohesion: 0.14
+Nodes (27): binned(), chooseSpan(), envelopeAt(), paintEvent(), paintSpectrum(), paintTime(), paintWaveform(), peakOf() (+19 more)
 
 ### Community 89 - "Community 89"
-Cohesion: 0.12
-Nodes (7): MfcQtHost, TmcStatusHost, BOOL, CPoint, POINT, RECT, SIZE
+Cohesion: 0.08
+Nodes (16): MenuItem, checkable, id, shortcut, TmcQtCloseFrame(), TmcStatusHost, ToolItem, iconName (+8 more)
 
 ### Community 90 - "Community 90"
 Cohesion: 0.15
 Nodes (17): BOOL, _complex, CalcNGraphExpession(), CTMCGrExpression(), DeleteData(), GetCPhase(), GetExpressionValue(), GetExpressionValueK() (+9 more)
 
 ### Community 91 - "Community 91"
-Cohesion: 0.12
-Nodes (29): AFX_THREADPROC, AfxBeginThread(), CWinThread(), DispatchMessage(), GetExitCodeThread(), MfcThread, m_finished, m_owner (+21 more)
+Cohesion: 0.19
+Nodes (20): AfxBeginThread(), CWinThread(), DispatchMessage(), GetExitCodeThread(), MsgWaitForMultipleObjects(), PeekMessage(), qtPriority(), ResumeThread() (+12 more)
 
 ### Community 92 - "Community 92"
-Cohesion: 0.22
-Nodes (18): ReleaseCapture(), SetCapture(), CPoint, CRect, UINT, IvalidateRectView(), LXCordToDoublX(), LYCordToDoublY() (+10 more)
+Cohesion: 0.31
+Nodes (14): CPoint, CRect, UINT, IvalidateRectView(), LXCordToDoublX(), LYCordToDoublY(), OnLButtonDblClk(), OnLButtonDown() (+6 more)
 
 ### Community 93 - "Community 93"
-Cohesion: 0.09
-Nodes (64): chartTickStep(), curveHidden(), curveKey(), dataChanged(), cursorText(), curveNames(), dataAsText(), drawInside() (+56 more)
+Cohesion: 0.10
+Nodes (53): curveHidden(), dataChanged(), onPaper(), cursorText(), curveNames(), drawInside(), findExtreme(), findPoint() (+45 more)
 
 ### Community 94 - "Community 94"
-Cohesion: 0.15
-Nodes (16): CalcNGraphExpession(), CTMCGrExpression(), DeleteData(), GetCPhase(), GetExpressionValue(), GetExpressionValueK(), GetExpressionValueL(), GetExpressionValueSFD() (+8 more)
+Cohesion: 0.11
+Nodes (24): CalcNGraphExpession(), CTMCGrExpression(), DeleteData(), GetCPhase(), GetExpressionValue(), GetExpressionValueK(), GetExpressionValueL(), GetExpressionValueSFD() (+16 more)
 
 ### Community 95 - "Community 95"
 Cohesion: 0.20
@@ -995,20 +963,20 @@ Cohesion: 0.14
 Nodes (39): documentArrays(), documentStamp(), onOpenAllFrequencies(), onOpenEcho(), onOpenFar(), openAllFrequencies(), openEcho(), openFar() (+31 more)
 
 ### Community 98 - "Community 98"
-Cohesion: 0.30
-Nodes (16): finite(), looksBinaryStl(), meshFileFilter(), readAsciiStl(), readBinaryStl(), readMeshFile(), readMtl(), readObj() (+8 more)
+Cohesion: 0.18
+Nodes (24): colorAt(), colorsFromString(), colorsToString(), defaults(), image(), kindKey(), kindOf(), layerFromString() (+16 more)
 
 ### Community 99 - "Community 99"
-Cohesion: 0.10
-Nodes (48): v, applyDelays(), beamDelays(), between(), commonPulse(), correlation(), delaySignal(), focusPeak() (+40 more)
+Cohesion: 0.23
+Nodes (20): beamDelays(), between(), correlation(), focusPeak(), focusValues(), latestFirst(), measuredDelays(), pointDelays() (+12 more)
 
 ### Community 100 - "Community 100"
 Cohesion: 0.16
 Nodes (17): BOOL, CString, CTmcLibError, CTmcRTH_BlockList, CTmcRTH_IndanParam, AddPathForFile(), expr_del_Blanks2(), GetBlockList() (+9 more)
 
 ### Community 101 - "Community 101"
-Cohesion: 0.20
-Nodes (8): BOOL, CDumpContext, CREATESTRUCT, LPCREATESTRUCT, Dump(), OnCreate(), OnDestroy(), PreCreateWindow()
+Cohesion: 0.12
+Nodes (12): CWnd, CDialogDoc(), BOOL, CDumpContext, CREATESTRUCT, LPCREATESTRUCT, class, Dump() (+4 more)
 
 ### Community 102 - "Community 102"
 Cohesion: 0.32
@@ -1016,31 +984,31 @@ Nodes (18): box(), cylinder(), mtl(), obj(), prism(), quad(), single(), stlAscii
 
 ### Community 103 - "Community 103"
 Cohesion: 0.11
-Nodes (18): RawParams, angle, delta, freq, freqToGHz, haveAny, haveTimeUnit, lengthUnit (+10 more)
+Nodes (18): lengthUnitFactor(), RawParams, angle, delta, freq, freqToGHz, haveAny, haveTimeUnit (+10 more)
 
 ### Community 104 - "Community 104"
 Cohesion: 0.11
 Nodes (8): OnFormatdefaultbutton(), OnGrparAxsflag(), OnGrparAysflag(), OnGrparPointflag(), OnInitDialog(), BOOL, CWnd, CTMCGROUTDIALOGView()
 
 ### Community 105 - "Community 105"
-Cohesion: 0.10
-Nodes (53): axisName(), cell(), choice(), choiceKey(), color(), colorize(), createMenu(), dataAsText() (+45 more)
+Cohesion: 0.09
+Nodes (56): axisName(), cell(), choice(), choiceKey(), color(), colorize(), createMenu(), dataAsText() (+48 more)
 
 ### Community 106 - "Community 106"
 Cohesion: 0.13
-Nodes (36): addBuiltins(), addLanguageMenu(), addPair(), applyQtTranslator(), buildSpokenTemplates(), effectiveRussian(), fillTemplate(), Filter (+28 more)
+Nodes (34): addBuiltins(), addLanguageMenu(), addPair(), applyQtTranslator(), buildSpokenTemplates(), effectiveRussian(), fillTemplate(), install() (+26 more)
 
 ### Community 107 - "Community 107"
 Cohesion: 0.12
 Nodes (21): AddCurrentPath(), AddFileEpsExtention(), CalculatedXYCenter(), DeleteData(), DeleteSignalData(), HasMagnetizedWallNodes(), IsFullName(), IsInputBlock() (+13 more)
 
 ### Community 108 - "Community 108"
-Cohesion: 0.15
-Nodes (26): DistributionIntegrated(), OutputnT(), RunBlockNode(), RunBlockNode1(), RunBlockNode2(), RunBlockNode3(), RunExciteInputs(), RunExciteInputs1() (+18 more)
+Cohesion: 0.21
+Nodes (15): DistributionIntegrated(), OutputnT(), RunBlockNode(), RunBlockNode1(), RunBlockNode2(), RunBlockNode3(), RunExciteInputs(), RunExciteInputs1() (+7 more)
 
 ### Community 109 - "Community 109"
-Cohesion: 0.06
-Nodes (42): MatchWindow, TMC_GR_DOC1, vector, continuousPhase(), complex, CTMCGROUTView, MainWindow, QString (+34 more)
+Cohesion: 0.20
+Nodes (25): CheckFinite(), DistributionIntegrated(), ExportToDirectionalPatter(), GetErrorMessage(), GetNStepMax(), IsError(), MuxCheckSettled(), OutputnT() (+17 more)
 
 ### Community 110 - "Community 110"
 Cohesion: 0.07
@@ -1051,28 +1019,28 @@ Cohesion: 0.11
 Nodes (18): PrimSpec, moving, prim, suffix, word, RawBlock, extra, id (+10 more)
 
 ### Community 112 - "Community 112"
-Cohesion: 0.08
-Nodes (21): GradientSlider, m_handle, m_step, m_stops, m_track, m_value, onChange, keyPressEvent() (+13 more)
+Cohesion: 0.09
+Nodes (17): GradientSlider, m_handle, m_step, m_stops, m_track, m_value, SvArea, m_c (+9 more)
 
 ### Community 113 - "Community 113"
-Cohesion: 0.18
-Nodes (9): Swatch, m_anim, m_color, m_hover, m_selected, QAbstractButton, QEnterEvent, QEvent (+1 more)
+Cohesion: 0.15
+Nodes (12): monoFont(), Swatch, m_anim, m_color, m_hover, m_selected, uiFont(), QEnterEvent (+4 more)
 
 ### Community 114 - "Community 114"
-Cohesion: 0.05
-Nodes (23): chart(), namespace(), namespace, QT_END_NAMESPACE, class, CalculatorDialog(), class, Import3DDialog() (+15 more)
+Cohesion: 0.06
+Nodes (21): chart(), namespace(), namespace, QT_END_NAMESPACE, class, CalculatorDialog(), class, Import3DDialog() (+13 more)
 
 ### Community 115 - "Community 115"
-Cohesion: 0.13
-Nodes (12): CPlanRT_HApp(), OnInitDialog(), OnRefresh(), ShowReport(), DoDataExchange(), class, BOOL, CWnd (+4 more)
+Cohesion: 0.11
+Nodes (12): CPlanRT_HApp(), DeleteData(), OnViewBlockInformation(), PrepareData(), DoDataExchange(), GetModel(), class, CWnd (+4 more)
 
 ### Community 116 - "Community 116"
 Cohesion: 0.18
 Nodes (17): QRhiCommandBuffer, QRhiResourceUpdateBatch, FieldRhiView(), size, initialize(), mouseDoubleClickEvent(), mouseMoveEvent(), mousePressEvent() (+9 more)
 
 ### Community 117 - "Community 117"
-Cohesion: 0.22
-Nodes (9): band(), Builder(), db(), freqs(), guideX(), mm(), num(), QString (+1 more)
+Cohesion: 0.16
+Nodes (13): band(), Builder(), db(), done(), freqs(), guideX(), mm(), num() (+5 more)
 
 ### Community 118 - "Community 118"
 Cohesion: 0.18
@@ -1091,24 +1059,24 @@ Cohesion: 0.27
 Nodes (11): buildImportShapes(), centeringShift(), placePoint(), ImportPlacement, BodyChoice, Box, ImportShapes, Mesh (+3 more)
 
 ### Community 122 - "Community 122"
-Cohesion: 0.12
-Nodes (19): Legend(), Data, hatched(), kGrid(), kPattern(), kRam(), minimumSizeHint(), paintEvent() (+11 more)
+Cohesion: 0.18
+Nodes (18): Data, hatched(), kGrid(), kPattern(), kRam(), minimumSizeHint(), paintEvent(), ringSector() (+10 more)
 
 ### Community 123 - "Community 123"
 Cohesion: 0.13
 Nodes (6): TmcInstallDialogs_tmc_dn(), TmcControlName, id, name, tmcInstall(), UINT
 
 ### Community 124 - "Community 124"
-Cohesion: 0.19
-Nodes (10): CTmcTtoS(), DeleteData(), IsError(), MakeSmatrixFromFileT(), SaveSmatrixToFileS(), TtoS(), CWnd, CDialogDoc() (+2 more)
+Cohesion: 0.20
+Nodes (23): classicEpsColors(), classicFieldColors(), cyclicColor(), cyclicImage(), defaultTopologyColor(), fromOklab(), hex(), Lab (+15 more)
 
 ### Community 125 - "Community 125"
 Cohesion: 0.08
 Nodes (50): Apply, ColorScaleSetup, ColorScaleState, createAction(), eventFilter(), add(), changed(), current() (+42 more)
 
 ### Community 126 - "Community 126"
-Cohesion: 0.08
-Nodes (49): at(), empty(), Item, b, eps, n, shape, sigma (+41 more)
+Cohesion: 0.15
+Nodes (21): at(), empty(), Item, b, eps, n, shape, sigma (+13 more)
 
 ### Community 127 - "Community 127"
 Cohesion: 0.27
@@ -1128,19 +1096,19 @@ Nodes (12): load(), mmSpin(), onKindChanged(), onMaterialChanged(), shape(), Sha
 
 ### Community 131 - "Community 131"
 Cohesion: 0.07
-Nodes (41): colorAt(), find(), fromOklab(), fromText(), Lab, a, b, L (+33 more)
+Nodes (64): colorAt(), find(), fromOklab(), fromText(), Lab, a, b, L (+56 more)
 
 ### Community 132 - "Community 132"
 Cohesion: 0.20
 Nodes (15): freqParam(), addMicrostrip2(), addMicrostrip(), buildBranchline(), buildLine(), buildLpf(), buildQwt(), buildStub() (+7 more)
 
 ### Community 133 - "Community 133"
-Cohesion: 0.04
-Nodes (52): Q_OBJECT, QTemporaryDir, TestTmcgrout, coarseStepIsReported, continuousPhase, degenerateData, delayOf, deviationFromLinear (+44 more)
+Cohesion: 0.12
+Nodes (19): cl_command_queue, cl_context, cl_mem_flags, cl_program, gpuBandwidth(), gpuSpeed(), Session, ctx (+11 more)
 
 ### Community 134 - "Community 134"
-Cohesion: 0.33
-Nodes (4): QThread, FieldPane, MainWindow, differenceLeavesNamesakeAlone()
+Cohesion: 0.21
+Nodes (10): AFX_THREADPROC, MfcThread, m_finished, m_owner, m_param, m_proc, m_result, CWinThread (+2 more)
 
 ### Community 135 - "Community 135"
 Cohesion: 0.13
@@ -1156,15 +1124,15 @@ Nodes (7): TmcInstallDialogs_planarrt_x(), TmcPlanRtInstallResources(), TmcContr
 
 ### Community 138 - "Community 138"
 Cohesion: 0.15
-Nodes (14): ComparePreview, m_hoverWas, m_now, m_was, onRevert, monoFont(), tintedSvg(), uiFont() (+6 more)
+Nodes (16): AssertValid(), CArchive(), CCmdUI(), CDocument(), CDumpContext(), CException(), CMemoryException(), CObject() (+8 more)
 
 ### Community 139 - "Community 139"
-Cohesion: 0.20
-Nodes (15): boxed(), fillTasks(), fitPictures(), KitCard(), onOpen(), programsDir(), resizeEvent(), rich() (+7 more)
+Cohesion: 0.24
+Nodes (14): boxed(), fillTasks(), fitPictures(), KitCard(), onOpen(), programsDir(), resizeEvent(), rich() (+6 more)
 
 ### Community 140 - "Community 140"
-Cohesion: 0.34
-Nodes (14): currentVariant(), pullPorts(), pullSweep(), pullVariantShapes(), rebuildPorts(), rebuildShapes(), rebuildSweep(), rebuildVariants() (+6 more)
+Cohesion: 0.32
+Nodes (15): materialName(), currentVariant(), pullPorts(), pullSweep(), pullVariantShapes(), rebuildPorts(), rebuildShapes(), rebuildSweep() (+7 more)
 
 ### Community 141 - "Community 141"
 Cohesion: 0.15
@@ -1183,8 +1151,8 @@ Cohesion: 0.18
 Nodes (11): c2DArray, DoModal(), OnInitDialog(), OnTimer(), TmcDnPercent(), time(), BOOL, CWnd (+3 more)
 
 ### Community 145 - "Community 145"
-Cohesion: 0.22
-Nodes (14): expandMacros(), findDirective(), IncludeCtx, baseDir, budget, errors, included, warnings (+6 more)
+Cohesion: 0.33
+Nodes (6): IncludeCtx, baseDir, budget, errors, included, warnings
 
 ### Community 146 - "Community 146"
 Cohesion: 0.20
@@ -1195,20 +1163,20 @@ Cohesion: 0.14
 Nodes (14): QRhiShaderResourceBindings, QRhiTexture, QShader, buildPipelines(), FieldRhiView::SpriteGpu, srb, tex, version (+6 more)
 
 ### Community 148 - "Community 148"
-Cohesion: 0.07
-Nodes (42): lineBeta(), matched(), Power, db, f, g, m, resonances() (+34 more)
+Cohesion: 0.24
+Nodes (19): Ctx, baseDir, errors, unitAfterValue, unitsFirst, warnings, evalOr(), firstLineOf() (+11 more)
 
 ### Community 149 - "Community 149"
-Cohesion: 0.09
-Nodes (44): SmithWidget, SmithWindow, arc(), buttonsAreReadable(), click(), copy(), Complex, Q_OBJECT (+36 more)
+Cohesion: 0.17
+Nodes (20): CTmcLibError, CTmcRTH_IndanParam, function, _real, TmcIdx, BorderSlot(), ExportAllTones(), ExportToDirectionalPattern() (+12 more)
 
 ### Community 150 - "Community 150"
 Cohesion: 0.15
 Nodes (13): StepArgs, createEps, dropRotating, exciter, freq, patternFile, rotAngle, sFile (+5 more)
 
 ### Community 151 - "Community 151"
-Cohesion: 0.10
-Nodes (35): add(), contourPower(), farPower(), fieldAt(), number(), readArray(), sensorFile(), signalFile() (+27 more)
+Cohesion: 0.21
+Nodes (20): add(), contourPower(), farPower(), fieldAt(), number(), readArray(), sensorFile(), signalFile() (+12 more)
 
 ### Community 152 - "Community 152"
 Cohesion: 0.27
@@ -1227,32 +1195,32 @@ Cohesion: 0.20
 Nodes (14): folderName(), loadUserSample(), removeUserSample(), saveUserSample(), userSamples(), userSamplesRoot(), Build, Project (+6 more)
 
 ### Community 156 - "Community 156"
-Cohesion: 0.42
-Nodes (8): BOOL, CString, CTmcTtoS(), DeleteData(), IsError(), MakeSmatrixFromFileT(), SaveSmatrixToFileS(), TtoS()
+Cohesion: 0.24
+Nodes (10): class, BOOL, CString, CTMCGROUTApp(), CTmcTtoS(), DeleteData(), IsError(), MakeSmatrixFromFileT() (+2 more)
 
 ### Community 157 - "Community 157"
 Cohesion: 0.10
 Nodes (40): chosen(), degrees(), factor(), fillNumbers(), largest(), openPulse(), openResonances(), openSpectrogram() (+32 more)
 
 ### Community 158 - "Community 158"
-Cohesion: 0.38
-Nodes (9): waveformHint(), current(), demoWaveshape(), setCurrent(), syncHint(), SignalGallery(), QWidget, Waveform (+1 more)
+Cohesion: 0.42
+Nodes (8): current(), demoWaveshape(), setCurrent(), syncHint(), SignalGallery(), QWidget, Waveform, Waveshape
 
 ### Community 159 - "Community 159"
 Cohesion: 0.29
 Nodes (17): CheckFinite(), ExportToDirectionalPatter(), GetErrorMessage(), GetNStepMax(), IsError(), MuxCheckSettled(), PutStepEndSound(), ReadData() (+9 more)
 
 ### Community 160 - "Community 160"
-Cohesion: 0.10
-Nodes (25): BalanceWindow, radiatedPower(), readAll(), Radiated, QByteArray, QString, TaskFile, cell() (+17 more)
+Cohesion: 0.23
+Nodes (19): applyDelays(), commonPulse(), delaySignal(), focusPorts(), preliminaryFile(), preliminaryProject(), signalStart(), stepName() (+11 more)
 
 ### Community 161 - "Community 161"
-Cohesion: 0.12
-Nodes (11): Baked, makeTable(), kit(), msp(), samples(), samples(), QVector, namespace (+3 more)
+Cohesion: 0.17
+Nodes (8): kit(), msp(), samples(), samples(), namespace, namespace, namespace, namespace
 
 ### Community 162 - "Community 162"
-Cohesion: 0.08
-Nodes (19): BOOL, CWnd, INT_PTR, LPARAM, LRESULT, CDialogDoc(), WPARAM, BOOL (+11 more)
+Cohesion: 0.20
+Nodes (9): BOOL, CWnd, INT_PTR, LPARAM, LRESULT, CDialogDoc(), WPARAM, DoModal() (+1 more)
 
 ### Community 163 - "Community 163"
 Cohesion: 0.32
@@ -1271,64 +1239,64 @@ Cohesion: 0.38
 Nodes (10): apply(), cellNumber(), edit(), EpsTableDialog(), fillByFormula(), summary(), QPointF, QString (+2 more)
 
 ### Community 167 - "Community 167"
-Cohesion: 0.47
-Nodes (6): OnBeginPrinting(), OnDraw(), OnDrawBackground(), OnEndPrinting(), CDC, CPrintInfo
+Cohesion: 0.22
+Nodes (11): DestroyWindow(), OnBeginPrinting(), OnDraw(), OnDrawBackground(), OnEndPrinting(), OnPreparePrinting(), PreCreateWindow(), BOOL (+3 more)
 
 ### Community 168 - "Community 168"
-Cohesion: 0.12
-Nodes (30): AddCurrentPath(), AddFileEpsExtention(), atan2__1(), CalcEps(), EpsFastEnabled(), EpsFastEval(), EpsFastExprKind(), EpsFastNode() (+22 more)
+Cohesion: 0.20
+Nodes (16): AddCurrentPath(), AddFileEpsExtention(), CalcEps(), EpsFastEnabled(), EpsFastExprKind(), EpsFastThreads(), IsFullName(), IsInputBlock() (+8 more)
 
 ### Community 169 - "Community 169"
-Cohesion: 0.21
-Nodes (7): GetModel(), DeleteData(), OnViewBlockInformation(), PrepareData(), onAbout(), CWnd, CTmcDialogStatistics()
+Cohesion: 0.27
+Nodes (5): DeleteData(), OnViewBlockInformation(), PrepareData(), CWnd, CTmcDialogStatistics()
 
 ### Community 170 - "Community 170"
-Cohesion: 0.47
-Nodes (6): OnBeginPrinting(), OnDraw(), OnDrawBackground(), OnEndPrinting(), CDC, CPrintInfo
+Cohesion: 0.22
+Nodes (11): DestroyWindow(), OnBeginPrinting(), OnDraw(), OnDrawBackground(), OnEndPrinting(), OnPreparePrinting(), PreCreateWindow(), BOOL (+3 more)
 
 ### Community 171 - "Community 171"
-Cohesion: 0.11
-Nodes (39): addMarker(), chartFont(), curveNames(), keyPressEvent(), layout(), markerAt(), mouseDoubleClickEvent(), mouseMoveEvent() (+31 more)
+Cohesion: 0.07
+Nodes (58): angleAt(), findLobes(), paintGrid(), paintOver(), radiusOf(), rebuild(), rimPoint(), roundStep() (+50 more)
 
 ### Community 172 - "Community 172"
-Cohesion: 0.11
-Nodes (34): cacheKeepsDirectivity(), CTMCGROUTView, MainWindow, QByteArray, QList, QString, curveColors(), directivityVersusFrequency() (+26 more)
+Cohesion: 0.27
+Nodes (18): FarSettings, calculate(), fail(), farSource(), isOurs(), load(), parallel(), readAll() (+10 more)
 
 ### Community 173 - "Community 173"
-Cohesion: 0.05
-Nodes (37): Q_OBJECT, QTemporaryDir, TestTmcDn, cacheKeepsDirectivity, curveColors, directivityVersusFrequency, echoAngles, echoFollowsCalculation (+29 more)
+Cohesion: 0.26
+Nodes (19): FILE, AddDirectionalPatternFileOneEmitter(), AddDirectionalPatternFileXmax(), AddDirectionalPatternFileXmin(), AddDirectionalPatternFileYmax(), AddDirectionalPatternFileYmin(), GetNumberOfEmittersAlongX(), GetNumberOfEmittersAlongY() (+11 more)
 
 ### Community 174 - "Community 174"
-Cohesion: 0.13
-Nodes (34): EchoSeries, EchoSettings, addTarget(), addTo(), angleCount(), angleText(), cells(), chooseEmpty() (+26 more)
+Cohesion: 0.19
+Nodes (24): addTarget(), angleCount(), angleText(), chooseEmpty(), chooseFile(), curves(), fillNote(), fillSummary() (+16 more)
 
 ### Community 175 - "Community 175"
-Cohesion: 0.10
-Nodes (31): saveChart(), addControlsRow(), addMap(), addTable(), createLevelMarksBox(), createTable(), fillTable(), followData() (+23 more)
+Cohesion: 0.17
+Nodes (23): addControlsRow(), addTable(), createLevelMarksBox(), createTable(), fillTable(), note(), rebuild(), reload() (+15 more)
 
 ### Community 176 - "Community 176"
-Cohesion: 0.27
-Nodes (9): DoDataExchange(), MakeDeviation(), OnButtondistination(), OnButtonsource(), OnOK(), BOOL, CDataExchange, CWnd (+1 more)
+Cohesion: 0.15
+Nodes (11): DoDataExchange(), MakeDeviation(), OnButtondistination(), OnButtonsource(), OnOK(), BOOL, CDataExchange, CWnd (+3 more)
 
 ### Community 177 - "Community 177"
-Cohesion: 0.18
-Nodes (12): DocFileDelData(), SetDefaultLineColorWidthType(), rgb, CPlanRT_HView(), CPlanRT_HView(), CTMCGROUTDoc(), CWnd, CTmcGrParColTypWid() (+4 more)
+Cohesion: 0.11
+Nodes (8): BOOL, CWnd, CTMCGROUTDIALOGView(), OnFormatdefaultbutton(), OnGrparAxsflag(), OnGrparAysflag(), OnGrparPointflag(), OnInitDialog()
 
 ### Community 178 - "Community 178"
 Cohesion: 0.35
 Nodes (12): drawPage(), drawView(), pageSetup(), previewView(), printView(), printViewToPdf(), CScrollView, QPaintDevice (+4 more)
 
 ### Community 179 - "Community 179"
-Cohesion: 0.27
-Nodes (5): DeleteData(), OnViewBlockInformation(), PrepareData(), CWnd, CTmcDialogStatistics()
+Cohesion: 0.17
+Nodes (13): accept(), onChange, keyPressEvent(), mousePressEvent(), pickTick(), refresh(), reject(), setFromHsv() (+5 more)
 
 ### Community 180 - "Community 180"
 Cohesion: 0.27
 Nodes (7): DoDataExchange(), OnOK(), OnTmcblockbuttonnext(), OnTmcblockbuttonprev(), CDataExchange, CWnd, CTmcRTH_DialogBlock()
 
 ### Community 181 - "Community 181"
-Cohesion: 0.16
-Nodes (31): amplitude(), apply(), beam(), compare(), delaysFor(), digits(), fillTargets(), finishRun() (+23 more)
+Cohesion: 0.21
+Nodes (17): FamilyFile, FaultCurve, QByteArrayList, dataFiles(), elementCurves(), familyFiles(), faultCurves(), matchCurves() (+9 more)
 
 ### Community 182 - "Community 182"
 Cohesion: 0.65
@@ -1343,20 +1311,20 @@ Cohesion: 0.31
 Nodes (9): DnViewWidget(), hostInvalidate(), hostMessageBox(), hostUpdateWindow(), inGuiThread(), BOOL, QWidget, RECT (+1 more)
 
 ### Community 185 - "Community 185"
-Cohesion: 0.10
-Nodes (9): function, Q_OBJECT, QByteArray, QString, TestFieldView, m_w, QTemporaryDir, writeField() (+1 more)
+Cohesion: 0.13
+Nodes (15): RawOutput, fields, file, pattern, patternInMemory, pFile, pTMax, pTMin (+7 more)
 
 ### Community 186 - "Community 186"
-Cohesion: 0.29
-Nodes (9): chooseGraphicsApi(), probe(), setupApplication(), Flags, Implementation, QApplication, QString, QStringList (+1 more)
+Cohesion: 0.31
+Nodes (8): chooseGraphicsApi(), probe(), setupApplication(), Flags, Implementation, QApplication, QString, QStringList
 
 ### Community 187 - "Community 187"
 Cohesion: 0.44
 Nodes (8): CObject, applyCmdUi(), updateAction(), updateActions(), CCmdUI, QAction, QMap, UINT
 
 ### Community 188 - "Community 188"
-Cohesion: 0.12
-Nodes (23): PanelScroll, CtrlPaint, painter, pixmap, widget, GetWindowText(), setWidgetText(), SetWindowText() (+15 more)
+Cohesion: 0.19
+Nodes (9): PanelScroll, TmcDialogFitter, m_area, m_content, m_dlg, m_done, QEvent, QScrollArea (+1 more)
 
 ### Community 189 - "Community 189"
 Cohesion: 0.33
@@ -1368,15 +1336,15 @@ Nodes (12): fitContent(), num(), recalcDielectric(), recalcLoss(), recalcPlasma(
 
 ### Community 191 - "Community 191"
 Cohesion: 0.15
-Nodes (31): decibels(), fillCurves(), note(), partEdges(), partRow(), rebuild(), reload(), setData() (+23 more)
+Nodes (30): decibels(), fillCurves(), note(), partEdges(), partRow(), rebuild(), reload(), setData() (+22 more)
 
 ### Community 192 - "Community 192"
-Cohesion: 0.12
-Nodes (31): Pattern, coarseGrid(), Q_OBJECT, degenerate(), flatTop(), halfWidth(), moreThanCircle(), neverFalls() (+23 more)
-
-### Community 193 - "Community 193"
 Cohesion: 0.19
 Nodes (15): DeleteData(), DeleteDielArray(), DeleteNodeArray(), IdealRects(), InitDielArray(), InitKernel(), InitNodeArray(), KeepBlockError() (+7 more)
+
+### Community 193 - "Community 193"
+Cohesion: 0.17
+Nodes (16): DeleteData(), DeleteDielArray(), DeleteNodeArray(), IdealRects(), InitDielArray(), InitKernel(), InitNodeArray(), KeepBlockError() (+8 more)
 
 ### Community 194 - "Community 194"
 Cohesion: 0.25
@@ -1395,8 +1363,8 @@ Cohesion: 0.29
 Nodes (5): BOOL, CString, GetErrorMessage(), IsError(), PutErrorMessage()
 
 ### Community 198 - "Community 198"
-Cohesion: 0.22
-Nodes (7): fieldview(), query(), Info, QFile, namespace, namespace, langprobe()
+Cohesion: 0.33
+Nodes (5): fieldview(), query(), Info, QFile, namespace
 
 ### Community 199 - "Community 199"
 Cohesion: 0.29
@@ -1415,8 +1383,8 @@ Cohesion: 0.29
 Nodes (7): GridUniforms, color, extra, map, misc, mvp, rect
 
 ### Community 203 - "Community 203"
-Cohesion: 0.12
-Nodes (26): accepted(), addChart(), addChoice(), addFlag(), addGraphTools(), addTool(), addTools(), apply() (+18 more)
+Cohesion: 0.14
+Nodes (24): accepted(), addChart(), addChoice(), addFlag(), addGraphTools(), addTool(), addTools(), apply() (+16 more)
 
 ### Community 204 - "Community 204"
 Cohesion: 0.80
@@ -1439,28 +1407,28 @@ Cohesion: 0.33
 Nodes (4): CTmcSMatrix(), CTmcTtoS(), class, class
 
 ### Community 209 - "Community 209"
-Cohesion: 0.07
-Nodes (29): Q_OBJECT, QTemporaryDir, TestTmcros, arcWindow, fitsWindow, followsCalculation, graphKindsAndMissingData, inputAsDefined (+21 more)
+Cohesion: 0.32
+Nodes (12): epsFileBytes(), epsGridFor(), epsValues(), nodeWeight(), numberLine(), readEpsHeader(), readEpsValues(), EpsGrid (+4 more)
 
 ### Community 210 - "Community 210"
-Cohesion: 0.13
-Nodes (23): belongs(), find(), seriesFiles(), taskField(), taskInfo(), taskOf(), taskPulse(), QFileInfo (+15 more)
+Cohesion: 0.12
+Nodes (23): belongs(), find(), seriesFiles(), Task, ok, project, time, taskField() (+15 more)
 
 ### Community 211 - "Community 211"
 Cohesion: 0.33
 Nodes (4): fieldview(), fieldview(), namespace, namespace
 
 ### Community 212 - "Community 212"
-Cohesion: 0.08
-Nodes (19): fieldview(), fieldview(), LiveRefresh(), pauseAfter(), tick(), installMouseGrabWatchdog(), inputs(), QTimer (+11 more)
+Cohesion: 0.17
+Nodes (9): fieldview(), installMouseGrabWatchdog(), inputs(), QTimer, namespace, class, FullScreen(), QObject (+1 more)
 
 ### Community 213 - "Community 213"
 Cohesion: 0.16
 Nodes (27): absentText(), cells(), chosen(), decibels(), fill(), headers(), modulus(), nothingText() (+19 more)
 
 ### Community 214 - "Community 214"
-Cohesion: 0.15
-Nodes (26): m_content, Content, addDocumentFullScreen(), enter(), eventFilter(), FullScreenBar(), fullScreenIcon(), leave() (+18 more)
+Cohesion: 0.06
+Nodes (51): Content, addDocumentFullScreen(), enter(), eventFilter(), FullScreenBar(), fullScreenIcon(), leave(), of() (+43 more)
 
 ### Community 215 - "Community 215"
 Cohesion: 0.40
@@ -1472,7 +1440,7 @@ Nodes (4): fitToScreen(), styleSheet(), QString, QWidget
 
 ### Community 217 - "Community 217"
 Cohesion: 0.08
-Nodes (17): kernellink(), KeypadFilter, TipFilter, QObject, namespace(), namespace, QEvent, QT_END_NAMESPACE (+9 more)
+Nodes (19): LanguageWatch, m_refresh, action(), kernellink(), TipFilter, QObject, namespace(), namespace (+11 more)
 
 ### Community 218 - "Community 218"
 Cohesion: 0.40
@@ -1483,24 +1451,24 @@ Cohesion: 0.60
 Nodes (4): TmcReadIdx32(), TmcWriteIdx32(), FILE, TmcIdx
 
 ### Community 220 - "Community 220"
-Cohesion: 0.09
-Nodes (15): setChartLook(), look, ChartLook(), PlotWidget, QPoint, QWidget, mapMarkersAndZoom(), markersFollowCurve() (+7 more)
+Cohesion: 0.23
+Nodes (13): atan2__1(), EpsFastEval(), EpsFastNode(), EpsFastRun(), GetPortMedium(), RunBlockNode(), RunBlockNode1(), SetMuxPort() (+5 more)
 
 ### Community 221 - "Community 221"
 Cohesion: 0.19
 Nodes (26): seriesColor(), decibels(), element(), energy(), file(), fillPorts(), gate(), line() (+18 more)
 
 ### Community 222 - "Community 222"
-Cohesion: 0.11
-Nodes (21): admittance(), impedance(), magnitudeOfVswr(), nearestPoint(), reactanceLine(), reflection(), resistanceLine(), returnLoss() (+13 more)
+Cohesion: 0.32
+Nodes (8): admittance(), impedance(), nearestPoint(), reactanceLine(), reflection(), resistanceLine(), Complex, vector
 
 ### Community 223 - "Community 223"
-Cohesion: 0.18
-Nodes (25): checkGridAccuracy(), deltaForWavelengthError(), floorNice(), Freqs, bandHi, bandLo, task, freqsOf() (+17 more)
+Cohesion: 0.19
+Nodes (26): checkGridAccuracy(), deltaForWavelengthError(), floorNice(), Freqs, bandHi, bandLo, task, freqsOf() (+18 more)
 
 ### Community 224 - "Community 224"
-Cohesion: 0.12
-Nodes (10): GeometryView, MouseButtons, PropertyPanel, QCheckBox, Q_OBJECT, QPoint, TstTplCanvas, m_panel (+2 more)
+Cohesion: 0.23
+Nodes (6): DeleteData(), DeleteSignalData(), ReadSignalFile(), SeachSignalFileName(), atomic, CTmcRTHNodeDiel()
 
 ### Community 227 - "Community 227"
 Cohesion: 0.50
@@ -1515,32 +1483,28 @@ Cohesion: 0.67
 Nodes (3): class, EpsMapView(), FileMakerDialog()
 
 ### Community 234 - "Community 234"
-Cohesion: 0.12
-Nodes (16): FieldPane, MainWindow, Q_OBJECT, QByteArray, QByteArrayList, QProcess, set, unique_ptr (+8 more)
+Cohesion: 0.35
+Nodes (11): from(), plasmaPeak(), profileFloor(), profileFormula(), profileHasWidth(), profileSymmetric(), DensityProfile, refresh() (+3 more)
 
 ### Community 235 - "Community 235"
-Cohesion: 0.12
-Nodes (15): refresh(), update(), Task, ok, project, time, tmccompute(), m_files (+7 more)
+Cohesion: 0.47
+Nodes (5): refresh(), update(), m_files, SensorItem, Tail
 
 ### Community 238 - "Community 238"
-Cohesion: 0.14
-Nodes (20): baseName(), DifferenceDocument(), emptyReason(), fieldSuffix(), fileName(), frameNote(), knownTurn(), loadFrame() (+12 more)
-
-### Community 243 - "Community 243"
-Cohesion: 0.14
-Nodes (5): setEnglish(), Q_OBJECT, Q_OBJECT, Q_OBJECT, Q_OBJECT
+Cohesion: 0.09
+Nodes (30): baseName(), DifferenceDocument(), emptyReason(), fieldSuffix(), fileName(), frameNote(), knownTurn(), loadFrame() (+22 more)
 
 ### Community 262 - "Community 262"
 Cohesion: 0.20
 Nodes (25): distinctColor(), decibels(), levelLine(), rebuild(), reflectionOf(), reload(), settingsChanged(), showBalance() (+17 more)
 
+### Community 277 - "Community 277"
+Cohesion: 0.29
+Nodes (5): SensorPlot(), CTmcRTH_Indan(), map, class, QT_END_NAMESPACE
+
 ### Community 283 - "Community 283"
 Cohesion: 0.07
 Nodes (29): ease(), Filter, m_active, m_opt, m_overlay, m_window, install(), Overlay (+21 more)
-
-### Community 284 - "Community 284"
-Cohesion: 0.15
-Nodes (17): action(), MfcViewWidget, MfcViewWidget(), QAction, class, activeHost(), checkAutoFit(), checkMarkers() (+9 more)
 
 ### Community 285 - "Community 285"
 Cohesion: 0.48
@@ -1551,20 +1515,28 @@ Cohesion: 0.17
 Nodes (25): CTmcSensorSpec, OpenSensors(), BOOL, CString, CTmcLibError, _ELEM_VAL_RTH, _real, string (+17 more)
 
 ### Community 291 - "Community 291"
-Cohesion: 0.12
-Nodes (14): main(), Shell, mayClose, namespace, QMainWindow, function, QCloseEvent, class (+6 more)
+Cohesion: 0.27
+Nodes (11): chartTickStep(), dataAsText(), rightTicks(), rightUnit(), Tick, place, text, ticksOf() (+3 more)
+
+### Community 298 - "Community 298"
+Cohesion: 0.35
+Nodes (8): deviationFromLine(), difference(), groupDelay(), signalPhase(), stepTooCoarse(), unwrap(), wrapSigned(), Values
+
+### Community 307 - "Community 307"
+Cohesion: 0.33
+Nodes (10): FrequencyFile, curveFiles(), frequencyFiles(), parse(), writeFrequencyDocument(), QByteArray, QList, QRegularExpressionMatch (+2 more)
 
 ### Community 310 - "Community 310"
-Cohesion: 0.13
-Nodes (22): tmcui(), crossRect(), event(), eventFilter(), RecentPanel(), retranslate(), RowDelegate, setEmptyText() (+14 more)
+Cohesion: 0.12
+Nodes (23): tmcui(), crossRect(), event(), eventFilter(), RecentPanel(), retranslate(), RowDelegate, setEmptyText() (+15 more)
 
 ### Community 315 - "Community 315"
 Cohesion: 0.12
 Nodes (17): CGdiObject(), CPoint(), DeleteObject(), DPtoLP(), LineTo(), LPtoDP(), MoveTo(), painter() (+9 more)
 
 ### Community 326 - "Community 326"
-Cohesion: 0.15
-Nodes (12): Q_OBJECT, QLineEdit, QMimeData, QString, QStringList, QWidget, TestFileDrop, m_edit (+4 more)
+Cohesion: 0.29
+Nodes (11): RunScatteringNode(), RunScatteringNode1(), RunScatteringNode1line(), RunScatteringNode1line1(), RunScatteringNode1line2(), RunScatteringNode1line3(), RunScatteringNode2(), RunScatteringNode3() (+3 more)
 
 ### Community 330 - "Community 330"
 Cohesion: 0.16
@@ -1576,135 +1548,139 @@ Nodes (22): echoWidth(), frequencies(), mean(), parse(), Port, block, freq, uo (
 
 ### Community 342 - "Community 342"
 Cohesion: 0.08
-Nodes (25): CTmcRTH_Indan, map, CTmcTaskCheck, Add, bBlocksUnknown, Block, bParamBad, bTopologyBad (+17 more)
+Nodes (28): CTmcRTH_Indan, CString, vector, CTmcTaskCheck, Add, bBlocksUnknown, Block, bParamBad (+20 more)
 
 ### Community 343 - "Community 343"
 Cohesion: 0.15
 Nodes (23): addNext(), atSensors(), emptyReason(), fileName(), finish(), follow(), frameNote(), loadFrame() (+15 more)
 
 ### Community 348 - "Community 348"
-Cohesion: 0.21
-Nodes (22): add(), addExtreme(), changeEvent(), clear(), compare(), eventFilter(), gigahertz(), markerAt() (+14 more)
+Cohesion: 0.14
+Nodes (31): add(), addExtreme(), changeEvent(), clear(), compare(), createActions(), eventFilter(), gigahertz() (+23 more)
+
+### Community 361 - "Community 361"
+Cohesion: 0.20
+Nodes (8): BOOL, CDumpContext, CREATESTRUCT, LPCREATESTRUCT, Dump(), OnCreate(), OnDestroy(), PreCreateWindow()
 
 ### Community 363 - "Community 363"
 Cohesion: 0.22
 Nodes (23): decibels(), element(), fillPorts(), fillSecond(), finite(), hasColumn(), matrices(), rebuild() (+15 more)
 
 ### Community 364 - "Community 364"
-Cohesion: 0.11
-Nodes (12): xModeIndexSquared(), paintEvent(), setData(), zones(), PlasmaBands, PlasmaBandStrip(), QPaintEvent, QVector (+4 more)
+Cohesion: 0.27
+Nodes (9): paintEvent(), setData(), zones(), PlasmaBands, PlasmaBandStrip(), QPaintEvent, QVector, QWidget (+1 more)
 
 ### Community 365 - "Community 365"
-Cohesion: 0.10
-Nodes (23): patternWindowCloses(), patternWindowSafeEnd(), done(), addLessons(), initLessonResources(), Lesson, file, help (+15 more)
+Cohesion: 0.12
+Nodes (19): patternWindowCloses(), patternWindowSafeEnd(), addLessons(), initLessonResources(), Lesson, file, help, helpEn (+11 more)
 
 ### Community 366 - "Community 366"
 Cohesion: 0.19
 Nodes (24): dragEnds(), drawBackground(), drawDimensions(), drawEpsColorBar(), drawForeground(), drawHandles(), drawPreview(), drawRulers() (+16 more)
 
 ### Community 367 - "Community 367"
-Cohesion: 0.12
-Nodes (24): CanCloseFrame(), CreatProc(), GetFieldFlag(), GetOutput(), GetSinchronizationFieldOutput(), GetSoundEffect(), GetTopologyFlag(), IsReadData() (+16 more)
+Cohesion: 0.22
+Nodes (10): followData(), addPlot(), EchoSeries, EchoSettings, stamp(), addTo(), EchoWindow(), PlotWidget (+2 more)
 
 ### Community 368 - "Community 368"
-Cohesion: 0.17
-Nodes (20): PutSinchronizFlag(), BOOL, CString, CTmcLibError, AddPath(), CTmcRTH_IndanOutput(), DeleteData(), expr_del_Blanks2() (+12 more)
+Cohesion: 0.13
+Nodes (24): IsPointInTr(), PutSinchronizFlag(), BOOL, BOOL, CString, CTmcLibError, CTmcRTH_BlockList, AddPath() (+16 more)
 
 ### Community 369 - "Community 369"
-Cohesion: 0.12
-Nodes (24): CanCloseFrame(), CreatProc(), GetFieldFlag(), GetOutput(), GetSinchronizationFieldOutput(), GetSoundEffect(), GetTopologyFlag(), IsReadData() (+16 more)
+Cohesion: 0.22
+Nodes (5): attenuationDbPerMm(), tpl(), xModeEpsilon(), namespace, std
 
 ### Community 370 - "Community 370"
-Cohesion: 0.17
-Nodes (21): Free_GRID_Index(), Free_S_read(), read_CR(), Read_GRID(), read_S_matrix(), read_string(), Read_TITLE(), read_S_matrix_element_TMC() (+13 more)
+Cohesion: 0.20
+Nodes (18): Free_GRID_Index(), Free_S_read(), read_CR(), Read_GRID(), read_S_matrix(), read_string(), Read_TITLE(), read_S_matrix_element_TMC() (+10 more)
 
 ### Community 371 - "Community 371"
 Cohesion: 0.22
 Nodes (23): FieldPane, GridNode, PlotSeries, QColor, QDoubleSpinBox, QList, QPushButton, QString (+15 more)
 
 ### Community 372 - "Community 372"
-Cohesion: 0.18
-Nodes (22): applyLimits(), axesGroup(), changeEvent(), ChartSettings(), chartSettingsButton(), colorsGroup(), curvesGroup(), fill() (+14 more)
+Cohesion: 0.17
+Nodes (23): applyLimits(), axesGroup(), changeEvent(), ChartSettings(), chartSettingsButton(), colorsGroup(), curvesGroup(), fill() (+15 more)
 
 ### Community 373 - "Community 373"
-Cohesion: 0.13
-Nodes (15): cut(), highest(), ratio(), Fn, Peak, Values, Complex, function (+7 more)
+Cohesion: 0.27
+Nodes (7): DoDataExchange(), OnOK(), OnTmcblockbuttonnext(), OnTmcblockbuttonprev(), CDataExchange, CWnd, CTmcRTH_DialogBlock()
 
 ### Community 374 - "Community 374"
-Cohesion: 0.12
-Nodes (13): fieldAlongLine(), fieldDifference(), lastRunStart(), phaseTurn(), fieldview(), function, GridNode, LinePoint (+5 more)
+Cohesion: 0.38
+Nodes (9): Colors20, QColor, QPixmap, QWidget, AutoColorDialog(), autoSet(), change(), refresh() (+1 more)
 
 ### Community 375 - "Community 375"
-Cohesion: 0.14
-Nodes (15): attenuationDbPerMm(), tpl(), xModeEpsilon(), around(), fft(), guideWave(), pulseBand(), signalBand() (+7 more)
+Cohesion: 0.38
+Nodes (10): around(), fft(), guideWave(), pulseBand(), signalBand(), signalSpectrum(), Band, Project (+2 more)
 
 ### Community 376 - "Community 376"
-Cohesion: 0.18
-Nodes (19): addThemeMenu(), change(), drawnIcon(), effective(), Filter, icon(), install(), paintFrame() (+11 more)
+Cohesion: 0.06
+Nodes (57): Draw, Mode, QCache, QIconEngine, QSizeF, addThemeMenu(), change(), color() (+49 more)
 
 ### Community 377 - "Community 377"
-Cohesion: 0.11
-Nodes (18): QByteArray, QString, QStringList, QVector, TmcIdealAbsorber, vector, Grid, layer (+10 more)
+Cohesion: 0.31
+Nodes (9): findKey(), isKey(), loadSettings(), tmcApplyComputeSettings(), tmcComputeStatusText(), QLatin1StringView, QStringView, onComputeSettings() (+1 more)
 
 ### Community 378 - "Community 378"
 Cohesion: 0.17
-Nodes (21): numberText(), angleText(), applySettings(), cells(), decibels(), fillLobes(), headers(), levelText() (+13 more)
+Nodes (20): angleText(), applySettings(), cells(), decibels(), fillLobes(), headers(), levelText(), orient() (+12 more)
 
 ### Community 379 - "Community 379"
-Cohesion: 0.23
-Nodes (20): lines(), nameOf(), rebuild(), reload(), showCurves(), showMapOf(), shown(), showParameter() (+12 more)
+Cohesion: 0.16
+Nodes (25): addMap(), numberText(), lines(), nameOf(), rebuild(), reload(), showCurves(), showMapOf() (+17 more)
 
 ### Community 380 - "Community 380"
-Cohesion: 0.24
-Nodes (13): analyse(), Grid, a, circle, makeGrid(), Peak, angle, at (+5 more)
+Cohesion: 0.31
+Nodes (9): expandBody(), isIdentChar(), Macro, body, name, params, parseMacro(), substitute() (+1 more)
 
 ### Community 381 - "Community 381"
-Cohesion: 0.17
-Nodes (19): angleAt(), findLobes(), paintGrid(), paintOver(), radiusOf(), rebuild(), rimPoint(), roundStep() (+11 more)
+Cohesion: 0.22
+Nodes (9): MenuItem, id, shortcut, text, ToolItem, iconName, id, tip (+1 more)
 
 ### Community 382 - "Community 382"
 Cohesion: 0.23
 Nodes (22): beginEdit(), closeEdges(), commitNewSensor(), commitNewShape(), contextMenuEvent(), deleteSelected(), duplicateSelected(), filletSelected() (+14 more)
 
 ### Community 383 - "Community 383"
-Cohesion: 0.17
-Nodes (16): baseName(), digit(), folder(), lower(), plain(), suffix(), taskSuffix(), string (+8 more)
+Cohesion: 0.56
+Nodes (9): baseName(), digit(), folder(), lower(), plain(), suffix(), taskSuffix(), string (+1 more)
 
 ### Community 384 - "Community 384"
-Cohesion: 0.18
-Nodes (18): echoes(), resolution(), Echo, Line, pair, Values, vector, degenerate() (+10 more)
+Cohesion: 0.25
+Nodes (4): fieldview(), valueName(), namespace, QString
 
 ### Community 385 - "Community 385"
 Cohesion: 0.18
 Nodes (21): directionForPlane(), portAlongY(), applyHandleDrag(), applyRotation(), beginRotation(), drawPort(), handles(), mouseMoveEvent() (+13 more)
 
 ### Community 386 - "Community 386"
-Cohesion: 0.20
-Nodes (17): createEditor(), explainNumber(), keypadPoint(), markNumber(), NumberWatch, m_before, m_edit, readNumber() (+9 more)
+Cohesion: 0.17
+Nodes (20): createEditor(), explainNumber(), KeypadFilter, keypadPoint(), markNumber(), numberLocale(), NumberWatch, m_before (+12 more)
 
 ### Community 387 - "Community 387"
-Cohesion: 0.22
-Nodes (13): Mode, QCache, Engine, m_cache, m_off, m_on, QPainter, QPixmap (+5 more)
+Cohesion: 0.29
+Nodes (5): CDialog, TmcModalDialog, m_owner, QPaintEvent, QShowEvent
 
 ### Community 388 - "Community 388"
-Cohesion: 0.23
-Nodes (17): PolarWindow, array(), copyAndPrint(), PolarPattern, QList, QString, cursor(), degenerateData() (+9 more)
+Cohesion: 0.25
+Nodes (8): EmittedBlock, anchor, anchorX, anchorY, body, comment, id, rotating
 
 ### Community 389 - "Community 389"
-Cohesion: 0.11
-Nodes (15): Q_OBJECT, Values, difference(), same(), TestPhaseTools, coarseStep, deviationFromLine, difference (+7 more)
+Cohesion: 0.36
+Nodes (7): Filter, skip(), translateOneWidget(), translateWidget(), QEvent, QObject, QWidget
 
 ### Community 390 - "Community 390"
 Cohesion: 0.11
 Nodes (20): measure(), Wave, band, color, dt, impedance, input, name (+12 more)
 
 ### Community 391 - "Community 391"
-Cohesion: 0.17
-Nodes (19): addControlsRow(), addPlot(), addTable(), dataAsText(), fillMarkers(), printTo(), RoundWindow(), setCursorText() (+11 more)
+Cohesion: 0.20
+Nodes (17): addControlsRow(), addTable(), dataAsText(), fillMarkers(), printTo(), RoundWindow(), setCursorText(), setNote() (+9 more)
 
 ### Community 392 - "Community 392"
-Cohesion: 0.15
-Nodes (20): CloseHandle(), CompareFileTime(), CreateFile(), FileTimeHandle, valid, write, GetFileTime(), CreatProc() (+12 more)
+Cohesion: 0.36
+Nodes (6): OnInitDialog(), OnRefresh(), ShowReport(), BOOL, CWnd, CTmcDialogCalcTime()
 
 ### Community 393 - "Community 393"
 Cohesion: 0.22
@@ -1719,24 +1695,20 @@ Cohesion: 0.15
 Nodes (19): codeLine(), ErrorDialog(), html(), keyPressEvent(), minimumSizeHint(), mouseReleaseEvent(), page(), paintEvent() (+11 more)
 
 ### Community 396 - "Community 396"
-Cohesion: 0.14
-Nodes (19): BOOL, CString, Q_OBJECT, QByteArray, QList, QString, QStringList, PutSinchronizFlag() (+11 more)
+Cohesion: 0.29
+Nodes (7): CheckReport, saveSettings(), settingsFilePath(), storeCheckResult(), testFor(), SelfTestResult, Settings
 
 ### Community 397 - "Community 397"
 Cohesion: 0.18
 Nodes (17): setPhaseUnits(), dropCache(), advance(), emptyReason(), fileName(), frameNote(), loadFrame(), phaseFile() (+9 more)
 
 ### Community 398 - "Community 398"
-Cohesion: 0.18
-Nodes (16): profileHasWidth(), profileSymmetric(), ask(), ProfilePlot, levels, points, xTitle, refresh() (+8 more)
-
-### Community 399 - "Community 399"
-Cohesion: 0.15
-Nodes (7): numberLocale(), QAbstractSpinBox, QLocale, Q_OBJECT, QString, QWidget, TestNumberInput
+Cohesion: 0.20
+Nodes (12): ask(), ProfilePlot, levels, points, xTitle, Level, ProfileDialog(), QPaintEvent (+4 more)
 
 ### Community 400 - "Community 400"
-Cohesion: 0.16
-Nodes (14): allErrors(), check(), BOOL, CString, Found, QString, QVector, encodings() (+6 more)
+Cohesion: 0.43
+Nodes (6): LiveRefresh(), pauseAfter(), tick(), function, qint64, QObject
 
 ### Community 401 - "Community 401"
 Cohesion: 0.23
@@ -1747,28 +1719,28 @@ Cohesion: 0.22
 Nodes (17): chosen(), decibels(), fillLine(), rebuild(), reload(), scaled(), settingsChanged(), text2() (+9 more)
 
 ### Community 403 - "Community 403"
-Cohesion: 0.15
-Nodes (17): setGrid(), cells(), complexText(), headers(), reload(), settingsChanged(), showCursor(), SmithGrid (+9 more)
+Cohesion: 0.16
+Nodes (18): cells(), complexText(), headers(), reload(), showCursor(), QHBoxLayout, curveColor(), rebuild() (+10 more)
 
 ### Community 404 - "Community 404"
 Cohesion: 0.26
 Nodes (17): Caller, kernel, server, callerKernel(), callerServer(), hasCaller(), kernelExecutable(), sendToCaller() (+9 more)
 
 ### Community 405 - "Community 405"
-Cohesion: 0.24
-Nodes (18): CDC, CString, FitToWindow(), OnDraw(), OnDrawBackground(), OnDrawGraph(), OnDrawGraph1(), OnDrawGraph2() (+10 more)
+Cohesion: 0.30
+Nodes (15): CDC, FitToWindow(), OnDraw(), OnDrawBackground(), OnDrawGraph(), OnDrawGraph1(), OnDrawGraph2(), OnDrawGraph3() (+7 more)
 
 ### Community 406 - "Community 406"
-Cohesion: 0.11
-Nodes (18): Q_OBJECT, TestPlotWidget, curveColours, denseDotsStayDots, keptRangeStaysVisible, legendFits, limitsPerQuantity, logarithmicAxis (+10 more)
+Cohesion: 0.67
+Nodes (6): decodeTplBytes(), fromCp1251(), taskBytes(), writeTaskText(), QByteArray, QString
 
 ### Community 407 - "Community 407"
-Cohesion: 0.11
-Nodes (18): Q_OBJECT, TestSensorTools, arcProfileOrder, arrivalsOfEchoes, bandOfPulse, instantFrequencyOfChirp, instantPhaseOfBurst, matchFindsDelayAndSign (+10 more)
+Cohesion: 0.38
+Nodes (7): GetFileAttributes(), SetFileAttributes(), tmc_file_stamp(), tmc_xattr_works(), BOOL, DWORD, std
 
 ### Community 408 - "Community 408"
-Cohesion: 0.14
-Nodes (6): followsCalculation(), phaseDifferenceWindow(), spectrumFollowsCalculation(), spectrumOfKnownSignal(), unwrapFollowsDrift(), writeSignals()
+Cohesion: 0.38
+Nodes (7): RunScatteringNode(), RunScatteringNode1(), RunScatteringNode1line(), RunScatteringNode1line1(), _ELEM_VAL_RTH, _real, TMC_SCALAR_LOOP
 
 ### Community 409 - "Community 409"
 Cohesion: 0.32
@@ -1779,8 +1751,8 @@ Cohesion: 0.20
 Nodes (17): drawShape(), epsAt(), epsField(), epsResolution(), fieldFormula(), materialColor(), normalizeRect(), plasmaColor() (+9 more)
 
 ### Community 411 - "Community 411"
-Cohesion: 0.15
-Nodes (4): Q_OBJECT, QColor, TestSkin, QTemporaryDir
+Cohesion: 0.60
+Nodes (5): tmcui(), toProgram(), namespace, QByteArray, QString
 
 ### Community 412 - "Community 412"
 Cohesion: 0.22
@@ -1791,32 +1763,32 @@ Cohesion: 0.27
 Nodes (15): cell(), finite(), readSlab(), rebuild(), ReferenceWindow(), reload(), showSlab(), takeFromTask() (+7 more)
 
 ### Community 414 - "Community 414"
-Cohesion: 0.30
-Nodes (15): at(), beta(), cutoff(), firstEcho(), profile(), reach(), response(), sampled() (+7 more)
+Cohesion: 0.16
+Nodes (25): layerEps(), slabExact(), slabResponse(), at(), beta(), cutoff(), echoes(), firstEcho() (+17 more)
 
 ### Community 415 - "Community 415"
-Cohesion: 0.27
-Nodes (13): kAccent(), kAccent2(), kBg(), kBg2(), kLine(), kSurface(), kSurface2(), kText() (+5 more)
+Cohesion: 0.30
+Nodes (12): kAccent(), kAccent2(), kBg(), kBg2(), kLine(), kSurface(), kSurface2(), kText() (+4 more)
 
 ### Community 416 - "Community 416"
-Cohesion: 0.27
-Nodes (15): font(), glow(), gradient_text(), grid(), hgradient(), load_icon(), main(), make_back() (+7 more)
+Cohesion: 0.50
+Nodes (4): formatBytes(), ramEstimate(), Project, QString
 
 ### Community 417 - "Community 417"
-Cohesion: 0.23
-Nodes (7): Curve, Q_OBJECT, vector, Data, param, xy, TestMarkerTools
+Cohesion: 0.40
+Nodes (4): tpl(), class, MainWindow(), namespace
 
 ### Community 418 - "Community 418"
-Cohesion: 0.19
-Nodes (12): Q_OBJECT, QList, QString, QStringList, fileLines(), placeholders(), Row, en (+4 more)
+Cohesion: 0.50
+Nodes (4): grabImage(), spriteImage(), QImage, qreal
 
 ### Community 419 - "Community 419"
 Cohesion: 0.30
 Nodes (14): ArcSettings, degrees(), factor(), measure(), rebuild(), relative(), reload(), scaled() (+6 more)
 
 ### Community 420 - "Community 420"
-Cohesion: 0.18
-Nodes (13): PillLink, m_glyph, m_glyphHot, m_tag, m_text, m_url, programPixmap(), tintedSvg() (+5 more)
+Cohesion: 0.12
+Nodes (19): openUrl(), PillLink, m_glyph, m_glyphHot, m_tag, m_text, m_url, ProfileButton (+11 more)
 
 ### Community 421 - "Community 421"
 Cohesion: 0.27
@@ -1831,7 +1803,7 @@ Cohesion: 0.20
 Nodes (13): eventFilter(), faultAt(), page(), setFaults(), show(), CurveErrors(), Fault, QAbstractScrollArea (+5 more)
 
 ### Community 424 - "Community 424"
-Cohesion: 0.27
+Cohesion: 0.31
 Nodes (12): amplitudeAt(), autoFrame(), fitDecay(), frameOf(), resonances(), ringStart(), spectrogram(), Part (+4 more)
 
 ### Community 425 - "Community 425"
@@ -1847,40 +1819,32 @@ Cohesion: 0.25
 Nodes (12): update_offset_table(), save_S_matrix(), write_CR(), Write_GRID(), write_offset_table(), write_string(), Write_TITLE(), _real (+4 more)
 
 ### Community 428 - "Community 428"
-Cohesion: 0.19
-Nodes (13): color(), current(), iconColor(), origin(), Pair, dark, light, Table (+5 more)
+Cohesion: 0.50
+Nodes (3): Baked, makeTable(), QVector
 
 ### Community 429 - "Community 429"
 Cohesion: 0.35
 Nodes (13): Port, PortSide, Project, QString, Shape, edgesCase(), emitProject(), lr2() (+5 more)
 
 ### Community 430 - "Community 430"
-Cohesion: 0.21
-Nodes (7): viewportPanel(), Kernel, MainWindow, Project, Q_OBJECT, QString, TstTplWindow
+Cohesion: 0.50
+Nodes (4): cells(), headers(), QStringList, RoundCurve
 
 ### Community 431 - "Community 431"
-Cohesion: 0.20
-Nodes (9): Q_OBJECT, QProcess, QTemporaryDir, QVector, unique_ptr, vector, TstSlab, m_dir (+1 more)
-
-### Community 432 - "Community 432"
-Cohesion: 0.15
-Nodes (14): Case, blocks, freqs, layer, layers, name, tem, tol (+6 more)
+Cohesion: 0.50
+Nodes (4): ToolItem, iconName, id, tip
 
 ### Community 433 - "Community 433"
-Cohesion: 0.16
-Nodes (7): Ban, allowed, instead, pattern, Q_OBJECT, QStringList, TestStandard
-
-### Community 434 - "Community 434"
-Cohesion: 0.25
-Nodes (6): function, Part, Q_OBJECT, ring(), sampled(), TestTimeFreqTools
+Cohesion: 0.67
+Nodes (3): defaultRecordWindow(), fitRecordWindow(), followTimeWindow()
 
 ### Community 435 - "Community 435"
-Cohesion: 0.29
-Nodes (12): fileChanged(), leaky(), lossy(), rebuild(), reload(), text2(), BalanceWindow(), function (+4 more)
+Cohesion: 0.18
+Nodes (18): fileChanged(), leaky(), lossy(), rebuild(), reload(), text2(), radiatedPower(), readAll() (+10 more)
 
 ### Community 436 - "Community 436"
-Cohesion: 0.36
-Nodes (12): closest(), extreme(), find(), nearestParam(), nearestX(), neighbour(), pick(), py() (+4 more)
+Cohesion: 0.32
+Nodes (13): closest(), extreme(), find(), nearestParam(), nearestX(), neighbour(), pick(), py() (+5 more)
 
 ### Community 437 - "Community 437"
 Cohesion: 0.33
@@ -1895,8 +1859,8 @@ Cohesion: 0.17
 Nodes (6): TmcInstallDialogs_tmcros(), TmcControlName, id, name, tmcInstall(), UINT
 
 ### Community 440 - "Community 440"
-Cohesion: 0.22
-Nodes (7): HoverButton, m_anim, m_hover, QEnterEvent, QEvent, QFocusEvent, QVariantAnimation
+Cohesion: 0.20
+Nodes (8): HoverButton, m_anim, m_hover, QAbstractButton, QEnterEvent, QEvent, QFocusEvent, QVariantAnimation
 
 ### Community 441 - "Community 441"
 Cohesion: 0.27
@@ -1906,25 +1870,13 @@ Nodes (12): any(), fillParams(), possible(), refresh(), suggest(), title(), Seri
 Cohesion: 0.33
 Nodes (12): durationLabel(), shownCenter(), shownDuration(), shownWidth(), startLabel(), takeSpin(), widthFactor(), widthFromField() (+4 more)
 
-### Community 443 - "Community 443"
-Cohesion: 0.31
-Nodes (11): function, QByteArray, Signal, cylinder(), cylinderAgainstExactSolution(), file(), parsed(), parsing() (+3 more)
-
-### Community 444 - "Community 444"
-Cohesion: 0.15
-Nodes (13): Q_OBJECT, TestPolarWindow, copyAndPrint, cursor, degenerateData, drawsWhereItShould, followsData, lobes (+5 more)
-
 ### Community 445 - "Community 445"
-Cohesion: 0.29
-Nodes (11): drawVector(), saveImageAs(), setChartDocument(), writeVector(), QIODevice, function, QImage, QString (+3 more)
+Cohesion: 0.28
+Nodes (12): drawVector(), saveChart(), saveImageAs(), setChartDocument(), writeVector(), QIODevice, ChartWidget, function (+4 more)
 
 ### Community 446 - "Community 446"
 Cohesion: 0.26
 Nodes (11): eventFilter(), place(), refresh(), MissingData, MissingNote(), function, QEvent, QObject (+3 more)
-
-### Community 447 - "Community 447"
-Cohesion: 0.23
-Nodes (7): layerEps(), slabExact(), slabResponse(), Response, Slab, Complex, Layer
 
 ### Community 448 - "Community 448"
 Cohesion: 0.18
@@ -1947,8 +1899,8 @@ Cohesion: 0.21
 Nodes (11): Fill(), IsClosed(), Parts(), SetWall(), TmcIdealAbsorber(), WallRow(), class, Node (+3 more)
 
 ### Community 453 - "Community 453"
-Cohesion: 0.35
-Nodes (9): fft(), transform(), usefulLimit(), weight(), Complex, Part, size_t, Taper (+1 more)
+Cohesion: 0.26
+Nodes (14): cut(), fft(), highest(), ratio(), transform(), usefulLimit(), weight(), Peak (+6 more)
 
 ### Community 454 - "Community 454"
 Cohesion: 0.40
@@ -1958,57 +1910,17 @@ Nodes (10): admittance(), chain(), filled(), fromMagnetic(), impedance(), larges
 Cohesion: 0.24
 Nodes (8): C(), L(), TimeText(), TmcMuxFileName(), TmcMuxPort(), Y0(), class, std
 
-### Community 456 - "Community 456"
-Cohesion: 0.22
-Nodes (11): DeleteOutputFile(), PutPortInfo(), PutSmatrix(), TmcFopenWait(), TmcNowMs(), TmcOpenFailText(), TmcOutTClose(), TmcOutTFlush() (+3 more)
-
-### Community 457 - "Community 457"
-Cohesion: 0.20
-Nodes (6): namespace, known(), Q_OBJECT, QByteArray, QString, TstFreqList
-
-### Community 458 - "Community 458"
-Cohesion: 0.24
-Nodes (9): PlotWidget, QLabel, QTableWidget, Window, caption, hidden, plot, small (+1 more)
-
-### Community 459 - "Community 459"
-Cohesion: 0.36
-Nodes (10): Complex, Matrix, filledColumn(), fromImpedance(), gain(), impedanceRoundTrip(), lineSection(), magneticSign() (+2 more)
-
 ### Community 460 - "Community 460"
-Cohesion: 0.20
-Nodes (9): ProfileButton, m_glyph, m_glyphHot, m_name, m_url, ProfileLink, icon, name (+1 more)
+Cohesion: 0.50
+Nodes (4): ProfileLink, icon, name, url
 
 ### Community 461 - "Community 461"
-Cohesion: 0.24
-Nodes (9): TMC_GR_DOC, TMC_GR_DOC1, TMC_GR_WINDOW, vector, PrepareDoubleGraph(), TmcFixAxisRange(), TmcSignalPhaseCurve(), TmcSignalUnwrap() (+1 more)
-
-### Community 462 - "Community 462"
-Cohesion: 0.20
-Nodes (10): Q_OBJECT, TestTaskCheck, allErrors, encodings, encodings_data, otherStepsAreRead, otherStepsAreRead_data, private (+2 more)
-
-### Community 463 - "Community 463"
-Cohesion: 0.22
-Nodes (9): createActions(), GraphMarkers(), function, QAbstractScrollArea, QAction, QList, QWidget, Set (+1 more)
-
-### Community 464 - "Community 464"
-Cohesion: 0.42
-Nodes (8): curveColor(), rebuild(), ArraySource, function, QColor, EmitterWindow(), PhasePatternWindow(), QWidget
-
-### Community 465 - "Community 465"
-Cohesion: 0.31
-Nodes (7): css(), hex(), inputRules(), svg(), swapped(), QByteArray, QString
+Cohesion: 0.25
+Nodes (7): TMC_GR_DOC, TMC_GR_DOC1, TMC_GR_WINDOW, vector, TmcSignalPhaseCurve(), TmcSignalUnwrap(), TmcSignalUnwrapActive()
 
 ### Community 466 - "Community 466"
-Cohesion: 0.22
-Nodes (9): MenuItem, id, shortcut, text, ToolItem, iconName, id, tip (+1 more)
-
-### Community 467 - "Community 467"
-Cohesion: 0.42
-Nodes (3): QColor, QVector, distance()
-
-### Community 468 - "Community 468"
-Cohesion: 0.22
-Nodes (9): Q_OBJECT, TestTdrTools, degenerate, echoesInTemLine, echoesInWaveguide, gateKeepsFirst, portWidth, private (+1 more)
+Cohesion: 0.50
+Nodes (4): MenuItem, id, shortcut, text
 
 ### Community 469 - "Community 469"
 Cohesion: 0.32
@@ -2018,37 +1930,17 @@ Nodes (6): NameX(), NameY(), Readout(), CDC, CString, View
 Cohesion: 0.25
 Nodes (4): Sensor(), CTmcSensorField(), class, class
 
-### Community 471 - "Community 471"
-Cohesion: 0.32
-Nodes (4): Draw, QIconEngine, DrawnEngine, m_draw
-
 ### Community 472 - "Community 472"
 Cohesion: 0.36
 Nodes (7): DetailsDialog(), setPages(), showPage(), KernelProblem, setProblems(), QWidget, QVector
 
 ### Community 473 - "Community 473"
-Cohesion: 0.36
-Nodes (7): GetErrorMessage(), ReadData(), RunAll(), RunAll1(), RunStep(), TmcReportTaskErrors(), TmcTaskStepHasError()
-
-### Community 474 - "Community 474"
-Cohesion: 0.25
-Nodes (8): Q_OBJECT, TestEchoTools, cylinderAgainstExactSolution, meanAndDecibels, parsing, private, pulse, singleTone
-
-### Community 476 - "Community 476"
-Cohesion: 0.36
-Nodes (3): Q_OBJECT, QString, TestMuxPort
-
-### Community 477 - "Community 477"
-Cohesion: 0.25
-Nodes (8): arcWindow(), burst(), QByteArray, QString, language(), markersGivePeriod(), sensorText(), sensorWindow()
-
-### Community 478 - "Community 478"
-Cohesion: 0.25
-Nodes (8): Q_OBJECT, TestTwoPort, filledColumn, gain, lineSection, magneticSign, private, seriesImpedance
+Cohesion: 0.24
+Nodes (10): GetErrorMessage(), ReadData(), RunAll(), RunAll1(), RunStep(), TmcReportTaskErrors(), TmcTaskErrors(), TmcTaskStepHasError() (+2 more)
 
 ### Community 479 - "Community 479"
-Cohesion: 0.43
-Nodes (5): gridValues(), paintGrid(), Canvas, QPainter, vector
+Cohesion: 0.16
+Nodes (13): gridValues(), paintGrid(), setGrid(), settingsChanged(), SmithGrid, SmithSettings, Canvas, QPainter (+5 more)
 
 ### Community 480 - "Community 480"
 Cohesion: 0.38
@@ -2071,7 +1963,7 @@ Cohesion: 0.33
 Nodes (5): CTmcTextReader(), TmcFrom1251(), TmcIsUtf8(), class, std
 
 ### Community 485 - "Community 485"
-Cohesion: 0.52
+Cohesion: 0.67
 Nodes (5): norm(), searchScore(), stem(), SearchText, QString
 
 ### Community 486 - "Community 486"
@@ -2090,21 +1982,9 @@ Nodes (5): MarkerGraph(), class, GraphMarkers(), MarkerWindow(), QT_END_NAMESPAC
 Cohesion: 0.40
 Nodes (5): viewPicture(), CScrollView, QSize, QWidget, VectorPicture
 
-### Community 490 - "Community 490"
-Cohesion: 0.33
-Nodes (6): Edits, Case, edits, errors, name, QStringList
-
 ### Community 492 - "Community 492"
-Cohesion: 0.33
-Nodes (6): CTMCGROUTView(), DoublXCordToLX(), DoublYCordToLY(), OnInitialUpdate(), PrepareLogGraph(), SetRectOutXY()
-
-### Community 493 - "Community 493"
-Cohesion: 0.33
-Nodes (6): Q_OBJECT, TestCurveError, fileStates, formulas, patternReasonsAreKnown, private
-
-### Community 494 - "Community 494"
-Cohesion: 0.40
-Nodes (5): tableAsText(), inputAsDefined(), pulseWindow(), ringingResonance(), spectrumRatioIsTransmission()
+Cohesion: 0.12
+Nodes (24): CCmdUI, CDumpContext, CSize, CString, CTMCGROUTView(), DoublXCordToLX(), DoublYCordToLY(), Dump() (+16 more)
 
 ### Community 495 - "Community 495"
 Cohesion: 0.40
@@ -2124,7 +2004,7 @@ Nodes (4): PolarSettings(), class, PolarWindow(), QT_END_NAMESPACE
 
 ### Community 500 - "Community 500"
 Cohesion: 0.40
-Nodes (4): setDocument(), note(), Q_OBJECT, std
+Nodes (4): setDocument(), Q_OBJECT, note(), std
 
 ### Community 501 - "Community 501"
 Cohesion: 0.50
@@ -2174,22 +2054,6 @@ Nodes (4): class, namespace, ParametersDialog(), fieldview()
 Cohesion: 0.60
 Nodes (4): class, ColorScaleDialog(), ColorScaleEditor(), ColorStopStrip()
 
-### Community 513 - "Community 513"
-Cohesion: 0.50
-Nodes (4): CString, vector, TmcCheckTask(), TmcTaskError
-
-### Community 514 - "Community 514"
-Cohesion: 0.40
-Nodes (4): Данные, Запуск, Проверки вьюверов, Что проверяется
-
-### Community 515 - "Community 515"
-Cohesion: 0.40
-Nodes (5): Q_OBJECT, TestSmatrix, kernelLinePhaseSign, longPath, private
-
-### Community 516 - "Community 516"
-Cohesion: 0.40
-Nodes (5): array, complex, vector, directSum(), threadsKeepNumbers()
-
 ### Community 519 - "Community 519"
 Cohesion: 0.50
 Nodes (3): TmcReadLine(), FILE, std
@@ -2199,8 +2063,8 @@ Cohesion: 0.67
 Nodes (3): DetailsDialog(), class, ProblemLabel()
 
 ### Community 522 - "Community 522"
-Cohesion: 0.50
-Nodes (4): CWnd, LPCTSTR, CTmcSoundEffProp(), UINT
+Cohesion: 0.40
+Nodes (5): AddPage(), CWnd, LPCTSTR, CTmcSoundEffProp(), UINT
 
 ### Community 523 - "Community 523"
 Cohesion: 0.67
@@ -2214,45 +2078,29 @@ Nodes (3): class, ElementBox(), PolarElementWindow()
 Cohesion: 0.67
 Nodes (3): class, EmitterWindow(), PhasePatternWindow()
 
-### Community 534 - "Community 534"
-Cohesion: 0.67
-Nodes (3): visible(), Axis, pair
-
 ### Community 555 - "Community 555"
 Cohesion: 0.67
 Nodes (3): install(), tmc_set_dialog_decorator(), TmcDialogDecorator
 
-### Community 556 - "Community 556"
-Cohesion: 0.67
-Nodes (3): NamedColor, name, QRgb
-
-### Community 563 - "Community 563"
-Cohesion: 0.67
-Nodes (3): TmcTaskErrors(), Found, QVector
-
-### Community 571 - "Community 571"
-Cohesion: 0.67
-Nodes (3): CCmdUI, OnUpdateViewAutoxsize(), OnUpdateViewAutoysize()
-
 ## Knowledge Gaps
-- **2155 isolated node(s):** `class`, `class`, `__int64`, `class`, `class` (+2150 more)
+- **1724 isolated node(s):** `class`, `class`, `__int64`, `class`, `class` (+1719 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **149 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **147 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `QLatin1String` connect `Community 78` to `Community 4`, `Community 5`, `Community 6`, `Community 8`, `Community 9`, `Community 19`, `Community 26`, `Community 28`, `Community 33`, `Community 37`, `Community 39`, `Community 44`, `Community 47`, `Community 48`, `Community 51`, `Community 53`, `Community 54`, `Community 62`, `Community 67`, `Community 68`, `Community 70`, `Community 72`, `Community 80`, `Community 83`, `Community 85`, `Community 86`, `Community 95`, `Community 97`, `Community 98`, `Community 106`, `Community 109`, `Community 111`, `Community 126`, `Community 129`, `Community 139`, `Community 145`, `Community 147`, `Community 155`, `Community 157`, `Community 160`, `Community 172`, `Community 181`, `Community 185`, `Community 186`, `Community 191`, `Community 196`, `Community 203`, `Community 210`, `Community 214`, `Community 217`, `Community 220`, `Community 221`, `Community 234`, `Community 235`, `Community 238`, `Community 262`, `Community 326`, `Community 330`, `Community 343`, `Community 348`, `Community 363`, `Community 364`, `Community 365`, `Community 371`, `Community 372`, `Community 376`, `Community 379`, `Community 386`, `Community 393`, `Community 394`, `Community 397`, `Community 400`, `Community 402`, `Community 404`, `Community 411`, `Community 413`, `Community 418`, `Community 419`, `Community 425`, `Community 429`, `Community 430`, `Community 437`, `Community 438`, `Community 443`, `Community 445`, `Community 446`, `Community 460`, `Community 465`, `Community 472`, `Community 477`, `Community 494`?**
-  _High betweenness centrality (0.170) - this node is a cross-community bridge._
-- **Why does `QFileInfo` connect `Community 210` to `Community 4`, `Community 6`, `Community 134`, `Community 8`, `Community 9`, `Community 394`, `Community 395`, `Community 10`, `Community 397`, `Community 404`, `Community 26`, `Community 283`, `Community 155`, `Community 413`, `Community 411`, `Community 31`, `Community 160`, `Community 33`, `Community 291`, `Community 37`, `Community 423`, `Community 425`, `Community 44`, `Community 172`, `Community 174`, `Community 47`, `Community 48`, `Community 51`, `Community 181`, `Community 54`, `Community 310`, `Community 185`, `Community 445`, `Community 446`, `Community 196`, `Community 70`, `Community 330`, `Community 203`, `Community 78`, `Community 83`, `Community 343`, `Community 473`, `Community 217`, `Community 95`, `Community 97`, `Community 98`, `Community 235`, `Community 238`, `Community 126`, `Community 127`?**
-  _High betweenness centrality (0.142) - this node is a cross-community bridge._
-- **Why does `AfxGetApp()` connect `Community 33` to `Community 2`, `Community 405`, `Community 23`, `Community 24`, `Community 25`, `Community 27`, `Community 29`, `Community 31`, `Community 32`, `Community 34`, `Community 162`, `Community 35`, `Community 165`, `Community 421`, `Community 38`, `Community 40`, `Community 172`, `Community 56`, `Community 70`, `Community 210`, `Community 92`, `Community 97`, `Community 101`, `Community 492`, `Community 109`, `Community 368`, `Community 119`, `Community 127`?**
-  _High betweenness centrality (0.120) - this node is a cross-community bridge._
-- **Are the 180 inferred relationships involving `QLatin1String` (e.g. with `baseName()` and `fieldSuffix()`) actually correct?**
-  _`QLatin1String` has 180 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 97 inferred relationships involving `QFileInfo` (e.g. with `baseName()` and `DifferenceDocument()`) actually correct?**
-  _`QFileInfo` has 97 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 74 inferred relationships involving `AfxGetApp()` (e.g. with `OnDestroy()` and `ReadGraphParametersDefault()`) actually correct?**
-  _`AfxGetApp()` has 74 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 53 inferred relationships involving `validate()` (e.g. with `epsVariables()` and `checkGridAccuracy()`) actually correct?**
-  _`validate()` has 53 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `QFileInfo` connect `Community 70` to `Community 131`, `Community 4`, `Community 6`, `Community 8`, `Community 9`, `Community 394`, `Community 395`, `Community 396`, `Community 397`, `Community 10`, `Community 404`, `Community 26`, `Community 283`, `Community 155`, `Community 413`, `Community 31`, `Community 33`, `Community 37`, `Community 423`, `Community 425`, `Community 44`, `Community 172`, `Community 174`, `Community 47`, `Community 48`, `Community 307`, `Community 51`, `Community 181`, `Community 310`, `Community 54`, `Community 435`, `Community 443`, `Community 445`, `Community 446`, `Community 196`, `Community 330`, `Community 203`, `Community 77`, `Community 78`, `Community 210`, `Community 83`, `Community 84`, `Community 214`, `Community 343`, `Community 473`, `Community 95`, `Community 97`, `Community 235`, `Community 238`, `Community 367`, `Community 127`?**
+  _High betweenness centrality (0.181) - this node is a cross-community bridge._
+- **Why does `QLatin1String` connect `Community 37` to `Community 4`, `Community 5`, `Community 6`, `Community 8`, `Community 9`, `Community 19`, `Community 26`, `Community 28`, `Community 33`, `Community 39`, `Community 44`, `Community 47`, `Community 48`, `Community 51`, `Community 54`, `Community 62`, `Community 63`, `Community 70`, `Community 72`, `Community 78`, `Community 80`, `Community 82`, `Community 83`, `Community 84`, `Community 86`, `Community 95`, `Community 97`, `Community 98`, `Community 103`, `Community 106`, `Community 111`, `Community 129`, `Community 131`, `Community 139`, `Community 147`, `Community 148`, `Community 155`, `Community 157`, `Community 172`, `Community 186`, `Community 191`, `Community 196`, `Community 203`, `Community 210`, `Community 214`, `Community 217`, `Community 221`, `Community 235`, `Community 238`, `Community 262`, `Community 330`, `Community 343`, `Community 348`, `Community 363`, `Community 364`, `Community 365`, `Community 371`, `Community 372`, `Community 376`, `Community 379`, `Community 386`, `Community 393`, `Community 394`, `Community 397`, `Community 402`, `Community 404`, `Community 406`, `Community 413`, `Community 419`, `Community 420`, `Community 425`, `Community 429`, `Community 437`, `Community 438`, `Community 445`, `Community 446`, `Community 472`?**
+  _High betweenness centrality (0.165) - this node is a cross-community bridge._
+- **Why does `AfxGetApp()` connect `Community 33` to `Community 2`, `Community 23`, `Community 24`, `Community 25`, `Community 27`, `Community 29`, `Community 31`, `Community 32`, `Community 34`, `Community 35`, `Community 165`, `Community 421`, `Community 38`, `Community 40`, `Community 56`, `Community 70`, `Community 97`, `Community 101`, `Community 361`, `Community 492`, `Community 368`, `Community 119`, `Community 127`?**
+  _High betweenness centrality (0.141) - this node is a cross-community bridge._
+- **Are the 150 inferred relationships involving `QLatin1String` (e.g. with `baseName()` and `fieldSuffix()`) actually correct?**
+  _`QLatin1String` has 150 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 86 inferred relationships involving `QFileInfo` (e.g. with `baseName()` and `DifferenceDocument()`) actually correct?**
+  _`QFileInfo` has 86 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 70 inferred relationships involving `AfxGetApp()` (e.g. with `OnDestroy()` and `ReadGraphParametersDefault()`) actually correct?**
+  _`AfxGetApp()` has 70 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 56 inferred relationships involving `UpdateData()` (e.g. with `MakeDeviation()` and `OnButtondistination()`) actually correct?**
+  _`UpdateData()` has 56 INFERRED edges - model-reasoned connections that need verification._

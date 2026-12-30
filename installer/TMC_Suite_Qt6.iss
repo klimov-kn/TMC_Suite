@@ -8,7 +8,7 @@
 ;  установщик, ничего править не нужно.
 ;
 ;  Оформление: тёмный мастер (WizardStyle=modern dark) в палитре программ
-;  пакета; картинки мастера рисует make_wizard_images.py -> assets\.
+;  пакета; картинки мастера — в assets\.
 ;
 ;  Это отдельный продукт со своим AppId: ставится рядом с MFC-версией
 ;  (installer\TMC_Suite.iss в корне проекта) и не мешает ей.
@@ -21,12 +21,12 @@
 #define AppPublisher "К. Н. Климов"
 #define AppURL       "http://www.tamic.ru"
 #define AppYear      "2026"
-; Номер версии нарисован и на картинках мастера: после смены AppVer — make_wizard_images.py
+; Номер версии нарисован и на картинках мастера (assets), он записан в version.txt
 #define ImgFile FileOpen(SourcePath + "assets\version.txt")
 #define ImgVer FileRead(ImgFile)
 #expr FileClose(ImgFile)
 #if ImgVer != AppVer
-  #error На картинках мастера другой номер версии: запустите make_wizard_images.py
+  #error На картинках мастера другой номер версии
 #endif
 ; Поставка из другой папки: ISCC /DDistDir=<папка>
 #ifndef DistDir

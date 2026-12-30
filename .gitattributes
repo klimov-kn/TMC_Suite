@@ -34,3 +34,6 @@ graphify-out/graph.html  linguist-generated=true -diff
 
 # --- Documentation should not skew the language breakdown ---
 docs/**  linguist-documentation
+
+# --- .tpl — задания TMC Suite, а не шаблоны Go: в статистике языков не учитываются ---
+*.tpl  -linguist-detectable
