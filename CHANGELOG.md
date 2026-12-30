@@ -81,6 +81,7 @@
 
 ### Исправлено
 
+- **TMCROS, TMCGROUT, TMC_DN (Windows):** «Правка → Редактор» открывает Блокнот, если редактор не выбран. Раньше открывался Word.
 - **TPL Designer, шаблоны микрополосков и плоской волны в канале:** стенки стояли на шаг дальше от входа, чем нужно, и среда
   кончалась на самой стенке. Вход сам отражал до 0,17, терялось до 15 % энергии. Теперь линия отражает меньше 0,0001, сумма
   мощностей равна 1,0000; числа в паспортах шаблонов пересчитаны. Готовые задания, сделанные из этих шаблонов раньше, нужно
@@ -540,6 +541,7 @@ kernels' computational code, the formulas and the existing file formats have not
 
 **Fixed**
 
+- **TMCROS, TMCGROUT, TMC_DN (Windows):** "Edit → Editor" opens Notepad when no editor is chosen. Before, it opened Word.
 - **TMCROS, TMCGROUT, TMC_DN:** curves 6 to 16 have distinct colors on the dark background; the 6th and the 8th were the same.
 - **TPL Designer:** for a series task the drawing shows one variant of the profile - the one selected in the list, otherwise the
   top one - and the bar is labeled for it; before, the variants overlapped and the profile could look almost black.

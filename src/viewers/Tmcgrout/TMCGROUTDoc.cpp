@@ -182,6 +182,8 @@ void CTMCGROUTDoc::RunExeFile( char *lpszNameExe )
 	const char *pszExe = lpszNameExe;
 
 	while( *pszExe == ' ' ) pszExe++;
+	// "winword.exe" without a folder is the old default (also saved in .tos/.soc files), not a choice of the user
+	if( ( _stricmp( pszExe, "winword.exe" ) == 0 )||( _stricmp( pszExe, "winword" ) == 0 ) ) pszExe = "notepad.exe";
 
 	theString = GetPathName();
 	if( strlen(theString) == 0 )
