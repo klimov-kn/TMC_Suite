@@ -136,6 +136,14 @@ sources, frequency sweeps and output requests. TPL Designer creates such files i
 
 ## What's new in 5.2
 
+- **Quick start:** the first task in 15 minutes, the first chapter of the manual.
+- **Multi-frequency run:** a port is matched at every frequency of the set at once (multiplexer port of K. N. Klimov), so one run equals a series of runs.
+- **Ideal absorber** `ABSORBER_IDEAL`: the edge of the domain does not reflect at any angle; in TPL Designer it is one button.
+- **TPL Designer:** a waveguide task is converted between the H and X kernels with the same answer; run in the kernel by one button; field sensors, pulse summation.
+- **Light and dark themes**, recent files, drag and drop in all the programs.
+- **Errors are explained:** a click on the red message opens what happened, how to fix it and the line of the task.
+- **Plasma and losses:** density profiles, collisions, sweeps by a parameter, comparison with the exact solution for layers.
+- **Faster:** runs on the processor up to two times, with the same numbers bit for bit.
 - **Markers** on the graphs of TMCROS, TMCGROUT and TMC_DN: values, differences, the largest and smallest value, a table.
 - **The graphs follow the calculation** and fit the window.
 - **TMCROS:** signal spectrum and comparison of spectra.
@@ -143,7 +151,7 @@ sources, frequency sweeps and output requests. TPL Designer creates such files i
 - **TMC_DN:** polar pattern, beam width, side lobes, all the frequencies at once.
 - **FieldView:** field profile along a line, signal at a point, difference of two calculations, full screen.
 
-The kernels, formulas and file formats have not changed.
+Old tasks and documents open as before, single-frequency results are the same. What has to be computed again is listed in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## What's new in 5.1
 
@@ -343,6 +351,14 @@ C++ · Qt 6 · Windows (64 бита)
 
 ## Что нового в версии 5.2
 
+- **Быстрый старт:** первая задача за 15 минут — первая глава руководства.
+- **Многочастотный расчёт:** порт согласован сразу на каждой частоте набора (порт-мультиплексор К. Н. Климова), и один прогон равен серии прогонов.
+- **Идеальный поглотитель** `ABSORBER_IDEAL`: край области не отражает волну под любым углом; в TPL Designer это одна кнопка.
+- **TPL Designer:** задание с волноводом переводится между ядрами H и X с тем же ответом; расчёт одной кнопкой; датчики поля, сложение импульсов.
+- **Светлое и тёмное оформление**, недавние файлы, перетаскивание во всех программах.
+- **Ошибки объясняются:** щелчок по красной надписи открывает, что случилось, как исправить и строку задания.
+- **Плазма и потери:** профили концентрации, столкновения, серии по параметру, сравнение с точным решением для слоёв.
+- **Быстрее:** счёт на процессоре — до двух раз, числа те же бит в бит.
 - **Маркеры** на графиках TMCROS, TMCGROUT и TMC_DN: значения, разности, наибольшее и наименьшее значение, таблица.
 - **Графики следят за расчётом** и подгоняются под окно.
 - **TMCROS:** спектр сигнала и сравнение спектров.
@@ -350,7 +366,7 @@ C++ · Qt 6 · Windows (64 бита)
 - **TMC_DN:** полярная диаграмма, ширина луча, боковые лепестки, все частоты сразу.
 - **FieldView:** профиль поля вдоль линии, сигнал в точке, разность двух расчётов, поле во весь экран.
 
-Счётные ядра, формулы и форматы файлов не изменились.
+Старые задания и документы открываются как прежде, одночастотные результаты те же. Что нужно пересчитать — в [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Что нового в версии 5.1
 
