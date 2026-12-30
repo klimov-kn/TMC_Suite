@@ -719,7 +719,7 @@ void visibleTopology(const std::vector<BlockBoundary> &bounds, double xMin, doub
     for (const BlockBoundary &b : bounds) {
         const int t = b.nType;
         const bool shown = (t == kTypeEps && filter.eps) || (isInputType(t) && filter.input)
-                           || (t == kTypeAbsorber && filter.absorber) || (t == kTypeMetal && filter.metal)
+                           || ((t == kTypeAbsorber || t == kTypeIdeal) && filter.absorber) || (t == kTypeMetal && filter.metal)
                            || (t == kTypeMagnetic && filter.magnetic) || (t == kTypePlasma && filter.plasma);
         if (!shown || b.quads.empty())
             continue;

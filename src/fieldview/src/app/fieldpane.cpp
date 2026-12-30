@@ -101,7 +101,8 @@ int topoSlot(int type)
     case kTypeInpXRight:
     case kTypeInpYTop:
     case kTypeInpYBot: return 3;
-    case kTypeAbsorber: return 4;
+    case kTypeAbsorber:
+    case kTypeIdeal: return 4;
     case kTypePlasma: return 5;
     default: return 0;
     }

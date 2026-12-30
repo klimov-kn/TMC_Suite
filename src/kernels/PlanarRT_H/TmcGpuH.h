@@ -568,7 +568,7 @@ public:
 		size_t lc = 64, gl = ( (size_t)n + 63 )/64*64;
 		if( !Check( ocl.clEnqueueNDRangeKernel( q, kNodes, 1, NULL, &gl, &lc, 0, NULL, NULL ), "pattern" ) ) return false;
 		if( !Check( ocl.clEnqueueReadBuffer( q, mDPk, CL_TRUE, 0, 8*(size_t)n, &vDPk[0], 0, NULL, NULL ), "pattern read" ) ) return false;
-		for( cl_long i = 0; i < n; i++ ) if( vNode[i] >= 0 ) prU[ 2*vNode[i] + nComp ] = vDPk[i];
+		for( size_t i = 0; i < (size_t)n; i++ ) if( vNode[i] >= 0 ) prU[ 2*vNode[i] + nComp ] = vDPk[i];
 		return true;
 	}
 

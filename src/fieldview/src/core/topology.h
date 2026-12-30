@@ -44,6 +44,8 @@ enum BlockType : int {
     kTypeInpYBot = 105,
     /// Магнитная стенка.
     kTypeMagnetic = 107,
+    /// Идеальный поглотитель (`ABSORBER_IDEAL`): показывается цветом и флажком поглотителя.
+    kTypeIdeal = 108,
     /// Не из оригинала: контур плазменного блока (RECT_STAT_N/_B/_Y …). Windows такие
     /// блоки пропускает; здесь их контур рисуется цветом «плазма» (style-guide).
     kTypePlasma = 1000,
