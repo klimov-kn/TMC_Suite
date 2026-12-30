@@ -912,6 +912,12 @@ void checkFilling(const Project &p, Enabled enabled, QSet<int> *seen, QStringLis
     }
     if (media.isEmpty() || p.ports.isEmpty())
         return;
+    // Металл — METAL, входы — H10, поля B нет: поле E поперёк чертежа, и уравнение ядра точное при любой форме среды.
+    const bool electric = std::all_of(p.ports.cbegin(), p.ports.cend(), [](const Port &q) { return q.mode == PortMode::H10; })
+        && std::none_of(p.shapes.cbegin(), p.shapes.cend(),
+                        [&](const Shape &s) { return enabled(s) && (s.material == Material::Magnetic || (isMedium(s) && s.plasma.hasB)); });
+    if (electric)
+        return;
 
     // Клетка — половина шага: зазор в один шаг занимает две клетки. Большая область — грубее.
     double h = p.delta / 2.0;

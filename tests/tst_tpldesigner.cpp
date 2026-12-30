@@ -487,6 +487,16 @@ private slots:
         QVERIFY(warns(task(Kernel::X, rect(3, 13, 0, 80)), text)); // пластина вдоль всего канала
         QVERIFY(!warns(task(Kernel::H, rect(3, 13)), text));      // ядро H считает верно
 
+        // Поле E поперёк чертежа (METAL и H10): уравнение ядра X то же, что у ядра H.
+        Project metal = task(Kernel::X, rect(3, 13));
+        for (Shape &w : metal.shapes)
+            if (w.material == Material::Magnetic)
+                w.material = Material::Metal;
+        QVERIFY(warns(metal, text)); // входы ещё плоской волны
+        for (Port &q : metal.ports)
+            q.mode = PortMode::H10;
+        QVERIFY(!warns(metal, text));
+
         // Две половины с одной eps — та же полная вставка; с разной — нет.
         Project two = task(Kernel::X, rect(3, 13));
         Shape top = rect(13, 23);
