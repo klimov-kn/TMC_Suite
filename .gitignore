@@ -47,3 +47,6 @@ Desktop.ini
 *.orig
 *.tmp
 *.log
+
+# --- Code graph (local tool) ---
+/graphify-out/

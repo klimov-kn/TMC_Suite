@@ -49,7 +49,7 @@
   нужно считать.
 - **TPL Designer, проверка:** у импульса, заданного формулой, сетка и отсечки H10 и H20 проверяются по всей полосе, а не по
   одной `FREQ`. Раньше так проверялся только сигнал из файла.
-- **Ядра H и X:** порт-мультиплексор (схема К. Н. Климова). Если на вход подан набор тонов из файла `.sig` со строкой `#FREQ`,
+- **Ядра H и X:** порт-мультиплексор. Если на вход подан набор тонов из файла `.sig` со строкой `#FREQ`,
   порт согласован на каждой частоте набора сразу, и за один прогон S-матрица, поле, датчики и диаграммы получаются такими же,
   как в отдельных расчётах по одной частоте. Раньше порт был согласован только на `FREQ`, а на остальных частотах отражал.
   Отдельного ключа нет: порт включается сам, если сигнал — сумма тонов, все они распространяются и времени счёта хватает на
@@ -442,7 +442,7 @@ FieldView, a light theme. The node formulas are the same: pulse and single-frequ
 
 **Added**
 
-- **H and X kernels:** the multiplexer port (scheme by K. N. Klimov). If the input is a set of tones from a `.sig` file with a `#FREQ`
+- **H and X kernels:** the multiplexer port. If the input is a set of tones from a `.sig` file with a `#FREQ`
   line, the port is matched at every tone at once, and one run gives the same S-matrix, field, sensors and patterns as separate
   runs. There is no key: the port turns on by itself when it is needed and the computation time is long enough.
 - **H and X kernels:** the ideal absorber `ABSORBER_IDEAL`, a layer at the edge of the region that a wave enters without reflection at any
@@ -1012,7 +1012,7 @@ The Qt 6 edition: a new interface for all programs on the same computational cod
   результаты сборки разделены по `dist/win32/` и `dist/win64/`. Дублирования кода нет.
 - **Property sheets** (`build/Common.props`, `LibOutput.props`, `ExeOutput.props`) —
   централизованная настройка путей к заголовкам, библиотекам и папкам вывода.
-  Жёсткие пути вида `D:\work\...`, `E:\WORK\...`, `c:\tmc\exe\...` удалены из всех проектов.
+  Жёсткие пути к папкам на диске удалены из всех проектов.
 - **Общее решение `src/tamic.slnx`** — сборка всех 12 проектов сразу, с автоматическим
   порядком зависимостей.
 - **Расчёт плазмы в X-моде.** Поддержаны блоки `.tpl`:
