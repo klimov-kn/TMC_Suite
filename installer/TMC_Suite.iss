@@ -4,8 +4,8 @@
 ;
 ;  Что упаковывается:
 ;    - программы win32 и/или win64 (выбор пользователя)  -> {app}\bin\winXX
-;    - руководство пользователя (Sphinx HTML)            -> {app}\docs\user-manual
-;    - образцы данных SAMPLE_R                            -> {app}\samples\SAMPLE_R
+;    - руководство 1.4 (tools\build_mfc_manual.py)       -> {app}\docs\user-manual
+;    - образцы SAMPLE_R, ABSORBER_IDEAL, MULTIPLEXER      -> {app}\samples
 ;  В реестр пишется путь установки (HKLM\Software\TMC Suite\InstallPath),
 ;  чтобы программы находили документацию из окна About независимо от того,
 ;  куда установлены и откуда запущены (см. src\Include\TmcDocLink.h).
@@ -18,13 +18,17 @@
 ; ============================================================================
 
 #define AppName "TMC Suite"
-#define AppVer "1.3.1"
+#define AppVer "1.4"
 #define AppPublisher "К. Н. Климов"
 #define AppURL "http://www.tamic.ru"
 #define AppYear "2026"
 ; папка программ относительно SourceDir (ISCC /DDistDir=<папка> — собрать из другой сборки)
 #ifndef DistDir
   #define DistDir "dist"
+#endif
+; образцы: installer\build_mfc_release.sh берёт их из git, без файлов, оставшихся после просмотра
+#ifndef SamplesDir
+  #define SamplesDir "samples"
 #endif
 
 [Setup]
@@ -93,10 +97,12 @@ Name: "{app}"; Permissions: users-modify
 Source: "{#DistDir}\win64\bin\*"; Excludes: "*.pdb,*.idb,*.ilk"; DestDir: "{app}\bin\win64"; Flags: ignoreversion recursesubdirs; Check: Want64
 ; --- 32-битные программы (отладочные .pdb не ставятся) ---
 Source: "{#DistDir}\win32\bin\*"; Excludes: "*.pdb,*.idb,*.ilk"; DestDir: "{app}\bin\win32"; Flags: ignoreversion recursesubdirs; Check: Want32
-; --- документация: руководство пользователя (Sphinx HTML) ---
-Source: "docs\user-manual\sphinx\_build\html\*"; DestDir: "{app}\docs\user-manual"; Flags: ignoreversion recursesubdirs createallsubdirs
+; --- руководство 1.4: перед сборкой python -X utf8 tools\build_mfc_manual.py ---
+Source: "docs\user-manual-mfc\_html\*"; DestDir: "{app}\docs\user-manual"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; --- образцы данных ---
-Source: "samples\SAMPLE_R\*"; DestDir: "{app}\samples\SAMPLE_R"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SamplesDir}\SAMPLE_R\*"; DestDir: "{app}\samples\SAMPLE_R"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SamplesDir}\ABSORBER_IDEAL\*"; DestDir: "{app}\samples\ABSORBER_IDEAL"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SamplesDir}\MULTIPLEXER\*"; DestDir: "{app}\samples\MULTIPLEXER"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; --- лицензионное соглашение ---
 Source: "installer\LICENSE_ru.txt"; DestDir: "{app}"; DestName: "LICENSE_ru.txt"; Flags: ignoreversion
 Source: "LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
@@ -117,7 +123,9 @@ Name: "{group}\PlanarRT H (tmc_rth)";                Filename: "{app}\bin\{code:
 Name: "{group}\PlanarRT X (tmc_rtx)";                Filename: "{app}\bin\{code:PrimaryBinName}\tmc_rtx.exe"
 Name: "{group}\FieldView — просмотр полей";          Filename: "{app}\bin\{code:PrimaryBinName}\FieldView.exe"
 Name: "{group}\Руководство пользователя";            Filename: "{app}\docs\user-manual\index.html"
-Name: "{group}\Удалить TMC Suite";                   Filename: "{uninstallexe}"
+; Windows прячет в меню «Пуск» ярлык, цель которого в точности совпадает с командой удаления из
+; списка приложений; с параметром ярлык виден (/NORESTART: перезагрузка для удаления не нужна).
+Name: "{group}\Удалить TMC Suite";                   Filename: "{uninstallexe}"; Parameters: "/NORESTART"
 ; --- рабочий стол (по галочке) ---
 Name: "{autodesktop}\TMCGROUT";   Filename: "{app}\bin\{code:PrimaryBinName}\TMCGROUT.exe"; Tasks: desktopicon
 Name: "{autodesktop}\TMCROS";     Filename: "{app}\bin\{code:PrimaryBinName}\TMCROS.exe";   Tasks: desktopicon

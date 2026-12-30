@@ -58,6 +58,20 @@ for both **win32** and **win64**.
 Simulations are described in **`.tpl`** text files (the TAMIC input language): geometry, materials,
 sources, frequency sweeps and output requests.
 
+## What's new in 1.4
+
+What appeared in the Qt 6 versions 5.1 and 5.2, without TPL Designer (see [`CHANGELOG.md`](CHANGELOG.md)):
+
+- **A set of frequencies in one run:** the port is matched at every tone at once (multiplexer port of K. N. Klimov) and turns on by itself;
+- **ideal absorber** `ABSORBER_IDEAL`: the edge of the domain does not reflect at any angle;
+- **field sensors** `SENSOR`, `SENSOR_ARC`, `SENSOR_LINE` in the task, `.sns` files;
+- **all errors of a task at once**, with an explanation and the line of the task: *View → Errors…*;
+- **new charts** by the right mouse button in all the viewers: Smith chart, Z/Y/ABCD, reflectometry, spectra, polar pattern, RCS, field profile;
+- **UTF-8 files** and a decimal point with any Windows settings;
+- the kernel buttons open the programs of the package from the kernel's folder.
+
+Radiation patterns computed by earlier versions have to be computed again: see [`CHANGELOG.md`](CHANGELOG.md).
+
 ## What's new in 1.3.1
 
 A bug-fix release, defects Nos. 190, 191, 193–195, 205 (see [`CHANGELOG.md`](CHANGELOG.md)):
@@ -91,7 +105,7 @@ Ready-made builds are published in [Releases](../../releases):
 | File | For |
 |---|---|
 | `TMC_Suite_Setup.exe` | **most users** — installer with the programs, samples and Start menu shortcuts |
-| `TMC_Suite_v1.3.1_x86.zip` · `_x64.zip` · `_x86-x64.zip` | those who prefer an archive to an installer |
+| `TMC_Suite_v1.4_x86.zip` · `_x64.zip` · `_x86-x64.zip` | those who prefer an archive to an installer |
 
 The archives unpack into the ready `dist\win32\bin` and `dist\win64\bin` layout.
 
@@ -203,6 +217,21 @@ C++ · MFC · OpenGL · Windows (32/64 бита)
 Задачи описываются в текстовых файлах **`.tpl`** (входной язык TAMIC): геометрия, материалы,
 источники, частотные развёртки и запросы на вывод.
 
+## Что нового в версии 1.4
+
+То, что появилось в версиях 5.1 и 5.2 на Qt 6, без TPL Designer (см. [`CHANGELOG.md`](CHANGELOG.md)):
+
+- **набор частот за один расчёт:** порт согласован на каждом тоне сразу (порт-мультиплексор К. Н. Климова) и включается сам;
+- **идеальный поглотитель** `ABSORBER_IDEAL`: край области не отражает ни под каким углом;
+- **датчики поля** `SENSOR`, `SENSOR_ARC`, `SENSOR_LINE` в задании, файлы `.sns`;
+- **все ошибки задания сразу**, с пояснением и строкой задания: *View → Errors…*;
+- **новые графики** по правой кнопке мыши во всех программах просмотра: диаграмма Смита, Z/Y/ABCD, рефлектограмма, спектры, полярная
+  диаграмма, ЭПР, профиль поля;
+- **файлы в UTF-8** и десятичная точка при любых настройках Windows;
+- кнопки ядра открывают программы пакета из папки самого ядра.
+
+Диаграммы направленности, посчитанные прежними версиями, нужно пересчитать: см. [`CHANGELOG.md`](CHANGELOG.md).
+
 ## Что нового в версии 1.3.1
 
 Выпуск с исправлениями, дефекты № 190, 191, 193–195, 205 (см. [`CHANGELOG.md`](CHANGELOG.md)):
@@ -236,7 +265,7 @@ C++ · MFC · OpenGL · Windows (32/64 бита)
 | Файл | Кому |
 |---|---|
 | `TMC_Suite_Setup.exe` | **большинству пользователей** — установщик с программами, образцами заданий и ярлыками в меню «Пуск» |
-| `TMC_Suite_v1.3.1_x86.zip` · `_x64.zip` · `_x86-x64.zip` | кто предпочитает архив установщику |
+| `TMC_Suite_v1.4_x86.zip` · `_x64.zip` · `_x86-x64.zip` | кто предпочитает архив установщику |
 
 Архивы разворачиваются в готовую структуру `dist\win32\bin` и `dist\win64\bin`.
 

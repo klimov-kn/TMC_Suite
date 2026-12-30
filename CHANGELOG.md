@@ -11,6 +11,82 @@
 
 ---
 
+## [1.4] — 2026-12-30
+
+Перенесено то, что появилось в версиях 5.1 и 5.2 на Qt 6. Формулы узлов прежние: импульсные и одночастотные задания дают те же числа.
+TPL Designer в издание на MFC не входит.
+
+> **Пересчитать нужно** диаграммы направленности (при некоторых размерах области терялся последний излучатель контура, до 2 %) и
+> многочастотные диаграммы (частоты набора смешивались, до 11 %).
+
+### Добавлено
+
+- **Ядра H и X:** порт-мультиплексор (схема К. Н. Климова). Если на вход подан набор тонов из файла `.sig` со строкой `#FREQ`, порт
+  согласован на каждой частоте набора сразу: S-матрица, поле и диаграммы получаются такими же, как в отдельных расчётах. Включается сам.
+- **Ядра H и X:** идеальный поглотитель `ABSORBER_IDEAL` — слой у края области, в который волна входит без отражения под любым углом.
+- **Ядра H и X:** датчики поля `SENSOR`, `SENSOR_ARC`, `SENSOR_LINE` в разделе `#OUTPUT`, файлы `.sns`.
+- **Ядра H и X:** проверка всего задания до расчёта: все ошибки сразу. Окно «Ошибки» (*View → Errors…* или щелчок по строке состояния)
+  показывает, что случилось, как исправить и строку задания. Шаг с ошибкой пропускается, остальные считаются.
+- **Ядра H и X, TMCROS:** список частот `#FREQ` любой длины; если частот больше 99, S-матрица записывается по частям `имя_1.s`, `имя_2.s`…
+- **TMCGROUT:** диаграмма Смита и согласование, полярный график, Z, Y и ABCD, рефлектограмма, резонансы и добротность, групповая
+  задержка, баланс мощности, виды фазы.
+- **TMCROS:** спектр, спектрограмма, датчики поля и дуга датчиков, непрерывная фаза.
+- **TMC_DN:** полярная диаграмма и лепестки, карта «частота — угол», КНД от частоты, фазовая диаграмма, излучатели, ЭПР, дальний датчик.
+- **FieldView:** профиль вдоль линии, сигнал в точке, карта максимумов, разность с другим расчётом, плазма и потери, датчики
+  (`Shift+K`), изображение поля в PNG.
+- **Программы просмотра:** автоподбор осей, маркеры наибольшего и наименьшего, пояснение к ошибке в подписи кривой. Новые графики — в меню
+  «Графики» и по правой кнопке; у каждого таблица чисел и сохранение в PNG и CSV.
+
+### Изменено
+
+- Файлы пишутся в UTF-8, прежняя кодировка Windows читается; десятичный разделитель — точка при любых настройках Windows.
+- Установщик: ярлык «Удалить TMC Suite» виден в меню «Пуск»; в поставке — образцы идеального поглотителя и мультиплексора, руководство 1.4.
+
+### Исправлено
+
+- **Ядра H и X, диаграмма направленности:** при некоторых размерах области (около 8 %) терялся последний излучатель на стороне контура.
+- **Ядра H и X, TMC_DN:** в расчёте с несколькими частотами окно накопления диаграммы округлялось до периодов `FREQ`.
+- **Ядра H и X, TMCROS:** длинная строка `#FREQ` терялась или обрезалась без сообщения.
+- **Ядра H и X:** расходящийся счёт — ошибка с пояснением; раньше ядро писало «OK».
+- **Ядро X:** при повторном построении среды плазмы память освобождалась дважды.
+- **Кнопки ядра TMCROS, FieldView, TMCGROUT, TMC_DN** открывают программы пакета из папки ядра. Раньше без установщика открывался Word.
+- **Программы просмотра:** *Edit → Editor* открывает Блокнот, если редактор не выбран.
+
+### Известные ограничения
+
+Эти вопросы открыты, работа над ними продолжается.
+
+- **Ядро X, входы плоской волны разной ширины:** |S| между такими входами неточна. В проверочном задании (ступенька 10 → 5 мм, сетка
+  0,5 мм) |S21| = 0,963 вместо 0,940. |S11| и само поле верны. Со входами одной ширины ошибки нет.
+- **Ядро X, среда не на всю высоту канала:** отражение от диэлектрика или плазмы, занимающих часть высоты, считается неверно.
+- **Круг из диэлектрика или плазмы** на сетке меньше заданного примерно на 0,6 шага по радиусу. Помогает более мелкая сетка.
+- **Диаграммы направленности** за один расчёт — не больше чем на 99 частотах.
+- Две стенки `MAGNETIC`, которые касаются одной точкой наискосок: результат зависит от порядка блоков.
+
+### English
+
+What appeared in the Qt 6 versions 5.1 and 5.2 has been carried over. The node formulas are the same: pulse and single-frequency tasks give the
+same numbers. TPL Designer is not part of the MFC edition.
+
+> **Compute again** the radiation patterns (with some region sizes the last radiator of the contour was lost, up to 2 %) and the
+> multi-frequency patterns (the frequencies of the set were mixed, up to 11 %).
+
+**Added:** the multiplexer port for a set of frequencies (scheme by K. N. Klimov); the ideal absorber `ABSORBER_IDEAL`; field sensors
+`SENSOR`, `SENSOR_ARC`, `SENSOR_LINE`; a check of the whole task before the run and the *View → Errors…* window; `#FREQ` lists of any length;
+new charts by the right mouse button in TMCGROUT, TMCROS, TMC_DN and FieldView, with a table and saving to PNG and CSV.
+
+**Changed:** files are UTF-8, the former Windows encoding is read; the decimal sign is a point with any Windows settings; the uninstall
+shortcut is visible in the Start menu.
+
+**Fixed:** the last radiator of the contour; the pattern window of multi-frequency runs; long `#FREQ` lines; a diverging run is an error;
+memory freed twice in the X kernel; the kernel buttons and *Edit → Editor* no longer open Word.
+
+**Known limitations** (open, being worked on): in the X kernel, |S| between plane-wave ports of different width and media that do not fill the
+whole height of the channel; a dielectric or plasma circle is smaller by about 0.6 of a grid step in radius; no more than 99 frequencies of
+patterns per run; two `MAGNETIC` walls that touch at one point diagonally.
+
+---
+
 ## [1.3.1] — 2026-12-18
 
 Выпуск с исправлениями. Формулы узлов прежние; результаты меняются только там, где действовали дефекты 190 и 191.
