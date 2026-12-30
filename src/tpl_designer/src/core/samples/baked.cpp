@@ -108,11 +108,11 @@ QVector<Baked> makeTable()
             {tpl::tr("4.05 ГГц", "4.05 GHz"), tpl::tr("|S11| -8.2 дБ", "|S11| -8.2 dB")},
             {tpl::tr("4.5 ГГц", "4.5 GHz"), tpl::tr("|S11| -9.0 дБ", "|S11| -9.0 dB")},
         }},
-        {QStringLiteral("ms_lpf"), QStringLiteral("2026-12-29"), tpl::tr("сетка 281x42, шаг 0.4 мм, TIME 20 нс, шагов 37", "grid 281x42, step 0.4 mm, TIME 20 ns, steps 37"), {
-            {tpl::tr("0.4 ГГц", "0.4 GHz"), tpl::tr("|S11| -22.9 дБ, |S21| 0.0 дБ", "|S11| -22.9 dB, |S21| 0.0 dB")},
-            {tpl::tr("1.5 ГГц", "1.5 GHz"), tpl::tr("|S11| -20.4 дБ, |S21| 0.0 дБ", "|S11| -20.4 dB, |S21| 0.0 dB")},
-            {tpl::tr("2.2 ГГц", "2.2 GHz"), tpl::tr("|S11| -3.2 дБ, |S21| -2.9 дБ", "|S11| -3.2 dB, |S21| -2.9 dB")},
-            {tpl::tr("4 ГГц", "4 GHz"), tpl::tr("|S11| -0.1 дБ, |S21| -18.7 дБ", "|S11| -0.1 dB, |S21| -18.7 dB")},
+        {QStringLiteral("ms_lpf"), QStringLiteral("2026-12-29"), tpl::tr("сетка 290x42, шаг 0.4 мм, TIME 20 нс, шагов 37", "grid 290x42, step 0.4 mm, TIME 20 ns, steps 37"), {
+            {tpl::tr("0.4 ГГц", "0.4 GHz"), tpl::tr("|S11| -24.3 дБ, |S21| 0.0 дБ", "|S11| -24.3 dB, |S21| 0.0 dB")},
+            {tpl::tr("1.5 ГГц", "1.5 GHz"), tpl::tr("|S11| -12.7 дБ, |S21| -0.2 дБ", "|S11| -12.7 dB, |S21| -0.2 dB")},
+            {tpl::tr("2 ГГц", "2 GHz"), tpl::tr("|S11| -3.0 дБ, |S21| -3.0 дБ", "|S11| -3.0 dB, |S21| -3.0 dB")},
+            {tpl::tr("4 ГГц", "4 GHz"), tpl::tr("|S11| 0.0 дБ, |S21| -20.7 дБ", "|S11| 0.0 dB, |S21| -20.7 dB")},
         }},
         {QStringLiteral("ms_openend"), QStringLiteral("2026-12-29"), tpl::tr("сетка 100x17, шаг 0.56284 мм, TIME 15 нс, шагов 21", "grid 100x17, step 0.56284 mm, TIME 15 ns, steps 21"), {
             {tpl::tr("1.5 ГГц", "1.5 GHz"), tpl::tr("|S11| 0.0 дБ", "|S11| 0.0 dB")},

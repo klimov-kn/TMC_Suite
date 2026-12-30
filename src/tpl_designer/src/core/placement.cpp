@@ -1722,10 +1722,10 @@ void checkPlacement(const Project &p, Diagnostics *d)
                              "a step beyond its coordinate, so now the channel width differs from the port width: an empty channel "
                              "reflects part of the wave and the energy balance fails")
                          .arg(titleOf(wall), q.name, nice(at), nice(want));
-            } else if (found && !block && !alongY) {
-                w << tpl::tr("стенка «%1» у входа «%2» — ломаная, и она кончается у нижнего или верхнего края области. Конец такой "
+            } else if (found && !block && !alongY && plane < (p.box.yMin + p.box.yMax) / 2) {
+                w << tpl::tr("стенка «%1» у входа «%2» — ломаная, и она начинается у нижнего края области. Конец такой "
                              "ломаной ядро считает неверно: вход отражает. Нарисуйте стенку у входа прямоугольником",
-                             "wall '%1' at port '%2' is a polyline that ends at the lower or upper edge of the domain. The kernel computes "
+                             "wall '%1' at port '%2' is a polyline that starts at the lower edge of the domain. The kernel computes "
                              "such an end wrongly: the port reflects. Draw the wall at the port as a rectangle")
                          .arg(titleOf(wall), q.name);
             }

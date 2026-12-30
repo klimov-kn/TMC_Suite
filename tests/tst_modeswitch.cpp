@@ -285,6 +285,7 @@ private slots:
             p.name = p.output.sMatrixFile = QStringLiteral("a");
             p.output.topology = false;
             const Diagnostics check = validate(p);
+            QVERIFY2(!has(check.warnings, QStringLiteral("ломаная")), c.id);      // верхний вход с ломаными верен: замечание только о нижнем крае
             QVERIFY2(!has(check.warnings, QStringLiteral("а нужно на")), c.id);
             const QString d = dir.filePath(QLatin1String(c.id));
             QVERIFY(writeTask(d, p).ok);

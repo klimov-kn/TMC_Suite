@@ -255,9 +255,9 @@ Build buildMsLoad(const Values &v)
                         "%1 layers of %2 at the domain edge (x from %3 to %4)")
                     .arg(cells).arg(mm(d), mm(X - (cells - 1) * d), mm(X))};
     rows << Row{tpl::tr("Измерено ядром (умолчания)", "Measured by the kernel (defaults)"),
-                tpl::tr("|S11| от -2 до -7 дБ по полосе — столько отражает ABSORBER "
+                tpl::tr("|S11| от -2.5 до -9 дБ по полосе — столько отражает ABSORBER "
                         "в планарном канале",
-                        "|S11| from -2 to -7 dB over the band: this is how much ABSORBER reflects "
+                        "|S11| from -2.5 to -9 dB over the band: this is how much ABSORBER reflects "
                         "in a planar channel")};
     rows << Row{tpl::tr("Для сравнения", "For comparison"),
                 tpl::tr("тот же плоский поглотитель в МЕТАЛЛИЧЕСКОМ волноводе (шаблон "
@@ -1183,8 +1183,8 @@ void addMicrostrip2(QVector<Sample> *out)
                      "на узлах контура условие безотражательного прохода — так в двумерной "
                      "модели делают согласованную нагрузку и рамку вокруг излучающей "
                      "структуры.\n\n"
-                     "Задание его ИЗМЕРЯЕТ. Прогон на умолчаниях дал |S11| от -2 до "
-                     "-7 дБ: в канале с магнитными стенками поглотитель отражает заметно "
+                     "Задание его ИЗМЕРЯЕТ. Прогон на умолчаниях дал |S11| от -2.5 до "
+                     "-9 дБ: в канале с магнитными стенками поглотитель отражает заметно "
                      "больше, чем в металлическом волноводе, где тот же контур даёт "
                      "-12...-22 дБ. Это надо знать всем, кто ставит рамку поглотителя вокруг "
                      "планарной структуры.\n\n"
@@ -1194,7 +1194,7 @@ void addMicrostrip2(QVector<Sample> *out)
                      "A planar line closed by an absorber at the domain edge. ABSORBER imposes a "
                      "non-reflecting condition on the contour nodes: this is how a matched load and "
                      "a frame around a radiating structure are made in a 2D model.\n\nThe task "
-                     "MEASURES it. A run at the defaults gave |S11| from -2 to -7 dB: in a channel "
+                     "MEASURES it. A run at the defaults gave |S11| from -2.5 to -9 dB: in a channel "
                      "with magnetic walls the absorber reflects noticeably more than in a metal "
                      "waveguide, where the same contour gives -12...-22 dB. Anyone who puts an "
                      "absorber frame around a planar structure should know this.\n\n(!) ABSORBER is "

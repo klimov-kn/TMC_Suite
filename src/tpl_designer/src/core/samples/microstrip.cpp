@@ -240,11 +240,11 @@ Build buildLpf(const Values &v)
                                  "High-impedance segments act as inductances, low-impedance ones as "
                                  "capacitances (short-segment approximation, Pozar)."),
                          tpl::tr("Ступеньки ширины добавляют ёмкость, а широкие отрезки не "
-                                 "«короткие»: без поправки (0 %) срез ядра примерно на 22 % "
-                                 "ниже расчётного. Поправка -22 % подобрана прогоном ядра.",
+                                 "«короткие»: без поправки (0 %) срез ядра примерно на 12 % "
+                                 "ниже расчётного. Поправка -12 % подобрана прогоном ядра.",
                                  "Width steps add capacitance, and the wide segments are not "
                                  "\"short\": without correction (0 %) the kernel's cutoff is about "
-                                 "22 % below the design. The -22 % correction was tuned by a kernel "
+                                 "12 % below the design. The -12 % correction was tuned by a kernel "
                                  "run.")});
 }
 
@@ -512,7 +512,7 @@ void addMicrostrip(QVector<Sample> *out)
                  << Param::number(QStringLiteral("zl"), tpl::tr("Низкоомный отрезок",
                                                                 "Low-impedance segment"),
                                   tpl::tr("Ом", "Ohm"), 20.0, 10.0, 35.0, 1.0, 1)
-                 << corrParam(-22.0);
+                 << corrParam(-12.0);
         s.build = buildLpf;
         *out << s;
     }
