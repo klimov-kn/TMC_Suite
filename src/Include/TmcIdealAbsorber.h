@@ -146,7 +146,8 @@ public:
 				Fill( vDir, c, 3 );
 			}
 		std::vector<int> vMap( (size_t)nX*nY, -1 );
-		// ячейка внутри магнитной стенки: все её узлы принадлежат стенке, и хотя бы один не на контуре
+		// ячейка, закрытая стенкой хотя бы для одного своего узла (толща прямоугольника, лист ломаной), остаётся без растяжения:
+		// узел стенки её не собирает, и ток слоя от неё не уравновешен — у замкнутой ломаной счёт расходился
 		std::vector<char> vCode;
 		if( !vMag.empty() ) vCode.assign( (size_t)nX*nY, 0 );
 		for( k = 0; k < vMag.size(); k++ )
@@ -159,9 +160,7 @@ public:
 				if( !vCode.empty() )
 				{
 					const char *q = &vCode[ (size_t)j*nX + i ];
-					char q4[4] = { q[0], q[1], q[nX], q[nX + 1] };
-					if( ( q4[0] != 0 )&&( q4[1] != 0 )&&( q4[2] != 0 )&&( q4[3] != 0 )&&
-						( ( q4[0] == 16 )||( q4[1] == 16 )||( q4[2] == 16 )||( q4[3] == 16 ) ) ) continue;
+					if( IsClosed( q[0], 1, 2 )||IsClosed( q[1], 1, 0 )||IsClosed( q[nX], 3, 2 )||IsClosed( q[nX + 1], 3, 0 ) ) continue;
 				}
 				Cell c;
 				c.sa = ( d & 1 ) ? TMC_IDEAL_S : 0.0;
@@ -314,21 +313,31 @@ private:
 			for( int i = r.x0; i < r.x1; i++ ) vDir[ (size_t)j*( nX - 1 ) + i ] |= (char)nDir;
 	}
 	/// Веса узла магнитной стенки — как в RunBlockNode: сосед в стенке 1/2, сосед за контуром 0.
-	static void SetWall( Node &q, const Wall &m )
+	/// @return строка таблицы (код; слева, сверху, справа, снизу; число ячеек) или NULL — кода в таблице нет
+	static const double *WallRow( int nCode )
 	{
 		static const double t[13][6] = {	// код; слева, сверху, справа, снизу; число ячеек
 			{ 3, .5, .5, 1, 1, 3 }, { 6, 1, .5, .5, 1, 3 }, { 7, .5, 0, .5, 1, 2 }, { 9, .5, 1, 1, .5, 3 }, { 11, 0, .5, 1, .5, 2 },
 			{ 12, 1, 1, .5, .5, 3 }, { 13, .5, 1, .5, 0, 2 }, { 14, 1, .5, 0, .5, 2 }, { 21, .5, .5, 0, 0, 1 }, { 22, 0, .5, .5, 0, 1 },
 			{ 23, 0, 0, .5, .5, 1 }, { 24, .5, 0, 0, .5, 1 }, { 0, 0, 0, 0, 0, 0 } };
-		for( int i = 0; t[i][0] != 0; i++ )
-			if( (int)t[i][0] == m.nCode )
-			{
-				for( int j = 0; j < 4; j++ ) q.w[j] = t[i][j + 1];
-				q.nc = t[i][5];
-				q.pR = m.pR;
-				return;
-			}
-		q.bWall = true;		// 0000, 1111: U = 0
+		for( int i = 0; t[i][0] != 0; i++ ) if( (int)t[i][0] == nCode ) return t[i];
+		return NULL;
+	}
+	/// Закрыта ли стенкой ячейка узла между его соседями a и b (0 — слева, 1 — сверху, 2 — справа, 3 — снизу); код 0 — не стенка.
+	static bool IsClosed( int nCode, int a, int b )
+	{
+		if( nCode == 0 ) return false;
+		const double *t = WallRow( nCode );
+		if( t == NULL ) return true;		// узел в толще стенки
+		return ( t[a + 1] == 0 )||( t[b + 1] == 0 )||( ( t[5] == 3 )&&( t[a + 1] == .5 )&&( t[b + 1] == .5 ) );
+	}
+	static void SetWall( Node &q, const Wall &m )
+	{
+		const double *t = WallRow( m.nCode );
+		if( t == NULL ) { q.bWall = true; return; }		// 0000, 1111: U = 0
+		for( int j = 0; j < 4; j++ ) q.w[j] = t[j + 1];
+		q.nc = t[5];
+		q.pR = m.pR;
 	}
 	static void Parts( const double *v, const int *n, double *q )
 	{

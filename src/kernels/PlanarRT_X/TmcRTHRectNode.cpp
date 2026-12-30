@@ -819,6 +819,7 @@ void CTmcRTHRectNode::RunKernel( void )
 
 	// После цикла: матрица рассеяния по сигналам .t (файлы ДН пишутся только по команде меню).
 	__int64 qTmPost = TmcTimingNow();			// TIMING
+	CheckFinite();
 	if( ( bIsReadData )&&( nTCurrent >= nTMax ) ) MuxCheckSettled();
 	PutSmatrix();
 	m_cTiming.Add( TMCT_SMATRIX, qTmPost );		// TIMING
@@ -1322,6 +1323,19 @@ void CTmcRTHRectNode::MuxRefuse( const std::string &sWhy )
 	csBuf.Format( "Model: the port is matched at FREQ (the S-matrix is corrected), the multi-frequency port is not used: %s", sWhy.c_str() );
 	PutTrace( csBuf );
 	ConsolePrint( "%s", (LPCSTR)csBuf );
+}
+
+// Расходящийся счёт — ошибка, а не готовый результат.
+void CTmcRTHRectNode::CheckFinite( void )
+{
+	if( IsError()||( prUNode1 == NULL ) ) return;
+	for( TmcIdx i = 0; i < nNumNode; i++ )
+	{
+		const double u = fabs( (double)prUNode1[ i*6 ] );
+		if( u <= 1.0e25 ) continue;
+		cError.PutErrorMessage( "The field has grown without limit: the calculation is unstable, its results are wrong" );
+		return;
+	};
 }
 
 // Мультиплексор: порт с устройством ещё не установился к концу счёта — S-матрица неточна.

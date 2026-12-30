@@ -88,6 +88,15 @@ QByteArray task(char k, double big, const QStringList &extra)
     return t.toUtf8();
 }
 
+/// Стенка через всю область ломаной: прямой (y1 = y0) или замкнутым контуром, торцы которого лежат в слое.
+QString polyline(const QString &w, double X, double y0, double y1)
+{
+    QString s = QStringLiteral("POLYGON_STAT %1;\n   L 0; %2;\n   L %3; %2;\n   L %4; %2;").arg(w).arg(y0).arg(X / 2).arg(X);
+    if (y1 != y0)
+        s += QStringLiteral("\n   L %1; %2;\n   L 0; %2;").arg(X).arg(y1);
+    return s;
+}
+
 QVector<double> sensor(const QString &path)
 {
     QVector<double> v(400, 0.0);
@@ -185,7 +194,7 @@ private slots:
         QTest::addColumn<QString>("kern");
         QTest::addColumn<QString>("wall");
         for (const char *k : {"h", "x"})
-            for (const char *w : {"", "METAL", "MAGNETIC"})
+            for (const char *w : {"", "METAL", "MAGNETIC", "POLY-MAGNETIC", "RING-MAGNETIC"})
                 QTest::newRow(qPrintable(QStringLiteral("%1 %2").arg(QLatin1String(k), QLatin1String(w)))) << k << w;
     }
     void kernelAgainstBigRegion()
@@ -201,7 +210,8 @@ private slots:
             const double b = i ? 0 : big, X = 80 + 2 * b, Y = 64 + 2 * b;
             QStringList e;
             if (!wall.isEmpty()) // плоская стенка под рупорком уходит в слой
-                e << QStringLiteral("RECT_STAT %1; 0; %2; %3; %4;").arg(wall).arg(X).arg(b + 6).arg(b + 10);
+                e << (wall.contains(QLatin1Char('-')) ? polyline(wall.section(QLatin1Char('-'), 1), X, wall.startsWith(QLatin1String("RING")) ? b + 6 : b + 10, b + 10)
+                                                       : QStringLiteral("RECT_STAT %1; 0; %2; %3; %4;").arg(wall).arg(X).arg(b + 6).arg(b + 10));
             if (i)
                 e << QStringLiteral("RECT_STAT ABSORBER_IDEAL; 0; %1; 0; 8;").arg(X) << QStringLiteral("RECT_STAT ABSORBER_IDEAL; 0; %1; %2; %3;").arg(X).arg(Y - 8).arg(Y)
                   << QStringLiteral("RECT_STAT ABSORBER_IDEAL; 0; 8; 8; %1;").arg(Y - 8) << QStringLiteral("RECT_STAT ABSORBER_IDEAL; %1; %2; 8; %3;").arg(X - 8).arg(X).arg(Y - 8);
@@ -223,6 +233,29 @@ private slots:
             }
         QVERIFY(top > 0);
         QVERIFY2(err < 6e-5 * top, qPrintable(QString::number(err / top)));
+    }
+
+    // Замкнутая ломаная с торцом внутри слоя: счёт расходился за тысячу подтактов. И расходимость — ошибка, а не «OK».
+    void kernelStable()
+    {
+        for (const char k : {'h', 'x'}) {
+            for (const bool bad : {false, true}) {
+                QTemporaryDir dir;
+                QByteArray t = task(k, 0, {QStringLiteral("RECT_STAT ABSORBER_IDEAL; 0; 80; 56; 64;"), polyline(QStringLiteral("MAGNETIC"), 80, 58, 62),
+                                           QStringLiteral("RECT_STAT ABSORBER_IDEAL; 0; 80; 0; 8;"), QStringLiteral("RECT_STAT ABSORBER_IDEAL; 0; 8; 8; 56;"),
+                                           QStringLiteral("RECT_STAT ABSORBER_IDEAL; 72; 80; 8; 56;")});
+                t.replace("TIME 0.; 0.6", "TIME 0.; 12");
+                if (bad)
+                    t.replace("0; 0.25; 0.5-0.5*cos(6.283185307*t/0.25)", "0; 12; exp(6*t)");
+                QFile f(dir.filePath(QStringLiteral("a.tpl")));
+                QVERIFY(f.open(QIODevice::WriteOnly));
+                f.write(t);
+                f.close();
+                QString out;
+                QCOMPARE(runKernel(k, dir.path(), &out), bad ? 2 : 0);
+                QCOMPARE(out.contains(QStringLiteral("grown without limit")), bad);
+            }
+        }
     }
 
     void kernelRefusesBadLayer()
