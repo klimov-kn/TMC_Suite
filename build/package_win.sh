@@ -47,8 +47,7 @@ cp -r "$SAMPLES/DEMO" "$OUT/samples/"
 cp "$SAMPLES/MULTIFREQ/README.md" "$SAMPLES"/MULTIFREQ/wg_*.tpl "$SAMPLES/MULTIFREQ/wg_multi.sig"    "$SAMPLES/MULTIFREQ/f_diel_sweep.s" "$OUT/samples/MULTIFREQ/"
 # Графики вьюверов по шагам: задания, готовые результаты, инструкции (страницы собирает tools/graph_samples/build_guide.py).
 # Берётся зафиксированное в git: файлы, пересохранённые при просмотре, и рабочие файлы пользователя в поставку не попадают.
-( cd "$TMC_ROOT" && git archive HEAD samples/GRAPHS ) | tar -x -C "$OUT"
-rm -rf "$OUT/samples/GRAPHS/09_FOCUS/old_tem_horns"
+( cd "$TMC_ROOT" && git archive HEAD samples/GRAPHS samples/ABSORBER_IDEAL samples/MULTIPLEXER ) | tar -x -C "$OUT"
 # Без личных путей машины сборки и без служебных файлов вьюверов (Т-35, п. 4).
 python -X utf8 "$HERE/build/sanitize_samples.py" "$OUT/samples" || exit 1
 cd "$OUT"

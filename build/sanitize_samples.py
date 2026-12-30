@@ -14,7 +14,7 @@ import os, re, sys
 
 SERVICE = re.compile(r'(\.\$os|\.\$oc|\.\$op|_temp0|_temp1|\.bak|~\$Prepr\$~\d*)$', re.I)
 TEXT_EXT = ('.t', '.tos', '.toc', '.soc', '.dop')
-LOCAL = re.compile(rb'Python[ _]Project|\\Users\\|scratchpad', re.I)
+LOCAL = re.compile(rb'Python[ _]Project|\\Users\\|scratchpad|\\\w+_temp\\', re.I)
 COMMENT = re.compile(rb'^(!\s*file name\s*:?\s*)([A-Za-z]:\\[^\r\n]*?)(?=\r?$)', re.I | re.M)
 
 
