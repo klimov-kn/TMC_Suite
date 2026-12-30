@@ -11,7 +11,14 @@
 
 ---
 
-## [Не выпущено]
+## [5.2.0] — 2026-12-30
+
+Порт для набора частот, идеальный поглотитель, датчики поля, проверка задания до расчёта, новые графики во вьюверах и FieldView,
+светлое оформление. Формулы узлов прежние: импульсные и одночастотные задания дают те же числа, что в 5.1.
+
+> **Пересчитать нужно** диаграммы направленности (при некоторых размерах области терялся последний излучатель контура, до 2 %),
+> многочастотные диаграммы (частоты набора смешивались, до 11 %) и задания из шаблонов микрополосков и плоской волны в канале:
+> их нужно создать из шаблона заново.
 
 ### Добавлено
 
@@ -78,61 +85,6 @@
 - **TPL Designer:** в гребёнке до 999 тонов вместо 99, в `#FREQ` пишутся все.
 - **TPL Designer, ядро X:** предупреждение, если диэлектрик или плазма занимает не всю высоту канала или формула среды
   меняется поперёк волны: такие границы ядро X считает неверно.
-
-### Исправлено
-
-- **Установщик Windows:** на картинках мастера номер версии 5.2 вместо 5.0; установщик с картинками другой версии не соберётся. Ярлык
-  «Деинсталлировать TMC Suite» виден в меню «Пуск» — раньше Windows его прятала.
-- **TMCROS, TMCGROUT, TMC_DN (Windows):** «Правка → Редактор» открывает Блокнот, если редактор не выбран. Раньше открывался Word.
-- **TPL Designer, шаблоны микрополосков и плоской волны в канале:** стенки стояли на шаг дальше от входа, чем нужно, и среда
-  кончалась на самой стенке. Вход сам отражал до 0,17, терялось до 15 % энергии. Теперь линия отражает меньше 0,0001, сумма
-  мощностей равна 1,0000; числа в паспортах шаблонов пересчитаны. Готовые задания, сделанные из этих шаблонов раньше, нужно
-  создать заново.
-- **TPL Designer, шаблон «Патч-антенна»:** поглотитель закрывал края входа, а контур полости имел щели, и появлялся ложный
-  провал −12,8 дБ на 3,30 ГГц. Закрытая полость теперь отражает всё, резонанс виден по фазе: 3,04 ГГц при 2,98 по формуле.
-- **Ядра H и X, диаграмма направленности:** при некоторых размерах области (около 8 %) на стороне контура терялся последний излучатель
-  из-за округления, и диаграмма менялась до 2 %. Теперь излучателей всегда столько, сколько шагов на стороне.
-- **Ядра H и X, TMC_DN:** в расчёте с несколькими частотами окно накопления диаграммы округлялось до периодов частоты `FREQ`, и
-  частоты набора смешивались — ошибка доходила до 11 %. Теперь окно такое, как задано.
-- **TMC_DN, ЭПР:** не читался порт, у которого частота в отчёте равна нулю, а набор тонов принимался за импульс.
-- **Ядро X:** при повторном построении среды плазмы память освобождалась дважды.
-- **Печать полярной диаграммы и диаграммы Смита:** последняя строка таблицы могла уйти на второй лист.
-- **TPL Designer, проверка:** для волны ТЕМ без плазмы больше нет замечания, что `FREQ` далеко от частоты сигнала: такой порт согласован
-  на всех частотах.
-- **TPL Designer, «Геометрия»:** подсказка о колесе мыши и сдвиге перешла из колонки инструментов под чертёж, окно помещается на экране
-  меньшей высоты.
-- **Окно выбора цвета:** в полях R, G и B не было видно чисел.
-- **Ядра H и X:** пустое окно было серым, не в тон программе.
-- **FieldView:** контраст и ручные пределы шкалы, выставленные для волны, переходили на файлы `.AMP` и `.FAZ`: при «контраст × 10»
-  всё выше десятой доли максимума было одного цвета, и пики выглядели срезанными. Теперь у амплитуды и фазы свои настройки,
-  а шкала фазы всегда занимает весь оборот.
-- **Вьюверы:** при сохранении документа причина ошибки в подписи кривой заменялась именем файла.
-- **TMC_DN:** повторное открытие большой решётки каждый раз перезаписывало кривую в `_Temp0`/`_Temp1` с новым округлением.
-  Теперь прочитанная кривая не меняется.
-- **Ядра H и X:** убрана полоса прокрутки — в чёрной области ядро ничего не рисует. Окно сжимается по высоте до меню, кнопок
-  и строки состояния, и этот размер запоминается.
-- **Ядра H и X:** если задание не читалось из-за `#include`, `#define` или отсутствия `#STEP`, после «Запуска» текст ошибки
-  пропадал из строки состояния. Теперь он остаётся.
-- **Ядра H и X, TMCROS:** длинная строка `#FREQ` терялась целиком или обрезалась без сообщения. На пустом канале 99 частот
-  до 50 ГГц дали 86 частот, а при большем числе знаков расчёт заканчивался ошибкой.
-- **Ядра H и X, TMCROS:** S-матрица многочастотного сигнала считается быстрее: тоны разделяются один раз, а не заново на
-  каждой частоте. Расчёт пустого канала на 76 частотах занимает 0,5 с вместо 1,9 с, числа те же.
-- **TPL Designer:** убрано неверное предупреждение, что плазма при широкополосном сигнале «заморожена» на частоте `FREQ`.
-  Ядро учитывает дисперсию плазмы на всех частотах сигнала.
-- **TPL Designer, библиотека:** щелчок по разделу ничего не менял, пока в поле поиска оставалось слово: поиск идёт по всей
-  библиотеке. Теперь щелчок по разделу очищает поиск.
-- **TPL Designer:** на маленьком экране низ окна оказывался за краем; теперь окно открывается развёрнутым.
-- **«Параметры окна» на маленьком экране:** кнопка OK и величины осей видны всегда, прокручивается блок с графиками.
-- У списков во вьюверах и ядрах появилась стрелка, как в TPL Designer и FieldView.
-
-## [5.2.0] — 2026-12-24
-
-Новые средства просмотра результатов во вьюверах и FieldView, кнопка «Рассчитать в ядре» в TPL Designer. Расчётный код
-ядер, формулы и форматы прежних файлов не изменились: результаты те же, что в 5.1. Ядра научились записывать поле в
-датчиках (файлы `.sns`), в их окне — связь с TPL Designer и ключ `--run`.
-
-### Добавлено
-
 - **Полярная диаграмма направленности (TMC_DN, дуга датчиков в TMCROS):** 0° — вверху, задние лепестки — внизу. На выбор:
   0° вверху, главный лепесток вверху или 0° справа, как раньше; углы — против часовой стрелки или по часовой. На кольце
   заданного уровня (−3, −10 дБ или любой другой) отмечены все пересечения с диаграммой, у главного лепестка выделена дуга и
@@ -367,6 +319,51 @@
 
 ### Исправлено
 
+о
+
+- **Установщик Windows:** на картинках мастера номер версии 5.2 вместо 5.0; установщик с картинками другой версии не соберётся. Ярлык
+  «Деинсталлировать TMC Suite» виден в меню «Пуск» — раньше Windows его прятала.
+- **TMCROS, TMCGROUT, TMC_DN (Windows):** «Правка → Редактор» открывает Блокнот, если редактор не выбран. Раньше открывался Word.
+- **TPL Designer, шаблоны микрополосков и плоской волны в канале:** стенки стояли на шаг дальше от входа, чем нужно, и среда
+  кончалась на самой стенке. Вход сам отражал до 0,17, терялось до 15 % энергии. Теперь линия отражает меньше 0,0001, сумма
+  мощностей равна 1,0000; числа в паспортах шаблонов пересчитаны. Готовые задания, сделанные из этих шаблонов раньше, нужно
+  создать заново.
+- **TPL Designer, шаблон «Патч-антенна»:** поглотитель закрывал края входа, а контур полости имел щели, и появлялся ложный
+  провал −12,8 дБ на 3,30 ГГц. Закрытая полость теперь отражает всё, резонанс виден по фазе: 3,04 ГГц при 2,98 по формуле.
+- **Ядра H и X, диаграмма направленности:** при некоторых размерах области (около 8 %) на стороне контура терялся последний излучатель
+  из-за округления, и диаграмма менялась до 2 %. Теперь излучателей всегда столько, сколько шагов на стороне.
+- **Ядра H и X, TMC_DN:** в расчёте с несколькими частотами окно накопления диаграммы округлялось до периодов частоты `FREQ`, и
+  частоты набора смешивались — ошибка доходила до 11 %. Теперь окно такое, как задано.
+- **TMC_DN, ЭПР:** не читался порт, у которого частота в отчёте равна нулю, а набор тонов принимался за импульс.
+- **Ядро X:** при повторном построении среды плазмы память освобождалась дважды.
+- **Печать полярной диаграммы и диаграммы Смита:** последняя строка таблицы могла уйти на второй лист.
+- **TPL Designer, проверка:** для волны ТЕМ без плазмы больше нет замечания, что `FREQ` далеко от частоты сигнала: такой порт согласован
+  на всех частотах.
+- **TPL Designer, «Геометрия»:** подсказка о колесе мыши и сдвиге перешла из колонки инструментов под чертёж, окно помещается на экране
+  меньшей высоты.
+- **Окно выбора цвета:** в полях R, G и B не было видно чисел.
+- **Ядра H и X:** пустое окно было серым, не в тон программе.
+- **FieldView:** контраст и ручные пределы шкалы, выставленные для волны, переходили на файлы `.AMP` и `.FAZ`: при «контраст × 10»
+  всё выше десятой доли максимума было одного цвета, и пики выглядели срезанными. Теперь у амплитуды и фазы свои настройки,
+  а шкала фазы всегда занимает весь оборот.
+- **Вьюверы:** при сохранении документа причина ошибки в подписи кривой заменялась именем файла.
+- **TMC_DN:** повторное открытие большой решётки каждый раз перезаписывало кривую в `_Temp0`/`_Temp1` с новым округлением.
+  Теперь прочитанная кривая не меняется.
+- **Ядра H и X:** убрана полоса прокрутки — в чёрной области ядро ничего не рисует. Окно сжимается по высоте до меню, кнопок
+  и строки состояния, и этот размер запоминается.
+- **Ядра H и X:** если задание не читалось из-за `#include`, `#define` или отсутствия `#STEP`, после «Запуска» текст ошибки
+  пропадал из строки состояния. Теперь он остаётся.
+- **Ядра H и X, TMCROS:** длинная строка `#FREQ` терялась целиком или обрезалась без сообщения. На пустом канале 99 частот
+  до 50 ГГц дали 86 частот, а при большем числе знаков расчёт заканчивался ошибкой.
+- **Ядра H и X, TMCROS:** S-матрица многочастотного сигнала считается быстрее: тоны разделяются один раз, а не заново на
+  каждой частоте. Расчёт пустого канала на 76 частотах занимает 0,5 с вместо 1,9 с, числа те же.
+- **TPL Designer:** убрано неверное предупреждение, что плазма при широкополосном сигнале «заморожена» на частоте `FREQ`.
+  Ядро учитывает дисперсию плазмы на всех частотах сигнала.
+- **TPL Designer, библиотека:** щелчок по разделу ничего не менял, пока в поле поиска оставалось слово: поиск идёт по всей
+  библиотеке. Теперь щелчок по разделу очищает поиск.
+- **TPL Designer:** на маленьком экране низ окна оказывался за краем; теперь окно открывается развёрнутым.
+- **«Параметры окна» на маленьком экране:** кнопка OK и величины осей видны всегда, прокручивается блок с графиками.
+- У списков во вьюверах и ядрах появилась стрелка, как в TPL Designer и FieldView.
 - **TMCROS, TMCGROUT, TMC_DN:** цвета кривых с 6-й по 16-ю различимы на тёмном фоне; 6-я и 8-я были одного цвета.
 - **TPL Designer:** в задании-серии на чертеже виден один вариант профиля — выбранный в списке, иначе верхний, и полоса
   подписана по нему; раньше варианты накладывались и профиль мог выглядеть почти чёрным.
@@ -419,15 +416,51 @@
 - **TMCROS, TMCGROUT, TMC_DN:** при печати подписи главного графика стояли на чёрных плашках, а длинные подписи кривых
   могли обрезаться краем листа.
 
+### Известные ограничения
+
+Эти вопросы открыты, работа над ними продолжается.
+
+- **Ядро X, входы плоской волны разной ширины:** |S| между такими входами неточна. В проверочном задании (ступенька 10 → 5 мм,
+  сетка 0,5 мм) |S21| = 0,963 вместо 0,940. |S11| и само поле верны. Со входами одной ширины ошибки нет; TPL Designer предупреждает.
+- **Ядро X, среда не на всю высоту канала:** если диэлектрик или плазма занимает часть высоты, отражение считается неверно.
+  Среда на всю высоту считается точно; TPL Designer предупреждает.
+- **Круг из диэлектрика или плазмы** на сетке меньше заданного примерно на 0,6 шага по радиусу, и резонансы сдвинуты вверх.
+  Помогает более мелкая сетка.
+- **Диаграммы направленности** за один расчёт — не больше чем на 99 частотах.
+- Две стенки `MAGNETIC`, которые касаются одной точкой наискосок: результат зависит от порядка блоков.
+
+Те же изменения ядер и вьюверов для издания на MFC — в версии 1.4 (ветка `mfc`).
+
 ### English
 
-New tools for viewing the results in the viewers and FieldView, and a Calculate in the kernel button in TPL Designer. The
-kernels' computational code, the formulas and the existing file formats have not changed: the results are the same as in
-5.1. The kernels can now record the field at sensors (`.sns` files); their window gained the link to TPL Designer and the
-`--run` key.
+A port for a set of frequencies, an ideal absorber, field sensors, a check of the task before the run, new charts in the viewers and
+FieldView, a light theme. The node formulas are the same: pulse and single-frequency tasks give the same numbers as in 5.1.
+
+> **Compute again** the radiation patterns (with some region sizes the last radiator of the contour was lost, up to 2 %), the
+> multi-frequency patterns (the frequencies of the set were mixed, up to 11 %), and the tasks made from the microstrip and
+> plane-wave-in-a-channel templates: create them from the template anew.
 
 **Added**
 
+- **H and X kernels:** the multiplexer port (scheme by K. N. Klimov). If the input is a set of tones from a `.sig` file with a `#FREQ`
+  line, the port is matched at every tone at once, and one run gives the same S-matrix, field, sensors and patterns as separate
+  runs. There is no key: the port turns on by itself when it is needed and the computation time is long enough.
+- **H and X kernels:** the ideal absorber `ABSORBER_IDEAL`, a layer at the edge of the region that a wave enters without reflection at any
+  angle. With 8 grid steps the reflection is below 0.1 % up to 80° from the normal; the former `ABSORBER` reflects up to 70 % there.
+- **H and X kernels:** the whole task is checked before the run and all errors are shown at once. A click on the message opens
+  what happened, what to do and the line of the task. A step with an error is skipped, the others are computed.
+- **H and X kernels:** runs on the processor are up to two times faster, with the same numbers bit for bit. A diverging run is
+  reported as an error.
+- **H and X kernels, TMCROS:** a `#FREQ` list of any length; above 99 frequencies the S-matrix is written in parts: `name_1.s`, `name_2.s`…
+- **TPL Designer:** the "Absorber at the edges" button; conversion of a waveguide between the H and X kernels; the shape of a pulse inside
+  the waveguide; a grid check over the whole band of the signal; up to 999 tones in a comb; a question about unsaved changes;
+  recent files on the start page.
+- **All programs:** light and dark themes, or as in Windows; a file can be dropped anywhere on the window; recent files are shown
+  in an empty window.
+- **Viewers:** a short, clickable error in the curve label; the "Chart" list with "what against what"; TMC_DN computes patterns in several
+  threads (150 files in 6 s instead of almost two minutes).
+- **Encodings and numbers:** files are UTF-8, the former Windows encoding is read as well; the decimal sign is a point with any Windows
+  settings.
 - **Polar pattern (TMC_DN, sensor arc in TMCROS):** 0° is at the top and the back lobes are at the bottom. A choice of 0° at
   the top, the main lobe at the top, or 0° on the right as before; angles run counterclockwise or clockwise. On the ring of
   the given level (-3, -10 dB or any other) all crossings with the pattern are marked; the main lobe has its arc highlighted
@@ -543,6 +576,17 @@ kernels' computational code, the formulas and the existing file formats have not
 
 **Fixed**
 
+- **H and X kernels, radiation pattern:** with some region sizes (about 8 %) the last radiator on a side of the contour was lost and the
+  pattern changed by up to 2 %.
+- **H and X kernels, TMC_DN:** in a multi-frequency run the pattern window was rounded to the periods of `FREQ`, and the frequencies of
+  the set were mixed, an error of up to 11 %.
+- **H and X kernels, TMCROS:** a long `#FREQ` line was lost or cut without a message.
+- **X kernel:** memory was freed twice when the plasma medium was rebuilt.
+- **TPL Designer, templates:** in the microstrip and plane-wave templates the walls stood one step too far from the port, and the port
+  itself reflected up to 0.17; the patch antenna template showed a false dip; the low-pass filter cuts off exactly at the given
+  frequency.
+- **FieldView:** amplitude and phase have their own contrast and scale limits.
+- **Windows installer:** the version number on the wizard pictures; the uninstall shortcut is visible in the Start menu.
 - **TMCROS, TMCGROUT, TMC_DN (Windows):** "Edit → Editor" opens Notepad when no editor is chosen. Before, it opened Word.
 - **TMCROS, TMCGROUT, TMC_DN:** curves 6 to 16 have distinct colors on the dark background; the 6th and the 8th were the same.
 - **TPL Designer:** for a series task the drawing shows one variant of the profile - the one selected in the list, otherwise the

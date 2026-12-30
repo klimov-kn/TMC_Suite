@@ -24,7 +24,7 @@ fields, and provides interactive viewers to explore the results.
 The package consists of **7 programs** and **6 libraries** sharing a single source tree. Version 5
 is the Qt 6 edition: the interface is new, while the computational code is that of the MFC edition,
 so the file formats stay compatible. The last MFC edition is version
-[1.3.1](../../releases/tag/v1.3.1), its code is in the [`mfc`](../../tree/mfc) branch.
+[1.4](../../releases/tag/v1.4), its code is in the [`mfc`](../../tree/mfc) branch.
 
 ## Components
 
@@ -236,7 +236,7 @@ C++ · Qt 6 · Windows (64 бита)
 
 Пакет состоит из **7 программ** и **6 библиотек** с единым деревом исходников. Версия 5 — издание
 на Qt 6: интерфейс новый, а расчётный код — из издания на MFC, поэтому форматы файлов совместимы.
-Последнее издание на MFC — версия [1.3.1](../../releases/tag/v1.3.1), её код — в ветке
+Последнее издание на MFC — версия [1.4](../../releases/tag/v1.4), её код — в ветке
 [`mfc`](../../tree/mfc).
 
 ## Состав
