@@ -7,6 +7,7 @@
 #include "mainwindow.h"
 #include "numberinput.h"
 
+#include "modedialog.h"
 #include "calculatordialog.h"
 #include "filemaker.h"
 #include "focuswindow.h"
@@ -515,6 +516,7 @@ QWidget *MainWindow::buildSetupPage()
     const auto touch = [this] { pullFromForm(); };
     connect(m_name, &QLineEdit::textChanged, this, touch);
     connect(m_kernel, &QComboBox::currentIndexChanged, this, touch);
+    connect(m_kernel, &QComboBox::activated, this, &MainWindow::onKernelChosen);
     connect(m_unit, &QComboBox::currentIndexChanged, this, touch);
     for (auto *s : {m_xMin, m_xMax, m_yMin, m_yMax, m_delta, m_time,
                     m_freqSingle, m_freqStart, m_freqEnd, m_freqStep})
@@ -1509,6 +1511,7 @@ void MainWindow::pushToForm()
     m_loading = true;
     m_name->setText(m_project.name);
     m_kernel->setCurrentIndex(m_kernel->findData(int(m_project.kernel)));
+    m_drawnFor = m_project.kernel;
     m_unit->setCurrentIndex(m_unit->findData(int(m_project.unit)));
     m_xMin->setValue(m_project.box.xMin);
     m_xMax->setValue(m_project.box.xMax);
@@ -2495,6 +2498,33 @@ void MainWindow::insertImport(const tpl::ImportShapes &res, std::optional<tpl::B
     refreshAll();
     m_view->setSelectedIds(ids);
     m_view->zoomToFit();
+}
+
+void MainWindow::onKernelChosen()
+{
+    const Kernel chosen = Kernel(m_kernel->currentData().toInt());
+    if (chosen == m_drawnFor)
+        return;
+    Project before = m_project;
+    before.kernel = m_drawnFor;
+    if (before.shapes.isEmpty() && before.ports.isEmpty()) {
+        m_drawnFor = chosen;
+        return;
+    }
+    ModeDialog dlg(before, this);
+    const int outcome = dlg.exec();
+    m_project = before;
+    if (outcome != QDialog::Rejected)
+        snapshot();
+    if (outcome == ModeDialog::Convert)
+        m_project = dlg.result();
+    else if (outcome == ModeDialog::KernelOnly)
+        m_project.kernel = chosen;
+    pushToForm();
+    m_view->setProject(&m_project);
+    m_panel->setProject(&m_project);
+    m_plan->setProject(&m_project);
+    refreshAll();
 }
 
 void MainWindow::onFocus()

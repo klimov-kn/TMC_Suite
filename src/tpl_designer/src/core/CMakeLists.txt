@@ -31,6 +31,7 @@ add_library(tpl_core STATIC
     meshslice.cpp
     convexsplit.cpp
     materialmap.cpp
+    modeswitch.cpp
     meshimport.cpp
     meshgen.cpp
     # Библиотека образцов: рецепты заданий по параметрам (см. docs/samples-concept.md).

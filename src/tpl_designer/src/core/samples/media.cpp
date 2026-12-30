@@ -53,10 +53,9 @@ QString helpTem()
     return tpl::tr(
         "\n\nПлоская волна при нормальном падении задана каналом с магнитными стенками: в нём "
         "однородное поле распространяется ровно так, как плоская волна в свободном "
-        "пространстве. У входа плоской волны в ядре есть остаточное отражение около -25 дБ.",
+        "пространстве.",
         "\n\nA plane wave at normal incidence is modelled by a channel with magnetic walls: a "
-        "uniform field propagates in it exactly as a plane wave in free space. The plane-wave port "
-        "of the kernel has a residual reflection of about -25 dB.");
+        "uniform field propagates in it exactly as a plane wave in free space.");
 }
 
 /// @brief Возвращает абзац справки об открытой области и опорном варианте без объекта.

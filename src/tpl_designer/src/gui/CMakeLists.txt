@@ -12,6 +12,7 @@ set(GUI_SOURCES
     plasmabandstrip.cpp
     profiledialog.cpp
     seriesdialog.cpp
+    modedialog.cpp
     issuedialog.cpp
     shapedialog.cpp
     epstabledialog.cpp

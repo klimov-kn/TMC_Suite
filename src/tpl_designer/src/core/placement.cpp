@@ -12,6 +12,7 @@
 
 #include <QMap>
 #include <QPoint>
+#include <QRectF>
 #include <QSet>
 
 #include <algorithm>
@@ -200,6 +201,120 @@ bool boxInterior(const Box &b, double x, bool vertical)
 }
 
 } // namespace
+
+void seatWalls(Project *p)
+{
+    const double d = p->delta;
+    const auto isWall = [](const Shape &s) { return s.isContour() && s.material == Material::Magnetic && s.kind != ShapeKind::Circle; };
+    if (std::none_of(p->ports.begin(), p->ports.end(), [](const Port &q) { return q.mode == PortMode::Plane; })
+        || std::none_of(p->shapes.begin(), p->shapes.end(), isWall))
+        return;
+
+    // Ядро ставит вход и стенку по узлам, а мощность делит на заданную ширину входа: при ширине не в целое число
+    // шагов |S21| между разными линиями ошибался на 2 % (четвертьволновый трансформатор: сумма мощностей 1,047).
+    const auto onGrid = [d](double v, double from) { return from + std::round((v - from) / d) * d; };
+    for (Port &q : p->ports) {
+        const double from = portAlongY(q.side) ? p->box.yMin : p->box.xMin;
+        q.from = onGrid(q.from, from);
+        q.to = onGrid(q.to, from);
+    }
+    for (Shape &s : p->shapes) {
+        if (!isWall(s))
+            continue;
+        for (QPointF &v : s.points)
+            v = QPointF(onGrid(v.x(), p->box.xMin), onGrid(v.y(), p->box.yMin));
+    }
+
+    // Канал — это среды и, если вход стоит в пустоте, полоса напротив входа.
+    QVector<QRectF> inside, media;
+    for (const Shape &s : p->shapes) {
+        if (!s.isContour() && s.kind == ShapeKind::Rectangle)
+            media << QRectF(QPointF(s.xMin, s.yMin), QPointF(s.xMax, s.yMax));
+    }
+    inside = media;
+    for (const Port &q : p->ports) {
+        if (q.mode != PortMode::Plane)
+            continue;
+        const bool alongY = portAlongY(q.side);
+        const double lo = std::min(q.from, q.to), hi = std::max(q.from, q.to), plane = portPlane(q, p->box);
+        const QPointF mid = alongY ? QPointF(plane, (lo + hi) / 2) : QPointF((lo + hi) / 2, plane);
+        if (std::none_of(media.begin(), media.end(), [&](const QRectF &r) { return r.adjusted(-d, -d, d, d).contains(mid); }))
+            inside << (alongY ? QRectF(QPointF(p->box.xMin, lo), QPointF(p->box.xMax, hi)) : QRectF(QPointF(lo, p->box.yMin), QPointF(hi, p->box.yMax)));
+    }
+    const auto in = [&](const QPointF &q) { return std::any_of(inside.begin(), inside.end(), [&](const QRectF &r) { return r.contains(q); }); };
+    const double probe = 1.5 * d;
+
+    for (Shape &s : p->shapes) {
+        if (!isWall(s))
+            continue;
+        if (s.kind == ShapeKind::Rectangle) {
+            if (in(QPointF((s.xMin + s.xMax) / 2, s.yMax + probe)))
+                s.yMax -= d;
+            continue;
+        }
+        QVector<QPointF> pts = s.points;
+        if (s.kind == ShapeKind::Polygon && !pts.isEmpty() && pts.first() != pts.last())
+            pts << pts.first();
+        // Каждая сторона сдвигается сама, вершина — пересечение соседних сторон.
+        struct Line { QPointF a, b; };
+        QVector<Line> lines;
+        for (int i = 0; i + 1 < pts.size(); ++i) {
+            const QPointF v = pts[i + 1] - pts[i];
+            const double len = std::hypot(v.x(), v.y());
+            if (len < d / 2)
+                continue;
+            QPointF n(-v.y() / len, v.x() / len);
+            const QPointF mid = (pts[i] + pts[i + 1]) / 2;
+            const bool plus = in(mid + n * probe), minus = in(mid - n * probe);
+            if (minus && !plus)
+                n = -n;
+            QPointF shift;
+            if (plus != minus)
+                shift = QPointF(n.x() > 1e-9 ? -d : 0.0, n.y() > 1e-9 ? -d : 0.0);
+            lines << Line{pts[i] + shift, pts[i + 1] + shift};
+        }
+        if (lines.isEmpty())
+            continue;
+        QVector<QPointF> out{lines.first().a};
+        for (int i = 0; i + 1 < lines.size(); ++i) {
+            const QPointF u = lines[i].b - lines[i].a, v = lines[i + 1].b - lines[i + 1].a, w = lines[i + 1].a - lines[i].a;
+            const double cross = u.x() * v.y() - u.y() * v.x();
+            if (std::fabs(cross) < 1e-9 * std::hypot(u.x(), u.y()) * std::hypot(v.x(), v.y())) {
+                out << lines[i].b;
+                if (lines[i].b != lines[i + 1].a)
+                    out << lines[i + 1].a;
+            } else {
+                out << lines[i].a + u * ((w.x() * v.y() - w.y() * v.x()) / cross);
+            }
+        }
+        out << lines.last().b;
+        for (QPointF &v : out)
+            v = QPointF(std::max(v.x(), p->box.xMin), std::max(v.y(), p->box.yMin));
+        s.points = out;
+    }
+
+    for (Shape &s : p->shapes) {
+        if (s.isContour() || s.kind != ShapeKind::Rectangle)
+            continue;
+        const QRectF r(QPointF(s.xMin, s.yMin), QPointF(s.xMax, s.yMax));
+        // Сторона, за которой канала нигде нет, стоит у стенки.
+        const auto free = [&](const QPointF &a, const QPointF &b, const QPointF &out) {
+            for (int i = 1; i < 40; ++i) {
+                if (in(a + (b - a) * (i / 40.0) + out * probe))
+                    return false;
+            }
+            return true;
+        };
+        if (free(r.topLeft(), r.topRight(), QPointF(0, -1)))
+            s.yMin = std::max(p->box.yMin, s.yMin - d);
+        if (free(r.bottomLeft(), r.bottomRight(), QPointF(0, 1)))
+            s.yMax = std::min(p->box.yMax, s.yMax + d);
+        if (free(r.topLeft(), r.bottomLeft(), QPointF(-1, 0)))
+            s.xMin = std::max(p->box.xMin, s.xMin - d);
+        if (free(r.topRight(), r.bottomRight(), QPointF(1, 0)))
+            s.xMax = std::min(p->box.xMax, s.xMax + d);
+    }
+}
 
 bool patternWindowCloses(const Project &p, double tMin, double tMax)
 {
@@ -1532,6 +1647,81 @@ void checkPlacement(const Project &p, Diagnostics *d)
                              "a/2 to a/2+DELTA, lower from -a/2-2*DELTA to -a/2-DELTA) - then the "
                              "port is matched")
                          .arg(q.name, titleOf(wall), nice(lo), nice(hi));
+            }
+        }
+    }
+
+    // --- плоские волны на входах разной ширины: нормировка ядра (29.12.2026) ---
+    {
+        const auto steps = [&p](const Port &q) { return std::max(1.0, std::round(std::fabs(q.to - q.from) / p.delta)); };
+        const Port *a = nullptr, *b = nullptr;
+        for (const Port &q : p.ports) {
+            if (q.mode != PortMode::Plane)
+                continue;
+            if (!a || steps(q) < steps(*a))
+                a = &q;
+            if (!b || steps(q) > steps(*b))
+                b = &q;
+        }
+        const double error = a ? std::sqrt((1.0 + 1.0 / steps(*a)) / (1.0 + 1.0 / steps(*b))) - 1.0 : 0.0;
+        if (error > 0.01) {
+            w << tpl::tr("входы плоской волны «%1» и «%2» разной ширины (%3 и %4 шагов сетки): |S| между ними ядро даёт с ошибкой до "
+                         "%5 %, |S11| верен. Чем больше шагов на узком входе, тем ошибка меньше",
+                         "plane-wave ports '%1' and '%2' have different widths (%3 and %4 grid steps): the kernel gives |S| between them "
+                         "with an error of up to %5 %, |S11| is correct. More steps on the narrow port make the error smaller")
+                     .arg(a->name, b->name, nice(steps(*a)), nice(steps(*b)), QString::number(error * 100, 'f', 1));
+        }
+    }
+
+    // --- стенка канала не на своём месте (29.12.2026, шаблоны библиотеки теряли до 15 % энергии) ---
+    for (const Port &q : p.ports) {
+        if (q.mode != PortMode::Plane)
+            continue;
+        const double plane = portPlane(q, p.box);
+        const bool alongY = portAlongY(q.side);
+        const double lo = std::min(q.from, q.to), hi = std::max(q.from, q.to);
+        for (const Shape &wall : p.shapes) {
+            if (!wall.isContour() || wall.kind == ShapeKind::Circle || wall.isMoving())
+                continue;
+            const bool block = wall.kind == ShapeKind::Rectangle;
+            double at = 0.0, want = 0.0, gap = 3.01 * p.delta;
+            bool found = false;
+            for (const Segment &g : outline(wall)) {
+                if (g.material != Material::Magnetic)
+                    continue;
+                const double t0 = alongY ? g.a.y() : g.a.x(), t1 = alongY ? g.b.y() : g.b.x();
+                const double a0 = alongY ? g.a.x() : g.a.y(), a1 = alongY ? g.b.x() : g.b.y();
+                if (std::fabs(t0 - t1) > half / 10 || plane < std::min(a0, a1) - 2.01 * p.delta || plane > std::max(a0, a1) + 2.01 * p.delta)
+                    continue;
+                for (const bool low : {true, false}) {
+                    // Грань прямоугольника, обращённая к каналу: у нижней стенки — верхняя, у верхней — нижняя.
+                    const RectMm r = boundsOf(wall);
+                    if (block && std::fabs(t0 - (low ? (alongY ? r.yHi : r.xHi) : (alongY ? r.yLo : r.xLo))) > half / 10)
+                        continue;
+                    const double should = !low ? hi : (block && !alongY ? lo : lo - p.delta);
+                    const double off = std::fabs(t0 - should);
+                    if ((low ? t0 < lo + half : t0 > hi - half) && off < gap) {
+                        gap = off;
+                        at = t0;
+                        want = should;
+                        found = true;
+                    }
+                }
+            }
+            if (found && gap > 0.4 * p.delta) {
+                w << tpl::tr("магнитная стенка «%1» у входа «%2» стоит на %3 мм, а нужно на %4 мм. Лист стенки ядро кладёт на "
+                             "полшага дальше её координаты, и сейчас ширина канала не равна ширине входа: пустой канал сам отражает "
+                             "часть волны, энергия не сходится",
+                             "magnetic wall '%1' at port '%2' stands at %3 mm, it must be at %4 mm. The kernel places the wall sheet half "
+                             "a step beyond its coordinate, so now the channel width differs from the port width: an empty channel "
+                             "reflects part of the wave and the energy balance fails")
+                         .arg(titleOf(wall), q.name, nice(at), nice(want));
+            } else if (found && !block && !alongY) {
+                w << tpl::tr("стенка «%1» у входа «%2» — ломаная, и она кончается у нижнего или верхнего края области. Конец такой "
+                             "ломаной ядро считает неверно: вход отражает. Нарисуйте стенку у входа прямоугольником",
+                             "wall '%1' at port '%2' is a polyline that ends at the lower or upper edge of the domain. The kernel computes "
+                             "such an end wrongly: the port reflects. Draw the wall at the port as a rectangle")
+                         .arg(titleOf(wall), q.name);
             }
         }
     }

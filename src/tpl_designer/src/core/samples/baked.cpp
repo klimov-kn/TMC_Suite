@@ -60,93 +60,93 @@ QVector<Baked> makeTable()
         {QStringLiteral("med_eps_file"), QStringLiteral("2026-10-27"), tpl::tr("сетка 299x262, шаг 0.8 мм, TIME 20 нс, шагов 1", "grid 299x262, step 0.8 mm, TIME 20 ns, steps 1"), {
             {tpl::tr("10 ГГц", "10 GHz"), tpl::tr("|S11| -32.5 дБ", "|S11| -32.5 dB")},
         }},
-        {QStringLiteral("med_grad"), QStringLiteral("2026-10-27"), tpl::tr("сетка 180x36, шаг 1 мм, TIME 30 нс, шагов 32", "grid 180x36, step 1 mm, TIME 30 ns, steps 32"), {
-            {tpl::tr("2.5 ГГц (резкая граница)", "2.5 GHz (sharp boundary)"), tpl::tr("|S11| -7.2 дБ, |S21| -1.0 дБ", "|S11| -7.2 dB, |S21| -1.0 dB")},
-            {tpl::tr("6.5 ГГц (резкая граница)", "6.5 GHz (sharp boundary)"), tpl::tr("|S11| -8.2 дБ, |S21| -1.1 дБ", "|S11| -8.2 dB, |S21| -1.1 dB")},
-            {tpl::tr("9 ГГц (резкая граница)", "9 GHz (sharp boundary)"), tpl::tr("|S11| -8.3 дБ, |S21| -1.1 дБ", "|S11| -8.3 dB, |S21| -1.1 dB")},
-            {tpl::tr("10 ГГц (резкая граница)", "10 GHz (sharp boundary)"), tpl::tr("|S11| -7.6 дБ, |S21| -1.2 дБ", "|S11| -7.6 dB, |S21| -1.2 dB")},
-            {tpl::tr("2.5 ГГц (плавный профиль)", "2.5 GHz (smooth profile)"), tpl::tr("|S11| -16.0 дБ, |S21| -0.3 дБ", "|S11| -16.0 dB, |S21| -0.3 dB")},
-            {tpl::tr("6.5 ГГц (плавный профиль)", "6.5 GHz (smooth profile)"), tpl::tr("|S11| -24.3 дБ, |S21| -0.2 дБ", "|S11| -24.3 dB, |S21| -0.2 dB")},
-            {tpl::tr("8.5 ГГц (плавный профиль)", "8.5 GHz (smooth profile)"), tpl::tr("|S11| -30.7 дБ, |S21| -0.3 дБ", "|S11| -30.7 dB, |S21| -0.3 dB")},
-            {tpl::tr("10 ГГц (плавный профиль)", "10 GHz (smooth profile)"), tpl::tr("|S11| -23.0 дБ, |S21| -0.3 дБ", "|S11| -23.0 dB, |S21| -0.3 dB")},
+        {QStringLiteral("med_grad"), QStringLiteral("2026-12-29"), tpl::tr("сетка 180x36, шаг 1 мм, TIME 30 нс, шагов 32", "grid 180x36, step 1 mm, TIME 30 ns, steps 32"), {
+            {tpl::tr("2.5 ГГц (резкая граница)", "2.5 GHz (sharp boundary)"), tpl::tr("|S11| -7.5 дБ, |S21| -0.8 дБ", "|S11| -7.5 dB, |S21| -0.8 dB")},
+            {tpl::tr("6.5 ГГц (резкая граница)", "6.5 GHz (sharp boundary)"), tpl::tr("|S11| -7.6 дБ, |S21| -0.8 дБ", "|S11| -7.6 dB, |S21| -0.8 dB")},
+            {tpl::tr("9 ГГц (резкая граница)", "9 GHz (sharp boundary)"), tpl::tr("|S11| -7.7 дБ, |S21| -0.8 дБ", "|S11| -7.7 dB, |S21| -0.8 dB")},
+            {tpl::tr("10 ГГц (резкая граница)", "10 GHz (sharp boundary)"), tpl::tr("|S11| -7.8 дБ, |S21| -0.8 дБ", "|S11| -7.8 dB, |S21| -0.8 dB")},
+            {tpl::tr("2.5 ГГц (плавный профиль)", "2.5 GHz (smooth profile)"), tpl::tr("|S11| -18.2 дБ, |S21| -0.1 дБ", "|S11| -18.2 dB, |S21| -0.1 dB")},
+            {tpl::tr("6.5 ГГц (плавный профиль)", "6.5 GHz (smooth profile)"), tpl::tr("|S11| -23.7 дБ, |S21| 0.0 дБ", "|S11| -23.7 dB, |S21| 0.0 dB")},
+            {tpl::tr("8.5 ГГц (плавный профиль)", "8.5 GHz (smooth profile)"), tpl::tr("|S11| -25.3 дБ, |S21| 0.0 дБ", "|S11| -25.3 dB, |S21| 0.0 dB")},
+            {tpl::tr("10 ГГц (плавный профиль)", "10 GHz (smooth profile)"), tpl::tr("|S11| -26.1 дБ, |S21| 0.0 дБ", "|S11| -26.1 dB, |S21| 0.0 dB")},
         }},
         {QStringLiteral("med_luneburg"), QStringLiteral("2026-10-27"), tpl::tr("сетка 300x270, шаг 1 мм, TIME 25 нс, шагов 1", "grid 300x270, step 1 mm, TIME 25 ns, steps 1"), {
             {tpl::tr("10 ГГц", "10 GHz"), tpl::tr("|S11| -33.3 дБ", "|S11| -33.3 dB")},
         }},
-        {QStringLiteral("med_slab"), QStringLiteral("2026-10-27"), tpl::tr("сетка 517x27, шаг 0.6 мм, TIME 20 нс, шагов 33", "grid 517x27, step 0.6 mm, TIME 20 ns, steps 33"), {
-            {tpl::tr("2 ГГц", "2 GHz"), tpl::tr("|S11| -8.0 дБ, |S21| -0.9 дБ", "|S11| -8.0 dB, |S21| -0.9 dB")},
-            {tpl::tr("7 ГГц", "7 GHz"), tpl::tr("|S11| -14.9 дБ, |S21| -0.3 дБ", "|S11| -14.9 dB, |S21| -0.3 dB")},
-            {tpl::tr("7.313 ГГц", "7.313 GHz"), tpl::tr("|S11| -33.7 дБ, |S21| -0.2 дБ", "|S11| -33.7 dB, |S21| -0.2 dB")},
-            {tpl::tr("12 ГГц", "12 GHz"), tpl::tr("|S11| -4.8 дБ, |S21| -1.9 дБ", "|S11| -4.8 dB, |S21| -1.9 dB")},
+        {QStringLiteral("med_slab"), QStringLiteral("2026-12-29"), tpl::tr("сетка 517x27, шаг 0.6 мм, TIME 20 нс, шагов 33", "grid 517x27, step 0.6 mm, TIME 20 ns, steps 33"), {
+            {tpl::tr("2 ГГц", "2 GHz"), tpl::tr("|S11| -6.2 дБ, |S21| -1.2 дБ", "|S11| -6.2 dB, |S21| -1.2 dB")},
+            {tpl::tr("7 ГГц", "7 GHz"), tpl::tr("|S11| -19.4 дБ, |S21| -0.1 дБ", "|S11| -19.4 dB, |S21| -0.1 dB")},
+            {tpl::tr("7.313 ГГц", "7.313 GHz"), tpl::tr("|S11| -41.7 дБ, |S21| 0.0 дБ", "|S11| -41.7 dB, |S21| 0.0 dB")},
+            {tpl::tr("12 ГГц", "12 GHz"), tpl::tr("|S11| -5.1 дБ, |S21| -1.6 дБ", "|S11| -5.1 dB, |S21| -1.6 dB")},
         }},
-        {QStringLiteral("ms_bend"), QStringLiteral("2026-10-26"), tpl::tr("сетка 111x111, шаг 0.56284 мм, TIME 15 нс, шагов 21", "grid 111x111, step 0.56284 mm, TIME 15 ns, steps 21"), {
-            {tpl::tr("1.8 ГГц", "1.8 GHz"), tpl::tr("|S11| -28.6 дБ, |S21| -0.3 дБ", "|S11| -28.6 dB, |S21| -0.3 dB")},
-            {tpl::tr("3.3 ГГц", "3.3 GHz"), tpl::tr("|S11| -19.6 дБ, |S21| -0.3 дБ", "|S11| -19.6 dB, |S21| -0.3 dB")},
-            {tpl::tr("4.2 ГГц", "4.2 GHz"), tpl::tr("|S11| -34.6 дБ, |S21| -0.3 дБ", "|S11| -34.6 dB, |S21| -0.3 dB")},
-            {tpl::tr("4.8 ГГц", "4.8 GHz"), tpl::tr("|S11| -16.0 дБ, |S21| -0.4 дБ", "|S11| -16.0 dB, |S21| -0.4 dB")},
+        {QStringLiteral("ms_bend"), QStringLiteral("2026-12-29"), tpl::tr("сетка 111x111, шаг 0.56284 мм, TIME 15 нс, шагов 21", "grid 111x111, step 0.56284 mm, TIME 15 ns, steps 21"), {
+            {tpl::tr("1.8 ГГц", "1.8 GHz"), tpl::tr("|S11| -28.4 дБ, |S21| 0.0 дБ", "|S11| -28.4 dB, |S21| 0.0 dB")},
+            {tpl::tr("3.3 ГГц", "3.3 GHz"), tpl::tr("|S11| -22.8 дБ, |S21| 0.0 дБ", "|S11| -22.8 dB, |S21| 0.0 dB")},
+            {tpl::tr("4.2 ГГц", "4.2 GHz"), tpl::tr("|S11| -20.1 дБ, |S21| 0.0 дБ", "|S11| -20.1 dB, |S21| 0.0 dB")},
+            {tpl::tr("4.8 ГГц", "4.8 GHz"), tpl::tr("|S11| -19.6 дБ, |S21| 0.0 дБ", "|S11| -19.6 dB, |S21| 0.0 dB")},
         }},
-        {QStringLiteral("ms_branchline"), QStringLiteral("2026-10-26"), tpl::tr("сетка 128x47, шаг 0.6 мм, TIME 20 нс, шагов 21", "grid 128x47, step 0.6 mm, TIME 20 ns, steps 21"), {
-            {tpl::tr("1.8 ГГц", "1.8 GHz"), tpl::tr("|S11| -5.9 дБ, |S21| -8.1 дБ, |S31| -4.7 дБ, |S41| -8.4 дБ", "|S11| -5.9 dB, |S21| -8.1 dB, |S31| -4.7 dB, |S41| -8.4 dB")},
-            {tpl::tr("3 ГГц", "3 GHz"), tpl::tr("|S11| -21.4 дБ, |S21| -3.3 дБ, |S31| -3.6 дБ, |S41| -20.7 дБ", "|S11| -21.4 dB, |S21| -3.3 dB, |S31| -3.6 dB, |S41| -20.7 dB")},
-            {tpl::tr("4.2 ГГц", "4.2 GHz"), tpl::tr("|S11| -7.9 дБ, |S21| -5.6 дБ, |S31| -5.5 дБ, |S41| -7.6 дБ", "|S11| -7.9 dB, |S21| -5.6 dB, |S31| -5.5 dB, |S41| -7.6 dB")},
+        {QStringLiteral("ms_branchline"), QStringLiteral("2026-12-29"), tpl::tr("сетка 128x47, шаг 0.6 мм, TIME 20 нс, шагов 21", "grid 128x47, step 0.6 mm, TIME 20 ns, steps 21"), {
+            {tpl::tr("1.8 ГГц", "1.8 GHz"), tpl::tr("|S11| -4.3 дБ, |S21| -8.3 дБ, |S31| -4.9 дБ, |S41| -8.1 дБ", "|S11| -4.3 dB, |S21| -8.3 dB, |S31| -4.9 dB, |S41| -8.1 dB")},
+            {tpl::tr("3 ГГц", "3 GHz"), tpl::tr("|S11| -42.0 дБ, |S21| -2.7 дБ, |S31| -3.3 дБ, |S41| -41.4 дБ", "|S11| -42.0 dB, |S21| -2.7 dB, |S31| -3.3 dB, |S41| -41.4 dB")},
+            {tpl::tr("4.2 ГГц", "4.2 GHz"), tpl::tr("|S11| -8.1 дБ, |S21| -4.4 дБ, |S31| -5.2 дБ, |S41| -7.4 дБ", "|S11| -8.1 dB, |S21| -4.4 dB, |S31| -5.2 dB, |S41| -7.4 dB")},
         }},
-        {QStringLiteral("ms_bsf"), QStringLiteral("2026-10-27"), tpl::tr("сетка 302x56, шаг 0.377427 мм, TIME 25 нс, шагов 41", "grid 302x56, step 0.377427 mm, TIME 25 ns, steps 41"), {
-            {tpl::tr("1.5 ГГц", "1.5 GHz"), tpl::tr("|S11| -10.4 дБ, |S21| -0.8 дБ", "|S11| -10.4 dB, |S21| -0.8 dB")},
-            {tpl::tr("3 ГГц", "3 GHz"), tpl::tr("|S11| -0.5 дБ, |S21| -59.2 дБ", "|S11| -0.5 dB, |S21| -59.2 dB")},
-            {tpl::tr("4.275 ГГц", "4.275 GHz"), tpl::tr("|S11| -33.6 дБ, |S21| -0.3 дБ", "|S11| -33.6 dB, |S21| -0.3 dB")},
-            {tpl::tr("4.5 ГГц", "4.5 GHz"), tpl::tr("|S11| -8.0 дБ, |S21| -1.0 дБ", "|S11| -8.0 dB, |S21| -1.0 dB")},
+        {QStringLiteral("ms_bsf"), QStringLiteral("2026-12-29"), tpl::tr("сетка 302x56, шаг 0.377427 мм, TIME 25 нс, шагов 41", "grid 302x56, step 0.377427 mm, TIME 25 ns, steps 41"), {
+            {tpl::tr("1.5 ГГц", "1.5 GHz"), tpl::tr("|S11| -16.0 дБ, |S21| -0.1 дБ", "|S11| -16.0 dB, |S21| -0.1 dB")},
+            {tpl::tr("3 ГГц", "3 GHz"), tpl::tr("|S11| 0.0 дБ, |S21| -72.7 дБ", "|S11| 0.0 dB, |S21| -72.7 dB")},
+            {tpl::tr("4.275 ГГц", "4.275 GHz"), tpl::tr("|S11| -35.7 дБ, |S21| 0.0 дБ", "|S11| -35.7 dB, |S21| 0.0 dB")},
+            {tpl::tr("4.5 ГГц", "4.5 GHz"), tpl::tr("|S11| -10.2 дБ, |S21| -0.4 дБ", "|S11| -10.2 dB, |S21| -0.4 dB")},
         }},
-        {QStringLiteral("ms_line"), QStringLiteral("2026-10-26"), tpl::tr("сетка 195x17, шаг 0.56284 мм, TIME 15 нс, шагов 21", "grid 195x17, step 0.56284 mm, TIME 15 ns, steps 21"), {
-            {tpl::tr("1.8 ГГц", "1.8 GHz"), tpl::tr("|S11| -19.0 дБ, |S21| -0.4 дБ", "|S11| -19.0 dB, |S21| -0.4 dB")},
-            {tpl::tr("3.3 ГГц", "3.3 GHz"), tpl::tr("|S11| -24.6 дБ, |S21| -0.4 дБ", "|S11| -24.6 dB, |S21| -0.4 dB")},
-            {tpl::tr("4.2 ГГц", "4.2 GHz"), tpl::tr("|S11| -27.7 дБ, |S21| -0.3 дБ", "|S11| -27.7 dB, |S21| -0.3 dB")},
-            {tpl::tr("4.8 ГГц", "4.8 GHz"), tpl::tr("|S11| -26.6 дБ, |S21| -0.4 дБ", "|S11| -26.6 dB, |S21| -0.4 dB")},
+        {QStringLiteral("ms_line"), QStringLiteral("2026-12-29"), tpl::tr("сетка 195x17, шаг 0.56284 мм, TIME 15 нс, шагов 21", "grid 195x17, step 0.56284 mm, TIME 15 ns, steps 21"), {
+            {tpl::tr("1.8 ГГц", "1.8 GHz"), tpl::tr("|S11| < -100 дБ, |S21| 0.0 дБ", "|S11| < -100 dB, |S21| 0.0 dB")},
+            {tpl::tr("3.3 ГГц", "3.3 GHz"), tpl::tr("|S11| < -100 дБ, |S21| 0.0 дБ", "|S11| < -100 dB, |S21| 0.0 dB")},
+            {tpl::tr("4.2 ГГц", "4.2 GHz"), tpl::tr("|S11| < -100 дБ, |S21| 0.0 дБ", "|S11| < -100 dB, |S21| 0.0 dB")},
+            {tpl::tr("4.8 ГГц", "4.8 GHz"), tpl::tr("|S11| < -100 дБ, |S21| 0.0 дБ", "|S11| < -100 dB, |S21| 0.0 dB")},
         }},
-        {QStringLiteral("ms_load"), QStringLiteral("2026-10-27"), tpl::tr("сетка 195x17, шаг 0.56284 мм, TIME 20 нс, шагов 21", "grid 195x17, step 0.56284 mm, TIME 20 ns, steps 21"), {
-            {tpl::tr("1.5 ГГц", "1.5 GHz"), tpl::tr("|S11| -1.7 дБ", "|S11| -1.7 dB")},
-            {tpl::tr("3 ГГц", "3 GHz"), tpl::tr("|S11| -4.3 дБ", "|S11| -4.3 dB")},
+        {QStringLiteral("ms_load"), QStringLiteral("2026-12-29"), tpl::tr("сетка 195x17, шаг 0.56284 мм, TIME 20 нс, шагов 21", "grid 195x17, step 0.56284 mm, TIME 20 ns, steps 21"), {
+            {tpl::tr("1.5 ГГц", "1.5 GHz"), tpl::tr("|S11| -2.5 дБ", "|S11| -2.5 dB")},
+            {tpl::tr("3 ГГц", "3 GHz"), tpl::tr("|S11| -6.1 дБ", "|S11| -6.1 dB")},
             {tpl::tr("4.05 ГГц", "4.05 GHz"), tpl::tr("|S11| -8.2 дБ", "|S11| -8.2 dB")},
-            {tpl::tr("4.5 ГГц", "4.5 GHz"), tpl::tr("|S11| -6.3 дБ", "|S11| -6.3 dB")},
+            {tpl::tr("4.5 ГГц", "4.5 GHz"), tpl::tr("|S11| -9.0 дБ", "|S11| -9.0 dB")},
         }},
-        {QStringLiteral("ms_lpf"), QStringLiteral("2026-10-26"), tpl::tr("сетка 281x42, шаг 0.4 мм, TIME 20 нс, шагов 37", "grid 281x42, step 0.4 mm, TIME 20 ns, steps 37"), {
-            {tpl::tr("0.4 ГГц", "0.4 GHz"), tpl::tr("|S11| -10.9 дБ, |S21| -0.7 дБ", "|S11| -10.9 dB, |S21| -0.7 dB")},
-            {tpl::tr("1.5 ГГц", "1.5 GHz"), tpl::tr("|S11| -28.2 дБ, |S21| -0.3 дБ", "|S11| -28.2 dB, |S21| -0.3 dB")},
-            {tpl::tr("2.2 ГГц", "2.2 GHz"), tpl::tr("|S11| -2.8 дБ, |S21| -4.4 дБ", "|S11| -2.8 dB, |S21| -4.4 dB")},
-            {tpl::tr("4 ГГц", "4 GHz"), tpl::tr("|S11| -0.4 дБ, |S21| -19.0 дБ", "|S11| -0.4 dB, |S21| -19.0 dB")},
+        {QStringLiteral("ms_lpf"), QStringLiteral("2026-12-29"), tpl::tr("сетка 281x42, шаг 0.4 мм, TIME 20 нс, шагов 37", "grid 281x42, step 0.4 mm, TIME 20 ns, steps 37"), {
+            {tpl::tr("0.4 ГГц", "0.4 GHz"), tpl::tr("|S11| -22.9 дБ, |S21| 0.0 дБ", "|S11| -22.9 dB, |S21| 0.0 dB")},
+            {tpl::tr("1.5 ГГц", "1.5 GHz"), tpl::tr("|S11| -20.4 дБ, |S21| 0.0 дБ", "|S11| -20.4 dB, |S21| 0.0 dB")},
+            {tpl::tr("2.2 ГГц", "2.2 GHz"), tpl::tr("|S11| -3.2 дБ, |S21| -2.9 дБ", "|S11| -3.2 dB, |S21| -2.9 dB")},
+            {tpl::tr("4 ГГц", "4 GHz"), tpl::tr("|S11| -0.1 дБ, |S21| -18.7 дБ", "|S11| -0.1 dB, |S21| -18.7 dB")},
         }},
-        {QStringLiteral("ms_openend"), QStringLiteral("2026-10-27"), tpl::tr("сетка 100x17, шаг 0.56284 мм, TIME 15 нс, шагов 21", "grid 100x17, step 0.56284 mm, TIME 15 ns, steps 21"), {
-            {tpl::tr("1.5 ГГц", "1.5 GHz"), tpl::tr("|S11| -0.1 дБ", "|S11| -0.1 dB")},
-            {tpl::tr("2.1 ГГц", "2.1 GHz"), tpl::tr("|S11| -0.8 дБ", "|S11| -0.8 dB")},
-            {tpl::tr("3 ГГц", "3 GHz"), tpl::tr("|S11| -0.3 дБ", "|S11| -0.3 dB")},
-            {tpl::tr("4.5 ГГц", "4.5 GHz"), tpl::tr("|S11| -0.3 дБ", "|S11| -0.3 dB")},
+        {QStringLiteral("ms_openend"), QStringLiteral("2026-12-29"), tpl::tr("сетка 100x17, шаг 0.56284 мм, TIME 15 нс, шагов 21", "grid 100x17, step 0.56284 mm, TIME 15 ns, steps 21"), {
+            {tpl::tr("1.5 ГГц", "1.5 GHz"), tpl::tr("|S11| 0.0 дБ", "|S11| 0.0 dB")},
+            {tpl::tr("2.1 ГГц", "2.1 GHz"), tpl::tr("|S11| 0.0 дБ", "|S11| 0.0 dB")},
+            {tpl::tr("3 ГГц", "3 GHz"), tpl::tr("|S11| 0.0 дБ", "|S11| 0.0 dB")},
+            {tpl::tr("4.5 ГГц", "4.5 GHz"), tpl::tr("|S11| 0.0 дБ", "|S11| 0.0 dB")},
         }},
-        {QStringLiteral("ms_patch"), QStringLiteral("2026-10-27"), tpl::tr("сетка 235x160, шаг 0.5 мм, TIME 35 нс, шагов 25", "grid 235x160, step 0.5 mm, TIME 35 ns, steps 25"), {
-            {tpl::tr("2.1 ГГц", "2.1 GHz"), tpl::tr("|S11| -0.5 дБ", "|S11| -0.5 dB")},
-            {tpl::tr("3 ГГц", "3 GHz"), tpl::tr("|S11| -0.6 дБ", "|S11| -0.6 dB")},
-            {tpl::tr("3.3 ГГц", "3.3 GHz"), tpl::tr("|S11| -12.8 дБ", "|S11| -12.8 dB")},
-            {tpl::tr("3.9 ГГц", "3.9 GHz"), tpl::tr("|S11| -1.6 дБ", "|S11| -1.6 dB")},
+        {QStringLiteral("ms_patch"), QStringLiteral("2026-12-29"), tpl::tr("сетка 235x160, шаг 0.5 мм, TIME 35 нс, шагов 25", "grid 235x160, step 0.5 mm, TIME 35 ns, steps 25"), {
+            {tpl::tr("2.1 ГГц", "2.1 GHz"), tpl::tr("|S11| 0.0 дБ", "|S11| 0.0 dB")},
+            {tpl::tr("3 ГГц", "3 GHz"), tpl::tr("|S11| 0.0 дБ", "|S11| 0.0 dB")},
+            {tpl::tr("3.3 ГГц", "3.3 GHz"), tpl::tr("|S11| 0.0 дБ", "|S11| 0.0 dB")},
+            {tpl::tr("3.9 ГГц", "3.9 GHz"), tpl::tr("|S11| 0.0 дБ", "|S11| 0.0 dB")},
         }},
-        {QStringLiteral("ms_qwt"), QStringLiteral("2026-10-26"), tpl::tr("сетка 420x26, шаг 0.3 мм, TIME 15 нс, шагов 25", "grid 420x26, step 0.3 mm, TIME 15 ns, steps 25"), {
-            {tpl::tr("1.2 ГГц", "1.2 GHz"), tpl::tr("|S11| -9.3 дБ, |S21| -0.5 дБ", "|S11| -9.3 dB, |S21| -0.5 dB")},
-            {tpl::tr("2.4 ГГц", "2.4 GHz"), tpl::tr("|S11| -27.3 дБ, |S21| 0.0 дБ", "|S11| -27.3 dB, |S21| 0.0 dB")},
-            {tpl::tr("3 ГГц", "3 GHz"), tpl::tr("|S11| -22.7 дБ, |S21| -0.0 дБ", "|S11| -22.7 dB, |S21| -0.0 dB")},
-            {tpl::tr("4.8 ГГц", "4.8 GHz"), tpl::tr("|S11| -9.7 дБ, |S21| -0.6 дБ", "|S11| -9.7 dB, |S21| -0.6 dB")},
+        {QStringLiteral("ms_qwt"), QStringLiteral("2026-12-29"), tpl::tr("сетка 420x26, шаг 0.3 мм, TIME 15 нс, шагов 25", "grid 420x26, step 0.3 mm, TIME 15 ns, steps 25"), {
+            {tpl::tr("1.2 ГГц", "1.2 GHz"), tpl::tr("|S11| -10.7 дБ, |S21| -0.2 дБ", "|S11| -10.7 dB, |S21| -0.2 dB")},
+            {tpl::tr("2.4 ГГц", "2.4 GHz"), tpl::tr("|S11| -19.3 дБ, |S21| 0.2 дБ", "|S11| -19.3 dB, |S21| 0.2 dB")},
+            {tpl::tr("3 ГГц", "3 GHz"), tpl::tr("|S11| -35.8 дБ, |S21| 0.2 дБ", "|S11| -35.8 dB, |S21| 0.2 dB")},
+            {tpl::tr("4.8 ГГц", "4.8 GHz"), tpl::tr("|S11| -10.4 дБ, |S21| -0.2 дБ", "|S11| -10.4 dB, |S21| -0.2 dB")},
         }},
-        {QStringLiteral("ms_stub"), QStringLiteral("2026-10-26"), tpl::tr("сетка 206x40, шаг 0.56284 мм, TIME 20 нс, шагов 41", "grid 206x40, step 0.56284 mm, TIME 20 ns, steps 41"), {
-            {tpl::tr("1.5 ГГц", "1.5 GHz"), tpl::tr("|S11| -12.0 дБ, |S21| -0.6 дБ", "|S11| -12.0 dB, |S21| -0.6 dB")},
-            {tpl::tr("3 ГГц", "3 GHz"), tpl::tr("|S11| -0.0 дБ, |S21| -21.0 дБ", "|S11| -0.0 dB, |S21| -21.0 dB")},
-            {tpl::tr("4.5 ГГц", "4.5 GHz"), tpl::tr("|S11| -5.8 дБ, |S21| -1.8 дБ", "|S11| -5.8 dB, |S21| -1.8 dB")},
+        {QStringLiteral("ms_stub"), QStringLiteral("2026-12-29"), tpl::tr("сетка 206x40, шаг 0.56284 мм, TIME 20 нс, шагов 41", "grid 206x40, step 0.56284 mm, TIME 20 ns, steps 41"), {
+            {tpl::tr("1.5 ГГц", "1.5 GHz"), tpl::tr("|S11| -6.4 дБ, |S21| -1.1 дБ", "|S11| -6.4 dB, |S21| -1.1 dB")},
+            {tpl::tr("3 ГГц", "3 GHz"), tpl::tr("|S11| 0.0 дБ, |S21| -28.8 дБ", "|S11| 0.0 dB, |S21| -28.8 dB")},
+            {tpl::tr("4.5 ГГц", "4.5 GHz"), tpl::tr("|S11| -7.9 дБ, |S21| -0.8 дБ", "|S11| -7.9 dB, |S21| -0.8 dB")},
         }},
-        {QStringLiteral("ms_taper"), QStringLiteral("2026-10-27"), tpl::tr("сетка 364x26, шаг 0.3 мм, TIME 15 нс, шагов 35", "grid 364x26, step 0.3 mm, TIME 15 ns, steps 35"), {
-            {tpl::tr("0.9 ГГц", "0.9 GHz"), tpl::tr("|S11| -3.0 дБ, |S21| -3.1 дБ", "|S11| -3.0 dB, |S21| -3.1 dB")},
-            {tpl::tr("2.7 ГГц", "2.7 GHz"), tpl::tr("|S11| -22.8 дБ, |S21| -0.0 дБ", "|S11| -22.8 dB, |S21| -0.0 dB")},
-            {tpl::tr("3.45 ГГц", "3.45 GHz"), tpl::tr("|S11| -22.5 дБ, |S21| -0.0 дБ", "|S11| -22.5 dB, |S21| -0.0 dB")},
-            {tpl::tr("6 ГГц", "6 GHz"), tpl::tr("|S11| -15.6 дБ, |S21| -0.1 дБ", "|S11| -15.6 dB, |S21| -0.1 dB")},
+        {QStringLiteral("ms_taper"), QStringLiteral("2026-12-29"), tpl::tr("сетка 364x26, шаг 0.3 мм, TIME 15 нс, шагов 35", "grid 364x26, step 0.3 mm, TIME 15 ns, steps 35"), {
+            {tpl::tr("0.9 ГГц", "0.9 GHz"), tpl::tr("|S11| -14.7 дБ, |S21| 0.1 дБ", "|S11| -14.7 dB, |S21| 0.1 dB")},
+            {tpl::tr("2.7 ГГц", "2.7 GHz"), tpl::tr("|S11| -24.0 дБ, |S21| 0.2 дБ", "|S11| -24.0 dB, |S21| 0.2 dB")},
+            {tpl::tr("3.45 ГГц", "3.45 GHz"), tpl::tr("|S11| -25.8 дБ, |S21| 0.2 дБ", "|S11| -25.8 dB, |S21| 0.2 dB")},
+            {tpl::tr("6 ГГц", "6 GHz"), tpl::tr("|S11| -15.2 дБ, |S21| 0.1 дБ", "|S11| -15.2 dB, |S21| 0.1 dB")},
         }},
-        {QStringLiteral("ms_tee"), QStringLiteral("2026-10-27"), tpl::tr("сетка 381x219, шаг 0.29459 мм, TIME 25 нс, шагов 21", "grid 381x219, step 0.29459 mm, TIME 25 ns, steps 21"), {
-            {tpl::tr("1.8 ГГц", "1.8 GHz"), tpl::tr("|S11| -14.6 дБ, |S21| -3.3 дБ, |S31| -3.2 дБ", "|S11| -14.6 dB, |S21| -3.3 dB, |S31| -3.2 dB")},
-            {tpl::tr("3 ГГц", "3 GHz"), tpl::tr("|S11| -15.2 дБ, |S21| -3.1 дБ, |S31| -3.2 дБ", "|S11| -15.2 dB, |S21| -3.1 dB, |S31| -3.2 dB")},
-            {tpl::tr("4.2 ГГц", "4.2 GHz"), tpl::tr("|S11| -29.9 дБ, |S21| -2.9 дБ, |S31| -3.1 дБ", "|S11| -29.9 dB, |S21| -2.9 dB, |S31| -3.1 dB")},
+        {QStringLiteral("ms_tee"), QStringLiteral("2026-12-29"), tpl::tr("сетка 381x219, шаг 0.29459 мм, TIME 25 нс, шагов 21", "grid 381x219, step 0.29459 mm, TIME 25 ns, steps 21"), {
+            {tpl::tr("1.8 ГГц", "1.8 GHz"), tpl::tr("|S11| -30.3 дБ, |S21| -2.8 дБ, |S31| -2.9 дБ", "|S11| -30.3 dB, |S21| -2.8 dB, |S31| -2.9 dB")},
+            {tpl::tr("3 ГГц", "3 GHz"), tpl::tr("|S11| -25.3 дБ, |S21| -2.8 дБ, |S31| -2.9 дБ", "|S11| -25.3 dB, |S21| -2.8 dB, |S31| -2.9 dB")},
+            {tpl::tr("4.2 ГГц", "4.2 GHz"), tpl::tr("|S11| -22.3 дБ, |S21| -2.7 дБ, |S31| -3.0 дБ", "|S11| -22.3 dB, |S21| -2.7 dB, |S31| -3.0 dB")},
         }},
         {QStringLiteral("pl_column"), QStringLiteral("2026-10-27"), tpl::tr("сетка 428x46, шаг 1.8035 мм, TIME 45 нс, шагов 21", "grid 428x46, step 1.8035 mm, TIME 45 ns, steps 21"), {
             {tpl::tr("2.6 ГГц", "2.6 GHz"), tpl::tr("|S11| -3.3 дБ, |S21| -2.7 дБ", "|S11| -3.3 dB, |S21| -2.7 dB")},

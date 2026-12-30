@@ -357,11 +357,11 @@ Build buildOpenEnd(const Values &v)
                         "|S11| about 0 dB at all frequencies: the magnetic wall reflects "
                         "completely, there is no radiation from the edge in the 2D model")};
     return b.done(rows, {tpl::tr("Это шаблон-ЭТАЛОН. Отражать здесь должно ровно "
-                                 "единицу, поэтому всё, что в |S11| не дотягивает до "
-                                 "нуля дБ, — остаток самого входа плоской волны.",
+                                 "единицу, поэтому любое отличие |S11| от нуля дБ — "
+                                 "ошибка постановки или счёта.",
                                  "This is a REFERENCE template. The reflection here must be exactly "
-                                 "unity, so whatever |S11| falls short of zero dB is the residual "
-                                 "of the plane-wave port itself."),
+                                 "unity, so any deviation of |S11| from zero dB is an error of the "
+                                 "setup or of the computation."),
                          tpl::tr("Настоящий разомкнутый конец излучает и «удлиняется» на "
                                  "величину из паспорта. Сравнивая фазу с теорией линий, "
                                  "эту поправку надо добавлять руками.",
@@ -798,11 +798,6 @@ Build buildPatch(const Values &v)
     // Патч: заливка eps_eff и магнитные стенки по двум краям вдоль резонанса.
     fill(b, tpl::tr("патч", "patch"), Line{v.value(QStringLiteral("z0")), 0.0, epsEffPatch, Wp}, xp,
          xq, yp0, yp1);
-    b.polyline(tpl::tr("край патча, низ", "patch edge, bottom"), Material::Magnetic,
-               seg(QPointF(xp, yp0), QPointF(xq, yp0)));
-    b.polyline(tpl::tr("край патча, верх", "patch edge, top"), Material::Magnetic,
-               seg(QPointF(xp, yp1), QPointF(xq, yp1)));
-
     // 🔑 Два ЧЕСТНЫХ случая, и выбирает их человек.
     //
     // «Резонатор»: края x тоже магнитные — тогда вдоль x стоит полуволновый резонанс,
@@ -811,27 +806,28 @@ Build buildPatch(const Values &v)
     // потом как поправку.
     //
     // «Излучение»: края x открыты в воздух, и резонатора вдоль x НЕТ ВОВСЕ.
-    // Проверено прогоном: при открытых краях провалы |S11| оказались на 2.475 и
-    // 3.825 ГГц, тогда как полуволновый резонанс патча — 2.98 ГГц. Провалы ставит
-    // линия питания со щелью, а не полость. Паспорт, обещавший бы здесь резонанс,
-    // просто врал бы — что и выяснилось числами ядра.
+    // Проверено прогоном 29.12.2026: при открытых краях остаётся один пологий провал |S11|,
+    // -6.4 дБ на 3.5 ГГц, тогда как полуволновый резонанс патча — 2.98 ГГц. Провал ставит
+    // линия питания со щелью, а не полость.
     const bool closed = v.value(QStringLiteral("edges")) < 0.5;
     if (closed) {
-        // Левый край — двумя кусками: в середине щель, через неё входит линия.
-        b.polyline(tpl::tr("край патча, слева снизу", "patch edge, left bottom"), Material::Magnetic,
-                   seg(QPointF(xp, yp0), QPointF(xp, yf0)));
-        b.polyline(tpl::tr("край патча, слева сверху", "patch edge, left top"), Material::Magnetic,
-                   seg(QPointF(xp, yf1), QPointF(xp, yp1)));
-        b.polyline(tpl::tr("край патча, справа", "patch edge, right"), Material::Magnetic,
-                   seg(QPointF(xq, yp0), QPointF(xq, yp1)));
+        // Весь контур одной ломаной: через стыки отдельных кусков волна просачивалась наружу.
+        b.polyline(tpl::tr("край линии и патча", "edge of the line and the patch"), Material::Magnetic,
+                   {QPointF(0, yf0), QPointF(xp, yf0), QPointF(xp, yp0), QPointF(xq, yp0), QPointF(xq, yp1),
+                    QPointF(xp, yp1), QPointF(xp, yf1), QPointF(0, yf1)});
+    } else {
+        b.polyline(tpl::tr("край патча, низ", "patch edge, bottom"), Material::Magnetic,
+                   seg(QPointF(xp, yp0), QPointF(xq, yp0)));
+        b.polyline(tpl::tr("край патча, верх", "patch edge, top"), Material::Magnetic,
+                   seg(QPointF(xp, yp1), QPointF(xq, yp1)));
+        b.polyline(tpl::tr("край линии, низ", "line edge, bottom"), Material::Magnetic,
+                   seg(QPointF(0, yf0), QPointF(xp, yf0)));
+        b.polyline(tpl::tr("край линии, верх", "line edge, top"), Material::Magnetic,
+                   seg(QPointF(0, yf1), QPointF(xp, yf1)));
     }
 
     // Питающая линия от левой границы до щели патча.
     fill(b, tpl::tr("питающая линия", "feed line"), feedLine, 0.0, xp, yf0, yf1);
-    b.polyline(tpl::tr("край линии, низ", "line edge, bottom"), Material::Magnetic,
-               seg(QPointF(0, yf0), QPointF(xp, yf0)));
-    b.polyline(tpl::tr("край линии, верх", "line edge, top"), Material::Magnetic,
-               seg(QPointF(0, yf1), QPointF(xp, yf1)));
 
     // Рамка поглотителя — это «свободное пространство»: без неё область была бы
     // закрытой коробкой, и излучённое вернулось бы обратно эхом.
@@ -847,11 +843,12 @@ Build buildPatch(const Values &v)
         b.polyline(tpl::tr("поглотитель сверху, слой %1",
                            "absorber top, layer %1").arg(i + 1), Material::Absorber,
                    seg(QPointF(0.0, Y - o), QPointF(X, Y - o)));
-        // Слева — только выше и ниже апертуры питающей линии: сам вход закрывать нечем.
+        // Слева — только выше и ниже питающей линии, с просветом в два шага: слой, дошедший до её
+        // края, съедает крайние узлы входа.
         b.polyline(tpl::tr("поглотитель слева снизу, слой %1", "absorber left bottom, layer %1").arg(i + 1),
-                   Material::Absorber, seg(QPointF(o, 0.0), QPointF(o, yf0)));
+                   Material::Absorber, seg(QPointF(o, 0.0), QPointF(o, yf0 - 3 * d)));
         b.polyline(tpl::tr("поглотитель слева сверху, слой %1", "absorber left top, layer %1").arg(i + 1),
-                   Material::Absorber, seg(QPointF(o, yf1), QPointF(o, Y)));
+                   Material::Absorber, seg(QPointF(o, yf1 + 3 * d), QPointF(o, Y)));
     }
 
     msPort(b, tpl::tr("вход 1", "port 1"), PortSide::Left, yf0, yf1, true, feedLine);
@@ -884,25 +881,21 @@ Build buildPatch(const Values &v)
                                  "magnetic walls: a closed cavity, a resonator")
                        : tpl::tr("открыты в воздух — излучающие щели", "open to the air: radiating slots")};
     rows << Row{tpl::tr("Ожидаемо", "Expected"),
-                closed ? tpl::tr("узкий провал |S11| — полуволновый резонанс полости. "
-                                 "Формула по размерам сетки даёт %1 ГГц, а ядро на "
-                                 "умолчаниях показало -12.8 дБ на 3.30 ГГц, то есть на "
-                                 "11 процентов выше: щель под питание в торцевой стенке "
-                                 "замыкает полость не до конца",
-                                 "a narrow |S11| dip, the half-wave resonance of the cavity. The "
-                                 "formula from the grid dimensions gives %1 GHz, while the kernel "
-                                 "at the defaults showed -12.8 dB at 3.30 GHz, i.e. 11 percent "
-                                 "higher: the feed slot in the end wall does not close the cavity "
-                                 "completely")
+                closed ? tpl::tr("|S11| = 1 на всех частотах: полость закрыта и потерь в ней нет. Резонанс виден "
+                                 "по фазе S11 — там, где она меняется быстрее всего. Формула по размерам сетки даёт "
+                                 "%1 ГГц; при умолчаниях ядро показало 3.04 ГГц, на 2 % выше: резонатор связан с линией "
+                                 "питания",
+                                 "|S11| = 1 at all frequencies: the cavity is closed and lossless. The resonance is seen in "
+                                 "the phase of S11, where it changes fastest. The formula from the grid dimensions gives %1 "
+                                 "GHz; at the defaults the kernel showed 3.04 GHz, 2 % higher: the resonator is coupled to the "
+                                 "feed line")
                              .arg(num(frGrid, 4))
-                       : tpl::tr("провалы |S11| ставит линия питания со щелью, а НЕ "
-                                 "полость: резонатора вдоль патча при открытых краях нет. "
-                                 "Проверено прогоном — провалы вышли на 2.475 и 3.825 ГГц "
-                                 "при расчётном резонансе %1 ГГц",
-                                 "the |S11| dips are set by the feed line with the slot, NOT by the "
-                                 "cavity: with open edges there is no resonator along the patch. "
-                                 "Checked by a run: the dips came out at 2.475 and 3.825 GHz with "
-                                 "the calculated resonance at %1 GHz").arg(num(frGrid, 4))};
+                       : tpl::tr("один пологий провал |S11|: при умолчаниях -6.4 дБ на 3.5 ГГц. Его ставит линия питания "
+                                 "со щелью, а не полость: резонатора вдоль патча при открытых краях нет, хотя формула "
+                                 "полости даёт %1 ГГц",
+                                 "one shallow |S11| dip: -6.4 dB at 3.5 GHz at the defaults. It is set by the feed line with "
+                                 "the slot, not by the cavity: with open edges there is no resonator along the patch, although "
+                                 "the cavity formula gives %1 GHz").arg(num(frGrid, 4))};
 
     QStringList notes;
     if (closed) {
@@ -943,15 +936,14 @@ Build buildPatch(const Values &v)
     notes << tpl::tr("⚠ Два разных сдвига частоты, и путать их нельзя. У НАСТОЯЩЕГО "
                      "патча края «удлиняют» резонатор (около 2 x 0.4 h), и его резонанс "
                      "ниже формулы идеальной полости — этого двумерная модель не знает "
-                     "вовсе. А в самой модели резонанс вышел ВЫШЕ формулы (3.30 против "
-                     "2.98 ГГц на умолчаниях): так действует щель под питание. Оба числа "
-                     "измерены, а не выведены.",
+                     "вовсе. А в самой модели резонанс чуть ВЫШЕ формулы (3.04 против "
+                     "2.98 ГГц на умолчаниях): так действует связь с линией питания.",
                      "(!) There are two different frequency shifts, and they must not be confused. "
                      "In a REAL patch the edges \"lengthen\" the resonator (by about 2 x 0.4 h), "
                      "and its resonance is below the ideal-cavity formula; the 2D model knows "
-                     "nothing about this. In the model itself the resonance came out ABOVE the "
-                     "formula (3.30 versus 2.98 GHz at the defaults): this is the effect of the "
-                     "feed slot. Both numbers were measured, not derived.");
+                     "nothing about this. In the model itself the resonance is slightly ABOVE the "
+                     "formula (3.04 versus 2.98 GHz at the defaults): this is the effect of the "
+                     "coupling to the feed line.");
     notes << tpl::tr("Питание торцом, а не вставкой: согласование не идеальное, и глубина "
                      "провала тут не показатель.",
                      "End feed rather than inset feed: the matching is not ideal, and the dip depth "
@@ -1235,12 +1227,12 @@ void addMicrostrip2(QVector<Sample> *out)
                      "Линия, оборванная магнитной стенкой. В планарной модели это и есть "
                      "холостой ход: отражается всё, фаза считается длиной линии. Задание "
                      "полезно дважды — как эталон (|S11| обязан быть 0 дБ, и отклонение "
-                     "показывает остаток самого входа) и как напоминание, что настоящий "
+                     "показывает ошибку расчёта) и как напоминание, что настоящий "
                      "открытый конец излучает и «удлиняет» линию.",
                      "A line terminated by a magnetic wall. In the planar model this is exactly an "
                      "open circuit: everything is reflected, and the phase is set by the line "
                      "length. The task is useful twice: as a reference (|S11| must be 0 dB, and the "
-                     "deviation shows the residual of the port itself) and as a reminder that a "
+                     "deviation shows the computation error) and as a reminder that a "
                      "real open end radiates and \"lengthens\" the line.")
                  + helpPlanar();
         s.params = boardParams();
@@ -1369,13 +1361,11 @@ void addMicrostrip2(QVector<Sample> *out)
                      "резонатора патча), а излучение добавляют потом поправкой.\n\n"
                      "«Открытые края» — щели излучают в воздух, и рамка поглотителя вокруг "
                      "области играет свободное пространство. ⚠ Резонатора вдоль патча при "
-                     "этом НЕТ: провалы |S11| ставит линия питания со щелью. Проверено "
-                     "прогоном — провалы вышли на 2.475 и 3.825 ГГц при расчётном резонансе "
-                     "2.98 ГГц.\n\n"
-                     "В замкнутой полости резонанс есть: ядро на умолчаниях дало узкий провал "
-                     "-12.8 дБ на 3.30 ГГц против расчётных 2.98 — на 11 % ВЫШЕ формулы. "
-                     "Разницу вносит щель под питание в торцевой стенке: полость замкнута не "
-                     "до конца.\n\n"
+                     "этом НЕТ: один пологий провал |S11|, -6.4 дБ на 3.5 ГГц, ставит линия "
+                     "питания со щелью.\n\n"
+                     "Закрытая полость не теряет энергии, поэтому |S11| = 1 всюду, а резонанс "
+                     "виден по фазе S11: быстрее всего она меняется на 3.04 ГГц при 2.98 по "
+                     "формуле.\n\n"
                      "⚠ Длина патча взята по формуле БЕЗ поправки на удлинение краёв. У "
                      "настоящего патча эта поправка опускает резонанс, а двумерная модель её "
                      "не содержит: сравнивать её числа с реальной антенной напрямую нельзя.",
@@ -1385,13 +1375,11 @@ void addMicrostrip2(QVector<Sample> *out)
                      "given by a formula. That is how it is computed (the patch cavity model), and "
                      "radiation is added later as a correction.\n\n\"Open edges\": the slots "
                      "radiate into the air, and the absorber frame around the domain plays the role "
-                     "of free space. (!) There is NO resonator along the patch in this case: the "
-                     "|S11| dips are set by the feed line with the slot. Checked by a run: the dips "
-                     "came out at 2.475 and 3.825 GHz with the calculated resonance at 2.98 "
-                     "GHz.\n\nIn the closed cavity the resonance exists: the kernel at the defaults "
-                     "gave a narrow dip of -12.8 dB at 3.30 GHz versus the calculated 2.98, i.e. 11 "
-                     "% ABOVE the formula. The difference comes from the feed slot in the end wall: "
-                     "the cavity is not completely closed.\n\n(!) The patch length is taken from "
+                     "of free space. (!) There is NO resonator along the patch in this case: one "
+                     "shallow |S11| dip, -6.4 dB at 3.5 GHz, is set by the feed line with the "
+                     "slot.\n\nA closed cavity loses no energy, so |S11| = 1 everywhere, and the "
+                     "resonance is seen in the phase of S11: it changes fastest at 3.04 GHz, the "
+                     "formula gives 2.98.\n\n(!) The patch length is taken from "
                      "the formula WITHOUT the edge-extension correction. In a real patch this "
                      "correction lowers the resonance, but the 2D model does not contain it: its "
                      "numbers cannot be compared directly with a real antenna.")

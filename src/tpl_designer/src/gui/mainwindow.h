@@ -191,6 +191,9 @@ private slots:
     void onRunKernel();
     /// Окно «Сложение импульсов».
     void onFocus();
+    /// @brief Ядро выбрано в списке: показывает, что изменится в задании, и переводит его.
+    /// @see https://www.tamic.ru/docs/code/tpl-designer.html#mode-switch
+    void onKernelChosen();
     /// Импорт геометрии срезом 3D-модели. Путь пуст — спросить файл.
     void onImport3D(const QString &path = QString());
     /// @brief Сохраняет задание в «Мои образцы» (`samples::saveUserSample`) с названием и описанием.
@@ -336,6 +339,8 @@ private:
     QMap<QString, QByteArray> m_companions;
 
     /// Снимки проекта для отмены, последний — самый свежий.
+    /// Ядро, для которого начерчено задание: по нему видно, что в списке выбрали другое.
+    tpl::Kernel m_drawnFor = tpl::Kernel::H;
     QVector<tpl::Project> m_undo;
     /// Снимки проекта для возврата отменённого.
     QVector<tpl::Project> m_redo;

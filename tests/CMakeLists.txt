@@ -102,6 +102,17 @@ target_compile_definitions(tst_slab PRIVATE TMC_KERNEL_DIR="${CMAKE_SOURCE_DIR}/
 # Порт для набора частот: настоящие ядра.
 tmc_add_test(tst_muxport FILES tst_muxport.cpp)
 target_compile_definitions(tst_muxport PRIVATE TMC_KERNEL_DIR="${CMAKE_SOURCE_DIR}/dist/win64/bin")
+# Окно TPL Designer целиком, без main.cpp: смена ядра щелчком.
+file(GLOB TPL_WINDOW ${TPL_GUI}/*.cpp)
+list(REMOVE_ITEM TPL_WINDOW ${TPL_GUI}/main.cpp)
+tmc_add_test(tst_tplwindow FILES tst_tplwindow.cpp ${TPL_WINDOW} ${TPL_GUI}/resources.qrc LIBS tpl_core tmc_viewer_ui tmc_ui_base tmc_kernel_link tmc_compute Qt6::Widgets Qt6::OpenGL Qt6::OpenGLWidgets)
+target_include_directories(tst_tplwindow PRIVATE ${TPL_GUI} ${TPL_GUI}/../core)
+if(WIN32)     # DLL OpenCASCADE (срезы 3D-моделей) лежат рядом с программами
+  set_property(TEST tst_tplwindow PROPERTY ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${CMAKE_SOURCE_DIR}/dist/win64/bin")
+endif()
+# Перевод задания H <-> X: чертёж и настоящие ядра.
+tmc_add_test(tst_modeswitch PRELUDE FILES tst_modeswitch.cpp LIBS tmcgrout_gui tpl_core)
+target_compile_definitions(tst_modeswitch PRIVATE TMC_KERNEL_DIR="${CMAKE_SOURCE_DIR}/dist/win64/bin")
 # Идеальный поглотитель: слой на сетке и настоящие ядра против большой области.
 tmc_add_test(tst_ideal FILES tst_ideal.cpp)
 target_include_directories(tst_ideal PRIVATE "${CMAKE_SOURCE_DIR}/src/Include")
