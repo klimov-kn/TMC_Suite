@@ -1593,6 +1593,14 @@ void CFieldIntegrated::ReadParamFrom1File(FILE *pfDataA, int &nTCurrentA, int &n
 	return;
 }
 
+void CFieldIntegrated::SetPatternMargin( const int n[4], int nX1, int nY1, double dX, double dY, double d )
+{
+	if( n[0] > 10 ) dDirPatXmin = dX + n[0]*d;
+	if( n[1] > 10 ) dDirPatXmax = dX + ( nX1 - n[1] )*d;
+	if( n[2] > 10 ) dDirPatYmin = dY + n[2]*d;
+	if( n[3] > 10 ) dDirPatYmax = dY + ( nY1 - n[3] )*d;
+}
+
 void CFieldIntegrated::SetDirectionalPatternParamDefault()
 {
 	if( IsError() ) return;
@@ -1809,7 +1817,7 @@ int CFieldIntegrated::GetNumberOfEmittersAlongX()
 		return 0;
 	};
 
-	return (int)( (dDirPatXmax - dDirPatXmin)/dDelta);
+	return (int)( (dDirPatXmax - dDirPatXmin)/dDelta + 0.5 );	// стороны — целое число шагов; без округления терялся последний излучатель
 }
 
 int CFieldIntegrated::GetNumberOfEmittersAlongY()
@@ -1823,7 +1831,7 @@ int CFieldIntegrated::GetNumberOfEmittersAlongY()
 		return 0;
 	};
 
-	return (int)( (dDirPatYmax - dDirPatYmin)/dDelta );
+	return (int)( (dDirPatYmax - dDirPatYmin)/dDelta + 0.5 );
 }
 
 void CFieldIntegrated::AddDirectionalPatternFileXmin()

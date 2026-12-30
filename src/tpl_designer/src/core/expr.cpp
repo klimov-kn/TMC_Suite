@@ -68,7 +68,7 @@ bool isMaterialKeyword(const QString &text)
 {
     const QString t = text.trimmed();
     return t == QLatin1String("METAL") || t == QLatin1String("MAGNETIC")
-           || t == QLatin1String("ABSORBER");
+           || t == QLatin1String("ABSORBER") || t == QLatin1String("ABSORBER_IDEAL");
 }
 
 QString scaleCoordinates(const QString &text, double factor)

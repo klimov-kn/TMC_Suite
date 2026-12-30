@@ -38,6 +38,7 @@ QString materialKeyword(Material m)
     case Material::Metal:     return QStringLiteral("METAL");
     case Material::Magnetic:  return QStringLiteral("MAGNETIC");
     case Material::Absorber:  return QStringLiteral("ABSORBER");
+    case Material::AbsorberIdeal: return QStringLiteral("ABSORBER_IDEAL");
     case Material::Dielectric: break;
     }
     return {};
@@ -2428,6 +2429,45 @@ Diagnostics validate(const Project &p)
                                       "не попадёт",
                                       "'%1' lies entirely outside the computational domain - it "
                                       "will not enter the computation").arg(title);
+        }
+
+        // Слой ABSORBER_IDEAL: ядро принимает только прямоугольник вдоль края области (TmcIdealAbsorber.h).
+        if (s.isContour() && s.material == Material::AbsorberIdeal) {
+            if (s.kind != ShapeKind::Rectangle || !s.hasUniformEdges() || s.isMoving()) {
+                e << tpl::tr("«%1»: идеальный поглотитель — это слой у края области, он бывает только неподвижным "
+                             "прямоугольником со всеми четырьмя сторонами",
+                             "'%1': the ideal absorber is a layer at the domain edge; it can only be a fixed rectangle "
+                             "with all four sides").arg(title);
+            } else if (const int dir = idealDirection(p.box, s, p.delta); dir == 0) {
+                e << tpl::tr("«%1»: идеальный поглотитель должен лежать вдоль одного края области — слой работает "
+                             "вместе с краем за ним. Внутри области ставьте обычный поглотитель",
+                             "'%1': the ideal absorber must lie along one edge of the domain - the layer works together "
+                             "with the edge behind it. Inside the domain use the ordinary absorber").arg(title);
+            } else {
+                const double w = s.xMax - s.xMin, h = s.yMax - s.yMin;
+                const double cells = (dir == 1 ? w : dir == 2 ? h : std::min(w, h)) / p.delta;
+                if (cells < kIdealMin - 0.01)
+                    e << tpl::tr("«%1»: идеальный поглотитель тоньше %2 шагов сетки — ядро его не примет. Задайте %3 мм "
+                                 "(%4 шагов)", "'%1': the ideal absorber is thinner than %2 grid steps - the kernel will not "
+                                 "accept it. Set %3 mm (%4 steps)")
+                             .arg(title).arg(kIdealMin).arg(formatNumber(kIdealGood * p.delta)).arg(kIdealGood);
+                else if (cells < kIdealGood - 0.01)
+                    d.warnings << tpl::tr("«%1»: идеальный поглотитель толщиной %2 шагов отражает волны, скользящие вдоль края; "
+                                          "лучше %3 мм (%4 шагов)", "'%1': an ideal absorber %2 steps thick reflects waves "
+                                          "gliding along the edge; %3 mm (%4 steps) is better")
+                                      .arg(title).arg(int(cells + 0.01)).arg(formatNumber(kIdealGood * p.delta)).arg(kIdealGood);
+                for (const Port &q : p.ports) {
+                    const bool vert = portAlongY(q.side);
+                    const double at = portPlane(q, p.box), lo = vert ? s.xMin : s.yMin, hi = vert ? s.xMax : s.yMax;
+                    const double from = std::max(std::min(q.from, q.to), vert ? s.yMin : s.xMin);
+                    const double to = std::min(std::max(q.from, q.to), vert ? s.yMax : s.xMax);
+                    if (at > lo - 0.5 * p.delta && at < hi + 0.5 * p.delta && to - from > 0.5 * p.delta)
+                        e << tpl::tr("порт «%1» стоит внутри идеального поглотителя «%2» — вход и слой мешают друг другу. "
+                                     "Уберите слой с участка, где стоит порт",
+                                     "port '%1' stands inside the ideal absorber '%2' - the port and the layer disturb each "
+                                     "other. Remove the layer where the port stands").arg(q.name, title);
+                }
+            }
         }
 
         // Толщина магнитной стенки и поглотителя. Тоньше двух узлов ядро не размещает

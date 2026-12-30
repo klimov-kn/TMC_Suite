@@ -652,6 +652,55 @@ private slots:
         QVERIFY(!has(validate(p).warnings, QStringLiteral("отсечк")));
     }
 
+    // Идеальный поглотитель: рамка по краям, запись, чтение и проверки.
+    void idealAbsorber()
+    {
+        const auto has = [](const QStringList &list, const QString &what) {
+            return std::any_of(list.begin(), list.end(), [&](const QString &x) { return x.contains(what); });
+        };
+        Project p = waveguide().project;
+        p.shapes.clear();
+        p.freqs = {p.freqs[0]};
+        p.box = Box{0, 100, 0, 80};
+        p.delta = 1;
+        while (p.ports.size() > 1)
+            p.ports.removeLast();
+        p.ports[0].side = PortSide::Left;
+        p.ports[0].from = 30;
+        p.ports[0].to = 50;
+        p.ports[0].plane.reset();
+        QVector<Shape> f = idealFrame(p);
+        QCOMPARE(int(f.size()), 5);             // слева — по обе стороны входа
+        for (Shape s : f) {
+            s.id = int(p.shapes.size()) + 10;
+            QVERIFY(idealDirection(p.box, s, p.delta) != 0);
+            p.shapes << s;
+        }
+        QVERIFY(idealFrame(p).isEmpty());
+        const Diagnostics d = validate(p);
+        QVERIFY2(!has(d.errors, QStringLiteral("поглотител")) && !has(d.warnings, QStringLiteral("идеальный")), qPrintable((d.errors + d.warnings).join(QLatin1Char('\n'))));
+        const QString text = emitMono(p);
+        QCOMPARE(int(text.count(QStringLiteral("RECT_STAT ABSORBER_IDEAL;"))), 5);
+        const ReadResult r = readTplText(text);
+        QCOMPARE(int(std::count_if(r.project.shapes.begin(), r.project.shapes.end(), [](const Shape &s) { return s.material == Material::AbsorberIdeal; })), 5);
+
+        const auto errors = [&](double x0, double x1, double y0, double y1) {
+            Project q = p;
+            q.shapes = {p.shapes[0]};
+            q.shapes[0].xMin = x0;
+            q.shapes[0].xMax = x1;
+            q.shapes[0].yMin = y0;
+            q.shapes[0].yMax = y1;
+            const Diagnostics z = validate(q);
+            return z.errors + z.warnings;
+        };
+        QVERIFY(has(errors(40, 60, 20, 40), QStringLiteral("вдоль одного края")));
+        QVERIFY(has(errors(0, 100, 0, 3), QStringLiteral("тоньше 4")));
+        QVERIFY(has(errors(0, 100, 0, 5), QStringLiteral("толщиной 5")));
+        QVERIFY(has(errors(0, 8, 0, 80), QStringLiteral("внутри идеального поглотителя")));
+        QVERIFY(!has(errors(92, 100, 0, 80), QStringLiteral("идеальн")));
+    }
+
     // Поле внутри волновода: одна частота проходит с единичной амплитудой, ниже отсечки затухает.
     void guideWaveTransfer()
     {

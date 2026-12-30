@@ -301,7 +301,7 @@ RunPlanPage::RunPlanPage(QWidget *parent)
             for (double a = 0; a <= 180.0 + 1e-9; a += 5.0)
                 s.angles << a;
             for (const Shape &sh : m_project->shapes) {
-                if (sh.material != Material::Absorber)
+                if (!tpl::isAbsorber(sh.material))
                     s.shapeIds << sh.id;
             }
             s.enabled = true;

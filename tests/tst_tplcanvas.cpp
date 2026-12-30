@@ -397,6 +397,19 @@ private slots:
         QVERIFY(hint->text().contains(QChar(0x26A0)));
     }
 
+    // Кнопка «Поглотитель по краям»: четыре слоя одной правкой, второй раз — ничего.
+    void closeEdges()
+    {
+        const int was = int(m_p.shapes.size());
+        const int n = m_view->closeEdges();
+        QVERIFY(n >= 4);
+        QCOMPARE(int(m_p.shapes.size()), was + n);
+        QCOMPARE(m_view->closeEdges(), 0);
+        const QString shots = qEnvironmentVariable("TMC_SHOTS");
+        if (!shots.isEmpty())
+            m_view->grab().save(shots + QStringLiteral("/ideal_edges.png"));
+    }
+
     // Короткий импульс в волноводе: на графике вторая кривая — волна внутри, в подсказке — доля энергии ниже отсечки.
     void pulseInWaveguide()
     {

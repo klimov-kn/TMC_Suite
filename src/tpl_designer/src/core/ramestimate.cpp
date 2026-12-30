@@ -49,7 +49,9 @@ RamEstimate ramEstimate(const Project &p, double freeBytes)
                 continue; // eps и плазма — в проводимостях узлов, отдельных узлов блока нет
             double xLo = 0, xHi = 0, yLo = 0, yHi = 0;
             s.bounds(&xLo, &xHi, &yLo, &yHi);
-            blockNodes += (std::floor((xHi - xLo) / p.delta) + 1.0)
+            // слой ABSORBER_IDEAL хранит на узел около 224 байт (узлы и ячейки), прочие блоки — 28
+            blockNodes += (s.material == Material::AbsorberIdeal ? 8.0 : 1.0)
+                          * (std::floor((xHi - xLo) / p.delta) + 1.0)
                           * (std::floor((yHi - yLo) / p.delta) + 1.0);
         }
         for (const Port &q : p.ports)

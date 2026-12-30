@@ -72,7 +72,8 @@ Kind kindOf(const BodyChoice &c)
     switch (c.material) {
     case Material::Metal: return KMetal;
     case Material::Magnetic: return KMagnetic;
-    case Material::Absorber: return KAbsorber;
+    case Material::Absorber:
+    case Material::AbsorberIdeal: return KAbsorber;
     case Material::Dielectric: return KDielectric;
     }
     return KMetal;

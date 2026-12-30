@@ -643,6 +643,11 @@ void CTmcRTHRectNode::InitKernel( void )
 
 	// Накопитель распределения поля для ДН (контур, окно по времени).
 	qTm = TmcTimingNow();						// TIMING
+	{
+		int nM[4] = { 10, 10, 10, 10 };
+		TmcIdealAbsorber::PatternMargin( IdealRects(), nX, nY, nM );
+		cIndan.GetOutput()->GetFieldIntegrated().SetPatternMargin( nM, nX, nY, dXmin, dYmin, dDelta );
+	}
 	cIndan.GetOutput()->GetFieldIntegrated().InitAllFile( nX, nY, dDelta, dXmin, dYmin, cParam, dT );
 	m_cTiming.Add( TMCT_DISTRINIT, qTm );			// TIMING
 
@@ -715,7 +720,7 @@ void CTmcRTHRectNode::RunKernel( void )
 	};
 
 	// Сетка переносится на видеокарту, если она выбрана и подходит; иначе счёт на процессоре.
-	BOOL bGpu = g_cGpuH.Begin( prUNode1, prYNode, nX, nY, pcNodeDiel, nDiel, m_cSensor.GetNodes() ) ? TRUE : FALSE;	// GPU
+	BOOL bGpu = g_cGpuH.Begin( prUNode1, prYNode, nX, nY, pcNodeDiel, nDiel, m_cSensor.GetNodes(), m_cIdeal ) ? TRUE : FALSE;	// GPU
 	strncpy( m_cTiming.cur.szCompute, (LPCTSTR)g_cGpuH.csInfo, sizeof(m_cTiming.cur.szCompute) - 1 );	// GPU
 	if( g_cGpuH.csInfo != "CPU" ) PutTrace( g_cGpuH.csInfo );	// GPU
 	__int64 qTmLoop = TmcTimingNow();					// TIMING
@@ -726,10 +731,10 @@ void CTmcRTHRectNode::RunKernel( void )
 	DWORD dwStatus = ::GetTickCount() - 500;	// ход счёта: сразу и дальше не реже двух раз в секунду (с FieldView 100 проходов длятся десятки секунд)
 	for( ; nTCurrent < nTMax;  ii+=2)
 	{
-		if( IsError() ) { if( bGpu ) g_cGpuH.End( prUNode1, pcNodeDiel ); m_cTiming.Add( TMCT_LOOPWALL, qTmLoop ); m_cTiming.cur.nTDone = nTCurrent; return; }	// TIMING, GPU
+		if( IsError() ) { if( bGpu ) g_cGpuH.End( prUNode1, pcNodeDiel, m_cIdeal ); m_cTiming.Add( TMCT_LOOPWALL, qTmLoop ); m_cTiming.cur.nTDone = nTCurrent; return; }	// TIMING, GPU
 		if( !bIsReadData ) 
 		{
-			if( bGpu ) g_cGpuH.End( prUNode1, pcNodeDiel );	// GPU
+			if( bGpu ) g_cGpuH.End( prUNode1, pcNodeDiel, m_cIdeal );	// GPU
 			m_cSensor.RecordPending( prUNode1, cError );
 			m_cTiming.Add( TMCT_LOOPWALL, qTmLoop );	// TIMING
 			m_cTiming.cur.nTDone = nTCurrent;		// TIMING
@@ -780,7 +785,7 @@ void CTmcRTHRectNode::RunKernel( void )
 	m_cTiming.Add( TMCT_LOOPWALL, qTmLoop );			// TIMING
 	if( bGpu )	// GPU: the grid and absorber states back for PutSmatrix and the next step (one-off, outside the loop time)
 	{
-		g_cGpuH.End( prUNode1, pcNodeDiel );
+		g_cGpuH.End( prUNode1, pcNodeDiel, m_cIdeal );
 		if( ( !g_cGpuH.csError.IsEmpty() )&&( !IsError() ) ) cError.PutErrorMessage( g_cGpuH.csError );
 		if( !IsError() ) m_cSensor.RecordPending( prUNode1, cError );
 	};
@@ -843,8 +848,10 @@ void CTmcRTHRectNode::RunKernel1T( void )
 	RunExciteInputs();
 	qTm1 = TmcTimingNow(); m_cTiming.cur.q[TMCT_EXCITE] += qTm1 - qTm0;		// TIMING
 	RunScatteringNode();
+	if( m_cIdeal.IsOn() ) m_cIdeal.Apply( prUNode1, 2, 0, prYNode, 1, -1 );
 	qTm0 = TmcTimingNow(); m_cTiming.cur.q[TMCT_SCATTER] += qTm0 - qTm1;		// TIMING
 	RunBlockNode();
+	if( m_cIdeal.IsOn() ) { m_cIdeal.ApplyWalls( prUNode1, 2, 0, prYNode, 1 ); m_cIdeal.Update( prUNode1, 2, 0, 1 ); };
 	qTm1 = TmcTimingNow(); m_cTiming.cur.q[TMCT_BLOCKNODE] += qTm1 - qTm0;	// TIMING
 	PutField( 0 );
 	m_cTiming.cur.q[TMCT_FIELDFILE] += TmcTimingNow() - qTm1;				// TIMING
@@ -860,8 +867,10 @@ void CTmcRTHRectNode::RunKernel1T( void )
 	RunExciteInputs1();
 	qTm1 = TmcTimingNow(); m_cTiming.cur.q[TMCT_EXCITE] += qTm1 - qTm0;		// TIMING
 	RunScatteringNode1();
+	if( m_cIdeal.IsOn() ) m_cIdeal.Apply( prUNode1, 2, 1, prYNode, 1, -1 );
 	qTm0 = TmcTimingNow(); m_cTiming.cur.q[TMCT_SCATTER] += qTm0 - qTm1;		// TIMING
 	RunBlockNode1();
+	if( m_cIdeal.IsOn() ) { m_cIdeal.ApplyWalls( prUNode1, 2, 1, prYNode, 1 ); m_cIdeal.Update( prUNode1, 2, 1, 0 ); };
 	qTm1 = TmcTimingNow(); m_cTiming.cur.q[TMCT_BLOCKNODE] += qTm1 - qTm0;	// TIMING
 	PutField( 1 );
 	m_cTiming.cur.q[TMCT_FIELDFILE] += TmcTimingNow() - qTm1;				// TIMING
@@ -1086,12 +1095,81 @@ void CTmcRTHRectNode::InitDielArray( void )
 		};
 	};
 	SetMuxPorts();		// при отказе среда узлов ядра H остаётся верной
+	SetIdealAbsorber();
 	m_cTiming.Add( TMCT_ADMITTANCE, qTm );		// TIMING
 	qTm = TmcTimingNow();						// TIMING
 	PutTopology();
 	m_cTiming.Add( TMCT_TOPOLOGYFILE, qTm );		// TIMING
 
 	return;
+}
+
+std::vector<TmcIdealAbsorber::Rect> CTmcRTHRectNode::IdealRects( void )
+{
+	std::vector<TmcIdealAbsorber::Rect> v;
+	for( CTmcRTH_BlockList *p = cIndan.GetTopology().GetBlockList(); p != NULL; p = p->GetNext() )
+	{
+		if( p->GetnType() != CTMCRTH_BLCKNTYPE_IDEAL ) continue;
+		TmcIdealAbsorber::Rect r;
+		double d = cParam.rDelta;
+		r.nBlock = abs( p->GetnBlock() );
+		// за краем области блок обрезается: номера узлов не должны выйти за int
+		r.x0 = (int)floor( __max( -1.0, __min( nX + 1.0, ( p->GetXmin() + p->GetX0() - cParam.rXmin )/d + 0.5 ) ) );
+		r.x1 = (int)floor( __max( -1.0, __min( nX + 1.0, ( p->GetXmax() + p->GetX0() - cParam.rXmin )/d + 0.5 ) ) );
+		r.y0 = (int)floor( __max( -1.0, __min( nY + 1.0, ( p->GetYmin() + p->GetY0() - cParam.rYmin )/d + 0.5 ) ) );
+		r.y1 = (int)floor( __max( -1.0, __min( nY + 1.0, ( p->GetYmax() + p->GetY0() - cParam.rYmin )/d + 0.5 ) ) );
+		v.push_back( r );
+	};
+	return v;
+}
+
+void CTmcRTHRectNode::SetIdealAbsorber( void )
+{
+	m_cIdeal.Clear();
+	if( ( IsError() )||( pcNodeDiel == NULL ) ) return;
+	int i;
+	const std::vector<TmcIdealAbsorber::Rect> vR = IdealRects();
+	if( vR.empty() ) return;
+	for( const TmcIdealAbsorber::Rect &r : vR ) m_cIdeal.Add( r, nX, nY );
+
+	std::vector<long long> vZero;
+	std::vector<TmcIdealAbsorber::Wall> vMag;
+	CString csBad;
+	for( i = 0; i < nDiel; i++ )
+	{
+		int nT;
+		TmcIdx k, nNum;
+		sTmcRTHNodeDielOne *q;
+		pcNodeDiel[i].GpuView( nT, nNum, q );
+		if( ( q == NULL )||( nT == CTMCRTH_BLCKNTYPE_EPS ) ) continue;
+		BOOL bIn = FALSE;
+		for( k = 0; k < nNum; k++ )
+		{
+			if( nT == CTMCRTH_BLCKNTYPE_METAL ) vZero.push_back( q[k].nNodeGlobal );
+			else if( nT == CTMCRTH_BLCKNTYPE_MAGNETIC )
+			{
+				TmcIdealAbsorber::Wall w;
+				w.n = q[k].nNodeGlobal; w.nCode = q[k].nType; w.pR = NULL;
+				vMag.push_back( w );
+			}
+			else if( m_cIdeal.Inside( q[k].nNodeGlobal ) ) bIn = TRUE;
+		};
+		if( bIn ) { CString cs; cs.Format( "%s%d", csBad.IsEmpty() ? "" : ", ", i + 1 ); csBad += cs; };
+	};
+	m_cIdeal.SetFreq( 2.*PI___*cParam.rFreq*dT );
+	std::string sErr = m_cIdeal.Build( vZero, vMag );
+	if( !sErr.empty() ) { cError.PutErrorMessage( sErr.c_str() ); m_cIdeal.Clear(); return; };
+	if( !csBad.IsEmpty() )
+	{
+		CString csW;
+		csW.Format( "WARNING: a port or an ABSORBER is inside the layer of ABSORBER_IDEAL (block %s) - the layer reflects there; "
+			"the layer must hold only the medium and walls", (LPCSTR)csBad );
+		ConsolePrint( "%s", (LPCSTR)csW );
+		PutTrace( csW );
+		SetRunWarning( csW );
+	};
+	csBad.Format( "ABSORBER_IDEAL: %d cells of the grid", (int)m_cIdeal.Cells().size() );
+	PutTrace( csBad );
 }
 
 void CTmcRTHRectNode::DeleteDielArray( void )
@@ -2452,7 +2530,7 @@ void CTmcRTHRectNode::RunKernel1TGpu( void )
 		if( IsError() ) return;
 		if( !g_cGpuH.PortsUp( prUNode1 ) ) { cError.PutErrorMessage( g_cGpuH.csError ); return; };
 		qTm1 = TmcTimingNow(); m_cTiming.cur.q[TMCT_EXCITE] += qTm1 - qTm0;
-		if( ( !g_cGpuH.Pass( k ) )||( !g_cGpuH.Blocks( k ) ) ) { cError.PutErrorMessage( g_cGpuH.csError ); return; };
+		if( ( !g_cGpuH.Pass( k ) )||( !g_cGpuH.Layer( k, true ) )||( !g_cGpuH.Blocks( k ) )||( !g_cGpuH.Layer( k, false ) ) ) { cError.PutErrorMessage( g_cGpuH.csError ); return; };
 		qTm0 = TmcTimingNow(); m_cTiming.cur.q[TMCT_SCATTER] += qTm0 - qTm1;
 //  the whole grid is needed only for FIELDS and inside the directional pattern window
 		cOut = cIndan.GetOutput();

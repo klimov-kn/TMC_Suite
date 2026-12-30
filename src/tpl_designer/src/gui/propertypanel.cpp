@@ -64,6 +64,7 @@ void fillMaterials(QComboBox *c)
     c->addItem(tpl::tr("Металл", "Metal"), int(Material::Metal));
     c->addItem(tpl::tr("Магнитная стенка", "Magnetic wall"), int(Material::Magnetic));
     c->addItem(tpl::tr("Поглотитель", "Absorber"), int(Material::Absorber));
+    c->addItem(tpl::tr("Идеальный поглотитель (слой у края)", "Ideal absorber (layer at the edge)"), int(Material::AbsorberIdeal));
     c->addItem(tpl::tr("Диэлектрик (заливка)", "Dielectric (fill)"), int(Material::Dielectric));
 }
 
@@ -670,7 +671,14 @@ void PropertyPanel::updateDerived()
         case ShapeKind::Polyline:  kind = tpl::tr("линия", "line"); break;
         }
         m_title->setText(QStringLiteral("%1 — %2").arg(s->name, kind));
-        m_kindHint->setText(s->isContour()
+        m_kindHint->setText(s->isContour() && s->material == Material::AbsorberIdeal
+                                ? tpl::tr("Слой у края области: волна входит в него без отражения под любым углом и "
+                                          "затухает. Толщина — 8 шагов сетки. Среда и стенки продолжаются сквозь слой "
+                                          "до самого края.",
+                                          "A layer at the domain edge: a wave enters it without reflection at any angle "
+                                          "and decays. The thickness is 8 grid steps. The medium and the walls continue "
+                                          "through the layer up to the edge.")
+                                : s->isContour()
                                 ? tpl::tr("Материал задаёт КОНТУР: ядро создаёт только "
                                           "периметр, внутрь поле не проходит.",
                                           "The material defines a CONTOUR: the kernel creates only the perimeter, the "

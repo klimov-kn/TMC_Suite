@@ -729,6 +729,18 @@ QWidget *MainWindow::buildGeometryPage()
         ->setShortcut(QKeySequence(QStringLiteral("Ctrl+D")));
     bar->addAction(tpl::tr("Удалить", "Delete"), this, [this] { m_view->deleteSelected(); });
 
+    bar->addSeparator();
+    auto *edges = bar->addAction(tpl::tr("Поглотитель по краям", "Absorber at the edges"), this, [this] {
+        if (m_view->closeEdges() == 0)
+            QMessageBox::information(this, tpl::tr("Поглотитель по краям", "Absorber at the edges"),
+                               tpl::tr("Поглотитель у краёв уже стоит, или область меньше 32 шагов сетки.",
+                                       "The absorber is already at the edges, or the domain is smaller than 32 grid steps."));
+    });
+    edges->setToolTip(tpl::tr("Закрыть открытые края области идеальным поглотителем толщиной 8 шагов сетки: волна уходит в "
+        "него без отражения под любым углом. Вход остаётся свободным, стенки проходят сквозь слой",
+        "Close the open edges of the domain with the ideal absorber 8 grid steps thick: a wave goes into it without "
+        "reflection at any angle. The port stays free, the walls go through the layer"));
+
     // Полный экран: чертёж, кнопки над ним, инструменты и свойства; кнопка — в правом углу, она же возвращает.
     auto *gap = new QWidget;
     gap->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);

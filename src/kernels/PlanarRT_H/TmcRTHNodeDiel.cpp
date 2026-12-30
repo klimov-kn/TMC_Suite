@@ -261,6 +261,15 @@ CTmcLibError &CTmcRTHNodeDiel::SetBlock( CTmcRTH_BlockList * pcNextBlockList, CT
 				i = 1;
 			};
 			break;
+		case  CTMCRTH_BLCKNTYPE_IDEAL :		// узлов у блока нет: слой строит CTmcRTHRectNode::SetIdealAbsorber
+			if( strncmp( csBlock, CTMCRTH_INDANBLCK_RECTSTAT, strlen(CTMCRTH_INDANBLCK_RECTSTAT) ) == 0 )
+			{
+				if( pcNodeDielOne != NULL ) delete []pcNodeDielOne;
+				pcNodeDielOne = new sTmcRTHNodeDielOne[1];
+				nNumNode = 0;
+				i = 1;
+			};
+			break;
 		case  CTMCRTH_BLCKNTYPE_ABSORBER :
 			if( strncmp( csBlock, CTMCRTH_INDANBLCK_RECTSTAT, strlen(CTMCRTH_INDANBLCK_RECTSTAT) ) == 0 ) 
 			{

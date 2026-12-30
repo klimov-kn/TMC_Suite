@@ -86,6 +86,7 @@ ShapeDialog::ShapeDialog(const Shape &s, const Project &project, QWidget *parent
     m_material->addItem(tpl::tr("Металл (стенка)", "Metal (wall)"), int(Material::Metal));
     m_material->addItem(tpl::tr("Магнитная стенка", "Magnetic wall"), int(Material::Magnetic));
     m_material->addItem(tpl::tr("Поглотитель", "Absorber"), int(Material::Absorber));
+    m_material->addItem(tpl::tr("Идеальный поглотитель (слой у края)", "Ideal absorber (layer at the edge)"), int(Material::AbsorberIdeal));
     m_material->addItem(tpl::tr("Диэлектрик", "Dielectric"), int(Material::Dielectric));
     mf->addRow(tpl::tr("Материал:", "Material:"), m_material);
 

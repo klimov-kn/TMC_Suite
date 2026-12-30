@@ -19,6 +19,7 @@
 #define _CTMCRTHRECTNODE__ 
 
 #include <Typerth.h>
+#include <TmcIdealAbsorber.h>
 #include "TmcRTHNodeDiel.h"
 #include <TmcLibError.h>
 #include <TmcRTH_Indan.h>
@@ -240,6 +241,12 @@ private:
 	///
 	/// Файл `.t` остаётся открытым до конца шага; другим программам запись запрещена.
 	void DeleteOutputFile( void );
+	/// Идеальный поглотитель (`ABSORBER_IDEAL`): слой у края области.
+	TmcIdealAbsorber m_cIdeal;
+	/// @brief Строит слой идеального поглотителя по блокам шага; предупреждает о портах и поглотителях внутри слоя.
+	void SetIdealAbsorber( void );
+	/// @brief Блоки `ABSORBER_IDEAL` шага в номерах узлов сетки.
+	std::vector<TmcIdealAbsorber::Rect> IdealRects( void );
 	/// Набор частот многочастотного порта-мультиплексора; bOn == false — обычные порты.
 	TmcMuxKey m_cMuxKey;
 	/// Время от начала счёта до первого окна обработки, с: к нему порт обязан установиться.

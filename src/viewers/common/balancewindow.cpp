@@ -36,7 +36,7 @@ bool lossy(const TaskFile &t)
 bool leaky(const TaskFile &t)
 {
     return std::any_of(t.project.shapes.begin(), t.project.shapes.end(), [&t](const tpl::Shape &s) {
-        return (t.variant < 0 || t.project.variants[t.variant].isEnabled(s.id)) && s.material == tpl::Material::Absorber;
+        return (t.variant < 0 || t.project.variants[t.variant].isEnabled(s.id)) && tpl::isAbsorber(s.material);
     });
 }
 

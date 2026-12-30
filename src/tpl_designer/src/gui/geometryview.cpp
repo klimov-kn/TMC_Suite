@@ -68,7 +68,8 @@ QColor materialColor(Material m)
     switch (m) {
     case Material::Metal:      return tmcskin::color(0xd7e2f0);
     case Material::Magnetic:   return tmcskin::color(0x8f7aff);
-    case Material::Absorber:   return tmcskin::color(0xff9d5c);
+    case Material::Absorber:
+    case Material::AbsorberIdeal: return tmcskin::color(0xff9d5c);
     case Material::Dielectric: return dtheme::accent();
     }
     return dtheme::text();
@@ -2050,9 +2051,8 @@ void GeometryView::drawForeground(QPainter *p, const QRectF &)
     // области, и снаружи него должно быть свободное пространство. Пунктир показывает
     // правило глазами — плазма за ним или поглотитель поперёк него видны сразу.
     if (m_project->output.directionalPattern && m_project->delta > 0.0) {
-        const double mg = tpl::patternContourMargin(*m_project);
-        const tpl::Box &b = m_project->box;
-        if (b.xMax - b.xMin > 2.0 * mg && b.yMax - b.yMin > 2.0 * mg) {
+        const tpl::Box c = tpl::patternContour(*m_project);
+        if (c.xMax > c.xMin && c.yMax > c.yMin) {
             QPen cp(dtheme::warn());
             cp.setCosmetic(true);
             cp.setWidthF(1.2);
@@ -2060,7 +2060,7 @@ void GeometryView::drawForeground(QPainter *p, const QRectF &)
             p->save();
             p->setPen(cp);
             p->setBrush(Qt::NoBrush);
-            p->drawRect(QRectF(QPointF(b.xMin + mg, b.yMin + mg), QPointF(b.xMax - mg, b.yMax - mg)));
+            p->drawRect(QRectF(QPointF(c.xMin, c.yMin), QPointF(c.xMax, c.yMax)));
             p->restore();
         }
     }
@@ -2117,6 +2117,23 @@ void GeometryView::finishEdit()
 {
     viewport()->update();
     emit projectEdited();
+}
+
+int GeometryView::closeEdges()
+{
+    if (!m_project)
+        return 0;
+    const QVector<tpl::Shape> add = tpl::idealFrame(*m_project);
+    if (add.isEmpty())
+        return 0;
+    beginEdit();
+    for (tpl::Shape s : add) {
+        s.id = nextId();
+        m_project->shapes << s;
+    }
+    finishEdit();
+    emit selectionChanged();
+    return int(add.size());
 }
 
 void GeometryView::commitNewShape(const tpl::Shape &s)

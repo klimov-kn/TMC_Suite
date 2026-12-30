@@ -32,6 +32,7 @@
 #define _TMC_GPU_H_H
 
 #include "TmcOcl.h"
+#include <TmcIdealGpu.h>
 #include <algorithm>
 
 // below this number of nodes /GPU stays on the CPU (measured, see research/gpu); TMC_GPU_MIN_NODES overrides
@@ -258,11 +259,12 @@ public:
 	/// @param[in] pDiel  массив блоков шага (`CTmcRTHNodeDiel`), читается через `GpuView`
 	/// @param[in] nDiel  число блоков в `pDiel`
 	/// @param[in] vSensor  узлы датчиков: копируются с карты вместе с узлами портов
+	/// @param[in] cIdeal  слой идеального поглотителя (может быть пустым)
 	/// @return `true` — сетка на карте, цикл идёт через `RunKernel1TGpu`; `false` — шаг на процессоре.
 	/// @note Ошибка памяти при создании буферов тоже даёт `false` (не ошибку расчёта).
 	/// @see https://www.tamic.ru/docs/code/gpu.html#auto
 	bool Begin( _ELEM_VAL_RTH *prU, _real *prY, int nX1, int nY1, CTmcRTHNodeDiel *pDiel, int nDiel,
-		const std::vector<TmcIdx> &vSensor = std::vector<TmcIdx>() )
+		const std::vector<TmcIdx> &vSensor, TmcIdealAbsorber &cIdeal )
 	{
 		Release();
 		csError = "";
@@ -346,7 +348,7 @@ public:
 		// memory
 		// 32 байта на узел (u0, u1, y0, y1 по 8 байт) + узлы блоков + окна портов;
 		// один буфер компоненты (8*nN) не больше nMaxAlloc, всё вместе - не больше 92 % памяти
-		double dNeed = 32.0*nN + 28.0*vIdx.size() + 24.0*nPort;	// J-4: 28 bytes per block node (old: 20)
+		double dNeed = 32.0*nN + 28.0*vIdx.size() + 24.0*nPort + TmcIdealGpu::Need( cIdeal );	// J-4: 28 bytes per block node (old: 20)
 		if( 8.0*nN > (double)dev.nMaxAlloc || dNeed > 0.92*dev.nGlobalMem )
 		{
 			csInfo.Format( "CPU (the grid needs %.2f GB, card %s has %.2f GB)", dNeed/1073741824.0, dev.sName.c_str(), dev.nGlobalMem/1073741824.0 );
@@ -387,6 +389,7 @@ public:
 		if( csError.IsEmpty() ) Upload( prU, mU0, mU1 );
 		if( csError.IsEmpty() ) Upload( prY, mY0, mY1 );
 		if( csError.IsEmpty() ) { e = ocl.clFinish( q ); if( e != CL_SUCCESS ) csError.Format( "upload: %s", TmcOclErr( e ) ); }
+		if( csError.IsEmpty() && !cLayer.Begin( ocl, ctx, dev.idDevice, q, cIdeal, nX ) ) csError.Format( "upload: absorber layer: %s", TmcOclErr( cLayer.nErr ) );
 		if( !csError.IsEmpty() )
 		{
 			csInfo.Format( "CPU (memory on %s: %s)", dev.sName.c_str(), (LPCTSTR)csError );
@@ -409,11 +412,13 @@ public:
 	/// Без успешного `Begin` ничего не делает. Контекст и программа OpenCL сохраняются.
 	/// @param[out] prU    массив напряжений сетки процессора, 2 значения на узел
 	/// @param[in,out] pDiel  блоки шага (те же, что в `Begin`): в узлы ABSORBER/MAGNETIC пишется `rU`
+	/// @param[out] cIdeal  состояния слоя идеального поглотителя
 	/// @note Ошибка чтения записывается в `csError`; вызывающий код проверяет её после `End`.
-	void End( _ELEM_VAL_RTH *prU, CTmcRTHNodeDiel *pDiel )
+	void End( _ELEM_VAL_RTH *prU, CTmcRTHNodeDiel *pDiel, TmcIdealAbsorber &cIdeal )
 	{
 		if( !bOn ) return;
 		if( csError.IsEmpty() ) Download( prU );
+		if( csError.IsEmpty() && !cLayer.End( cIdeal ) ) csError.Format( "read of absorber states: %s", TmcOclErr( cLayer.nErr ) );
 		if( csError.IsEmpty() && ( mBRu != NULL ) )
 		{
 			std::vector<double> vRu( Total() );
@@ -449,6 +454,15 @@ public:
 		size_t lc[2] = { 64, 4 };
 		size_t gl[2] = { ( (size_t)( nX - 2 ) + 63 )/64*64, ( (size_t)( nY - 2 ) + 3 )/4*4 };
 		return Check( ocl.clEnqueueNDRangeKernel( q, kPass, 2, NULL, gl, lc, 0, NULL, NULL ), "node update" );
+	}
+
+	/// @brief Слой идеального поглотителя за подтакт: до блоков (`bBefore`) — добавочный ток, после них — стенки и состояния.
+	/// @return `true` — команды поставлены в очередь или слоя нет; `false` — ошибка, текст в `csError`.
+	bool Layer( int nHalf, bool bBefore )
+	{
+		cl_mem w = nHalf ? mU1 : mU0, o = nHalf ? mU0 : mU1;
+		if( bBefore ) return Check( cLayer.Apply( w, mY1, NULL ) ? CL_SUCCESS : cLayer.nErr, "ABSORBER_IDEAL" );
+		return Check( cLayer.Update( w, mY1, o ) ? CL_SUCCESS : cLayer.nErr, "ABSORBER_IDEAL" );
 	}
 
 	// METAL / ABSORBER / MAGNETIC blocks in the CPU order: nHalf 0 - RunBlockNode, 1 - RunBlockNode1
@@ -603,6 +617,8 @@ private:
 	/// @var CTmcGpuH::Seg::nNum
 	/// Число узлов блока.
 
+	/// Слой идеального поглотителя на карте.
+	TmcIdealGpu cLayer;
 	/// Таблица функций OpenCL этого сеанса.
 	TmcOcl ocl;
 	/// Выбранная карта (заполняется в `Begin`).
@@ -738,6 +754,7 @@ private:
 	{
 		cl_mem *ms[] = { &mU0, &mU1, &mY0, &mY1, &mBIdx, &mBTyp, &mBRy, &mBRu, &mPIdx, &mPPk, &mDIdx, &mDPk };
 		if( q != NULL ) ocl.clFinish( q );
+		cLayer.Release();
 		for( int i = 0; i < 12; i++ ) if( *ms[i] != NULL ) { ocl.clReleaseMemObject( *ms[i] ); *ms[i] = NULL; }
 		bOn = false;	// nPort/nRest are set by Begin (ReleaseAll inside Begin must not clear them)
 	}
@@ -746,6 +763,7 @@ private:
 	void ReleaseAll( void )
 	{
 		cl_kernel *ks[] = { &kPass, &kMetal, &kAbs, &kGather, &kScatter, &kNodes };
+		cLayer.ReleaseAll();
 		Release();
 		for( int i = 0; i < 6; i++ ) if( *ks[i] != NULL ) { ocl.clReleaseKernel( *ks[i] ); *ks[i] = NULL; }
 		if( prg != NULL ) { ocl.clReleaseProgram( prg ); prg = NULL; }

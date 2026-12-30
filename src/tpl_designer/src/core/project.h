@@ -82,8 +82,14 @@ enum class Material {
     Metal,      ///< METAL — идеальный проводник
     Magnetic,   ///< MAGNETIC — магнитная стенка
     Absorber,   ///< ABSORBER — поглотитель
-    Dielectric  ///< выражение: в файл уходит добавка eps-1
+    Dielectric, ///< выражение: в файл уходит добавка eps-1
+    AbsorberIdeal ///< ABSORBER_IDEAL — идеальный поглотитель: слой у края области, прямоугольник
 };
+
+/// @brief Поглотитель любого вида: контур `ABSORBER` или слой `ABSORBER_IDEAL`.
+/// @param[in] m  материал
+/// @return true для обоих поглотителей.
+inline bool isAbsorber(Material m) { return m == Material::Absorber || m == Material::AbsorberIdeal; }
 
 /// @brief Сообщает, рисует ли ядро материал контуром (металл, магнитная стенка, поглотитель).
 /// @param[in] m  материал фигуры

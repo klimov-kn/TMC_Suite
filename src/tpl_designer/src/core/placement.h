@@ -61,8 +61,14 @@ double steadyStateTime(const Project &p);
 /// (`FieldIntegrated.cpp`, `SetDirectionalPatternParamDefault`).
 /// @param[in] p  проект (шаг `delta`).
 /// @return Отступ 10 * DELTA, мм.
+/// @note У края со слоем `ABSORBER_IDEAL` контур стоит на два шага внутри от слоя: \ref patternContour.
 /// @see https://www.tamic.ru/docs/theory/radiation.html#contour
 double patternContourMargin(const Project &p);
+
+/// @brief Контур диаграммы направленности, мм: 10 шагов от краёв области, у слоя `ABSORBER_IDEAL` — на 2 шага внутри от него.
+/// @param[in] p  проект (область, шаг, фигуры).
+/// @return Прямоугольник контура.
+Box patternContour(const Project &p);
 
 /// Конец окна ДН не позже `want`, при котором окно закроется на любой частоте задания.
 ///
@@ -111,6 +117,25 @@ enum class WallThickness {
 /// @param[out] alongX  если не `nullptr` — true, когда тонкая сторона идёт по X
 /// @return Оценка толщины; для других фигур и материалов — `Ok`.
 WallThickness wallThickness(const Project &p, const Shape &s, bool *alongX = nullptr);
+
+/// Толщина слоя `ABSORBER_IDEAL`, шагов: меньше kIdealMin ядро не считает; kIdealGood — отражение меньше 0,1 % до углов
+/// около 80 градусов от нормали, и слой умещается снаружи контура диаграммы направленности (10 шагов от края).
+constexpr int kIdealMin = 4;
+constexpr int kIdealGood = 8;
+
+/// @brief Направление слоя `ABSORBER_IDEAL` — как в ядре (`TmcIdealAbsorber::Direction`).
+/// @param[in] b      область расчёта
+/// @param[in] s      прямоугольник слоя
+/// @param[in] delta  шаг сетки, мм
+/// @return 1 — слой у левого или правого края, 2 — у нижнего или верхнего, 3 — в углу, 0 — не у края (ядро откажется).
+int idealDirection(const Box &b, const Shape &s, double delta);
+
+/// @brief Слои `ABSORBER_IDEAL` толщиной \ref kIdealGood шагов у всех краёв области, где поглотителя ещё нет.
+///
+/// Край, на котором стоит вход, закрывается по обе стороны от входа. Номера фигур не назначаются (id = 0).
+/// @param[in] p  проект
+/// @return Прямоугольники слоя; пусто — края уже закрыты или область слишком мала.
+QVector<Shape> idealFrame(const Project &p);
 
 /// Доводит тонкую стенку до \ref kWallCells шагов сетки.
 ///

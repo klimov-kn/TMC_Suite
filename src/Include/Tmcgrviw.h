@@ -236,6 +236,8 @@
 ///@}
 /// Ключевое слово материала блока: поглотитель.
 #define CTMCRTH_INDANBLCK_TYPEABS	  "ABSORBER"
+/// Ключевое слово материала блока: идеальный поглотитель — слой у края области (TmcIdealAbsorber.h).
+#define CTMCRTH_INDANBLCK_TYPEIDEAL	  "ABSORBER_IDEAL"
 
 /// @name Коды блоков сетки
 /// Записываются в `nType` блоков и узлов ядер H и X.
@@ -251,6 +253,8 @@
 #define CTMCRTH_BLCKNTYPE_INPYTOP	 104
 #define CTMCRTH_BLCKNTYPE_INPYBOT	 105
 #define CTMCRTH_BLCKNTYPE_ABSORBER	 100
+/// Код блока идеального поглотителя: своих узлов у блока нет, слой строит `CTmcRTHRectNode::SetIdealAbsorber`.
+#define CTMCRTH_BLCKNTYPE_IDEAL		 108
 ///@}
 /// @name Коды соседства узлов поглотителя и магнитной стенки
 ///@{

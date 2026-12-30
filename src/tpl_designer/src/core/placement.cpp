@@ -233,9 +233,91 @@ double patternWindowSafeEnd(const Project &p, double tMin, double want)
     return end;
 }
 
+int idealDirection(const Box &b, const Shape &s, double delta)
+{
+    const double t = 1.5 * delta; // ядро прижимает к краю слой, не дошедший до него на шаг
+    const bool l = s.xMin < b.xMin + t, r = s.xMax > b.xMax - t, d = s.yMin < b.yMin + t, u = s.yMax > b.yMax - t;
+    const bool x = l != r, y = d != u;
+    if (x && y) {
+        const double w = s.xMax - s.xMin, h = s.yMax - s.yMin;
+        return std::fabs(w - h) < 0.5 * delta ? 3 : (h > w ? 1 : 2);
+    }
+    return x ? 1 : (y ? 2 : 0);
+}
+
+QVector<Shape> idealFrame(const Project &p)
+{
+    QVector<Shape> out;
+    const Box &b = p.box;
+    const double t = kIdealGood * p.delta;
+    if (p.delta <= 0.0 || b.xMax - b.xMin < 4.0 * t || b.yMax - b.yMin < 4.0 * t)
+        return out;
+    const char *names[4][2] = {{"поглотитель снизу", "absorber bottom"}, {"поглотитель справа", "absorber right"},
+                               {"поглотитель сверху", "absorber top"}, {"поглотитель слева", "absorber left"}};
+    for (int e = 0; e < 4; ++e) {
+        const bool vert = e == 1 || e == 3; // край вдоль Y
+        const double at = e == 0 ? b.yMin : e == 1 ? b.xMax : e == 2 ? b.yMax : b.xMin;
+        const double lo = vert ? b.yMin : b.xMin, hi = vert ? b.yMax : b.xMax;
+        bool closed = false;
+        for (const Shape &s : p.shapes) {
+            if (!s.isContour() || !isAbsorber(s.material) || s.kind != ShapeKind::Rectangle)
+                continue;
+            const double from = vert ? s.yMin : s.xMin, to = vert ? s.yMax : s.xMax;
+            const double gap = e == 0 ? s.yMin - at : e == 1 ? at - s.xMax : e == 2 ? at - s.yMax : s.xMin - at;
+            closed |= gap < 1.5 * p.delta && to - from > 0.3 * (hi - lo);
+        }
+        if (closed)
+            continue;
+        QVector<QPointF> busy; // входы у этого края
+        for (const Port &q : p.ports)
+            if (portAlongY(q.side) == vert && std::fabs(portPlane(q, b) - at) < t + 0.5 * p.delta)
+                busy << QPointF(std::min(q.from, q.to), std::max(q.from, q.to));
+        std::sort(busy.begin(), busy.end(), [](const QPointF &m, const QPointF &n) { return m.x() < n.x(); });
+        busy << QPointF(hi, hi);
+        double from = lo;
+        for (const QPointF &q : busy) {
+            const double to = std::min(q.x(), hi);
+            if (to - from > t) {
+                Shape s;
+                s.kind = ShapeKind::Rectangle;
+                s.material = Material::AbsorberIdeal;
+                s.name = tpl::tr(names[e][0], names[e][1]);
+                s.xMin = vert ? (e == 3 ? b.xMin : b.xMax - t) : from;
+                s.xMax = vert ? (e == 3 ? b.xMin + t : b.xMax) : to;
+                s.yMin = vert ? from : (e == 0 ? b.yMin : b.yMax - t);
+                s.yMax = vert ? to : (e == 0 ? b.yMin + t : b.yMax);
+                out << s;
+            }
+            from = std::max(from, q.y());
+        }
+    }
+    return out;
+}
+
 double patternContourMargin(const Project &p)
 {
     return 10.0 * p.delta;
+}
+
+Box patternContour(const Project &p)
+{
+    const Box &b = p.box;
+    const double mg = patternContourMargin(p), t = 1.5 * p.delta;
+    Box c{b.xMin + mg, b.xMax - mg, b.yMin + mg, b.yMax - mg};
+    for (const Shape &s : p.shapes) {
+        if (s.material != Material::AbsorberIdeal || s.kind != ShapeKind::Rectangle)
+            continue;
+        const int dir = idealDirection(b, s, p.delta);
+        if (dir & 1) {
+            if (s.xMin < b.xMin + t) c.xMin = std::max(c.xMin, s.xMax + 2 * p.delta);
+            else c.xMax = std::min(c.xMax, s.xMin - 2 * p.delta);
+        }
+        if (dir & 2) {
+            if (s.yMin < b.yMin + t) c.yMin = std::max(c.yMin, s.yMax + 2 * p.delta);
+            else c.yMax = std::min(c.yMax, s.yMin - 2 * p.delta);
+        }
+    }
+    return c;
 }
 
 RectMm plasmaBRect(const Project &p, const Shape &s, bool *widened)
@@ -554,7 +636,7 @@ QVector<SensorIssue> sensorIssues(const Project &p, const Sensor &s)
                     const double dist = segmentDistance(pt, g.a, g.b);
                     if (dist >= gap - tol)
                         continue;
-                    if (g.material == Material::Absorber) {
+                    if (isAbsorber(g.material)) {
                         close = true;
                         absorber |= dist < p.delta - tol;
                         absorberName = titleOf(shape);
@@ -1342,7 +1424,8 @@ void checkPlacement(const Project &p, Diagnostics *d)
         // быть свободное пространство. Поглотитель — снаружи контура (тоньше отступа),
         // плазма — внутри, вход контур не пересекает.
         const double mg = patternContourMargin(p);
-        const RectMm c{p.box.xMin + mg, p.box.xMax - mg, p.box.yMin + mg, p.box.yMax - mg};
+        const Box pc = patternContour(p);
+        const RectMm c{pc.xMin, pc.xMax, pc.yMin, pc.yMax};
         if (c.xHi > c.xLo && c.yHi > c.yLo) {
             const auto inside = [&](const QPointF &pt) {
                 return pt.x() > c.xLo + half && pt.x() < c.xHi - half && pt.y() > c.yLo + half
@@ -1355,7 +1438,7 @@ void checkPlacement(const Project &p, Diagnostics *d)
             for (const Shape &s : p.shapes) {
                 if (s.isContour() && s.material == Material::Absorber) {
                     bool in = false, out = false;
-                    for (const QPointF &pt : outlinePoints(s, Material::Absorber, half)) {
+                    for (const QPointF &pt : outlinePoints(s, s.material, half)) {
                         in |= inside(pt);
                         out |= outside(pt);
                     }

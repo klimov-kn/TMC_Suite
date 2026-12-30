@@ -1405,6 +1405,7 @@ void applyMaterial(const Ctx &ctx, int line, const QString &first, const QString
     if (expr == QLatin1String("METAL"))         { s->material = Material::Metal;    return; }
     if (expr == QLatin1String("MAGNETIC"))      { s->material = Material::Magnetic; return; }
     if (expr == QLatin1String("ABSORBER"))      { s->material = Material::Absorber; return; }
+    if (expr == QLatin1String("ABSORBER_IDEAL")) { s->material = Material::AbsorberIdeal; return; }
 
     s->material = Material::Dielectric;
     const auto add = evalExpression(expr, angle);

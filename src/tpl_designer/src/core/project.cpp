@@ -38,8 +38,8 @@ QString unitSuffix(LengthUnit u)
 
 bool isContourMaterial(Material m)
 {
-    // Все три материала ядро рисует периметром; заливка — только у выражения eps.
-    return m == Material::Metal || m == Material::Magnetic || m == Material::Absorber;
+    // Эти материалы заливкой eps не бывают; ABSORBER_IDEAL — слой, на чертеже тоже контуром.
+    return m == Material::Metal || m == Material::Magnetic || isAbsorber(m);
 }
 
 QString materialName(Material m)
@@ -49,6 +49,7 @@ QString materialName(Material m)
     case Material::Magnetic:   return tpl::tr("магнитная стенка", "magnetic wall");
     case Material::Absorber:   return tpl::tr("поглотитель", "absorber");
     case Material::Dielectric: return tpl::tr("диэлектрик", "dielectric");
+    case Material::AbsorberIdeal: return tpl::tr("идеальный поглотитель", "ideal absorber");
     }
     return {};
 }

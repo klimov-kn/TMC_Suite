@@ -55,6 +55,11 @@
 class CFieldIntegrated
 {
 public:
+	/// @brief Отодвигает контур от слоёв `ABSORBER_IDEAL`: внутри слоя поле затухает, диаграмма по нему неверна.
+	/// @param[in] n   отступ от левого, правого, нижнего и верхнего края сетки, узлов (10 — обычный контур)
+	/// @param[in] nX1, nY1  размер сетки
+	/// @param[in] dX, dY, d  узел (0, 0) и шаг сетки, м
+	void SetPatternMargin( const int n[4], int nX1, int nY1, double dX, double dY, double d );
 	/// @brief Копирует параметры шага и строит файл излучателей `.DAT` (см. приватную перегрузку).
 	/// @param[in] cParam1 параметры шага (единицы длины, времени и угла)
 	/// @see https://www.tamic.ru/docs/theory/radiation.html#pattern
@@ -269,7 +274,7 @@ private:
 	/// @return `(int)((dDirPatYmax - dDirPatYmin)/Delta)`; 0 при ошибке.
 	int GetNumberOfEmittersAlongY( void );
 	/// @brief Возвращает число точек вдоль горизонтальной стороны контура.
-	/// @return `(int)((dDirPatXmax - dDirPatXmin)/Delta)`; 0 при ошибке.
+	/// @return `(dDirPatXmax - dDirPatXmin)/Delta`, округлённое до целого; 0 при ошибке.
 	int GetNumberOfEmittersAlongX( void );
 	/// @brief Создаёт файл `.DAT` и пишет заголовок: частоту (ГГц), число излучателей и «1.».
 	void MakeDirectionalPatternFileZagolovok( void );
