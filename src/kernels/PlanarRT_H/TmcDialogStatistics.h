@@ -48,7 +48,6 @@ public:
 	double dWaveLen;
 	double dWaveLenDelt;
 	CString csTolerance;
-		// NOTE: the ClassWizard will add data members here
 	//}}AFX_DATA
 
 
@@ -69,7 +68,6 @@ protected:
 	afx_msg void OnStepNext();
 	afx_msg void OnCancel1();
 	afx_msg void OnCalcTime();	// TIMING
-		// NOTE: the ClassWizard will add member functions here
 	//}}AFX_MSG
 	DECLARE_MESSAGE_MAP()
 private:

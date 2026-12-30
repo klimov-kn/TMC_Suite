@@ -138,7 +138,7 @@ Root: HKA; Subkey: "Software\TMC Suite"; ValueType: string; ValueName: "InstallP
 Root: HKA; Subkey: "Software\TMC Suite"; ValueType: string; ValueName: "Version";     ValueData: "{#AppVer}"
 
 ; ---------------------------------------------------------------------------
-;  Предварительная запись путей к вьюверам для счётных ядер (идея К.Н. Климова).
+;  Предварительная запись путей к вьюверам для счётных ядер.
 ;
 ;  Ядра tmc_rth (PlanarRT_H) и tmc_rtx (PlanarRT_X) вызывают внешние программы
 ;  (FieldView, TMCROS, TMCGROUT, TMC_DN) по кнопке/меню. При первом вызове ядро

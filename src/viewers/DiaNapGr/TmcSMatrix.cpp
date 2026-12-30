@@ -188,7 +188,7 @@ int CTmcSMatrix::CalcNPoint()
 	if( (fp = fopen( csTFileName, "r")) == NULL ) 
 	{
 		char szBuf[TMC_GROUT_MAXSTRING_BUF];
-		sprintf( szBuf, "Can't open file {%s}", (LPCSTR)( csTFileName ));	// A-26
+		sprintf( szBuf, "Can't open file {%s}", (LPCSTR)( csTFileName ));
 		PutErrorMessage(szBuf);
 		return 0;
 	};
@@ -232,7 +232,7 @@ int CTmcSMatrix::CalcNInput()
 	if( (fp = fopen( csTFileName, "r")) == NULL ) 
 	{
 		char szBuf[TMC_GROUT_MAXSTRING_BUF];
-		sprintf( szBuf, "Can't open file {%s}", (LPCSTR)( csTFileName ));	// A-26
+		sprintf( szBuf, "Can't open file {%s}", (LPCSTR)( csTFileName ));
 		PutErrorMessage(szBuf);
 		return 0;
 	};
@@ -570,9 +570,8 @@ void CTmcSMatrix::MakeSmatrix()
 	TtoS();
 	SetnLineInSMatrix();
 
-	// B-3.1: S = Uo/Up - divide the column by the incident wave of the excited input (the same two-point
-	// estimate as for Uo, column 2*n of the .t). Old: S = Uo (true only for Amp = 1, Faza = 0); to return it,
-	// delete this block. |Up - 1| < 1e-3 is the noise of the 7 digits of the .t - not divided.
+	// S = Uo/Up - divide the column by the incident wave of the excited input (the same two-point
+	// estimate as for Uo, column 2*n of the .t). |Up - 1| < 1e-3 is the noise of the 7 digits of the .t - not divided.
 	if( !IsError() )
 	{
 		int i, ii, n = nLineInSMatrix;
@@ -606,7 +605,7 @@ void CTmcSMatrix::MakeSmatrix()
 		};
 	};
 
-	// D-1: S that is not a number (the field diverged) is an error - not NaN in the .s
+	// S that is not a number (the field diverged) is an error - not NaN in the .s
 	if( !IsError() )
 	{
 		int i;

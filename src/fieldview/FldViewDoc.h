@@ -35,7 +35,7 @@ public:
 	virtual void Serialize(CArchive& ar);
 	//}}AFX_VIRTUAL
 #ifdef _MSC_VER
-	virtual BOOL DoSave(LPCTSTR lpszPathName, BOOL bReplace = TRUE);	// A-32: ne zatirat fail polya
+	virtual BOOL DoSave(LPCTSTR lpszPathName, BOOL bReplace = TRUE);	// не затирать файл поля
 #endif
 
 // Implementation

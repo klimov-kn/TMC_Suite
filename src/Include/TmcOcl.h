@@ -36,7 +36,7 @@ struct TmcOcl
 	bool Load()
 	{
 		if( hLib != NULL ) return true;
-		{	// T-33: only the system OpenCL.dll (the full path), not a file from the current (task) folder
+		{	// only the system OpenCL.dll (the full path), not a file from the current (task) folder
 			char szDll[MAX_PATH + 32];
 			UINT n = GetSystemDirectoryA( szDll, MAX_PATH );
 			if( ( n == 0 )||( n >= MAX_PATH ) ) return false;

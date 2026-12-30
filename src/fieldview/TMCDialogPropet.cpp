@@ -56,21 +56,18 @@ BOOL CTMCDialogPropet::OnInitDialog()
 
 INT_PTR CTMCDialogPropet::DoModal()
 {
-	// TODO: Add your specialized code here and/or call the base class
 	SetActivePage( nPropertyPageInd );
 	return CPropertySheet::DoModal();
 }
 
 void CTMCDialogPropet::DoDataExchange(CDataExchange* pDX) 
 {
-	// TODO: Add your specialized code here and/or call the base class
 //	nPropertyPageInd = GetActiveIndex();
 	CPropertySheet::DoDataExchange(pDX);
 }
 
 void CTMCDialogPropet::OnClose() 
 {
-	// TODO: Add your message handler code here and/or call default
 //	nPropertyPageInd = GetActiveIndex();
 	CPropertySheet::OnClose();
 }
@@ -79,7 +76,6 @@ void CTMCDialogPropet::OnPaint()
 {
 	CPaintDC dc(this); // device context for painting
 	
-	// TODO: Add your message handler code here
 	nPropertyPageInd = GetActiveIndex();
 	// Do not call CPropertySheet::OnPaint() for painting messages
 }

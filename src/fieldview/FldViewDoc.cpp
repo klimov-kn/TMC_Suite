@@ -34,7 +34,6 @@ END_MESSAGE_MAP()
 
 CFldViewDoc::CFldViewDoc()
 {
-	// TODO: add one-time construction code here
 	nX = 0;
 	nY = 0;
 	nViews = 0;
@@ -67,7 +66,6 @@ BOOL CFldViewDoc::OnNewDocument()
 	if (!CDocument::OnNewDocument())
 		return FALSE;
 
-	// TODO: add reinitialization code here
 	// (SDI documents will reuse this document)
 
 	return TRUE;
@@ -82,16 +80,14 @@ void CFldViewDoc::Serialize(CArchive& ar)
 {
 	if (ar.IsStoring())
 	{
-		// TODO: add storing code here
 	}
 	else
 	{
-		// TODO: add loading code here
 	}
 }
 
 #ifdef _MSC_VER
-// A-32: FieldView only shows field files. The empty Serialize used to truncate
+// FieldView only shows field files. The empty Serialize used to truncate
 // the field file to 0 bytes on Ctrl+S, so saving is refused and the file is kept.
 BOOL CFldViewDoc::DoSave(LPCTSTR /*lpszPathName*/, BOOL /*bReplace*/)
 {

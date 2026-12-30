@@ -78,7 +78,6 @@ END_MESSAGE_MAP()
 
 void CColorLevelDlg::OnBnClickedDefaultTrxyzAngxyz2()
 {
-	// TODO: Add your control notification handler code here
 	if( pcFldView != NULL )
 	{
 		UpdateData( TRUE );
@@ -93,7 +92,6 @@ void CColorLevelDlg::OnBnClickedDefaultTrxyzAngxyz2()
 
 void CColorLevelDlg::OnBnClickedDefaultTrxyzAngxyz()
 {
-	// TODO: Add your control notification handler code here
 	if( pcFldView != NULL )
 	{
 		((CFldViewView *)pcFldView)->PostMessage( WM_COLOR_LEVEL_DIALOG_BYE, IDCANCEL );
@@ -107,7 +105,6 @@ void CColorLevelDlg::OnBnClickedDefaultTrxyzAngxyz()
 
 void CColorLevelDlg::OnClose() 
 {
-	// TODO: Add your message handler code here and/or call default
 //	nPropertyPageInd = GetActiveIndex();
 	if( pcFldView != NULL )
 	{

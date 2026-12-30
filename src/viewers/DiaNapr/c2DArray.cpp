@@ -8,7 +8,7 @@
 #include <float.h>
 #include <string.h>
 #include <math.h>
-#include <sys/types.h>	// T-28: razmer faila
+#include <sys/types.h>	// размер файла
 #include <sys/stat.h>
 #include <typedef.h>
 #include <expr.h>
@@ -57,7 +57,7 @@ static BOOL TmcDnIsUnit( const char *sz )
 	return ( strncmp( sz, "1.", 2 ) == 0 )&&( strspn( sz + 2, " \t\r\n" ) == strlen( sz + 2 ) );
 }
 
-// S-50: podpis kesha DN - versiya formata kesha, razmer i vremya .DAT, chislo izluchatelei, chastota
+// подпись кеша ƒЌ Ч верси€ формата кеша, размер и врем€ .DAT, число излучателей, частота
 static BOOL TmcDnCacheSign( const char *szDat, int nIzl1, double dFreq1, char *szSign, int nSize )
 {
 	struct stat stDat;
@@ -160,7 +160,7 @@ void c2DArray::ReadData(char *szFileName1)
 {
 	if( (nIzl > nMaxTemporary)&&bIsInitialData ) return;
 	DeleteData();
-	if( strlen( szFileName1 ) > ( TMC_C2DARRAY_MAX_STRING - 200 ) )	// BUG-021, BUG-023: imena i teksty oshibok - 1000 bait
+	if( strlen( szFileName1 ) > ( TMC_C2DARRAY_MAX_STRING - 200 ) )	// имена и тексты ошибок Ч 1000 байт
 	{
 		bIsError = TRUE;
 		sprintf( szError, "Input file name is too long (%d characters)", (int)strlen( szFileName1 ) );
@@ -175,7 +175,7 @@ void c2DArray::ReadData(char *szFileName1)
 void c2DArray::WriteData(char *szFileName1)
 {
 	if( (nIzl > nMaxTemporary)&&bIsInitialData ) return;
-	if( bIsError ) return;	// BUG-021, BUG-023
+	if( bIsError ) return;
 	if( strlen( szFileName1 ) > ( TMC_C2DARRAY_MAX_STRING - 200 ) )
 	{
 		bIsError = TRUE;
@@ -288,7 +288,7 @@ void c2DArray::ReadData()
 		fclose( fp );
 		return;
 	};
-	{															// T-28: N ne bolshe chisla strok v faile
+	{															// N не больше числа строк в файле
 		struct stat stDat;
 		if( ( stat( szFileName, &stDat ) == 0 )&&( (double)nIzl > (double)stDat.st_size/32. + 1. ) )
 		{
@@ -321,7 +321,7 @@ void c2DArray::ReadData()
 			dFiMax =  180.;
 			szBuf1[0] = '\0';
 
-			int nEnd = 0;	// N-34: stroka dolzhna zakanchivatsya "degree;"
+			int nEnd = 0;	// строка должна заканчиватьс€ "degree;"
 			if( ( sscanf( szBuf, "%d   X = %lg mm; Y = %lg mm; Amplitude = %lg; Faza = %lg degree;%n", &j, &x, &y, &a, &f, &nEnd ) != 5 )||( nEnd == 0 ) )
 			{
 				bIsError = TRUE;
@@ -330,7 +330,7 @@ void c2DArray::ReadData()
 				return;
 			};
 		};
-		if( !_finite( x )||!_finite( y )||!_finite( a )||!_finite( f )||!_finite( dFiMin )||!_finite( dFiMax ) )	// S-53
+		if( !_finite( x )||!_finite( y )||!_finite( a )||!_finite( f )||!_finite( dFiMin )||!_finite( dFiMax ) )
 		{
 			bIsError = TRUE;
 			sprintf( szError, "Emitter N %d in input data file %s: value is not a finite number", i+1, szFileName);
@@ -376,7 +376,7 @@ void c2DArray::WriteData()
 
 	if( ( fp = fopen( szFileNameOut , "w") ) == NULL )
 	{
-		WriteTemporaryFile();		// S-51: listing ne zapisan (papka tolko dlya chteniya) - ne oshibka
+		WriteTemporaryFile();		// листинг не записан (папка только дл€ чтени€) Ч не ошибка
 		return;
 	};
 
@@ -487,7 +487,7 @@ void c2DArray::InitData()
 		pcIzl = NULL;
 	};
 
-	try	// T-28: new brosaet std::bad_alloc, a ne vozvrashchaet NULL
+	try	// new бросает std::bad_alloc, а не возвращает NULL
 	{
 		pcIzl = new cIzl[ nIzl ];
 	}
@@ -533,15 +533,15 @@ void c2DArray::CalculateDiagrNapr()
 	dKndCache = dPowerCache = 0.;
 	PrepareEmitter();
 
-	BOOL bFromCache = FALSE;	// S-50
+	BOOL bFromCache = FALSE;
 	if( IsDirectPatSaveInFile() )
 	{
 		int iA;
-		double *pdAngleSave = new double[ nAngle ];	// S-50: setka uglov - na sluchai plohogo kesha
+		double *pdAngleSave = new double[ nAngle ];	// сетка углов Ч на случай плохого кеша
 		for( iA = 0; iA < nAngle; iA++ ) pdAngleSave[ iA ] = pdAngle[ iA ];
 		ReadDataFromTempFile();
 		bFromCache = !bIsError;
-		if( !bFromCache )		// S-50: kesh ne chitaetsya - udalit i schitat zanovo na prezhnei setke uglov
+		if( !bFromCache )		// кеш не читаетс€ Ч удалить и считать заново на прежней сетке углов
 		{
 			char szChk[TMC_C2DARRAY_MAX_STRING];
 			bIsError = FALSE;
@@ -773,7 +773,7 @@ int c2DArray::GetnThreads( int n ) const
 	return ( dUseful < 2. ) ? 1 : (int)( ( dUseful < dMaxThread ) ? dUseful : dMaxThread );
 }
 
-// B-12 (26.10.2026): KND and KIP of the 2D task on a grid fine enough for the beam, one algorithm for any N.
+// KND and KIP of the 2D task on a grid fine enough for the beam, one algorithm for any N.
 void c2DArray::NormirovkaDiagrNapr()
 {
 	if( bIsError ) return;
@@ -852,7 +852,7 @@ void c2DArray::NormirovkaDiagrNapr()
 				};
 			};
 		};
-		if( !( dMax > DBL_MIN )||!_finite( dMax )||!( dKnd > 0. )||!_finite( dKnd ) )	// S-53
+		if( !( dMax > DBL_MIN )||!_finite( dMax )||!( dKnd > 0. )||!_finite( dKnd ) )
 		{
 			bIsError = TRUE;
 			sprintf( szError, "Directional pattern is identically zero or not a finite number");
@@ -864,7 +864,7 @@ void c2DArray::NormirovkaDiagrNapr()
 			dKnd = bFromCache ? dKndCache : 2*3.141592653589*dMax/dKnd;
 			for( i = 0, r = 0.0; i < nAngle; i++ )
 			{
-				if( !_finite( pdRealDN[ i ] ) ) r = -1.;	// S-53
+				if( !_finite( pdRealDN[ i ] ) ) r = -1.;
 				if( ( r >= 0. )&&( pdRealDN[ i ] > r ) ) r = pdRealDN[ i ];
 			};
 			if( !( r > DBL_MIN ) )
@@ -1053,7 +1053,7 @@ void c2DArray::OptimizationInit(char *szFileRequiDirPat, int nIzl1)
 void c2DArray::SetIzl(int i, double dXcoord_mm, double dYcoord_mm, double dAmplitud, double dFaza_gradus)
 {
 	if( bIsError ) return;
-	if( (i < 0)||(i >= nIzl) )	// I-30 (old: i > nIzl - one past the array)
+	if( (i < 0)||(i >= nIzl) )
 	{
 		bIsError = TRUE;
 		sprintf( szError, "Error when set emitter %d", i);
@@ -1110,10 +1110,9 @@ void c2DArray::MakeDeviation(char *szSourceFile, char *szDistinationFile, double
 	return;
 }
 
-// Z-20 (author 29.10): rand() without srand - the same set on every run, for now.
-/// «-20 (ответ автора 29.10.2026): rand() задаЄт случайные ошибки излучателей по фазе и амплитуде;
-/// srand не вызываетс€ Ч при каждом запуске набор одинаковый. ѕока так и оставлено; в планах Ч выбор
-/// между повтор€емым набором и новым при каждом расчЄте (AUDIT_ќ—“ј“ќ _2026-10-26, Ђѕланыї, п. 3).
+// rand() without srand - the same set on every run.
+/// rand() задаЄт случайные ошибки излучателей по фазе и амплитуде;
+/// srand не вызываетс€ Ч при каждом запуске набор одинаковый. 
 double c2DArray::GetRnd(double dMedium, double dDelta)
 {
 
@@ -1141,7 +1140,7 @@ void c2DArray::SaveData(char *pszFile)
 
 	FILE *fp;
 	int i;
-	double x, y, a, f, dFiMax, dFiMin;	// A-31
+	double x, y, a, f, dFiMax, dFiMin;
 	CString csBuf;
 
 	if( ( fp = fopen( pszFile , "w") ) == NULL )  
@@ -1184,7 +1183,7 @@ void c2DArray::SaveData(char *pszFile)
 		y = 1000 * pcIzl[i].GetdYcoordinata();
 		a = pcIzl[i].GetdAmplituda();
 		f = pcIzl[i].GetdFaza()*180./3.141592653589;
-		dFiMin = pcIzl[i].GetdFimin()*180./3.141592653589;	// A-31: format WriteData (8 polei)
+		dFiMin = pcIzl[i].GetdFimin()*180./3.141592653589;	// формат WriteData (8 полей)
 		dFiMax = pcIzl[i].GetdFimax()*180./3.141592653589;
 		csBuf = pcIzl[i].GetcsEmitterDirectPat();
 		if(strlen(csBuf) < 1)
@@ -1206,7 +1205,7 @@ void c2DArray::SaveData(char *pszFile)
 }
 
 
-void c2DArray::CopyIzlSector( c2DArray &cSource, int i )	// A-31
+void c2DArray::CopyIzlSector( c2DArray &cSource, int i )
 {
 	if( bIsError ) return;
 	if( ( i < 0 )||( i >= nIzl )||( pcIzl == NULL )||( i >= cSource.nIzl )||( cSource.pcIzl == NULL ) )
@@ -1224,7 +1223,7 @@ void c2DArray::CopyIzlSector( c2DArray &cSource, int i )	// A-31
 void c2DArray::GetIzl(int i, double *dXmm, double *dYmm, double *dAmpl, double *dFazaDegree)
 {
 	if( bIsError ) return;
-	if( (i < 0)||(i >= nIzl) )	// I-30 (old: i > nIzl)
+	if( (i < 0)||(i >= nIzl) )
 	{
 		bIsError = TRUE;
 		sprintf( szError, "Error when get emitter %d", i);
@@ -1313,14 +1312,14 @@ void c2DArray::WriteTemporaryFile()
 		return;
 	};
 
-	{										// S-50: staraya podpis bolshe ne verna
+	{										// стара€ подпись больше не верна
 		char szChk[TMC_C2DARRAY_MAX_STRING];
 		snprintf( szChk, TMC_C2DARRAY_MAX_STRING, "%s.chk", szFileNameTemp );
 		remove( szChk );
 	};
 	if( ( fp = fopen( szFileNameTemp , "w") ) == NULL )
 	{
-		bIsInitialData = TRUE;		// S-51: DN poschitana; kesh ne zapisan (papka tolko dlya chteniya) - ne oshibka
+		bIsInitialData = TRUE;		// ƒЌ посчитана; кеш не записан (папка только дл€ чтени€) Ч не ошибка
 		return;
 	};
 
@@ -1339,7 +1338,7 @@ void c2DArray::WriteTemporaryFile()
 
 	fclose( fp );
 
-	if( nIzl >= nMaxTemporary )		// S-50: podpis kesha (kesh ispolzuetsya pri nIzl >= nMaxTemporary)
+	if( nIzl >= nMaxTemporary )		// подпись кеша (кеш используетс€ при nIzl >= nMaxTemporary)
 	{
 		char szSign[TMC_C2DARRAY_MAX_STRING], szChk[TMC_C2DARRAY_MAX_STRING];
 		snprintf( szChk, TMC_C2DARRAY_MAX_STRING, "%s.chk", szFileNameTemp );
@@ -1364,10 +1363,10 @@ double c2DArray::GetdMax()
 	return dMax;
 }
 
-// Z-19 (author 29.10): the threshold 400 - the aperture antennas.
-/// «-19 (ответ автора 29.10.2026):  »ѕ считаетс€ дл€ апертурных антенн значительной площади;
+// the threshold 400 - the aperture antennas.
+///  »ѕ считаетс€ дл€ апертурных антенн значительной площади;
 /// порог nMaxTemporary = 400 излучателей вз€т как граница такого случа€. ѕочему опорна€ решЄтка  »ѕ
-/// берЄтс€ без ƒЌ и секторов излучателей Ч автор не ответил.
+/// берЄтс€ без ƒЌ и секторов излучателей: она задаЄт предельный  »ѕ раскрыва.
 BOOL c2DArray::IsCalculateKip()
 {
 	return (nIzl > nMaxTemporary);
@@ -1376,7 +1375,7 @@ BOOL c2DArray::IsCalculateKip()
 BOOL c2DArray::IsDirectPatSaveInFile()
 {
 	if( nIzl < nMaxTemporary ) return FALSE;
-	if( strlen( szFileName ) == 0 ) return FALSE;	// A-31: net vhodnogo faila (Deviation DirPat) - kesha net
+	if( strlen( szFileName ) == 0 ) return FALSE;	// нет входного файла (Deviation DirPat) Ч кеша нет
 
 	FILE *fp;
 	if( ( fp = fopen( szFileName , "r") ) == NULL ) 
@@ -1395,16 +1394,16 @@ BOOL c2DArray::IsDirectPatSaveInFile()
 	char szBuf[TMC_C2DARRAY_MAX_STRING];
     FILETIME LastWriteTimeInput, LastWriteTimeTemp;
 
-	sprintf( szBuf, "%s", szFileName );		// N-34: imya faila - ne stroka formata
+	sprintf( szBuf, "%s", szFileName );		// им€ файла Ч не строка формата
 	LastWriteTimeInput = LastWriteTime( szBuf );
 	sprintf( szBuf, "%s", szFileNameTemp );
 	LastWriteTimeTemp = LastWriteTime( szBuf );
 
-	if( ( LastWriteTimeInput.dwLowDateTime == 0 )&&( LastWriteTimeInput.dwHighDateTime == 0 ) ) return FALSE;	// S-50: vremya ne prochitalos
+	if( ( LastWriteTimeInput.dwLowDateTime == 0 )&&( LastWriteTimeInput.dwHighDateTime == 0 ) ) return FALSE;	// врем€ не прочиталось
 
 	if( CompareFileTime( &LastWriteTimeInput, &LastWriteTimeTemp) <= 0 )
 	{
-		char szSign[TMC_C2DARRAY_MAX_STRING], szSignFile[TMC_C2DARRAY_MAX_STRING];	// S-50: podpis kesha
+		char szSign[TMC_C2DARRAY_MAX_STRING], szSignFile[TMC_C2DARRAY_MAX_STRING];	// подпись кеша
 		if( !TmcDnCacheSign( szFileName, nIzl, dFreq, szSign, TMC_C2DARRAY_MAX_STRING ) ) return FALSE;
 		snprintf( szBuf, TMC_C2DARRAY_MAX_STRING, "%s.chk", szFileNameTemp );
 		if( ( fp = fopen( szBuf, "r" ) ) == NULL ) return FALSE;
@@ -1438,7 +1437,7 @@ void c2DArray::ReadDataFromTempFile()
 
 	for( iN = 0; iN < nAngle; iN++ )
 	{
-		if( fscanf( fp, "%lg\t%lg\t%lg\t%lg\n", &ugol, &a, &an, &f ) != 4 ) 	// S-50: bylo < 0 
+		if( fscanf( fp, "%lg\t%lg\t%lg\t%lg\n", &ugol, &a, &an, &f ) != 4 )
 		{
 			bIsError = TRUE;
 			sprintf( szError, "Error when read emitter N %d from temporary data file %s", iN+1, szFileNameTemp);

@@ -130,7 +130,7 @@ bool decodeFieldValues(const char *data, qint64 size, const FieldHeader &h, Fiel
             *error = QStringLiteral("when read data file");
         return false;
     }
-    // С-62: ядро пишет \r\n перед каждой строкой значений. Если между строками их нет —
+    // ядро пишет \r\n перед каждой строкой значений. Если между строками их нет —
     // файл не двоичный (текстовый вывод поля) или повреждён: не читать его как числа.
     for (int i = 1; i < h.nY; ++i) {
         const char *sep = data + qint64(i) * qint64(h.nX) * qint64(h.accuracy) + qint64(i - 1) * 2;
@@ -141,7 +141,7 @@ bool decodeFieldValues(const char *data, qint64 size, const FieldHeader &h, Fiel
             return false;
         }
     }
-    const size_t n = size_t(h.nX) * size_t(h.nY);   // size_t, а не int (С-62)
+    const size_t n = size_t(h.nX) * size_t(h.nY);   // size_t, а не int
     out->header = h;
     out->values.resize(n);
     if (exact)
@@ -167,7 +167,7 @@ bool decodeFieldValues(const char *data, qint64 size, const FieldHeader &h, Fiel
                 (*exact)[ii] = v;
             out->values[ii++] = float(v);
             // Размах — по исходным числам, как в PrepareData (там же fabs для «модуля»);
-            // nan/inf в размах не входят (С-56, С-57), значение в кадре остаётся как есть.
+            // nan/inf в размах не входят, значение в кадре остаётся как есть.
             if (!std::isfinite(v)) {
                 ++nonFinite;
             } else if (first) {

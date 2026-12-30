@@ -19,9 +19,9 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <stdlib.h>   // BUG-004: qsort, realloc
-#include <process.h>  // S-16: _getpid
-// S-17: buf_gets did not read the line of #define up to its end
+#include <stdlib.h>   // qsort, realloc
+#include <process.h>  // _getpid
+// buf_gets did not read the line of #define up to its end
 #define DEF_MSG_LINE (char *)"#define: the line is longer than 500000 characters or the text ends inside it (a '\\\\' at the end of the file?)"
 
 #include <typedef.h>
@@ -35,14 +35,14 @@ static int def_get_mac_name( MACROS *mac, BUFFER *buf);
 
 extern char *szError;       // Prep_mn.cpp: the text of the error
 
-typedef struct              // BUG-004: name of one #define
+typedef struct              // name of one #define
 {
   size_t      nOff;         // offset of the name in the common buffer
   int         n;            // number of the #define in the text
   const char *psz;
 } DEF_MAC_NAME;
 
-static int def_mac_name_cmp( const void *a, const void *b )   // BUG-004: by name, then by number
+static int def_mac_name_cmp( const void *a, const void *b )   // by name, then by number
 {
   const DEF_MAC_NAME *pa = (const DEF_MAC_NAME *)a;
   const DEF_MAC_NAME *pb = (const DEF_MAC_NAME *)b;
@@ -51,7 +51,7 @@ static int def_mac_name_cmp( const void *a, const void *b )   // BUG-004: by nam
   return (pa->n < pb->n) ? -1 : ((pa->n > pb->n) ? 1 : 0);
 }
 
-static int def_err_redec( const char *pszName )   // BUG-002: the name can be long
+static int def_err_redec( const char *pszName )   // the name can be long
 {
   char szBuf[300];
   snprintf( szBuf, sizeof(szBuf), "Redefined %.200s%s", pszName, (strlen( pszName ) > 200) ? "..." : "" );
@@ -62,7 +62,7 @@ static int def_err_redec( const char *pszName )   // BUG-002: the name can be lo
 
 int def_err_dec( BUFFER *buf )
  {
-  // BUG-002, BUG-004: one pass over the #define with one MACROS buffer (see the head of the file)
+  // one pass over the #define with one MACROS buffer (see the head of the file)
   MACROS       *mac;
   char         *pszNames = NULL, *pszNew;
   DEF_MAC_NAME *pList = NULL, *pListNew;
@@ -140,7 +140,7 @@ int def_err_dec( BUFFER *buf )
 
 
 static char name_vr_mac_file[64] = VR_MAC_FILE_NAME;
-const char *vr_mac_file_name( void )   // S-16: the name with the process number
+const char *vr_mac_file_name( void )   // the name with the process number
 {
   if( strcmp( name_vr_mac_file, VR_MAC_FILE_NAME ) == 0 )
     snprintf( name_vr_mac_file, sizeof(name_vr_mac_file), "$$vr$$s%lu.prc", (unsigned long)_getpid() );
@@ -157,17 +157,17 @@ int load_vr_file( BUFFER *buf )
   int p;
   int i;
 
-  if( (str = new char[ BUF_STR_N_MAX + 1 ]) == NULL )   // N-26
+  if( (str = new char[ BUF_STR_N_MAX + 1 ]) == NULL )
   {
-	  put_error_messege( "preprocessor: not enough memory" );   // S-17
+	  put_error_messege( "preprocessor: not enough memory" );
 	  return -1;
   };
 
   char *str1;
                       /*  open time file*/
-  char szVrName[TMC_PATH_BYTES];	/* A-19: v papke zadaniya, kak v #include i dest_prep */
-  vr_mac_file_name();   // S-16
-  if( strlen( GetCurrentPath() ) + 1 + strlen( name_vr_mac_file ) >= sizeof(szVrName) )   // N-29, T-7: it was cut
+  char szVrName[TMC_PATH_BYTES];	/* в папке задания, как в #include и dest_prep */
+  vr_mac_file_name();
+  if( strlen( GetCurrentPath() ) + 1 + strlen( name_vr_mac_file ) >= sizeof(szVrName) )   // it was cut
    {
     snprintf( str, BUF_STR_N_MAX, "the task folder name is too long (%u characters, at most %u): %.200s...",
               (unsigned)strlen( GetCurrentPath() ), (unsigned)(sizeof(szVrName) - 2 - strlen( name_vr_mac_file )), GetCurrentPath() );
@@ -178,16 +178,16 @@ int load_vr_file( BUFFER *buf )
   if( GetCurrentPath()[0] != '\0' ) _snprintf( szVrName, sizeof(szVrName), "%s\\%s", GetCurrentPath(), name_vr_mac_file );
   else                              _snprintf( szVrName, sizeof(szVrName), "%s", name_vr_mac_file );
   szVrName[sizeof(szVrName)-1] = '\0';
-  // I-07: the file is not written - nobody reads it (old: fopen "w" below; no right to write -> error -11)
-  /// I-07: временный файл макросов не пишется: его никто не читает; без права записи в папку задания
+  // the file is not written - nobody reads it
+  /// временный файл макросов не пишется: его никто не читает; без права записи в папку задания
   /// препроцессор останавливался. Проверка строк `#define` (DEF_MSG_LINE) ниже сохранена.
   vr_mac = NULL;
-#if 0	// I-07: the old opening of the file
-  char       FgetsBuff[BUFSIZ];	// C4101: the buffer only of the old code below (I-07)
+#if 0	// the old opening of the file
+  char       FgetsBuff[BUFSIZ];	// C4101: the buffer only of the old code below
   if( (vr_mac = fopen( szVrName, "w")) == NULL)
    {
 	snprintf( str, BUF_STR_N_MAX, "Can't open file %s for writing (%u characters; no right to write into the task folder or the path is too long?)",
-	          szVrName, (unsigned)strlen( szVrName ) );   // S-21 (O16): the name was not printed
+	          szVrName, (unsigned)strlen( szVrName ) );   // the name was not printed
     put_error_messege( str );
 	delete []str;
     return( -11 );
@@ -204,8 +204,8 @@ int load_vr_file( BUFFER *buf )
      {                              /*  gets this string in buffer*/
       if( buf_gets( str, BUF_STR_N_MAX, buf) != BUF_NULL )
         {
-         put_error_messege( DEF_MSG_LINE );   // S-17
-         if( vr_mac != NULL ) fclose( vr_mac );	// I-07
+         put_error_messege( DEF_MSG_LINE );
+         if( vr_mac != NULL ) fclose( vr_mac );
 		 delete []str;
          return -1;
         }
@@ -215,11 +215,11 @@ int load_vr_file( BUFFER *buf )
 	if( (str[ i ] == '\n')&&(str[ i+1 ] != '\0' ) )
 	 {
 	  str[ i ] = '\0';
-	  if( vr_mac != NULL ) fprintf( vr_mac, "%s\\\\ \n", str1);	// I-07
+	  if( vr_mac != NULL ) fprintf( vr_mac, "%s\\\\ \n", str1);
 	  str1 = str + i + 1;
 	  }
 	}
-      if( vr_mac != NULL ) fprintf( vr_mac, "%s\n", str1);	// I-07
+      if( vr_mac != NULL ) fprintf( vr_mac, "%s\n", str1);
       }
     else
      {
@@ -227,14 +227,14 @@ int load_vr_file( BUFFER *buf )
       }
     }
 
- if( vr_mac != NULL ) fclose( vr_mac );	// I-07
+ if( vr_mac != NULL ) fclose( vr_mac );
  delete []str;
  return BUF_NULL;
  }
 
                            /*  get macros name BUFFER _far *buf -> char _far name*/
 static int def_get_mac_name( MACROS *mac, BUFFER *buf)
- {                         // BUG-004: the buffer MACROS is given by the caller; the name is mac->m[0]
+ {                         // the buffer MACROS is given by the caller; the name is mac->m[0]
   int p;
   char szLine[160];
   char szMsg[600];
@@ -242,15 +242,15 @@ static int def_get_mac_name( MACROS *mac, BUFFER *buf)
   p = buf->inp_p;
   if( buf_gets( mac->mac, BUF_STR_N_MAX, buf) != BUF_NULL )   /*  get string BUFFER buf -> char mac.mac*/
   {
-    put_error_messege( DEF_MSG_LINE );   // S-17
+    put_error_messege( DEF_MSG_LINE );
     return -1;
   }
-  snprintf( szLine, sizeof(szLine), "%s", mac->mac );          // S-21: the line for the message
+  snprintf( szLine, sizeof(szLine), "%s", mac->mac );          // the line for the message
   szLine[sizeof(szLine)-1] = '\0';
   if( strchr( szLine, '\n' ) != NULL ) *strchr( szLine, '\n' ) = '\0';
   if(  def_separ_mac_name( buf, mac) < 0 )
   {
-    snprintf( szMsg, sizeof(szMsg), "%s in: %s", szError, szLine );   // S-21
+    snprintf( szMsg, sizeof(szMsg), "%s in: %s", szError, szLine );
     szMsg[sizeof(szMsg)-1] = '\0';
     put_error_messege( szMsg );
     return -1;

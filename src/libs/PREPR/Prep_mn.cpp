@@ -47,13 +47,13 @@ void MainPrepr1( char *csTplFileNamePrepr,	char *csTplFileName, char *csCurrentP
 
 	if( (szError = (char *)alloc_mem_err( sizeof(char)*BUF_STR_N_MAX )) == NULL )
 	{
-		sprintf( csError, "%s", "Memory allocation");	// S-17: it was printf
+		sprintf( csError, "%s", "Memory allocation");	// it was printf
 		return;
 	};
 	if( (szPathName = (char *)alloc_mem_err( sizeof(char)*BUF_STR_N_MAX )) == NULL )
 	{
 		free_mem( szError );
-		sprintf( csError, "%s", "Memory allocation");	// S-17: it was printf
+		sprintf( csError, "%s", "Memory allocation");	// it was printf
 		return;
 	};
 
@@ -62,7 +62,7 @@ void MainPrepr1( char *csTplFileNamePrepr,	char *csTplFileName, char *csCurrentP
 	char szTargetFileName[TMC_PATH_BYTES];
 	
 	if( (strlen( csTplFileName ) >= sizeof(szSourceFileName))||(strlen( csTplFileNamePrepr ) >= sizeof(szTargetFileName))||
-		(strlen( csCurrentPath ) >= BUF_STR_N_MAX) )	// N-29: the names are copied into fixed buffers
+		(strlen( csCurrentPath ) >= BUF_STR_N_MAX) )	// the names are copied into fixed buffers
 	{
 		sprintf( csError, "the task file name is too long (more than %d bytes): %.200s...", (int)sizeof(szSourceFileName) - 1, csTplFileName );
 		free_mem( szPathName );
@@ -90,7 +90,7 @@ void MainPrepr1( char *csTplFileNamePrepr,	char *csTplFileName, char *csCurrentP
 
 
 
-// S-17: a function of the preprocessor returned an error code without a text -> generic text
+// a function of the preprocessor returned an error code without a text -> generic text
 static char *prep_error( int i_err )
 {
   if( (i_err != 0)&&(szError[0] == '\0') )
@@ -108,9 +108,9 @@ char * main_preproc( char *szTargetFileName, char *szSourceFileName )
   FILE *pfIn, *pfOut;
 
   sprintf( szError, "");
-  remove( szTargetFileName );   // S-17: the file of the previous run must not be read after an error
+  remove( szTargetFileName );   // the file of the previous run must not be read after an error
 
-  if( (str = new char[ BUF_STR_INLINE_MAX + 1 ]) == NULL )   // N-26: buf_gets writes n characters and 0
+  if( (str = new char[ BUF_STR_INLINE_MAX + 1 ]) == NULL )   // buf_gets writes n characters and 0
   {
 	  sprintf( szError, "memory allocation" );
 	  return szError;
@@ -123,7 +123,7 @@ char * main_preproc( char *szTargetFileName, char *szSourceFileName )
 	  return szError;
   }
 
-  if( buf_init( &buf, NMAX) != BUF_NULL )             /*  init buffer*/   // N-27: it was not checked
+  if( buf_init( &buf, NMAX) != BUF_NULL )             /*  init buffer*/   // it was not checked
   {
     buf.lsplex = NULL;
     buf.ilex = NULL;
@@ -146,7 +146,7 @@ char * main_preproc( char *szTargetFileName, char *szSourceFileName )
 	DeleteComment( str );
     if( buf_puts3( str, &buf ) != BUF_NULL ) 
 	{
-		fclose( pfIn );	// N-27
+		fclose( pfIn );
 		delete []str;
 		return szError;             /*  put string in buffer*/
 	};
@@ -161,31 +161,31 @@ char * main_preproc( char *szTargetFileName, char *szSourceFileName )
     if( ( i_err = load_vr_file( &buf ) ) != BUF_NULL) 
 	{
 		delete []str;
-		return prep_error( i_err );	// S-17
+		return prep_error( i_err );
 	};
 
     buf.inp_p = 0;
     if( ( i_err = def_err_dec( &buf ) ) != BUF_NULL)
 	{
 		delete []str;
-		return prep_error( i_err ); /*  is redefine in buffer?*/	// S-17
+		return prep_error( i_err ); /*  is redefine in buffer?*/
 	};
 
     buf.inp_p=0;                                                      /* macro define*/
     if( ( i_err = def_main_macro( &buf )) != BUF_NULL ) 
 	{
 		delete []str;
-		return prep_error( i_err );	// S-17
+		return prep_error( i_err );
 	};
     }
   else
   {
-	// I-08: an #include error - the result file is not written (old: prep_error( i_err ); and the file was written)
+	// an #include error - the result file is not written
 	delete []str;
-	return prep_error( i_err );   // S-17: #include error without a text
+	return prep_error( i_err );   // #include error without a text
   };
 
-  // Ўаг 6: запись буфера в файл результата (I-08: только без ошибок; раньше Ч и после ошибки #include).
+  // Ўаг 6: запись буфера в файл результата (только без ошибок; раньше Ч и после ошибки #include).
   buf.inp_p = 0;
   if( (pfOut = fopen( szTargetFileName, "w" )) == NULL ) 
   {
@@ -196,7 +196,7 @@ char * main_preproc( char *szTargetFileName, char *szSourceFileName )
   while( (i_err = buf_gets( str, BUF_STR_N_MAX, &buf )) != BUF_EOF )
   {
      fputs( str, pfOut);
-     if( i_err == BUF_ABN ) fputc( buf.lsplex[buf.inp_p], pfOut );  // N-26: buf_gets stopped before this character, the next call skips it
+     if( i_err == BUF_ABN ) fputc( buf.lsplex[buf.inp_p], pfOut );  // buf_gets stopped before this character, the next call skips it
    };
   fclose( pfOut );
 
@@ -210,7 +210,7 @@ int  unload_prep_buf( void )
  {
   if( buf.lsplex != NULL ) free_mem( buf.lsplex );
   if( buf.ilex != NULL ) free_mem( buf.ilex );
-  buf.lsplex = NULL;   // N-27: a second call must not free the memory again
+  buf.lsplex = NULL;   // a second call must not free the memory again
   buf.ilex = NULL;
   return( 0 );
   }

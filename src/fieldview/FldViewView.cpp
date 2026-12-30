@@ -199,7 +199,6 @@ BEGIN_MESSAGE_MAP(CFldViewView, CScrollView)
 
 CFldViewView::CFldViewView()
 {
-	// TODO: add construction code here
 	int i;
 
 	nPropertyPageInd = 0;
@@ -307,7 +306,6 @@ CFldViewView::~CFldViewView()
 
 BOOL CFldViewView::PreCreateWindow(CREATESTRUCT& cs)
 {
-	// TODO: Modify the Window class or styles here by modifying
 	//  the CREATESTRUCT cs
 
 	return CScrollView::PreCreateWindow(cs);
@@ -320,7 +318,6 @@ void CFldViewView::OnDraw(CDC* pDC)
 {
 	CFldViewDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
-	// TODO: add draw code for native data here
 	if( cError.IsError() ) 
 	{
 		{
@@ -349,7 +346,6 @@ void CFldViewView::OnInitialUpdate()
 
 	SetDefaultValue();
 
-	// TODO: calculate the total size of this view
 	CSize sizeTotal( (int)(TMC_VIEW_XSIZE*0.01), (int)(TMC_VIEW_YSIZE*0.01) );
 	CSize sizePage(sizeTotal.cx/2, sizeTotal.cy/2);
 	CSize sizeLine(sizeTotal.cx/50, sizeTotal.cy/50);
@@ -688,12 +684,10 @@ BOOL CFldViewView::OnPreparePrinting(CPrintInfo* pInfo)
 
 void CFldViewView::OnBeginPrinting(CDC* /*pDC*/, CPrintInfo* /*pInfo*/)
 {
-	// TODO: add extra initialization before printing
 }
 
 void CFldViewView::OnEndPrinting(CDC* /*pDC*/, CPrintInfo* /*pInfo*/)
 {
-	// TODO: add cleanup after printing
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -996,7 +990,6 @@ void CFldViewView::DrawField()
 
 void CFldViewView::OnLButtonDblClk(UINT nFlags, CPoint point) 
 {
-	// TODO: Add your message handler code here and/or call default
 	if( bDrawLineFlag||bDrawSurfaceFlag )
 	{
 		dZmax =  -FLT_MAX;
@@ -1023,7 +1016,6 @@ void CFldViewView::OnLButtonDblClk(UINT nFlags, CPoint point)
 
 void CFldViewView::OnRotateLeft() 
 {
-	// TODO: Add your command handler code here
     wAngleY -= 2.0f;
 	DrawScene();	
 	WriteIniFile();
@@ -1032,7 +1024,6 @@ void CFldViewView::OnRotateLeft()
 
 void CFldViewView::OnRotateRight() 
 {
-	// TODO: Add your command handler code here
     wAngleY += 2.0f;
 	DrawScene();	
 	WriteIniFile();
@@ -1041,7 +1032,6 @@ void CFldViewView::OnRotateRight()
 
 void CFldViewView::OnRotateTop() 
 {
-	// TODO: Add your command handler code here
     wAngleX -= 2.0f;
 	DrawScene();	
 	WriteIniFile();
@@ -1050,7 +1040,6 @@ void CFldViewView::OnRotateTop()
 
 void CFldViewView::OnRotateBottom() 
 {
-	// TODO: Add your command handler code here
     wAngleX += 2.0f;
 	DrawScene();	
 	WriteIniFile();
@@ -1059,7 +1048,6 @@ void CFldViewView::OnRotateBottom()
 
 void CFldViewView::OnRotateLefty() 
 {
-	// TODO: Add your command handler code here
     wAngleZ -= 2.0f;
 	DrawScene();	
 	WriteIniFile();
@@ -1068,7 +1056,6 @@ void CFldViewView::OnRotateLefty()
 
 void CFldViewView::OnRotateRighty() 
 {
-	// TODO: Add your command handler code here
     wAngleZ += 2.0f;
 	DrawScene();	
 	WriteIniFile();
@@ -1077,7 +1064,6 @@ void CFldViewView::OnRotateRighty()
 
 void CFldViewView::OnTranslateXt() 
 {
-	// TODO: Add your command handler code here
     wTranslateX += 0.04f;
 	DrawScene();	
 	WriteIniFile();
@@ -1087,7 +1073,6 @@ void CFldViewView::OnTranslateXt()
 
 void CFldViewView::OnTranslateXb() 
 {
-	// TODO: Add your command handler code here
     wTranslateX -= 0.04f;
 	DrawScene();	
 	WriteIniFile();
@@ -1096,7 +1081,6 @@ void CFldViewView::OnTranslateXb()
 
 void CFldViewView::OnTranslateZb() 
 {
-	// TODO: Add your command handler code here
     wTranslateY -= 0.04f;
 	DrawScene();	
 	WriteIniFile();
@@ -1105,7 +1089,6 @@ void CFldViewView::OnTranslateZb()
 
 void CFldViewView::OnTranslateZt() 
 {
-	// TODO: Add your command handler code here
     wTranslateY += 0.04f;
 	DrawScene();	
 	WriteIniFile();
@@ -1114,7 +1097,6 @@ void CFldViewView::OnTranslateZt()
 
 void CFldViewView::OnTranslateYb() 
 {
-	// TODO: Add your command handler code here
     wTranslateZ -= 0.04f;
 	DrawScene();	
 	WriteIniFile();
@@ -1123,7 +1105,6 @@ void CFldViewView::OnTranslateYb()
 
 void CFldViewView::OnTranslateYt() 
 {
-	// TODO: Add your command handler code here
     wTranslateZ += 0.04f;
 	DrawScene();	
 	WriteIniFile();
@@ -1618,7 +1599,6 @@ void CFldViewView::DrawFieldLine2()
 
 void CFldViewView::OnTimer(UINT_PTR nIDEvent)
 {
-	// TODO: Add your message handler code here and/or call default
 	if( nIDEvent == 1 )
 	{
 		CFldViewDoc* pDoc = GetDocument();
@@ -1703,7 +1683,6 @@ void CFldViewView::SetColor( COLORREF csCol, int nBlend11 )
 
 void CFldViewView::OnViewParameters() 
 {
-	// TODO: Add your command handler code here
 	CTMCDialogPropet *cDlg = GetPropDialog();
 	CFldViewDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
@@ -1856,7 +1835,6 @@ void CFldViewView::OnViewParameters()
 
 void CFldViewView::OnRButtonDown(UINT nFlags, CPoint point) 
 {
-	// TODO: Add your message handler code here and/or call default
 	OnViewParameters();	
 	CScrollView::OnRButtonDown(nFlags, point);
 }
@@ -2181,7 +2159,6 @@ void CFldViewView::SetDefaultValue()
 
 void CFldViewView::OnStrelkleft() 
 {
-	// TODO: Add your command handler code here
 	CFldViewDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	double dDelta = pDoc->GetdDelta();
@@ -2215,7 +2192,6 @@ void CFldViewView::OnStrelkleft()
 
 void CFldViewView::OnStrelkright() 
 {
-	// TODO: Add your command handler code here
 	CFldViewDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	double dDelta = pDoc->GetdDelta();
@@ -2249,7 +2225,6 @@ void CFldViewView::OnStrelkright()
 
 void CFldViewView::OnStrelkup() 
 {
-	// TODO: Add your command handler code here
 	CFldViewDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	double dDelta = pDoc->GetdDelta();
@@ -2283,7 +2258,6 @@ void CFldViewView::OnStrelkup()
 
 void CFldViewView::OnStrelkdown() 
 {
-	// TODO: Add your command handler code here
 	CFldViewDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	double dDelta = pDoc->GetdDelta();
@@ -2317,7 +2291,6 @@ void CFldViewView::OnStrelkdown()
 
 void CFldViewView::OnViewZoomP() 
 {
-	// TODO: Add your command handler code here
 	CFldViewDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	double dX0, dY0, dX1, dY1;
@@ -2349,7 +2322,6 @@ void CFldViewView::OnViewZoomP()
 
 void CFldViewView::OnViewZoomM() 
 {
-	// TODO: Add your command handler code here
 	CFldViewDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	double dX0, dY0, dX1, dY1;
@@ -2479,7 +2451,6 @@ void CFldViewView::PutStatistics1()
 
 void CFldViewView::OnViewZoomPx() 
 {
-	// TODO: Add your command handler code here
 	CFldViewDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	double dX0, dX1;
@@ -2503,7 +2474,6 @@ void CFldViewView::OnViewZoomPx()
 
 void CFldViewView::OnViewZoomMx() 
 {
-	// TODO: Add your command handler code here
 	CFldViewDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	double dX0, dX1;
@@ -2527,7 +2497,6 @@ void CFldViewView::OnViewZoomMx()
 
 void CFldViewView::OnViewZoomMy() 
 {
-	// TODO: Add your command handler code here
 	CFldViewDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	double dY0, dY1;
@@ -2551,7 +2520,6 @@ void CFldViewView::OnViewZoomMy()
 
 void CFldViewView::OnViewZoomPy() 
 {
-	// TODO: Add your command handler code here
 	CFldViewDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	double dY0, dY1;
@@ -2575,7 +2543,6 @@ void CFldViewView::OnViewZoomPy()
 
 void CFldViewView::OnViewDefault() 
 {
-	// TODO: Add your command handler code here
 	SetDefaultValue();
 	PrepareData();
 	DrawScene();
@@ -2585,119 +2552,102 @@ void CFldViewView::OnViewDefault()
 
 void CFldViewView::OnRotatexn() 
 {
-	// TODO: Add your command handler code here
 	OnRotateTop();
 	return;
 }
 
 void CFldViewView::OnRotatexv() 
 {
-	// TODO: Add your command handler code here
 	OnRotateBottom();
 	return;
 }
 
 void CFldViewView::OnRotateyn() 
 {
-	// TODO: Add your command handler code here
 	OnRotateRight();
 	return;
 }
 
 void CFldViewView::OnRotateyv() 
 {
-	// TODO: Add your command handler code here
 	OnRotateLeft();
 	return;
 }
 
 void CFldViewView::OnRotatezv() 
 {
-	// TODO: Add your command handler code here
 	OnRotateLefty();
 	return;
 }
 
 void CFldViewView::OnRotatezn() 
 {
-	// TODO: Add your command handler code here
 	OnRotateRighty();
 	return;
 }
 
 void CFldViewView::OnTranslateXn() 
 {
-	// TODO: Add your command handler code here
 	OnTranslateXb();	
 	return;
 }
 
 void CFldViewView::OnTranslateXv() 
 {
-	// TODO: Add your command handler code here
 	OnTranslateXt();	
 	return;
 }
 
 void CFldViewView::OnTranslateYn() 
 {
-	// TODO: Add your command handler code here
 	OnTranslateZb();	
 	return;
 }
 
 void CFldViewView::OnTranslateYv() 
 {
-	// TODO: Add your command handler code here
 	OnTranslateZt();	
 	return;
 }
 
 void CFldViewView::OnTranslateZn() 
 {
-	// TODO: Add your command handler code here
 	OnTranslateYt();	
 	return;
 }
 
 void CFldViewView::OnTranslateZv() 
 {
-	// TODO: Add your command handler code here
 	OnTranslateYb();	
 	return;
 }
 
 void CFldViewView::OnTranslatedataxn() 
 {
-	// TODO: Add your command handler code here
 	OnStrelkleft();
 	return;
 }
 
 void CFldViewView::OnTranslatedataxv() 
 {
-	// TODO: Add your command handler code here
 	OnStrelkright();
 	return;
 }
 
 void CFldViewView::OnTranslatedatayn() 
 {
-	// TODO: Add your command handler code here
 	OnStrelkdown();
 	return;
 }
 
 void CFldViewView::OnTranslatedatayv() 
 {
-	// TODO: Add your command handler code here
 	OnStrelkup();
 	return;
 }
 
 void CFldViewView::OnDimension23switch() 
 {
-	// TODO: Add your command handler code here
 	n2D3DFlag = !n2D3DFlag;
 	PrepareData();
 	DrawScene();
@@ -2707,7 +2657,6 @@ void CFldViewView::OnDimension23switch()
 
 void CFldViewView::OnFlagdrawsurface() 
 {
-	// TODO: Add your command handler code here
 	bDrawSurfaceFlag = !bDrawSurfaceFlag;
 	PrepareData();
 	DrawScene();
@@ -2717,7 +2666,6 @@ void CFldViewView::OnFlagdrawsurface()
 
 void CFldViewView::OnFlagdrawline() 
 {
-	// TODO: Add your command handler code here
 	bDrawLineFlag = !bDrawLineFlag;
 	PrepareData();
 	DrawScene();
@@ -2727,21 +2675,18 @@ void CFldViewView::OnFlagdrawline()
 
 void CFldViewView::OnUpdateFlagdrawline(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( bDrawLineFlag );	
 	return;
 }
 
 void CFldViewView::OnUpdateFlagdrawsurface(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( bDrawSurfaceFlag );	
 	return;
 }
 
 void CFldViewView::OnUpdateDimension23switch(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( n2D3DFlag );	
 	pCmdUI->Enable(bDrawSurfaceFlag||bDrawLineFlag);
 	return;
@@ -2961,7 +2906,6 @@ void CFldViewView::DrawAxiesSizeZField()
 
 void CFldViewView::OnLButtonDown(UINT nFlags, CPoint point) 
 {
-	// TODO: Add your message handler code here and/or call default
 	bIsMouseLButonDown = TRUE;
 	cMousePoint = point;
 	PutTrace1();
@@ -2970,14 +2914,12 @@ void CFldViewView::OnLButtonDown(UINT nFlags, CPoint point)
 
 void CFldViewView::OnLButtonUp(UINT nFlags, CPoint point) 
 {
-	// TODO: Add your message handler code here and/or call default
 	bIsMouseLButonDown = FALSE;
 	CScrollView::OnLButtonUp(nFlags, point);
 }
 
 void CFldViewView::OnMouseMove(UINT nFlags, CPoint point) 
 {
-	// TODO: Add your message handler code here and/or call default
 	if( bIsMouseLButonDown )
 	{
 		if( abs(point.x - cMousePoint.x) > 0.01*cMousePoint.x )
@@ -3004,7 +2946,6 @@ void CFldViewView::OnDestroy()
 
 	CScrollView::OnDestroy();
 	
-	// TODO: Add your message handler code here
 	
 }
 
@@ -3534,7 +3475,6 @@ void CFldViewView::SetColor_Eps( double z )
 
 void CFldViewView::OnFlagdrawlineeps() 
 {
-	// TODO: Add your command handler code here
 	bDrawLineFlag_Eps = !bDrawLineFlag_Eps;
 	PrepareData();
 	DrawScene();
@@ -3544,7 +3484,6 @@ void CFldViewView::OnFlagdrawlineeps()
 
 void CFldViewView::OnFlagdrawsurfaceeps() 
 {
-	// TODO: Add your command handler code here
 	bDrawSurfaceFlag_Eps = !bDrawSurfaceFlag_Eps;
 	PrepareData();
 	DrawScene();
@@ -3554,7 +3493,6 @@ void CFldViewView::OnFlagdrawsurfaceeps()
 
 void CFldViewView::OnDimension23switcheps() 
 {
-	// TODO: Add your command handler code here
 	n2D3DFlag_Eps = !n2D3DFlag_Eps;
 	PrepareData();
 	DrawScene();
@@ -3564,7 +3502,6 @@ void CFldViewView::OnDimension23switcheps()
 
 void CFldViewView::OnUpdateDimension23switcheps(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( n2D3DFlag_Eps );	
 	pCmdUI->Enable(bDrawSurfaceFlag_Eps||bDrawLineFlag_Eps);
 	return;
@@ -3572,14 +3509,12 @@ void CFldViewView::OnUpdateDimension23switcheps(CCmdUI* pCmdUI)
 
 void CFldViewView::OnUpdateFlagdrawlineeps(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( bDrawLineFlag_Eps );	
 	return;
 }
 
 void CFldViewView::OnUpdateFlagdrawsurfaceeps(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( bDrawSurfaceFlag_Eps );	
 	return;
 }
@@ -3658,7 +3593,7 @@ void CFldViewView::PrepareBoundaryTpl()
 	{
 		pdTopXinp = new double[nInputNum];
 		pdTopYinp = new double[nInputNum];
-		if( (pdTopXinp == NULL)||(pdTopYinp == NULL) )	// I-36 (old: pdTopXinp twice)
+		if( (pdTopXinp == NULL)||(pdTopYinp == NULL) )
 		{
 			if( pdTopXinp != NULL ) delete []pdTopXinp;
 			pdTopXinp = NULL;
@@ -3768,7 +3703,6 @@ void CFldViewView::PrepareBoundaryTpl()
 
 void CFldViewView::OnViewProportionally() 
 {
-	// TODO: Add your command handler code here
 	bProportionally = !bProportionally;
 	PrepareData();
 	DrawScene();
@@ -3778,7 +3712,6 @@ void CFldViewView::OnViewProportionally()
 
 void CFldViewView::OnUpdateViewProportionally(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( bProportionally );	
 	return;
 }
@@ -4164,7 +4097,6 @@ void CFldViewView::DrawTopSurface()
 
 void CFldViewView::OnFlagdrawlinetop() 
 {
-	// TODO: Add your command handler code here
 	bDrawLineFlagTopology = !bDrawLineFlagTopology;
 	PrepareData();
 	DrawScene();
@@ -4174,14 +4106,12 @@ void CFldViewView::OnFlagdrawlinetop()
 
 void CFldViewView::OnUpdateFlagdrawlinetop(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( bDrawLineFlagTopology );	
 	return;
 }
 
 void CFldViewView::OnFlagdrawsurfacetop() 
 {
-	// TODO: Add your command handler code here
 	bDrawSurfaceFlagTopology = !bDrawSurfaceFlagTopology;
 	PrepareData();
 	DrawScene();
@@ -4191,14 +4121,12 @@ void CFldViewView::OnFlagdrawsurfacetop()
 
 void CFldViewView::OnUpdateFlagdrawsurfacetop(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( bDrawSurfaceFlagTopology );	
 	return;
 }
 
 void CFldViewView::OnDimension23switchtop() 
 {
-	// TODO: Add your command handler code here
 	n2D3DFlagTopology = !n2D3DFlagTopology;
 	PrepareData();
 	DrawScene();
@@ -4208,7 +4136,6 @@ void CFldViewView::OnDimension23switchtop()
 
 void CFldViewView::OnUpdateDimension23switchtop(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( n2D3DFlagTopology );	
 	pCmdUI->Enable(bDrawSurfaceFlagTopology||bDrawLineFlagTopology);
 	return;
@@ -4216,7 +4143,6 @@ void CFldViewView::OnUpdateDimension23switchtop(CCmdUI* pCmdUI)
 
 void CFldViewView::OnViewTopologyBoundaryEps() 
 {
-	// TODO: Add your command handler code here
 	bDrawFlagEps = !bDrawFlagEps;
 	PrepareData();
 	DrawScene();
@@ -4226,7 +4152,6 @@ void CFldViewView::OnViewTopologyBoundaryEps()
 
 void CFldViewView::OnUpdateViewTopologyBoundaryEps(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( bDrawFlagEps );	
 	pCmdUI->Enable(bDrawSurfaceFlagTopology||bDrawLineFlagTopology);
 	return;
@@ -4234,7 +4159,6 @@ void CFldViewView::OnUpdateViewTopologyBoundaryEps(CCmdUI* pCmdUI)
 
 void CFldViewView::OnViewTopologyBoundaryMetal() 
 {
-	// TODO: Add your command handler code here
 	bDrawFlagMetal = !bDrawFlagMetal;
 	PrepareData();
 	DrawScene();
@@ -4244,7 +4168,6 @@ void CFldViewView::OnViewTopologyBoundaryMetal()
 
 void CFldViewView::OnUpdateViewTopologyBoundaryMetal(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( bDrawFlagMetal );	
 	pCmdUI->Enable(bDrawSurfaceFlagTopology||bDrawLineFlagTopology);
 	return;
@@ -4252,7 +4175,6 @@ void CFldViewView::OnUpdateViewTopologyBoundaryMetal(CCmdUI* pCmdUI)
 
 void CFldViewView::OnViewTopologyBoundaryMagnetic() 
 {
-	// TODO: Add your command handler code here
 	bDrawFlagMagnetic = !bDrawFlagMagnetic;
 	PrepareData();
 	DrawScene();
@@ -4262,7 +4184,6 @@ void CFldViewView::OnViewTopologyBoundaryMagnetic()
 
 void CFldViewView::OnUpdateViewTopologyBoundaryMagnetic(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( bDrawFlagMagnetic );	
 	pCmdUI->Enable(bDrawSurfaceFlagTopology||bDrawLineFlagTopology);
 	return;
@@ -4270,7 +4191,6 @@ void CFldViewView::OnUpdateViewTopologyBoundaryMagnetic(CCmdUI* pCmdUI)
 
 void CFldViewView::OnViewTopologyBoundaryInput() 
 {
-	// TODO: Add your command handler code here
 	bDrawFlagInput = !bDrawFlagInput;
 	PrepareData();
 	DrawScene();
@@ -4280,7 +4200,6 @@ void CFldViewView::OnViewTopologyBoundaryInput()
 
 void CFldViewView::OnUpdateViewTopologyBoundaryInput(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( bDrawFlagInput );	
 	pCmdUI->Enable(bDrawSurfaceFlagTopology||bDrawLineFlagTopology);
 	return;
@@ -4288,7 +4207,6 @@ void CFldViewView::OnUpdateViewTopologyBoundaryInput(CCmdUI* pCmdUI)
 
 void CFldViewView::OnViewTopologyBoundaryAbsorber() 
 {
-	// TODO: Add your command handler code here
 	bDrawFlagAbsorber = !bDrawFlagAbsorber;
 	PrepareData();
 	DrawScene();
@@ -4313,7 +4231,6 @@ void CFldViewView::OnUpdateViewTopologySensors(CCmdUI* pCmdUI)
 
 void CFldViewView::OnUpdateViewTopologyBoundaryAbsorber(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( bDrawFlagAbsorber );	
 	pCmdUI->Enable(bDrawSurfaceFlagTopology||bDrawLineFlagTopology);
 	return;
@@ -4639,7 +4556,6 @@ void CFldViewView::DrawSize3()
 
 void CFldViewView::OnViewFieldSize() 
 {
-	// TODO: Add your command handler code here
 	bDrawFlagAxiesZFieldSize = !bDrawFlagAxiesZFieldSize;
 	PrepareData();
 	DrawScene();
@@ -4649,7 +4565,6 @@ void CFldViewView::OnViewFieldSize()
 
 void CFldViewView::OnUpdateViewFieldSize(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( bDrawFlagAxiesZFieldSize );	
 	return;
 }
@@ -4658,7 +4573,6 @@ void CFldViewView::OnUpdateViewFieldSize(CCmdUI* pCmdUI)
 
 void CFldViewView::OnViewEpsSize() 
 {
-	// TODO: Add your command handler code here
 	bDrawFlagAxiesZFieldSize_Eps = !bDrawFlagAxiesZFieldSize_Eps;
 	PrepareData();
 	DrawScene();
@@ -4668,14 +4582,12 @@ void CFldViewView::OnViewEpsSize()
 
 void CFldViewView::OnUpdateViewEpsSize(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( bDrawFlagAxiesZFieldSize_Eps );	
 	return;
 }
 
 void CFldViewView::OnViewTopologyDimensionsAlonganxaxies() 
 {
-	// TODO: Add your command handler code here
 	bDrawFlagAxiesXSize = !bDrawFlagAxiesXSize;
 	PrepareData();
 	DrawScene();
@@ -4685,14 +4597,12 @@ void CFldViewView::OnViewTopologyDimensionsAlonganxaxies()
 
 void CFldViewView::OnUpdateViewTopologyDimensionsAlonganxaxies(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( bDrawFlagAxiesXSize );	
 	return;
 }
 
 void CFldViewView::OnViewTopologyDimensionsAlonganyaxies() 
 {
-	// TODO: Add your command handler code here
 	bDrawFlagAxiesYSize = !bDrawFlagAxiesYSize;
 	PrepareData();
 	DrawScene();
@@ -4702,14 +4612,12 @@ void CFldViewView::OnViewTopologyDimensionsAlonganyaxies()
 
 void CFldViewView::OnUpdateViewTopologyDimensionsAlonganyaxies(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( bDrawFlagAxiesYSize );	
 	return;
 }
 
 void CFldViewView::OnViewTopologySizeBlock() 
 {
-	// TODO: Add your command handler code here
 	bTopologySizeFlag = !bTopologySizeFlag;
 	PrepareData();
 	DrawScene();
@@ -4719,7 +4627,6 @@ void CFldViewView::OnViewTopologySizeBlock()
 
 void CFldViewView::OnUpdateViewTopologySizeBlock(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( bTopologySizeFlag );	
 	pCmdUI->Enable(bDrawSurfaceFlagTopology||bDrawLineFlagTopology);
 	return;
@@ -4727,7 +4634,6 @@ void CFldViewView::OnUpdateViewTopologySizeBlock(CCmdUI* pCmdUI)
 
 void CFldViewView::OnViewTopologySizeLinklist() 
 {
-	// TODO: Add your command handler code here
 	bTopologySizeFlagLinkList = !bTopologySizeFlagLinkList;
 	PrepareData();
 	DrawScene();
@@ -4737,7 +4643,6 @@ void CFldViewView::OnViewTopologySizeLinklist()
 
 void CFldViewView::OnUpdateViewTopologySizeLinklist(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( bTopologySizeFlagLinkList );
 	pCmdUI->Enable(bDrawSurfaceFlagTopology||bDrawLineFlagTopology);
 	return;
@@ -4745,7 +4650,6 @@ void CFldViewView::OnUpdateViewTopologySizeLinklist(CCmdUI* pCmdUI)
 
 void CFldViewView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint) 
 {
-	// TODO: Add your specialized code here and/or call the base class
 	CFldViewDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	if( !pDoc->IsFileRead() )
@@ -4889,7 +4793,6 @@ void CFldViewView::DrawTopInputNum()
 
 void CFldViewView::OnPrepareDC(CDC* pDC, CPrintInfo* pInfo) 
 {
-	// TODO: Add your specialized code here and/or call the base class
 	if( pDC->IsPrinting() ) 
 	{
 		pDC->SetBkColor( scBackgoundColor );
@@ -4938,7 +4841,6 @@ void CFldViewView::VTextOut( CDC *pDC, int nX, int nY, CString cText)
 
 void CFldViewView::OnFieldL()
 {
-	// TODO: Add your command handler code here
 	if(pcColorLevelDialog->GetSafeHwnd() == 0)
 	{
 		pcColorLevelDialog->Create();
@@ -4948,7 +4850,6 @@ void CFldViewView::OnFieldL()
 
 LRESULT CFldViewView::OnCloseColorLevelDialog( WPARAM wParam, LPARAM lParam) 
 {
-	// TODO: Add your command handler code here
 	pcColorLevelDialog->DestroyWindow();
 	return 0L;
 }
@@ -4968,14 +4869,12 @@ BOOL * CFldViewView::GetbHightColorRezolution(void)
 
 void CFldViewView::OnFieldValue()
 {
-	// TODO: Add your command handler code here
 	bDrawFieldValueFlag = !bDrawFieldValueFlag;
 	return;
 }
 
 void CFldViewView::OnUpdateFieldValue(CCmdUI *pCmdUI)
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( bDrawFieldValueFlag );	
 	return;
 }
@@ -5295,7 +5194,6 @@ void CFldViewView::DrawFieldCursore2()
 
 void CFldViewView::OnFieldModul()
 {
-	// TODO: Add your command handler code here
 	bDrawFieldModulFlag = !bDrawFieldModulFlag;
 	PrepareData();
 	DrawScene();
@@ -5305,7 +5203,6 @@ void CFldViewView::OnFieldModul()
 
 void CFldViewView::OnUpdateFieldModul(CCmdUI *pCmdUI)
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( bDrawFieldModulFlag );	
 	return;
 }

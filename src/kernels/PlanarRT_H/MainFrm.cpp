@@ -46,7 +46,6 @@ static UINT indicators[] =
 
 CMainFrame::CMainFrame()
 {
-	// TODO: add member initialization code here
 	
 }
 
@@ -74,11 +73,9 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 		return -1;      // fail to create
 	}
 
-	// TODO: Remove this if you don't want tool tips or a resizeable toolbar
 	m_wndToolBar.SetBarStyle(m_wndToolBar.GetBarStyle() |
 		CBRS_TOOLTIPS | CBRS_FLYBY | CBRS_SIZE_DYNAMIC);
 
-	// TODO: Delete these three lines if you don't want the toolbar to
 	//  be dockable
 	m_wndToolBar.EnableDocking(CBRS_ALIGN_ANY);
 	EnableDocking(CBRS_ALIGN_ANY);
@@ -91,7 +88,6 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 
 BOOL CMainFrame::PreCreateWindow(CREATESTRUCT& cs)
 {
-	// TODO: Modify the Window class or styles here by modifying
 	//  the CREATESTRUCT cs
 	CString csBuffer;
 //	DWORD dwStyle; 
@@ -124,7 +120,6 @@ void CMainFrame::Dump(CDumpContext& dc) const
 
 void CMainFrame::OnViewStatusBar() 
 {
-	// TODO: Add your command handler code here
 	m_wndStatusBar.ShowWindow( (m_wndStatusBar.GetStyle() & WS_VISIBLE) == 0 );
 	RecalcLayout();
 	return;	
@@ -132,7 +127,6 @@ void CMainFrame::OnViewStatusBar()
 
 void CMainFrame::OnUpdateViewStatusBar(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( (m_wndStatusBar.GetStyle() & WS_VISIBLE) != 0 );	
 	return;	
 }
@@ -154,7 +148,6 @@ BOOL CMainFrame::OnQueryEndSession()
 	if (!CMDIFrameWnd::OnQueryEndSession())
 		return FALSE;
 	
-	// TODO: Add your specialized query end session code here
 	
 	return TRUE;
 }
@@ -182,7 +175,6 @@ void CMainFrame::OnClose()
 void CMainFrame::OnDestroy() 
 {
 
-	// TODO: Add your message handler code here
 	if( IsDemoRun() ) 
 	{
 		if( GetProcessInformation().hProcess != NULL ) 

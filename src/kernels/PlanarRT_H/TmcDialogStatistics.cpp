@@ -29,7 +29,6 @@ CTmcDialogStatistics::CTmcDialogStatistics(CWnd* pParent /*=NULL*/)
 	m_pcTiming = NULL;	// TIMING
 	csTolerance = "100 %";
 	//{{AFX_DATA_INIT(CTmcDialogStatistics)
-		// NOTE: the ClassWizard will add member initialization here
 	//}}AFX_DATA_INIT
 }
 
@@ -38,7 +37,6 @@ void CTmcDialogStatistics::DoDataExchange(CDataExchange* pDX)
 {
 	CDialog::DoDataExchange(pDX);
 	//{{AFX_DATA_MAP(CTmcDialogStatistics)
-		// NOTE: the ClassWizard will add DDX and DDV calls here
 	DDX_Text(pDX, IDC_TMCSTATISTICSNUMMEMORYMB,  m_dMemory);
 	DDX_Text(pDX, IDC_TMCSTATISTICSNUMNODE,  m_nNumNode);
 	DDX_Text(pDX, IDC_TMCSTATISTICSNSTEP,  m_nStep);
@@ -129,7 +127,6 @@ void CTmcDialogStatistics::OnViewBlockInformation()
 
 BEGIN_MESSAGE_MAP(CTmcDialogStatistics, CDialog)
 	//{{AFX_MSG_MAP(CTmcDialogStatistics)
-		// NOTE: the ClassWizard will add message map macros here
 	ON_BN_CLICKED(IDC_TMCSTATISTICSVIEWBLOCKLIST, OnCancel1)
 	ON_BN_CLICKED(IDC_TMCSTATISTICSPREVSTEP, OnStepPrev)
 	ON_BN_CLICKED(IDC_TMCSTATISTICSNEXTSTEP, OnStepNext)
@@ -183,7 +180,7 @@ void CTmcDialogStatistics::PrepareData( void )
 	{
 		int nnn = 1;
 		dWaveLenDelt = dWaveLen/dDelta;
-		m_nNumNode = ((double)m_cParam.CalcnX())*m_cParam.CalcnY();	// B-2: the nodes as the kernel counts them
+		m_nNumNode = ((double)m_cParam.CalcnX())*m_cParam.CalcnY();	// the nodes as the kernel counts them
 		if(m_cOut != NULL)
 		{
 			if(m_cOut->GetFieldIntegrated().bIsItegratedInMemory()) nnn = 3;

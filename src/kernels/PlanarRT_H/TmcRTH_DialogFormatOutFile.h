@@ -20,7 +20,6 @@ public:
 	CString            m_csdInp;
 	CString            m_csdOut;
 	CString            m_csdOutField;
-		// NOTE: the ClassWizard will add data members here
 	//}}AFX_DATA
 
 

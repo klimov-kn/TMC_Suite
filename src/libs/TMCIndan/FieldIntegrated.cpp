@@ -110,7 +110,7 @@ void CFieldIntegrated::DeleteData()
 	bIsBeginIntegreted = FALSE;
 	bIsFieldDistribution = FALSE;
 	dT = 0.0;
-	nFreqNum = 0;			// A-41: toni i rezhim granicy ne nasleduyutsya sleduyushchim shagom
+	nFreqNum = 0;			// тоны и режим границы не наследуются следующим шагом
 	nFreqCur = 0;
 	bBorderOnly = FALSE;
 	dTmin = 0.0;
@@ -330,7 +330,7 @@ void CFieldIntegrated::InitAllFile( int nX1, int nY1, double dDelta1, double dXm
 	return;
 }
 
-// N-24: a file of the field distribution / directional pattern can't be opened - an error, not silence
+// a file of the field distribution / directional pattern can't be opened - an error, not silence
 static void TmcFieldOpenError( CTmcLibError &cErr, const char *pszName, FILE *f1 = NULL, FILE *f2 = NULL, FILE *f3 = NULL )
 {
 	CString cs;
@@ -363,7 +363,7 @@ void CFieldIntegrated::InitFile(CString csFileName)
 
 	for( i = 0; ( fp = fopen( csFileName , "wb") ) == NULL; i++ )
 	{
-		if( i > 2000  ) { TmcFieldOpenError( cError, csFileName ); return; };	// N-24
+		if( i > 2000  ) { TmcFieldOpenError( cError, csFileName ); return; };
 		Sleep( 10 );
 	};
 	
@@ -435,7 +435,7 @@ BOOL CFieldIntegrated::IsFullPath()
 	int i, n;
 
 	n = csFileAmplitude.GetLength();
-	if( ( n > 0 )&&( ( csFileAmplitude[0] == '\\' )||( csFileAmplitude[0] == '/' ) ) ) return TRUE;	// N-22
+	if( ( n > 0 )&&( ( csFileAmplitude[0] == '\\' )||( csFileAmplitude[0] == '/' ) ) ) return TRUE;
 
 	for( i = 0; i < n; i++ )
 	{
@@ -517,7 +517,7 @@ void CFieldIntegrated::Integrate(CString csFileName, _real *prUNode1, _real r1)
 
 	for( i = 0; ( fp = fopen( csFileName , "r+b") ) == NULL; i++ )
 	{
-		if( i > 2000  ) { TmcFieldOpenError( cError, csFileName ); return; };	// N-24
+		if( i > 2000  ) { TmcFieldOpenError( cError, csFileName ); return; };
 		Sleep( 10 );
 	};
 	
@@ -593,22 +593,22 @@ void CFieldIntegrated::MakeFileAmplitudeAndFaza()
 
 	for( i = 0; ( fpSin = fopen( csFileSin , "r+b") ) == NULL; i++ )
 	{
-		if( i > 2000  ) { TmcFieldOpenError( cError, csFileSin ); return; };	// N-24
+		if( i > 2000  ) { TmcFieldOpenError( cError, csFileSin ); return; };
 		Sleep( 10 );
 	};
 	for( i = 0; ( fpCos = fopen( csFileCos , "r+b") ) == NULL; i++ )
 	{
-		if( i > 2000  ) { TmcFieldOpenError( cError, csFileCos, fpSin ); return; };	// N-24
+		if( i > 2000  ) { TmcFieldOpenError( cError, csFileCos, fpSin ); return; };
 		Sleep( 10 );
 	};
 	for( i = 0; ( fpFaz = fopen( csFileFaza , "w+b") ) == NULL; i++ )
 	{
-		if( i > 2000  ) { TmcFieldOpenError( cError, csFileFaza, fpSin, fpCos ); return; };	// N-24
+		if( i > 2000  ) { TmcFieldOpenError( cError, csFileFaza, fpSin, fpCos ); return; };
 		Sleep( 10 );
 	};
 	for( i = 0; ( fpAmp = fopen( csFileAmplitude , "w+b") ) == NULL; i++ )
 	{
-		if( i > 2000  ) { TmcFieldOpenError( cError, csFileAmplitude, fpSin, fpCos, fpFaz ); return; };	// N-24
+		if( i > 2000  ) { TmcFieldOpenError( cError, csFileAmplitude, fpSin, fpCos, fpFaz ); return; };
 		Sleep( 10 );
 	};
 
@@ -783,7 +783,7 @@ void CFieldIntegrated::InitArrayForIntegrate()
 //  An empty list means the usual single frequency.
 void CFieldIntegrated::SetFreqList( CString csList, double dFreqUnit )
 {
-	const char *pS;		// AN-11: the list may be of any length (old: longer than 2047 characters - all of it was ignored)
+	const char *pS;		// the list may be of any length
 	double dV;
 	int nCh;
 
@@ -1222,12 +1222,12 @@ void CFieldIntegrated::MakeFileAmplitudeAndFazaFromMemory()
 
 	for( i = 0; ( fpFaz = fopen( csFileFaza , "w+b") ) == NULL; i++ )
 	{
-		if( i > 2000  ) { TmcFieldOpenError( cError, csFileFaza ); return; };	// N-24
+		if( i > 2000  ) { TmcFieldOpenError( cError, csFileFaza ); return; };
 		Sleep( 10 );
 	};
 	for( i = 0; ( fpAmp = fopen( csFileAmplitude , "w+b") ) == NULL; i++ )
 	{
-		if( i > 2000  ) { TmcFieldOpenError( cError, csFileAmplitude, fpFaz ); return; };	// N-24
+		if( i > 2000  ) { TmcFieldOpenError( cError, csFileAmplitude, fpFaz ); return; };
 		Sleep( 10 );
 	};
 
@@ -1314,7 +1314,7 @@ void CFieldIntegrated::ExportToDirectionalPattern()
 		nCut = csBase.ReverseFind( '.' );
 		if( nCut > 0 ) csBase = csBase.Left( nCut );
 
-		int nDig, k2;	// N-21: as many digits after the point as the names need to differ
+		int nDig, k2;	// as many digits after the point as the names need to differ
 		for( nDig = 0; nDig < 6; nDig++ )
 		{
 			BOOL bSame = FALSE;
@@ -1398,7 +1398,7 @@ void CFieldIntegrated::ReadParamFromFile()
 		||(dXminA != dXminF) 
 		||(dYminA != dYminF) 
 		||(dLongUnitA != dLongUnitF) 
-		||(dTimeUnitA != dTimeUnitF) )	// I-02: the typo dTimeUnitA != dTimeUnitA (always false)
+		||(dTimeUnitA != dTimeUnitF) )	// the typo dTimeUnitA != dTimeUnitA (always false)
 	{
 		CString csBuf;
 		csBuf.Format("Data in file {%s} and data in file {%s} is different ", csFileAmplitude, csFileFaza);
@@ -1588,8 +1588,8 @@ void CFieldIntegrated::SetDirectionalPatternParamDefault()
 
 	if( dDirPatXmax < -0.9*FLT_MAX )
 	{
-		/// Б-14 (автор 29.10): контур несимметричен — 10 шагов от X_MIN/Y_MIN и 8 от X_MAX/Y_MAX (nX включает
-		/// запасной столбец, Б-2.2). На ДН это не влияет: контур — решётка, каждая сторона которой излучает в свою
+		/// контур несимметричен — 10 шагов от X_MIN/Y_MIN и 8 от X_MAX/Y_MAX (nX включает
+		/// запасной столбец). На ДН это не влияет: контур — решётка, каждая сторона которой излучает в свою
 		/// полуплоскость. Оставлено как есть, ключ контура не вводится.
 		dDirPatXmax = dXmin + (nX-10)*dDelta;
 	};
@@ -2015,8 +2015,8 @@ void CFieldIntegrated::ReadAmplitudaAndFazaEz(double x, double y, double &aEz, d
 			return;
 		};
 		aEz = prAmp[ iSlot ];
-		// I-01: the phase is stored in ANGLE_UNIT - back to radians (old: fEz = prFaz[ iSlot ]; - wrong for gradus)
-		/// I-01: фаза в массиве — в единицах ANGLE_UNIT (atan2/rAngleUnit), дальше нужна в радианах.
+		// the phase is stored in ANGLE_UNIT - back to radians
+		/// фаза в массиве — в единицах ANGLE_UNIT (atan2/rAngleUnit), дальше нужна в радианах.
 		fEz = prFaz[ iSlot ]*cParam.rAngleUnit;
 		return;		
 	};
@@ -2104,7 +2104,7 @@ void CFieldIntegrated::ReadAmplitudaAndFazaEz(double x, double y, double &aEz, d
 	};
 
 	aEz = rBufA;
-	// I-01: the .FAZ file is in ANGLE_UNIT - back to radians (old: fEz = rBufF;)
+	// the .FAZ file is in ANGLE_UNIT - back to radians
 	fEz = rBufF*cParam.rAngleUnit;
 
 	fclose( pfDataF );
@@ -2124,10 +2124,10 @@ void CFieldIntegrated::AddDirectionalPatternFileOneEmitter(double &x, double &y,
 //	CString csBuf1;
 
 	dDkL = (dDelta*dFreq/299792458);
-	/// З-13 (автор 29.10): калибровка СЕТОЧНОЙ функции Грина двумерной задачи. «/3» — точка контура даёт три
+	/// калибровка СЕТОЧНОЙ функции Грина двумерной задачи. «/3» — точка контура даёт три
 	/// излучателя, образующих элемент Гюйгенса: электрический вибратор (Ez, ДН «1.») и магнитный ток (Hx, Hy,
 	/// ДН «sin(f)», «cos(f)»); на каждой стороне контура элемент свой и смотрит наружу, ориентация (cos/sin) —
-	/// по типу границы (З-14).
+	/// по типу границы.
 	koef = sqrt(dDelta/3.*0.999996/0.9361811)*dDkL/sqrt(dFreq/299792458);
 
 	// Три излучателя точки: электрический вибратор и два магнитных тока.

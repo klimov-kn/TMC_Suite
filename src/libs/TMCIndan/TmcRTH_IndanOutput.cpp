@@ -6,8 +6,8 @@
 #include <TmcRTH_Indan.h>
 #include <TmcTtoS.h>
 #include <TmcWideband.h>
-#include <tmcgrviw.h>	// D-1: types of the input blocks
-#include <proc_s.h>		// D-1: save_S_matrix_element
+#include <tmcgrviw.h>	// types of the input blocks
+#include <proc_s.h>		// save_S_matrix_element
 #include <expr.h>
 
 
@@ -182,7 +182,7 @@ void CTmcRTH_IndanOutput::ReadFileName( CString &csCh )
 	
 	for( i = (int)(strlen(csFileName)); i >= 0; i-- )
 	{
-		if( ( csFileName[i] == '\\' )||( csFileName[i] == '/' ) ) break;	// N-22: a dot in a folder name is allowed
+		if( ( csFileName[i] == '\\' )||( csFileName[i] == '/' ) ) break;	// a dot in a folder name is allowed
 		if( csFileName[i] == '.' )
 		{
 			csBuf.Format("Unresolved simbol '.' in filename {%s}", csCh);
@@ -388,7 +388,7 @@ BOOL CTmcRTH_IndanOutput::IsFullPath( void )
 	int i, n;
 
 	n = csFileName.GetLength();
-	if( ( n > 0 )&&( ( csFileName[0] == '\\' )||( csFileName[0] == '/' ) ) ) return TRUE;	// N-22: \\server\share, \folder
+	if( ( n > 0 )&&( ( csFileName[0] == '\\' )||( csFileName[0] == '/' ) ) ) return TRUE;	// \\server\share, \folder
 
 	for( i = 0; i < n; i++ )
 	{
@@ -457,14 +457,14 @@ void CTmcRTH_IndanOutput::ReadSmatrix( CString &csCh )
 		csFileNameSMatrix.Format("%s", szBuf);
 		// Есть ли в имени S-файла точка (расширение)? Если нет — ниже добавится ".s".
 		// БЫЛО: цикл с csFileNameSMatrix[i] — опечатка индекса (i вместо j) → выход за
-		// границу строки → CString::operator[] бросает E_INVALIDARG в совр. MFC (Баг #7).
+		// границу строки → CString::operator[] бросает E_INVALIDARG в совр. MFC.
 		n = ( strchr( szBuf, '.' ) != NULL ) ? 1 : 0;
 	};
 
 	if( n == 0 ) csFileNameSMatrix.Format("%s.s", szBuf);
 	
 	i+= Search_1Param( csBuf, szBuf1+i );
-	if( cError.IsError() )	// S-10: a missing ';' is not read as the value before
+	if( cError.IsError() )	// a missing ';' is not read as the value before
 	{
 		csBuf.Format("Missing separator ';' in {%s}", (LPCSTR)csCh);
 		cError.PutErrorMessage(csBuf);
@@ -479,14 +479,14 @@ void CTmcRTH_IndanOutput::ReadSmatrix( CString &csCh )
 		return;
 	};
 	dFreq = r*dFreqUnit;
-	if( !( dFreq > 0.0 ) )	// S-10
+	if( !( dFreq > 0.0 ) )
 	{
 		csBuf.Format("In{%s} the frequency must be > 0", (LPCSTR)csCh);
 		cError.PutErrorMessage(csBuf);
 		return;
 	};
 
-	// B-22: "SMATRIX name; F;" without Tmin; Tmax - the full window 0...Tmax of the task (the multi-frequency run).
+	// "SMATRIX name; F;" without Tmin; Tmax - the full window 0...Tmax of the task (the multi-frequency run).
 	// dTmax < 0 marks it; the window is set when the step is read (CTmcRTH_Indan::ReadOutputSection).
 	{
 		const char *p = szBuf1 + i;
@@ -501,7 +501,7 @@ void CTmcRTH_IndanOutput::ReadSmatrix( CString &csCh )
 	};
 	
 	i+= Search_1Param( csBuf, szBuf1+i );
-	if( cError.IsError() )	// S-10: a missing ';' is not read as the value before
+	if( cError.IsError() )	// a missing ';' is not read as the value before
 	{
 		csBuf.Format("Missing separator ';' in {%s}", (LPCSTR)csCh);
 		cError.PutErrorMessage(csBuf);
@@ -518,7 +518,7 @@ void CTmcRTH_IndanOutput::ReadSmatrix( CString &csCh )
 	dTmin = r*dTimeUnit;
 	
 	i+= Search_1Param( csBuf, szBuf1+i );
-	if( cError.IsError() )	// S-10: a missing ';' is not read as the value before
+	if( cError.IsError() )	// a missing ';' is not read as the value before
 	{
 		csBuf.Format("Missing separator ';' in {%s}", (LPCSTR)csCh);
 		cError.PutErrorMessage(csBuf);
@@ -533,7 +533,7 @@ void CTmcRTH_IndanOutput::ReadSmatrix( CString &csCh )
 		return;
 	};
 	dTmax = r*dTimeUnit;
-	if( !( dTmax > dTmin ) )	// S-10
+	if( !( dTmax > dTmin ) )
 	{
 		csBuf.Format("In{%s} Tmin must be less than Tmax", (LPCSTR)csCh);
 		cError.PutErrorMessage(csBuf);
@@ -553,9 +553,9 @@ void CTmcRTH_IndanOutput::SetFreqAndTimeUnit(double dFr, double dTim)
 
 void CTmcRTH_IndanOutput::PutSmatrix()
 {
-	csSMatrixError.Format("");	// A-21
-	csSMatrixWarning.Format("");	// B-22
-	csSMatrixWritten = csFileNameSMatrix;	// AN-11
+	csSMatrixError.Format("");
+	csSMatrixWarning.Format("");
+	csSMatrixWritten = csFileNameSMatrix;
 	if( !bOutSMatrix ) return;
 
 //  A run excited by a multi-frequency incident wave carries the whole sweep.
@@ -567,14 +567,14 @@ void CTmcRTH_IndanOutput::PutSmatrix()
 	{
 		CTmcWideband cWide;
 		cWide.Process( csFileName, csFileNameSMatrix, dTmin, dTmax );
-		csSMatrixWarning = cWide.GetWarningMessage();	// B-22
+		csSMatrixWarning = cWide.GetWarningMessage();
 		csSMatrixWritten = CTmcWideband::SPartName( csFileNameSMatrix, 0, cWide.GetFreqNumber() );
 		if( cWide.IsError() )
 		{
 			CString csBuf1;
 			csBuf1.Format("S-matrix (wideband): %s", (LPCTSTR)cWide.GetErrorMessage() );
 			cError.PutErrorMessage( csBuf1 );
-			csSMatrixError = csBuf1;	// A-21
+			csSMatrixError = csBuf1;
 		};
 		return;
 	};
@@ -583,17 +583,17 @@ void CTmcRTH_IndanOutput::PutSmatrix()
 //		CString csBuf1;
 //		csBuf1.Format("T-FileName = %s; S-FileName = %s; Tmin = %lg; Tmax = %lg; Frequence = %lg;", csFileName, csFileNameSMatrix, dTmin, dTmax, dFreq);
 	cTtoS.TtoS( csFileName, csFileNameSMatrix, dTmin, dTmax, dFreq);
-	if( cTtoS.IsError() )	// A-21: ne teryat oshibku
+	if( cTtoS.IsError() )	// не терять ошибку
 	{
 		csSMatrixError.Format("S-matrix: %s", (LPCTSTR)cTtoS.GetErrorMessage() );
 	};
-	if( !cTtoS.IsError() ) csSMatrixWarning = cTtoS.GetWarningMessage();	// B-3.3: zero pairs in the SMATRIX window
+	if( !cTtoS.IsError() ) csSMatrixWarning = cTtoS.GetWarningMessage();	// zero pairs in the SMATRIX window
 //		CString csBuf1;
 //		csBuf1.Format("Error: %s; T-FileName = %s; S-FileName = %s; Tmin = %lg; Tmax = %lg; Frequence = %lg;", cTtoS.GetErrorMessage(), csFileName, csFileNameSMatrix, dTmin, dTmax, dFreq);
 	return;
 }
 
-// D-1 (answer of the author 26.10.2026): a step (a point of the sweep) calculated with an error is written into
+// A step (a point of the sweep) calculated with an error is written into
 // the .s as zeros - the whole S-matrix at the frequency of SMATRIX, all columns - so the error is seen at once.
 // pcBl - the blocks of the step: the inputs give the number of ports. A port fed from a signal file ([name]) is
 // the multi-frequency run: it puts zeros at its bad frequencies itself (CTmcWideband), nothing is written here.
@@ -670,7 +670,7 @@ void CTmcRTH_IndanOutput::ReadFileDistr( CString &csCh, char *ch )
 	cFieldDistr.SetFile(szBuf);
 
 	i+= Search_1Param( csBuf, szBuf1+i );
-	if( cError.IsError() )	// S-10: a missing ';' is not read as the value before
+	if( cError.IsError() )	// a missing ';' is not read as the value before
 	{
 		csBuf.Format("Missing separator ';' in {%s}", (LPCSTR)csCh);
 		cError.PutErrorMessage(csBuf);
@@ -685,7 +685,7 @@ void CTmcRTH_IndanOutput::ReadFileDistr( CString &csCh, char *ch )
 		return;
 	};
 	rFreq = r*dFreqUnit;
-	if( !( rFreq > 0.0 ) )	// S-10: the window of the pattern is a number of periods of this frequency
+	if( !( rFreq > 0.0 ) )	// the window of the pattern is a number of periods of this frequency
 	{
 		csBuf.Format("In{%s} the frequency must be > 0", (LPCSTR)csCh);
 		cError.PutErrorMessage(csBuf);
@@ -694,7 +694,7 @@ void CTmcRTH_IndanOutput::ReadFileDistr( CString &csCh, char *ch )
 	cFieldDistr.SetFreq( rFreq );
  
 	i+= Search_1Param( csBuf, szBuf1+i );
-	if( cError.IsError() )	// S-10: a missing ';' is not read as the value before
+	if( cError.IsError() )	// a missing ';' is not read as the value before
 	{
 		csBuf.Format("Missing separator ';' in {%s}", (LPCSTR)csCh);
 		cError.PutErrorMessage(csBuf);
@@ -712,7 +712,7 @@ void CTmcRTH_IndanOutput::ReadFileDistr( CString &csCh, char *ch )
 	cFieldDistr.SetTmin( rTmin );
 	
 	i+= Search_1Param( csBuf, szBuf1+i );
-	if( cError.IsError() )	// S-10: a missing ';' is not read as the value before
+	if( cError.IsError() )	// a missing ';' is not read as the value before
 	{
 		csBuf.Format("Missing separator ';' in {%s}", (LPCSTR)csCh);
 		cError.PutErrorMessage(csBuf);
@@ -727,15 +727,14 @@ void CTmcRTH_IndanOutput::ReadFileDistr( CString &csCh, char *ch )
 		return;
 	};
 	rTmax = r*dTimeUnit;
-	if( !( rTmax > rTmin ) )	// S-10
+	if( !( rTmax > rTmin ) )
 	{
 		csBuf.Format("In{%s} Tmin must be less than Tmax", (LPCSTR)csCh);
 		cError.PutErrorMessage(csBuf);
 		return;
 	};
 
-	// B-13: a whole number of periods, rounded up with 0.9999 (old: +1 - one more period when the window
-	// already was a whole number of periods): rTmax = rTmin + ((int)((rTmax - rTmin)*rFreq+1))/rFreq;
+	// a whole number of periods, rounded up with 0.9999: rTmax = rTmin + ((int)((rTmax - rTmin)*rFreq+1))/rFreq;
 	r = rTmax;
 	rTmax = rTmin + ((int)((rTmax - rTmin)*rFreq+0.9999))/rFreq;
 	cFieldDistr.SetTmax( rTmax );

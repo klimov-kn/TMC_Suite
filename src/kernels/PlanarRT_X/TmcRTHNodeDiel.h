@@ -66,16 +66,16 @@ class CTmcRTHNodeDiel : public CWnd
 // Construction						 
 public:
 	void GpuView( int &nType1, TmcIdx &nNum1, sTmcRTHNodeDielOne *&p1 ) { nType1 = nType; nNum1 = nNumNode; p1 = pcNodeDielOne; }	// GPU: read access for TmcGpuX.h
-	/// @brief Б-1: блок — порт плоской волны (`INPUT_X`/`INPUT_Y MAGNETIC`), который сам пересчитывает все свои узлы.
+	/// @brief Блок — порт плоской волны (`INPUT_X`/`INPUT_Y MAGNETIC`), который сам пересчитывает все свои узлы.
 	/// @return TRUE — порт MAGNETIC; FALSE — волноводный порт или не порт.
 	BOOL IsPlaneWavePort( void );
-	/// @brief Б-1: ещё раз восстанавливает узлы порта плоской волны после блоков METAL/ABSORBER/MAGNETIC.
+	/// @brief Ещё раз восстанавливает узлы порта плоской волны после блоков METAL/ABSORBER/MAGNETIC.
 	///
 	/// В общем узле стенки и края порта остаётся значение порта (как в ядре H, где порт и стенка пишут
 	/// разные ячейки подтакта). Значения — сохранённые `SaveInputNodes` после возбуждения порта.
 	/// @param[in,out] pr  массив напряжений сетки (6 ячеек на узел)
 	void RestorePlaneWavePortNodes( _ELEM_VAL_RTH *pr );
-	/// @brief Б-8.2: узел поглотителя или стенки MAGNETIC в подмагниченной плазме — по (7.55) диссертации.
+	/// @brief Узел поглотителя или стенки MAGNETIC в подмагниченной плазме — по (7.55) диссертации.
 	///
 	/// Четырёхпараметрическая схема (7.15) с весами линий узла границы, приведёнными к объёмному узлу,
 	/// полными шлейфами y5, y6, y7 и нагрузкой (4*w/Lw)*y0. Только при Y3 != 0 (поле B в узле); иначе узел
@@ -88,17 +88,17 @@ public:
 	/// @return TRUE — узел посчитан здесь; FALSE — узел без поля или тип не по (7.55).
 	/// @see https://www.tamic.ru/docs/theory/boundaries.html#absorber
 	BOOL RunWallNodePlasma( _ELEM_VAL_RTH *prUNode1, _real *prYNode, int nX, TmcIdx i, int k );
-	/// @brief Б-8.2: есть ли в блоке ABSORBER/MAGNETIC узлы подмагниченной плазмы (тогда расчёт — на процессоре).
+	/// @brief Есть ли в блоке ABSORBER/MAGNETIC узлы подмагниченной плазмы (тогда расчёт — на процессоре).
 	/// @param[in] prYNode коэффициенты узлов сетки (6 на узел; ячейка 3 = Y3, не 0 — в узле поле B)
 	/// @return TRUE — есть хотя бы один такой узел; FALSE — нет или блок другого типа.
 	BOOL HasMagnetizedWallNodes( _real *prYNode );
-	/// Б-8.2: история узлов (7.55) обнулена (первый подтакт шага).
+	/// история узлов (7.55) обнулена (первый подтакт шага).
 	BOOL m_bB82Init;
 	void ExciteInputs(  CTmcLibError &cError1, double dWT, double dT, _ELEM_VAL_RTH *pr1, int nX, CTmcRTH_IndanParam &cParam, double dtCurrent );
 	void ExciteInputs1( CTmcLibError &cError1, double dWT, double dT, _ELEM_VAL_RTH *pr1, int nX, CTmcRTH_IndanParam &cParam, double dtCurrent );
 	void ExciteInputs2( CTmcLibError &cError1, double dWT, double dT, _ELEM_VAL_RTH *pr1, int nX, CTmcRTH_IndanParam &cParam, double dtCurrent );
 	void ExciteInputs3( CTmcLibError &cError1, double dWT, double dT, _ELEM_VAL_RTH *pr1, int nX, CTmcRTH_IndanParam &cParam, double dtCurrent );
-	/* BUG12 portfix: exclude input-port nodes from scattering */
+	/* Узлы портов исключены из рассеяния */
 	void SaveInputNodes( _ELEM_VAL_RTH *pr );
 	void RestoreInputNodes( _ELEM_VAL_RTH *pr );
 	_ELEM_VAL_RTH *prInputSave;
@@ -123,7 +123,7 @@ public:
 	BOOL IsInputBlock( void );
 	int GetBlockNumber( void ) { return nBlock; }
 	double GetWidthWaveg( void ) { return dWidthWaveg; }
-	/// @brief Среда сечения порта в том виде, в каком её считает схема, — для поправки рассогласования в TMCROS (дефект 190).
+	/// @brief Среда сечения порта в том виде, в каком её считает схема, — для поправки рассогласования в TMCROS.
 	///
 	/// Берётся у узлов сразу за плоскостью порта (внутрь области): по ним идёт волна порта.
 	/// @param[in]  prYNode  параметры узлов сетки после `SetDielInNodeList`
@@ -208,12 +208,12 @@ private:
 	CTmcLibError & SetRectMetal( CTmcRTH_BlockList * pcNextBlockList, CTmcRTH_IndanParam &cParam );
 	double SetInputAdmitance( double dFreq, double dDelta );
 	double SetAbsorberAdmitance( double dFreq, double dDelta );
-	/// @brief Р-1: пересчитывает нагрузку узлов поглотителя по среде, в которой стоит каждый узел.
+	/// @brief Пересчитывает нагрузку узлов поглотителя по среде, в которой стоит каждый узел.
 	///
 	/// По (7.54) диссертации набег alpha берётся из дисперсии той среды, где стоит граница: для узла с
 	/// шлейфом y (полный шлейф узла после `SetDielInNodeList`) нагрузка
 	/// `y0 = sin(acos((2 + |y|/2)*cos(a) - 1 - y/2))/sin(a)`, a = sqrt(2)*pi*Delta*f/c — так же, как у
-	/// входа по W (Д-5). Узлы в вакууме (y = 0) не трогаются: нагрузка та же, что раньше. Вызывается один
+	/// входа по W. Узлы в вакууме (y = 0) не трогаются: нагрузка та же, что раньше. Вызывается один
 	/// раз после сборки проводимостей, до передачи узлов на видеокарту. Только для блоков ABSORBER.
 	/// @param[in] cParam   параметры шага (частота, шаг сетки)
 	/// @param[in] prYNode  проводимости узлов сетки
@@ -224,7 +224,7 @@ private:
 	/// сохраняет прежнюю нагрузку и считается в `nAbsorberNoWave` (ядро выдаёт предупреждение).
 	/// @return Ошибка блока (как у прочих методов; сам пересчёт ошибок не выдаёт).
 	/// @see https://www.tamic.ru/docs/theory/boundaries.html#absorber
-public:	// R-1: called by CTmcRTHRectNode
+public:	// called by CTmcRTHRectNode
 	CTmcLibError &SetAbsorberLoadByMedium( CTmcRTH_IndanParam &cParam, _real *prYNode, int nStride, int nSlot, TmcIdx nNodes );
 	/// @brief Проверяет до расчёта, что у всех узлов ABSORBER и MAGNETIC допустимое соседство.
 	///
@@ -234,10 +234,10 @@ public:	// R-1: called by CTmcRTHRectNode
 	/// @param[in] nNodes   узлов в сетке
 	/// @return Ошибка блока.
 	CTmcLibError &CheckNodeTypes( int nX, TmcIdx nNodes );
-	/// @brief Р-1: число узлов поглотителя, у которых в их среде волна не распространяется (оставлена прежняя нагрузка).
+	/// @brief Число узлов поглотителя, у которых в их среде волна не распространяется (оставлена прежняя нагрузка).
 	/// @return Число таких узлов после `SetAbsorberLoadByMedium` (0 — у прочих блоков).
 	TmcIdx GetAbsorberNoWave( void ) { return nAbsorberNoWave; }
-	/// Р-1: узлы поглотителя без распространяющейся волны в их среде (считает `SetAbsorberLoadByMedium`).
+	/// узлы поглотителя без распространяющейся волны в их среде (считает `SetAbsorberLoadByMedium`).
 	TmcIdx nAbsorberNoWave;
 private:
 	double dY1_InputAdmitance;

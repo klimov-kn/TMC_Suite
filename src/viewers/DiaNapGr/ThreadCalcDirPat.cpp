@@ -13,8 +13,8 @@
 
 #include "threadcalcdirpat.h"
 
-// I-33: the percent of the progress is 100*iN/nAngle (old: iN/10 - right only for 1000 angles)
-/// @brief I-33: дол€ посчитанных углов текущей ƒЌ, проценты.
+// the percent of the progress is 100*iN/nAngle
+/// @brief ƒол€ посчитанных углов текущей ƒЌ, проценты.
 /// @param[in] a  рассчитываема€ диаграмма
 /// @return 100*iN/nAngle; 0 Ч сетка углов не задана.
 static double TmcDnPercent( c2DArray &a )
@@ -23,7 +23,7 @@ static double TmcDnPercent( c2DArray &a )
 	return ( n > 0 ) ? 100.*a.iN/n : 0.;
 }
 
-extern volatile LONG g_lTmcDnCalcRunning;	// A-30: tmcgroutview.cpp
+extern volatile LONG g_lTmcDnCalcRunning;	// tmcgroutview.cpp
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -77,10 +77,9 @@ END_MESSAGE_MAP()
 
 void CThreadCalcDirPat::OnTimer(UINT_PTR nIDEvent)
 {
-	// TODO: Add your message handler code here and/or call default
 	CTMCGROUTView* pDlg = (CTMCGROUTView *)(pCView);
 
-	if( g_lTmcDnCalcRunning == 0 )	// A-30, S-55: okno zakryvaetsya, kogda potok rascheta zavershilsya
+	if( g_lTmcDnCalcRunning == 0 )	// окно закрываетс€, когда поток расчЄта завершилс€
 	{
 		EndDialog( 0 );
 		CDialog::OnTimer(nIDEvent);
@@ -93,13 +92,13 @@ void CThreadCalcDirPat::OnTimer(UINT_PTR nIDEvent)
 		ASSERT_VALID(pDoc);
 		if( (pDoc->pcDirectionalPattern != NULL) )
 		{
-			if( ( pDoc->grdoc.nGraph <= 0 )||( pDoc->nGraphCurrent < 0 )||( pDoc->nGraphCurrent >= pDoc->grdoc.nGraph ) )	// S-55: delenie na 0; A-30: zakrytie - tolko po koncu potoka
+			if( ( pDoc->grdoc.nGraph <= 0 )||( pDoc->nGraphCurrent < 0 )||( pDoc->nGraphCurrent >= pDoc->grdoc.nGraph ) )	// деление на 0; закрытие Ч только по концу потока
 			{
 				;
 			}
 			else
 			{
-				// I-33: проценты Ч 100*iN/nAngle дл€ любой сетки углов (было iN/10 Ч только дл€ 1000 углов;
+				// проценты Ч 100*iN/nAngle дл€ любой сетки углов (было iN/10 Ч только дл€ 1000 углов;
 				// у сетки из 400 углов полоса доходила до 40%). ¬рем€ нормировки ( Ќƒ) в ходе не отражаетс€.
 				m_csStatistics.Format("%#5.3lg%%", TmcDnPercent( pDoc->pcDirectionalPattern[ pDoc->nGraphCurrent ] ) );
 				m_csStatisticsAll.Format("%#5.3lg%%", ( TmcDnPercent( pDoc->pcDirectionalPattern[ pDoc->nGraphCurrent ] )+pDoc->nGraphCurrent*100 )/pDoc->grdoc.nGraph );
@@ -129,7 +128,7 @@ void CThreadCalcDirPat::OnTimer(UINT_PTR nIDEvent)
 				};
 				
 				UpdateData(FALSE);
-				m_Progress.SetPos( (int)TmcDnPercent( pDoc->pcDirectionalPattern[ pDoc->nGraphCurrent ] ) );	// I-33
+				m_Progress.SetPos( (int)TmcDnPercent( pDoc->pcDirectionalPattern[ pDoc->nGraphCurrent ] ) );
 				m_ProgressAll.SetPos( (int)( TmcDnPercent( pDoc->pcDirectionalPattern[ pDoc->nGraphCurrent ] )+pDoc->nGraphCurrent*100 )/pDoc->grdoc.nGraph  );
 			};
 		};
@@ -138,13 +137,13 @@ void CThreadCalcDirPat::OnTimer(UINT_PTR nIDEvent)
 	CDialog::OnTimer(nIDEvent);
 }
 
-void CThreadCalcDirPat::OnCancel()	// A-30: "Hide" ne zakryvaet okno, poka idet raschet
+void CThreadCalcDirPat::OnCancel()	// "Hide" не закрывает окно, пока идЄт расчЄт
 {
 	if( g_lTmcDnCalcRunning != 0 ) return;
 	CDialog::OnCancel();
 }
 
-void CThreadCalcDirPat::OnClose()	// A-30: krestik - tozhe
+void CThreadCalcDirPat::OnClose()	// крестик Ч тоже
 {
 	if( g_lTmcDnCalcRunning != 0 ) return;
 	CDialog::OnClose();
@@ -154,7 +153,6 @@ BOOL CThreadCalcDirPat::OnInitDialog()
 {
 	CDialog::OnInitDialog();
 	
-	// TODO: Add extra initialization here
 	SetTimer( 1, 100, NULL);
 	
 	return TRUE;  // return TRUE unless you set the focus to a control
@@ -163,7 +161,6 @@ BOOL CThreadCalcDirPat::OnInitDialog()
 
 INT_PTR CThreadCalcDirPat::DoModal()
 {
-	// TODO: Add your specialized code here and/or call the base class
 
 	time( &ltime_start );
 

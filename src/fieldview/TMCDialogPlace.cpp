@@ -92,7 +92,6 @@ END_MESSAGE_MAP()
 
 void CTMCDialogPlace::OnPlaceaxiescolor() 
 {
-	// TODO: Add your control notification handler code here
 	CColorDialog dlg;
 	
 	dlg.m_cc.rgbResult = scColorAxies;
@@ -107,7 +106,6 @@ void CTMCDialogPlace::OnPlaceaxiescolor()
 
 void CTMCDialogPlace::OnPlaceaxiesfont() 
 {
-	// TODO: Add your control notification handler code here
 	CFontDialog dlg( &lfInitial, CF_SCREENFONTS );
 	
 	dlg.m_cf.rgbColors = scColorAxies;
@@ -123,7 +121,6 @@ void CTMCDialogPlace::OnPaint()
 {
 	CPaintDC dc(this); // device context for painting
 	
-	// TODO: Add your message handler code here
 	CRect rectClient( 0, 0, nPixel, nPixel);
 
 	CWnd *pWnd = GetDlgItem(IDC_STATICAXIESCOLORIM);
@@ -140,14 +137,12 @@ void CTMCDialogPlace::OnPaint()
 
 BOOL CTMCDialogPlace::OnCommand(WPARAM wParam, LPARAM lParam) 
 {
-	// TODO: Add your specialized code here and/or call the base class
 	SetModified( TRUE );
 	return CPropertyPage::OnCommand(wParam, lParam);
 }
 
 BOOL CTMCDialogPlace::OnApply() 
 {
-	// TODO: Add your specialized code here and/or call the base class
 	if( pFieldView != NULL ) 
 	{
 		pFieldView->SendMessage( WM_USERAPPLY_PROPPLACE );
@@ -157,7 +152,6 @@ BOOL CTMCDialogPlace::OnApply()
 
 void CTMCDialogPlace::OnAutosizeflagx() 
 {
-	// TODO: Add your control notification handler code here
  	UpdateData();
 
 	// Enable/disable edit controls
@@ -169,7 +163,6 @@ void CTMCDialogPlace::OnAutosizeflagx()
 
 void CTMCDialogPlace::OnAutosizeflagy() 
 {
-	// TODO: Add your control notification handler code here
  	UpdateData();
 
 	// Enable/disable edit controls
@@ -183,7 +176,6 @@ BOOL CTMCDialogPlace::OnInitDialog()
 {
 	CPropertyPage::OnInitDialog();
 	
-	// TODO: Add extra initialization here
 	GetDlgItem( IDC_XAXIESMIN  )->EnableWindow( !m_AutoFlagX );
 	GetDlgItem( IDC_XAXIESMAX  )->EnableWindow( !m_AutoFlagX );
 	GetDlgItem( IDC_YAXIESMIN  )->EnableWindow( !m_m_AutoFlagY );

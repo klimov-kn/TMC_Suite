@@ -31,7 +31,6 @@ END_MESSAGE_MAP()
 
 CChildFrame::CChildFrame()
 {
-	// TODO: add member initialization code here
 	
 }
 
@@ -41,7 +40,6 @@ CChildFrame::~CChildFrame()
 
 BOOL CChildFrame::PreCreateWindow(CREATESTRUCT& cs)
 {
-	// TODO: Modify the Window class or styles here by modifying
 	//  the CREATESTRUCT cs
 
 	cs.style = WS_CHILD | WS_VISIBLE | WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU
@@ -71,14 +69,12 @@ void CChildFrame::Dump(CDumpContext& dc) const
 
 BOOL CChildFrame::DestroyWindow() 
 {
-	// TODO: Add your specialized code here and/or call the base class
 	
 	return CMDIChildWnd::DestroyWindow();
 }
 
 CDocument* CChildFrame::GetActiveDocument() 
 {
-	// TODO: Add your specialized code here and/or call the base class
 	
 	return CMDIChildWnd::GetActiveDocument();
 }

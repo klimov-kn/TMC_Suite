@@ -102,7 +102,6 @@ END_MESSAGE_MAP()
 
 void CTMCGROUTDIALOGView::OnGrparXinghz() 
 {
-	// TODO: Add your control notification handler code here
 	m_XTypeHz1  = FALSE;	
 	m_XTypeKHz1 = FALSE;	
 	m_XTypeMHz1 = FALSE;	
@@ -120,7 +119,6 @@ void CTMCGROUTDIALOGView::OnGrparXinghz()
 
 void CTMCGROUTDIALOGView::OnGrparXinhz() 
 {
-	// TODO: Add your control notification handler code here
 	m_XTypeHz1  = FALSE;	
 	m_XTypeKHz1 = FALSE;	
 	m_XTypeMHz1 = FALSE;	
@@ -138,7 +136,6 @@ void CTMCGROUTDIALOGView::OnGrparXinhz()
 
 void CTMCGROUTDIALOGView::OnGrparXinkhz() 
 {
-	// TODO: Add your control notification handler code here
 	m_XTypeHz1  = FALSE;	
 	m_XTypeKHz1 = FALSE;	
 	m_XTypeMHz1 = FALSE;	
@@ -156,7 +153,6 @@ void CTMCGROUTDIALOGView::OnGrparXinkhz()
 
 void CTMCGROUTDIALOGView::OnGrparXinmhz() 
 {
-	// TODO: Add your control notification handler code here
 	m_XTypeHz1  = FALSE;	
 	m_XTypeKHz1 = FALSE;	
 	m_XTypeMHz1 = FALSE;	
@@ -175,35 +171,30 @@ void CTMCGROUTDIALOGView::OnGrparXinmhz()
 
 void CTMCGROUTDIALOGView::OnOk2() 
 {
-	// TODO: Add your control notification handler code here
 	m_Font = TRUE;
 	CDialog::OnOK();
 }
 
 void CTMCGROUTDIALOGView::OnOk3() 
 {
-	// TODO: Add your control notification handler code here
 	m_Color = TRUE;
 	CDialog::OnOK();
 }
 
 void CTMCGROUTDIALOGView::OnOk4() 
 {
-	// TODO: Add your control notification handler code here
 	m_ColorGrid = TRUE;
 	CDialog::OnOK();
 }
 
 void CTMCGROUTDIALOGView::OnOk5() 
 {
-	// TODO: Add your control notification handler code here
 	m_ColorAxies = TRUE;
 	CDialog::OnOK();
 }
 
 void CTMCGROUTDIALOGView::OnOk6() 
 {
-	// TODO: Add your control notification handler code here
 	m_ColorBackground = TRUE;
 	CDialog::OnOK();
 }
@@ -211,7 +202,6 @@ void CTMCGROUTDIALOGView::OnOk6()
 
 void CTMCGROUTDIALOGView::OnDefaultGridFormat() 
 {
-	// TODO: Add your control notification handler code here
 	m_csXFormat.Format("%s", "%4.3lg");
 	m_csYFormat.Format("%s", "%4.3lg");
 	UpdateData(FALSE);
@@ -220,7 +210,6 @@ void CTMCGROUTDIALOGView::OnDefaultGridFormat()
 
 void CTMCGROUTDIALOGView::OnOk7() 
 {
-	// TODO: Add your control notification handler code here
 	m_ColorGraphics = TRUE;
 	CDialog::OnOK();
 	return;
@@ -233,7 +222,6 @@ void CTMCGROUTDIALOGView::OnOk7()
 
 void CTMCGROUTDIALOGView::OnGrparAxsflag() 
 {
-	// TODO: Add your control notification handler code here
  	UpdateData();
 
 	// Enable/disable edit controls
@@ -245,7 +233,6 @@ void CTMCGROUTDIALOGView::OnGrparAxsflag()
 
 INT_PTR CTMCGROUTDIALOGView::DoModal()
 {
-	// TODO: Add your specialized code here and/or call the base class
 
 	return CDialog::DoModal();
 }
@@ -254,7 +241,6 @@ BOOL CTMCGROUTDIALOGView::OnInitDialog()
 {
 	CDialog::OnInitDialog();
 	
-	// TODO: Add extra initialization here
 
 	GetDlgItem( IDC_GRPAR_XMAX )->EnableWindow( !m_aXSFlag );
 	GetDlgItem( IDC_GRPAR_XMIN )->EnableWindow( !m_aXSFlag );
@@ -274,7 +260,6 @@ BOOL CTMCGROUTDIALOGView::OnInitDialog()
 
 void CTMCGROUTDIALOGView::OnGrparAysflag() 
 {
-	// TODO: Add your control notification handler code here
  	UpdateData();
 
 	// Enable/disable edit controls
@@ -286,7 +271,6 @@ void CTMCGROUTDIALOGView::OnGrparAysflag()
 
 void CTMCGROUTDIALOGView::OnGrparPointflag() 
 {
-	// TODO: Add your control notification handler code here
  	UpdateData();
 
 	// Enable/disable edit controls
@@ -298,7 +282,6 @@ void CTMCGROUTDIALOGView::OnGrparPointflag()
 
 void CTMCGROUTDIALOGView::OnGrparXinhz2() 
 {
-	// TODO: Add your control notification handler code here
 	UpdateData();
 
 	// Enable/disable edit controls

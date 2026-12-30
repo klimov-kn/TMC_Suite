@@ -65,7 +65,6 @@ void CTmcSoundMel1::DoDataExchange(CDataExchange* pDX)
 
 BEGIN_MESSAGE_MAP(CTmcSoundMel1, CPropertyPage)
 	//{{AFX_MSG_MAP(CTmcSoundMel1)
-		// NOTE: the ClassWizard will add message map macros here
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 

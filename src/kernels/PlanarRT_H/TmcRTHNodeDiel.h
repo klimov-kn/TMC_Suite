@@ -83,7 +83,7 @@ public:
 	BOOL IsInputBlock( void );
 	int GetBlockNumber( void ) { return nBlock; }
 	double GetWidthWaveg( void ) { return dWidthWaveg; }
-	/// @brief Среда сечения порта в том виде, в каком её считает схема, — для поправки рассогласования в TMCROS (дефект 190).
+	/// @brief Среда сечения порта в том виде, в каком её считает схема, — для поправки рассогласования в TMCROS.
 	///
 	/// Берётся у узлов сразу за плоскостью порта (внутрь области): по ним идёт волна порта.
 	/// @param[in]  prYNode  параметры узлов сетки после `SetDielInNodeList`
@@ -166,12 +166,12 @@ private:
 	CTmcLibError & SetRectMetal( CTmcRTH_BlockList * pcNextBlockList, CTmcRTH_IndanParam &cParam );
 	double SetInputAdmitance( double dFreq, double dDelta );
 	double SetAbsorberAdmitance( double dFreq, double dDelta );
-	/// @brief Р-1: пересчитывает нагрузку узлов поглотителя по среде, в которой стоит каждый узел.
+	/// @brief Пересчитывает нагрузку узлов поглотителя по среде, в которой стоит каждый узел.
 	///
 	/// По (7.54) диссертации набег alpha берётся из дисперсии той среды, где стоит граница: для узла с
 	/// шлейфом y (полный шлейф узла после `SetDielInNodeList`) нагрузка
 	/// `y0 = sin(acos((2 + |y|/2)*cos(a) - 1 - y/2))/sin(a)`, a = sqrt(2)*pi*Delta*f/c — так же, как у
-	/// входа по W (Д-5). Узлы в вакууме (y = 0) не трогаются: нагрузка та же, что раньше. Вызывается один
+	/// входа по W. Узлы в вакууме (y = 0) не трогаются: нагрузка та же, что раньше. Вызывается один
 	/// раз после сборки проводимостей, до передачи узлов на видеокарту. Только для блоков ABSORBER.
 	/// @param[in] cParam   параметры шага (частота, шаг сетки)
 	/// @param[in] prYNode  проводимости узлов сетки
@@ -182,7 +182,7 @@ private:
 	/// сохраняет прежнюю нагрузку и считается в `nAbsorberNoWave` (ядро выдаёт предупреждение).
 	/// @return Ошибка блока (как у прочих методов; сам пересчёт ошибок не выдаёт).
 	/// @see https://www.tamic.ru/docs/theory/boundaries.html#absorber
-public:	// R-1: called by CTmcRTHRectNode
+public:	// called by CTmcRTHRectNode
 	CTmcLibError &SetAbsorberLoadByMedium( CTmcRTH_IndanParam &cParam, _real *prYNode, int nStride, int nSlot, TmcIdx nNodes );
 	/// @brief Проверяет до расчёта, что у всех узлов ABSORBER и MAGNETIC допустимое соседство.
 	///
@@ -192,10 +192,10 @@ public:	// R-1: called by CTmcRTHRectNode
 	/// @param[in] nNodes   узлов в сетке
 	/// @return Ошибка блока.
 	CTmcLibError &CheckNodeTypes( int nX, TmcIdx nNodes );
-	/// @brief Р-1: число узлов поглотителя, у которых в их среде волна не распространяется (оставлена прежняя нагрузка).
+	/// @brief Число узлов поглотителя, у которых в их среде волна не распространяется (оставлена прежняя нагрузка).
 	/// @return Число таких узлов после `SetAbsorberLoadByMedium` (0 — у прочих блоков).
 	TmcIdx GetAbsorberNoWave( void ) { return nAbsorberNoWave; }
-	/// Р-1: узлы поглотителя без распространяющейся волны в их среде (считает `SetAbsorberLoadByMedium`).
+	/// узлы поглотителя без распространяющейся волны в их среде (считает `SetAbsorberLoadByMedium`).
 	TmcIdx nAbsorberNoWave;
 private:
 	double dY1_InputAdmitance;

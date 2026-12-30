@@ -1,4 +1,4 @@
-//  TmcShellKeys.h : the keys of the kernel (/Arb, /GPU ...) spoilt by Git Bash (дефект 193)
+//  TmcShellKeys.h : the keys of the kernel (/Arb, /GPU ...) spoilt by Git Bash
 //
 //  Git Bash (MSYS) takes a word that begins with "/" for a path and gives the program
 //  "C:/Program Files/Git/Arb" instead of "/Arb" (and "D:/" instead of "/d"). The kernel did not see the

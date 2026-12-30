@@ -39,7 +39,6 @@ END_MESSAGE_MAP()
 
 CTMCGROUTApp::CTMCGROUTApp()
 {
-	// TODO: add construction code here,
 	// Place all significant initialization in InitInstance
 }
 

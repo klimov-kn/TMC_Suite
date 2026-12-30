@@ -205,7 +205,7 @@ END_MESSAGE_MAP()
 /////////////////////////////////////////////////////////////////////////////
 // CDialogTtoS message handlers
 
-// S-47: pripisyvat papku dokumenta tolko k otnositelnomu imeni faila (ne k "C:\...", "\\server\...", "{...}")
+// приписывать папку документа только к относительному имени файла (не к "C:\...", "\\server\...", "{...}")
 static BOOL TmcTtoSIsRelative( const CString &cs )
 {
 	const char *p = (const char *)cs;
@@ -217,7 +217,6 @@ static BOOL TmcTtoSIsRelative( const CString &cs )
 
 INT_PTR CDialogTtoS::DoModal()
 {
-	// TODO: Add your specialized code here and/or call the base class
 
 	char ch[TMC_GROUT_MAXSTRING_BUF];
 	CString csBuf;
@@ -242,102 +241,102 @@ INT_PTR CDialogTtoS::DoModal()
 			i = 0;
 		};
 	};
-	if( ( m_SFileName_1.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_1 ) )	// S-47
+	if( ( m_SFileName_1.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_1 ) )
 	{
 		csBuf.Format("%s\\%s", ch, m_SFileName_1);
 		m_SFileName_1 = csBuf;
 	};
-	if( ( m_SFileName_2.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_2 ) )	// S-47
+	if( ( m_SFileName_2.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_2 ) )
 	{
 		csBuf.Format("%s\\%s", ch, m_SFileName_2);
 		m_SFileName_2 = csBuf;
 	};
-	if( ( m_SFileName_3.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_3 ) )	// S-47
+	if( ( m_SFileName_3.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_3 ) )
 	{
 		csBuf.Format("%s\\%s", ch, m_SFileName_3);
 		m_SFileName_3 = csBuf;
 	};
-	if( ( m_SFileName_4.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_4 ) )	// S-47
+	if( ( m_SFileName_4.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_4 ) )
 	{
 		csBuf.Format("%s\\%s", ch, m_SFileName_4);
 		m_SFileName_4 = csBuf;
 	};
-	if( ( m_SFileName_5.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_5 ) )	// S-47
+	if( ( m_SFileName_5.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_5 ) )
 	{
 		csBuf.Format("%s\\%s", ch, m_SFileName_5);
 		m_SFileName_5 = csBuf;
 	};
-	if( ( m_SFileName_6.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_6 ) )	// S-47
+	if( ( m_SFileName_6.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_6 ) )
 	{
 		csBuf.Format("%s\\%s", ch, m_SFileName_6);
 		m_SFileName_6 = csBuf;
 	};
-	if( ( m_SFileName_7.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_7 ) )	// S-47
+	if( ( m_SFileName_7.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_7 ) )
 	{
 		csBuf.Format("%s\\%s", ch, m_SFileName_7);
 		m_SFileName_7 = csBuf;
 	};
-	if( ( m_SFileName_8.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_8 ) )	// S-47
+	if( ( m_SFileName_8.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_8 ) )
 	{
 		csBuf.Format("%s\\%s", ch, m_SFileName_8);
 		m_SFileName_8 = csBuf;
 	};
-	if( ( m_SFileName_9.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_9 ) )	// S-47
+	if( ( m_SFileName_9.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_9 ) )
 	{
 		csBuf.Format("%s\\%s", ch, m_SFileName_9);
 		m_SFileName_9 = csBuf;
 	};
-	if( ( m_SFileName_10.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_10 ) )	// S-47
+	if( ( m_SFileName_10.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_10 ) )
 	{
 		csBuf.Format("%s\\%s", ch, m_SFileName_10);
 		m_SFileName_10 = csBuf;
 	};
-	if( ( m_SFileName_11.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_11 ) )	// S-47
+	if( ( m_SFileName_11.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_11 ) )
 	{
 		csBuf.Format("%s\\%s", ch, m_SFileName_11);
 		m_SFileName_11 = csBuf;
 	};
-	if( ( m_SFileName_12.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_12 ) )	// S-47
+	if( ( m_SFileName_12.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_12 ) )
 	{
 		csBuf.Format("%s\\%s", ch, m_SFileName_12);
 		m_SFileName_12 = csBuf;
 	};
-	if( ( m_SFileName_13.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_13 ) )	// S-47
+	if( ( m_SFileName_13.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_13 ) )
 	{
 		csBuf.Format("%s\\%s", ch, m_SFileName_13);
 		m_SFileName_13 = csBuf;
 	};
-	if( ( m_SFileName_14.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_14 ) )	// S-47
+	if( ( m_SFileName_14.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_14 ) )
 	{
 		csBuf.Format("%s\\%s", ch, m_SFileName_14);
 		m_SFileName_14 = csBuf;
 	};
-	if( ( m_SFileName_15.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_15 ) )	// S-47
+	if( ( m_SFileName_15.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_15 ) )
 	{
 		csBuf.Format("%s\\%s", ch, m_SFileName_15);
 		m_SFileName_15 = csBuf;
 	};
-	if( ( m_SFileName_16.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_16 ) )	// S-47
+	if( ( m_SFileName_16.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_16 ) )
 	{
 		csBuf.Format("%s\\%s", ch, m_SFileName_16);
 		m_SFileName_16 = csBuf;
 	};
-	if( ( m_SFileName_17.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_17 ) )	// S-47
+	if( ( m_SFileName_17.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_17 ) )
 	{
 		csBuf.Format("%s\\%s", ch, m_SFileName_17);
 		m_SFileName_17 = csBuf;
 	};
-	if( ( m_SFileName_18.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_18 ) )	// S-47
+	if( ( m_SFileName_18.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_18 ) )
 	{
 		csBuf.Format("%s\\%s", ch, m_SFileName_18);
 		m_SFileName_18 = csBuf;
 	};
-	if( ( m_SFileName_19.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_19 ) )	// S-47
+	if( ( m_SFileName_19.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_19 ) )
 	{
 		csBuf.Format("%s\\%s", ch, m_SFileName_19);
 		m_SFileName_19 = csBuf;
 	};
-	if( ( m_SFileName_20.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_20 ) )	// S-47
+	if( ( m_SFileName_20.GetLength() != 0 )&&TmcTtoSIsRelative( m_SFileName_20 ) )
 	{
 		csBuf.Format("%s\\%s", ch, m_SFileName_20);
 		m_SFileName_20 = csBuf;
@@ -348,7 +347,6 @@ INT_PTR CDialogTtoS::DoModal()
 
 void CDialogTtoS::OnChangeSfilename() 
 {
-	// TODO: Add your control notification handler code here
 	UpdateData(TRUE);
 	char ch[TMC_GROUT_MAXSTRING_BUF];
 	CString csBuf;
@@ -377,7 +375,6 @@ void CDialogTtoS::OnChangeSfilename()
 
 void CDialogTtoS::OnAddCharacteristics() 
 {
-	// TODO: Add your control notification handler code here
 	UpdateData(TRUE);
 	char ch[TMC_GROUT_MAXSTRING_BUF];
 	CString csBuf;
@@ -527,7 +524,6 @@ void CDialogTtoS::OnAddCharacteristics()
 
 void CDialogTtoS::OnExportFillxvalue() 
 {
-	// TODO: Add your control notification handler code here
 	UpdateData(TRUE);
 	
 	double dx = m_dXmin;
@@ -579,7 +575,6 @@ void CDialogTtoS::OnExportFillxvalue()
 
 void CDialogTtoS::OnExportCharacteristics() 
 {
-	// TODO: Add your control notification handler code here
 	UpdateData(TRUE);
 
 	CTmcTtoS cTtoS;
@@ -728,24 +723,22 @@ void CDialogTtoS::OnExportCharacteristics()
 }
 
 
-static CString g_csTtoSWarning;	// B-22: the last warning of the wideband conversion
+static CString g_csTtoSWarning;	// the last warning of the wideband conversion
 
 void CDialogTtoS::OnOK() 
 {
-	// TODO: Add extra validation here
 
-	m_bLastError = FALSE;	// S-47
-	g_csTtoSWarning.Format("");	// B-22
+	m_bLastError = FALSE;
+	g_csTtoSWarning.Format("");
 	OnExportCharacteristics();
-	if( m_bLastError ) return;	// S-47: oshibka eksporta - dialog ne zakryvaetsya, tekst oshibki viden
-	if( g_csTtoSWarning.GetLength() > 0 ) AfxMessageBox( g_csTtoSWarning );	// B-22: the S-matrix is written, but
+	if( m_bLastError ) return;	// ошибка экспорта — диалог не закрывается, текст ошибки виден
+	if( g_csTtoSWarning.GetLength() > 0 ) AfxMessageBox( g_csTtoSWarning );	// the S-matrix is written, but
 
 	CDialog::OnOK();
 }
 
 void CDialogTtoS::OnChangeSfiledelet() 
 {
-	// TODO: Add your control notification handler code here
 	UpdateData(TRUE);
 	
 	remove(m_SFileName);
@@ -769,7 +762,7 @@ void CDialogTtoS::ConvertOne( CString csTFile, double dXValue )
 		cWide.Process( csTFile, m_SFileName, m_dTmin*dTUnit, m_dTmax*dTUnit );
 		m_csError = cWide.GetErrorMessage();
 		m_bLastError = cWide.IsError();
-		if( ( !m_bLastError )&&( cWide.GetWarningMessage().GetLength() > 0 ) )	// B-22
+		if( ( !m_bLastError )&&( cWide.GetWarningMessage().GetLength() > 0 ) )
 		{
 			m_csError.Format( "S-matrix is written. WARNING: %s", (LPCSTR)cWide.GetWarningMessage() );
 			g_csTtoSWarning = m_csError;
@@ -781,7 +774,7 @@ void CDialogTtoS::ConvertOne( CString csTFile, double dXValue )
 	cTtoS.TtoS( csTFile, m_SFileName, m_dTmin*dTUnit, m_dTmax*dTUnit, dXValue );
 	m_csError = cTtoS.GetErrorMessage();
 	m_bLastError = cTtoS.IsError();
-	if( ( !m_bLastError )&&( cTtoS.GetWarningMessage().GetLength() > 0 ) )	// B-3.3: zero pairs in the window
+	if( ( !m_bLastError )&&( cTtoS.GetWarningMessage().GetLength() > 0 ) )	// zero pairs in the window
 	{
 		m_csError.Format( "S-matrix is written. WARNING: %s", (LPCSTR)cTtoS.GetWarningMessage() );
 		g_csTtoSWarning = m_csError;

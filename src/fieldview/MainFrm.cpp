@@ -42,7 +42,6 @@ static UINT indicators[] =
 
 CMainFrame::CMainFrame()
 {
-	// TODO: add member initialization code here
 	
 }
 
@@ -71,7 +70,6 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 		return -1;      // fail to create
 	}
 
-	// TODO: Delete these three lines if you don't want the toolbar to
 	//  be dockable
 	m_wndToolBar.EnableDocking(CBRS_ALIGN_ANY);
 	EnableDocking(CBRS_ALIGN_ANY);
@@ -84,7 +82,6 @@ BOOL CMainFrame::PreCreateWindow(CREATESTRUCT& cs)
 {
 	if( !CMDIFrameWnd::PreCreateWindow(cs) )
 		return FALSE;
-	// TODO: Modify the Window class or styles here by modifying
 	//  the CREATESTRUCT cs
 
 	cs.style = WS_OVERLAPPED | WS_CAPTION | FWS_ADDTOTITLE
@@ -116,7 +113,6 @@ void CMainFrame::Dump(CDumpContext& dc) const
 
 void CMainFrame::OnDestroy() 
 {
-	// TODO: Add your message handler code here
 	WINDOWPLACEMENT sWndPl;
 	sWndPl.length = sizeof( WINDOWPLACEMENT );
 	if( GetWindowPlacement( &sWndPl ) )

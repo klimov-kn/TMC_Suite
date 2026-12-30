@@ -36,13 +36,13 @@ public:
 	void Save(CString csSFileName1, double dFreq1);
 	void Save( CString csSFileName1 );
 	CString & GetErrorMessage( void );
-	/// @brief Ѕ-3.3: возвращает предупреждение последнего `MakeSmatrix` (пуста€ строка Ч предупреждений нет).
+	/// @brief ¬озвращает предупреждение последнего `MakeSmatrix` (пуста€ строка Ч предупреждений нет).
 	///
 	/// ѕредупреждение выдаЄтс€, если в окно попали пары отсчЄтов, у которых оба значени€ равны 0
 	/// (волна до входа ещЄ не дошла): они вход€т в среднее как ноль и занижают |S|. ”среднение при этом
-	/// не мен€етс€ Ч окно выбирает пользователь (ответ автора 29.10.2026).
+	/// не мен€етс€ Ч окно выбирает пользователь.
 	/// @return —сылка на строку объекта.
-	CString & GetWarningMessage( void ) { return csWarning; }	// B-3.3
+	CString & GetWarningMessage( void ) { return csWarning; }
 	void ReadTFile( CString csTFile, double dTmin1, double dTmax1 );
 	BOOL IsError( void );
 	virtual ~CTmcSMatrix();
@@ -78,8 +78,8 @@ private:
 	double * pdTsignal;
 	double * pdTime;
 	CString csError;
-	/// Ѕ-3.3: предупреждение о нулевых парах отсчЄтов в окне; пуста€ строка Ч нет.
-	CString csWarning;	// B-3.3
+	/// предупреждение о нулевых парах отсчЄтов в окне; пуста€ строка Ч нет.
+	CString csWarning;
 	CString csTFileName;
 	double dTmin;
 	double dTmax;

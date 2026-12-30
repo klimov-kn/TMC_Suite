@@ -21,9 +21,9 @@
 #include <TmcIdealGpu.h>
 #include <algorithm>
 
-// below this number of nodes /GPU stays on the CPU (measured, see research/gpu); TMC_GPU_MIN_NODES overrides
+// below this number of nodes /GPU stays on the CPU; TMC_GPU_MIN_NODES overrides
 #ifndef TMC_GPU_H_MIN_NODES
-#define TMC_GPU_H_MIN_NODES	150000	// RTX 5070 Ti, 22.10.2026: GPU wins from 90..160 thousand nodes (threshold.csv)
+#define TMC_GPU_H_MIN_NODES	150000	// RTX 5070 Ti: GPU wins from 90..160 thousand nodes
 #endif
 
 static const char *g_szTmcGpuHSrc =
@@ -123,7 +123,7 @@ public:
 	bool IsOn( void ) { return bOn; }
 
 	// /GPU, /GPU:n (a separate word, not inside "quotes") or TMC_GPU=1..n+1
-	// T-13: /CPU (a separate word, not inside "quotes") - the card is not used, whatever /GPU or TMC_GPU say
+	// /CPU (a separate word, not inside "quotes") - the card is not used, whatever /GPU or TMC_GPU say
 	static bool IsCpuKey( void )
 	{
 		const char *c = GetCommandLineA();
@@ -144,7 +144,7 @@ public:
 	static bool IsRequested( int *pnDev )
 	{
 		*pnDev = 0;
-		if( IsCpuKey() ) return false;	// T-13: /CPU is stronger than /GPU
+		if( IsCpuKey() ) return false;	// /CPU is stronger than /GPU
 		const char *psz = getenv( "TMC_GPU" );
 		if( ( psz != NULL )&&( atoi( psz ) > 0 ) ) { *pnDev = atoi( psz ) - 1; return true; }
 		const char *c = GetCommandLineA();
@@ -172,7 +172,7 @@ public:
 		Release();
 		csError = "";
 		int nDev = 0;
-		if( !IsRequested( &nDev ) ) { csInfo = IsCpuKey() ? "CPU (key /CPU)" : "CPU"; return false; }	// T-13
+		if( !IsRequested( &nDev ) ) { csInfo = IsCpuKey() ? "CPU (key /CPU)" : "CPU"; return false; }
 #ifndef _WIN64
 		csInfo = "CPU (GPU needs the win64 build)";
 		return false;
@@ -193,7 +193,7 @@ public:
 		std::vector<TmcOclDevice> v = TmcOclListGpus( ocl ), vd;
 		for( size_t k = 0; k < v.size(); k++ ) if( v[k].bFP64 ) vd.push_back( v[k] );
 		if( vd.empty() ) { csInfo = "CPU (GPU requested, but no card with double precision)"; return false; }
-		if( ( nDev < 0 )||( nDev >= (int)vd.size() ) )	// T-12: not the card 0 silently
+		if( ( nDev < 0 )||( nDev >= (int)vd.size() ) )	// not the card 0 silently
 		{
 			csInfo.Format( "CPU (GPU card %d not found: %d card(s) with double precision, numbered from 0)", nDev, (int)vd.size() );
 			return false;
@@ -245,7 +245,7 @@ public:
 		nPort = (TmcIdx)vPort.size();
 
 		// memory
-		double dNeed = 32.0*nN + 28.0*vIdx.size() + 24.0*nPort + TmcIdealGpu::Need( cIdeal );	// J-4: 28 bytes per block node (old: 20)
+		double dNeed = 32.0*nN + 28.0*vIdx.size() + 24.0*nPort + TmcIdealGpu::Need( cIdeal );	// 28 bytes per block node
 		if( 8.0*nN > (double)dev.nMaxAlloc || dNeed > 0.92*dev.nGlobalMem )
 		{
 			csInfo.Format( "CPU (the grid needs %.2f GB, card %s has %.2f GB)", dNeed/1073741824.0, dev.sName.c_str(), dev.nGlobalMem/1073741824.0 );
@@ -262,7 +262,7 @@ public:
 			if( e == CL_SUCCESS ) prg = ocl.clCreateProgramWithSource( ctx, 1, &g_szTmcGpuHSrc, NULL, &e );
 			if( e == CL_SUCCESS ) e = ocl.clBuildProgram( prg, 1, &dev.idDevice, "", NULL, NULL );
 			if( e != CL_SUCCESS ) { csInfo.Format( "CPU (OpenCL start on %s failed: %s)", dev.sName.c_str(), TmcOclErr( e ) ); ReleaseAll(); return false; }
-			// J-4: every clCreateKernel is checked (old: the result was not checked, a NULL kernel ran on)
+			// every clCreateKernel is checked
 			cl_int eK[6];
 			kPass = ocl.clCreateKernel( prg, "hpass", &eK[0] );
 			kMetal = ocl.clCreateKernel( prg, "hmetal", &eK[1] );
@@ -495,7 +495,7 @@ private:
 	{
 		cl_int e;
 		cl_mem m = ocl.clCreateBuffer( ctx, CL_MEM_READ_WRITE | ( pInit ? CL_MEM_COPY_HOST_PTR : 0 ), nBytes ? nBytes : 8, (void *)pInit, &e );
-		if( e != CL_SUCCESS ) { if( csError.IsEmpty() ) csError.Format( "buffer of %.2f GB: %s", nBytes/1073741824.0, TmcOclErr( e ) ); return NULL; }	// J-4: the first error is kept (as in X)
+		if( e != CL_SUCCESS ) { if( csError.IsEmpty() ) csError.Format( "buffer of %.2f GB: %s", nBytes/1073741824.0, TmcOclErr( e ) ); return NULL; }	// the first error is kept (as in X)
 		return m;
 	}
 

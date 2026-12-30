@@ -56,7 +56,6 @@ END_MESSAGE_MAP()
 
 void CTmcASetColor::OnColorLevelAutoSet() 
 {
-	// TODO: Add your control notification handler code here
 	UpdateData();
 	int n1, n2, n, i;
 	int n_r, n_g, n_b;
@@ -101,7 +100,6 @@ void CTmcASetColor::OnColorLevelAutoSet()
 
 void CTmcASetColor::OnColorLevelAutoSet2() 
 {
-	// TODO: Add your control notification handler code here
 	UpdateData();
 	int n1, n2, n, i;
 	int n_r, n_g, n_b;
@@ -151,7 +149,6 @@ void CTmcASetColor::OnColorLevelAutoSet2()
 
 void CTmcASetColor::OnColorLevelAutoSet3() 
 {
-	// TODO: Add your control notification handler code here
 	UpdateData();
 	int n1, n2, n, i;
 	int n_r, n_g, n_b;
@@ -201,7 +198,6 @@ void CTmcASetColor::OnColorLevelAutoSet3()
 
 void CTmcASetColor::OnDefaultOk() 
 {
-	// TODO: Add your control notification handler code here
 	if( pc20Color != NULL )
 	{
 		int i;
@@ -216,7 +212,6 @@ void CTmcASetColor::OnDefaultOk()
 
 void CTmcASetColor::OnDefaultTrxyzAngxyz() 
 {
-	// TODO: Add your control notification handler code here
 	CDialog::OnCancel();
 	return;
 }
@@ -225,7 +220,6 @@ void CTmcASetColor::OnPaint()
 {
 	CPaintDC dc(this); // device context for painting
 	
-	// TODO: Add your message handler code here
 	CRect rectClient( 0, 0, 2*nPixel, nPixel);
 	int i, ii, nX = 4*nPixel, nY = nPixel/4;
 
@@ -567,7 +561,6 @@ void CTmcASetColor::OnPaint()
 
 int CTmcASetColor::DoModal(COLORREF *c20Color1) 
 {
-	// TODO: Add your specialized code here and/or call the base class
 	if( c20Color1 == NULL )	 return 0;
 	pc20Color = c20Color1;
 	int i;
@@ -582,7 +575,6 @@ int CTmcASetColor::DoModal(COLORREF *c20Color1)
 
 void CTmcASetColor::OnColorLevelChange() 
 {
-	// TODO: Add your control notification handler code here
 	UpdateData();
 	ChangeColorLevel( m_Color1 );
 	return;
@@ -590,7 +582,6 @@ void CTmcASetColor::OnColorLevelChange()
 
 void CTmcASetColor::OnColorLevelChange2() 
 {
-	// TODO: Add your control notification handler code here
 	UpdateData();
 	ChangeColorLevel( m_Color2 );
 	return;
@@ -613,7 +604,6 @@ void CTmcASetColor::ChangeColorLevel(int n)
 
 void CTmcASetColor::OnColorLevelAutoSet4() 
 {
-	// TODO: Add your control notification handler code here
 	UpdateData();
 	int n1, n2, n, i;
 	int n_r, n_g, n_b;

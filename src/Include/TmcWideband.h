@@ -58,7 +58,7 @@ public:
 
 	BOOL IsError( void );
 	CString & GetErrorMessage( void );
-	CString & GetWarningMessage( void );	// B-22: "" - no warning
+	CString & GetWarningMessage( void );	// "" - no warning
 	int GetFreqNumber( void ) { return nFreq; }
 	BOOL IsContinuous( void ) { return bContinuous; }
 
@@ -80,7 +80,7 @@ private:
 	void ReadHeader( void );
 	void ReadSignals( void );
 	void DetectSignalKind( void );
-	void ApplyWindow( void );		// B-22: the window Tmin...Tmax, the tail of a pulse
+	void ApplyWindow( void );		// the window Tmin...Tmax, the tail of a pulse
 	void FindFrequencies( void );
 	void MakeAndSave( void );
 
@@ -93,9 +93,9 @@ private:
 	void Integrate( double *pdX, double dF, double *pdRe, double *pdIm );
 
 	/// @note Только волноводная волна в вакууме. Порт плоской волны, с параметром W или в среде считает
-	///       `PortTransfer` (дефект 190, 17.12.2026); до этого поправка и для них бралась по вакуумной формуле (Б-22 (1)).
+	///       `PortTransfer`; до этого поправка и для них бралась по вакуумной формуле.
 	double PortGamma( double dF, int nPort );
-	/// @brief Пересчёт волн порта со средой, плоской волной или ненулевым W: `A = t11*A' + t12*B'`, `B = t21*A' + t22*B'` (дефект 190).
+	/// @brief Пересчёт волн порта со средой, плоской волной или ненулевым W: `A = t11*A' + t12*B'`, `B = t21*A' + t22*B'`.
 	/// `A'`, `B'` — волны, записанные ядром, `A`, `B` — истинные. Проводимость волны порта
 	/// `y0 = sin(alpha)/sin(theta)` считается по среде узлов за портом (у подмагниченной плазмы — по (7.40)),
 	/// нагрузка `y1` — по W порта на частоте `FREQ`, как в ядре. Разность ветвей среды узла порта и
@@ -115,7 +115,7 @@ private:
 	CString csSFileName;
 	CString csError;
 	BOOL bIsError;
-	CString csWarning;		// B-22
+	CString csWarning;
 
 	BOOL bWideband;
 	BOOL bContinuous;		// TRUE: multi-tone that never stops; FALSE: pulse
@@ -131,7 +131,7 @@ private:
 
 	int nFreqNamed;			// how many frequencies the signal file named
 	int nFreq;
-	std::vector<double> dFreq;	// AN-11: any number, not 99
+	std::vector<double> dFreq;	// any number, not 99
 
 	//  port data from the header
 	int nPort;

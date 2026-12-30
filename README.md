@@ -16,7 +16,7 @@ C++ · MFC · OpenGL · Windows (32/64-bit)
 
 ## Overview
 
-**TMC Suite** is an authorial scientific software package by **K. N. Klimov** for electrodynamic
+**TMC Suite** is a scientific software package for electrodynamic
 computation and visualization of planar structures (H-polarization and X-mode). It computes
 scattering matrices, radiation (directional) patterns, time-domain signals and electromagnetic
 fields, and provides interactive OpenGL/MFC viewers to explore the results.
@@ -62,7 +62,7 @@ sources, frequency sweeps and output requests.
 
 What appeared in the Qt 6 versions 5.1 and 5.2, without TPL Designer (see [`CHANGELOG.md`](CHANGELOG.md)):
 
-- **A set of frequencies in one run:** the port is matched at every tone at once (multiplexer port of K. N. Klimov) and turns on by itself;
+- **A set of frequencies in one run:** the port is matched at every tone at once (multiplexer port) and turns on by itself;
 - **ideal absorber** `ABSORBER_IDEAL`: the edge of the domain does not reflect at any angle;
 - **field sensors** `SENSOR`, `SENSOR_ARC`, `SENSOR_LINE` in the task, `.sns` files;
 - **all errors of a task at once**, with an explanation and the line of the task: *View → Errors…*;
@@ -148,11 +148,9 @@ Documentation (in Russian) — user manuals, the `.tpl` language reference, the 
 the build guide — is published on the project website [www.tamic.ru](https://www.tamic.ru).
 Comments in the source code link to the corresponding pages of the website.
 
-## Author & links
+## Links
 
-- **Author:** K. N. Klimov
 - **Website:** [www.tamic.ru](https://www.tamic.ru)
-- Social links are provided on the author's profile.
 
 ## License
 
@@ -175,7 +173,7 @@ C++ · MFC · OpenGL · Windows (32/64 бита)
 
 ## О проекте
 
-**TMC Suite** — авторская научная разработка **К. Н. Климова** для электродинамических расчётов и
+**TMC Suite** — научный пакет для электродинамических расчётов и
 визуализации планарных структур (H-поляризация и X-мода). Пакет вычисляет матрицы рассеяния,
 диаграммы направленности, временные сигналы и электромагнитные поля, а также предоставляет
 интерактивные вьюверы на OpenGL/MFC для просмотра результатов.
@@ -221,7 +219,7 @@ C++ · MFC · OpenGL · Windows (32/64 бита)
 
 То, что появилось в версиях 5.1 и 5.2 на Qt 6, без TPL Designer (см. [`CHANGELOG.md`](CHANGELOG.md)):
 
-- **набор частот за один расчёт:** порт согласован на каждом тоне сразу (порт-мультиплексор К. Н. Климова) и включается сам;
+- **набор частот за один расчёт:** порт согласован на каждом тоне сразу (порт-мультиплексор) и включается сам;
 - **идеальный поглотитель** `ABSORBER_IDEAL`: край области не отражает ни под каким углом;
 - **датчики поля** `SENSOR`, `SENSOR_ARC`, `SENSOR_LINE` в задании, файлы `.sns`;
 - **все ошибки задания сразу**, с пояснением и строкой задания: *View → Errors…*;
@@ -308,11 +306,9 @@ Windows-версии, скомпилированные другим компил
 и инструкция по сборке — публикуется на сайте проекта [www.tamic.ru](https://www.tamic.ru).
 Комментарии в исходном коде ссылаются на соответствующие страницы сайта.
 
-## Автор и ссылки
+## Ссылки
 
-- **Автор:** К. Н. Климов
 - **Сайт:** [www.tamic.ru](https://www.tamic.ru)
-- Ссылки на соцсети указаны в профиле автора.
 
 ## Лицензия
 

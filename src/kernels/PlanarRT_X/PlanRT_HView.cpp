@@ -91,7 +91,6 @@ END_MESSAGE_MAP()
 
 CPlanRT_HView::CPlanRT_HView():cSoundDialog("Sound Effects")
 {
-	// TODO: add construction code here
 //	cSoundDialog("Sound Effects");
 	bIsReadData = FALSE;
 	scBackgoundColor= RGB(   0, 0, 0); // backgound color;
@@ -108,7 +107,6 @@ CPlanRT_HView::~CPlanRT_HView()
 
 BOOL CPlanRT_HView::PreCreateWindow(CREATESTRUCT& cs)
 {
-	// TODO: Modify the Window class or styles here by modifying
 	//  the CREATESTRUCT cs
 
 	return CScrollView::PreCreateWindow(cs);
@@ -120,7 +118,6 @@ BOOL CPlanRT_HView::PreCreateWindow(CREATESTRUCT& cs)
 void CPlanRT_HView::OnDraw(CDC* pDC)
 {
 	OnDrawBackground( pDC );
-	// TODO: add draw code for native data here
 }
 
 void CPlanRT_HView::OnInitialUpdate()
@@ -132,7 +129,6 @@ void CPlanRT_HView::OnInitialUpdate()
 	
 	SetScrollSizes(TMC_VIEW_SIZEMODE, sizeTotal, sizePage, sizeLine);
 	
-	// TODO: calculate the total size of this view
 
 
 
@@ -251,12 +247,10 @@ BOOL CPlanRT_HView::OnPreparePrinting(CPrintInfo* pInfo)
 
 void CPlanRT_HView::OnBeginPrinting(CDC* /*pDC*/, CPrintInfo* /*pInfo*/)
 {
-	// TODO: add extra initialization before printing
 }
 
 void CPlanRT_HView::OnEndPrinting(CDC* /*pDC*/, CPrintInfo* /*pInfo*/)
 {
-	// TODO: add cleanup after printing
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -285,7 +279,6 @@ CPlanRT_HDoc* CPlanRT_HView::GetDocument() // non-debug version is inline
 
 void CPlanRT_HView::OnEditEdit() 
 {
-	// TODO: Add your command handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	CString szEditorName;
@@ -302,7 +295,6 @@ void CPlanRT_HView::OnEditEdit()
 
 void CPlanRT_HView::OnConfigEditor() 
 {
-	// TODO: Add your command handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	CFileDialog	cFileDialogEditor(TRUE);
@@ -449,7 +441,6 @@ void CPlanRT_HView::OnRunRestartstep()
 
 void CPlanRT_HView::OnRunStartstep() 
 {
-	// TODO: Add your command handler code here
 	if(	bIsReadData ) return;
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
@@ -476,7 +467,6 @@ void CPlanRT_HView::OnRunStartstep()
 
 void CPlanRT_HView::OnRunAll() 
 {
-	// TODO: Add your command handler code here
 	if(	bIsReadData ) return;
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
@@ -490,7 +480,7 @@ void CPlanRT_HView::OnRunAll()
 	if( pThread == NULL )
 	{
 		PutTrace( "Can't open thread for read data" );
-		bIsReadData = FALSE;	// J-2: as in OnRunStep (old: not reset - every next Run was ignored)
+		bIsReadData = FALSE;	// as in OnRunStep
 		return;
 	};
 	pDoc->SetRunThreadHandle( pThread->m_hThread );
@@ -505,12 +495,11 @@ void CPlanRT_HView::OnRunAll()
 void CPlanRT_HView::OnViewStatistics() 
 {
 	CString csBuf;
-	// TODO: Add your command handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	CTmcDialogStatistics cDlg;
 
-	if( pDoc->IsRun() )	// N-9: the dialog writes into the data of the running step
+	if( pDoc->IsRun() )	// the dialog writes into the data of the running step
 	{
 		AfxMessageBox( "Statistics is shown when the calculation is stopped or finished." );
 		return;
@@ -552,7 +541,6 @@ void CPlanRT_HView::OnViewStatistics()
 
 void CPlanRT_HView::OnFileSaveAs() 
 {
-	// TODO: Add your command handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	CFileDialog dlg( FALSE, "tpl", "*.tpl");
@@ -603,7 +591,6 @@ void CPlanRT_HView::OnRunStop()
 void CPlanRT_HView::OnDestroy() 
 {
 	CScrollView::OnDestroy();	
-	// TODO: Add your message handler code here	
 }
 
 void CPlanRT_HView::OnDrawBackground(CDC* pDC)
@@ -620,7 +607,6 @@ void CPlanRT_HView::OnDrawBackground(CDC* pDC)
 
 void CPlanRT_HView::OnConfigColorBackGround() 
 {
-	// TODO: Add your command handler code here
 	CColorDialog dlg;
 	
 	dlg.m_cc.rgbResult = scBackgoundColor;
@@ -654,7 +640,7 @@ void CPlanRT_HView::OnConfigFormatOutputDataFile()
 		SetdInpFormat( cDlg.m_csdInp );
 		SetdOutFormat( cDlg.m_csdOut );
 		SetdFieldOutFormat( cDlg.m_csdOutField );
-		if( ( strcmp( cDlg.m_csnT, GetnTFormat() ) != 0 )||( strcmp( cDlg.m_csdTcurrent, GetdTcurrentFormat() ) != 0 )||	// T-4
+		if( ( strcmp( cDlg.m_csnT, GetnTFormat() ) != 0 )||( strcmp( cDlg.m_csdTcurrent, GetdTcurrentFormat() ) != 0 )||
 			( strcmp( cDlg.m_csnBlock, GetnBFormat() ) != 0 )||( strcmp( cDlg.m_csdInp, GetdInpFormat() ) != 0 )||
 			( strcmp( cDlg.m_csdOut, GetdOutFormat() ) != 0 )||( strcmp( cDlg.m_csdOutField, GetdFieldOutFormat() ) != 0 ) )
 			AfxMessageBox( "A format is not valid and is replaced by the default.\nA format must have one conversion: d (i, u, x, o) for a number, g (e, f) for a value, width and precision of at most 2 digits." );
@@ -673,7 +659,6 @@ void CPlanRT_HView::OnConfigFormatOutputDataFile()
 
 void CPlanRT_HView::OnConfigViewerOutputsignal() 
 {
-	// TODO: Add your command handler code here	
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	CFileDialog	cFileDialog( TRUE, "exe", "*.exe", OFN_ENABLESIZING, "Output Signal Viewer (TMCROS.exe)");
@@ -689,7 +674,6 @@ void CPlanRT_HView::OnConfigViewerOutputsignal()
 
 void CPlanRT_HView::OnViewOutput() 
 {
-	// TODO: Add your command handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	if( !pDoc->RunViewer() ) 
@@ -704,7 +688,6 @@ void CPlanRT_HView::OnViewOutput()
 
 void CPlanRT_HView::OnViewField() 
 {
-	// TODO: Add your command handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	pDoc->OnOffFieldOutput();
@@ -714,7 +697,6 @@ void CPlanRT_HView::OnViewField()
 
 void CPlanRT_HView::OnViewField1() 
 {
-	// TODO: Add your command handler code here	
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	if( !pDoc->RunViewerField() ) 
@@ -729,7 +711,6 @@ void CPlanRT_HView::OnViewField1()
 
 void CPlanRT_HView::OnConfigViewerField() 
 {
-	// TODO: Add your command handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	CFileDialog	cFileDialog( TRUE, "exe", "*.exe", OFN_ENABLESIZING, "Field Viewer (FldView.exe)");
@@ -745,7 +726,6 @@ void CPlanRT_HView::OnConfigViewerField()
 
 void CPlanRT_HView::OnConfigSinchronization() 
 {
-	// TODO: Add your command handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	pDoc->OnOffSinchronizationFieldOutput();
@@ -755,7 +735,6 @@ void CPlanRT_HView::OnConfigSinchronization()
 
 void CPlanRT_HView::OnConfigSound() 
 {
-	// TODO: Add your command handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	pDoc->OnOffSoundEffects();
@@ -765,7 +744,6 @@ void CPlanRT_HView::OnConfigSound()
 
 void CPlanRT_HView::OnConfigSoundMelody() 
 {
-	// TODO: Add your command handler code here
 	
 	int pnNote1[12], pnNote2[12];
 	
@@ -836,7 +814,6 @@ void CPlanRT_HView::OnConfigSoundMelody()
 
 BOOL CPlanRT_HView::DestroyWindow() 
 {
-	// TODO: Add your specialized code here and/or call the base class
 	
 	OnRunStop();
 
@@ -845,7 +822,6 @@ BOOL CPlanRT_HView::DestroyWindow()
 
 void CPlanRT_HView::OnViewTopology() 
 {
-	// TODO: Add your command handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	// defect 205: during the calculation only the flag is switched here, the file is written by the calculation thread
@@ -856,7 +832,6 @@ void CPlanRT_HView::OnViewTopology()
 
 void CPlanRT_HView::OnUpdateConfigSinchronization(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	pCmdUI->SetCheck( pDoc->GetSinchronizationFieldOutput() );
@@ -866,7 +841,6 @@ void CPlanRT_HView::OnUpdateConfigSinchronization(CCmdUI* pCmdUI)
 
 void CPlanRT_HView::OnUpdateViewField(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	pCmdUI->SetCheck( pDoc->GetFieldFlag() );
@@ -875,7 +849,6 @@ void CPlanRT_HView::OnUpdateViewField(CCmdUI* pCmdUI)
 
 void CPlanRT_HView::OnUpdateConfigSound(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	pCmdUI->SetCheck( pDoc->GetSoundEffect() );
@@ -884,7 +857,6 @@ void CPlanRT_HView::OnUpdateConfigSound(CCmdUI* pCmdUI)
 
 void CPlanRT_HView::OnUpdateViewTopology(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	pCmdUI->SetCheck( pDoc->GetTopologyFlag() );
@@ -893,7 +865,6 @@ void CPlanRT_HView::OnUpdateViewTopology(CCmdUI* pCmdUI)
 
 void CPlanRT_HView::OnUpdateViewField1(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	pCmdUI->Enable(pDoc->GetFieldFlag()&&pDoc->GetTopologyFlag());
@@ -902,7 +873,6 @@ void CPlanRT_HView::OnUpdateViewField1(CCmdUI* pCmdUI)
 
 void CPlanRT_HView::OnUpdateRunRun(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	pCmdUI->Enable( (!pDoc->IsReadData())&&(!pDoc->IsRun()) );
@@ -911,7 +881,6 @@ void CPlanRT_HView::OnUpdateRunRun(CCmdUI* pCmdUI)
 
 void CPlanRT_HView::OnUpdateRunRestartall(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	pCmdUI->Enable( (!pDoc->IsReadData())&&(!pDoc->IsRun()) );
@@ -920,7 +889,6 @@ void CPlanRT_HView::OnUpdateRunRestartall(CCmdUI* pCmdUI)
 
 void CPlanRT_HView::OnUpdateRunStartstep(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	pCmdUI->Enable( (!pDoc->IsReadData())&&(!pDoc->IsRun()) );
@@ -929,7 +897,6 @@ void CPlanRT_HView::OnUpdateRunStartstep(CCmdUI* pCmdUI)
 
 void CPlanRT_HView::OnUpdateRunRestartstep(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	pCmdUI->Enable( (!pDoc->IsReadData())&&(!pDoc->IsRun()) );
@@ -938,7 +905,6 @@ void CPlanRT_HView::OnUpdateRunRestartstep(CCmdUI* pCmdUI)
 
 void CPlanRT_HView::OnUpdateRunSkipstep(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	pCmdUI->Enable( (!pDoc->IsReadData())&&(!pDoc->IsRun()) );
@@ -947,7 +913,6 @@ void CPlanRT_HView::OnUpdateRunSkipstep(CCmdUI* pCmdUI)
 
 void CPlanRT_HView::OnUpdateRunBackstep(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	pCmdUI->Enable( (!pDoc->IsReadData())&&(!pDoc->IsRun()) );
@@ -956,7 +921,6 @@ void CPlanRT_HView::OnUpdateRunBackstep(CCmdUI* pCmdUI)
 
 void CPlanRT_HView::OnUpdateRunStop(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	pCmdUI->Enable( (pDoc->IsReadData())||(pDoc->IsRun()) );
@@ -967,7 +931,6 @@ void CPlanRT_HView::OnUpdateRunStop(CCmdUI* pCmdUI)
 
 void CPlanRT_HView::OnConfigSmatrix() 
 {
-	// TODO: Add your command handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	if( !pDoc->RunViewerSmatrix() ) 
@@ -982,7 +945,6 @@ void CPlanRT_HView::OnConfigSmatrix()
 
 void CPlanRT_HView::OnConfigViewerSmatrix() 
 {
-	// TODO: Add your command handler code here
 	// set s-matrix viewer name
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
@@ -999,7 +961,6 @@ void CPlanRT_HView::OnConfigViewerSmatrix()
 
 void CPlanRT_HView::OnUpdateFileClose(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	pCmdUI->Enable( (!pDoc->IsReadData())&&(!pDoc->IsRun()) );
@@ -1009,14 +970,12 @@ void CPlanRT_HView::OnUpdateFileClose(CCmdUI* pCmdUI)
 
 void CPlanRT_HView::OnConfigAutorun() 
 {
-	// TODO: Add your command handler code here
 	SwitchAutoRunFlag();
 	return;
 }
 
 void CPlanRT_HView::OnUpdateConfigAutorun(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( IsAutoRun() );
 	return;
 }
@@ -1096,7 +1055,6 @@ void CPlanRT_HView::OnUpdateConfigGpu(CCmdUI* pCmdUI)
 void CPlanRT_HView::OnConfigSetup() 
 {
 
-	// TODO: Add your command handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 
@@ -1117,7 +1075,7 @@ void CPlanRT_HView::OnConfigSetup()
 	};
 
 // read extern editor name
-	strcpy( szBuffer1, pDoc->GetExternEditorName() );	// S-12: the editor, not the signal viewer
+	strcpy( szBuffer1, pDoc->GetExternEditorName() );	// the editor, not the signal viewer
 	GetProfileString( PLANRT_H_RAZDEL_INI, PLANRT_H_EXTERNEDITORNAME_INI, szBuffer1, szBuffer, N_BUF_MAX);
 	csBuffer = szBuffer;
 	if( csBuffer.GetLength() != 0 )
@@ -1126,7 +1084,7 @@ void CPlanRT_HView::OnConfigSetup()
 	}
 	else
 	{
-		csBuffer = "NOTEPAD.EXE";	// T-33: started from the system folder (CreatProc)
+		csBuffer = "NOTEPAD.EXE";	// started from the system folder (CreatProc)
 		pDoc->SetExternEditorName( csBuffer );
 	};
 
@@ -1140,7 +1098,7 @@ void CPlanRT_HView::OnConfigSetup()
 	}
 	else
 	{
-		csBuffer = "TMCROS.EXE";	// S-12: the program of the package, found next to the kernel (not "task folder" + name)
+		csBuffer = "TMCROS.EXE";	// the program of the package, found next to the kernel (not "task folder" + name)
 		pDoc->SetExternViewer( csBuffer );
 	};
 
@@ -1154,7 +1112,7 @@ void CPlanRT_HView::OnConfigSetup()
 	}
 	else
 	{
-		csBuffer = "FLDVIEW.EXE";	// S-12: the program of the package, found next to the kernel (not "task folder" + name)
+		csBuffer = "FLDVIEW.EXE";	// the program of the package, found next to the kernel (not "task folder" + name)
 		pDoc->SetExternViewerField( csBuffer );
 	};
 
@@ -1169,13 +1127,13 @@ void CPlanRT_HView::OnConfigSetup()
 	}
 	else
 	{
-		csBuffer = "TMCGROUT.EXE";	// S-12: the program of the package, found next to the kernel (not "task folder" + name)
+		csBuffer = "TMCGROUT.EXE";	// the program of the package, found next to the kernel (not "task folder" + name)
 		pDoc->SetExternViewerSmatrix( csBuffer );
 	};
 
 
 // read extern directional pattern viewer name
-	strcpy( szBuffer1, pDoc->GetExternViewerDirectPat() );	// S-12: the directional pattern viewer, not the S-matrix one
+	strcpy( szBuffer1, pDoc->GetExternViewerDirectPat() );	// the directional pattern viewer, not the S-matrix one
 	GetProfileString( PLANRT_H_RAZDEL_INI, PLANRT_H_EXTERNDIRPATVIEWERNAM_INI, szBuffer1, szBuffer, N_BUF_MAX);
 	csBuffer = szBuffer;
 	if( csBuffer.GetLength() != 0 )	
@@ -1184,7 +1142,7 @@ void CPlanRT_HView::OnConfigSetup()
 	}
 	else
 	{
-		csBuffer = "TMC_DN.EXE";	// S-12: the program of the package, found next to the kernel (not "task folder" + name)
+		csBuffer = "TMC_DN.EXE";	// the program of the package, found next to the kernel (not "task folder" + name)
 		pDoc->SetExternViewerDirectionalpattern( csBuffer );
 	};
 
@@ -1203,7 +1161,6 @@ void CPlanRT_HView::OnViewField11()
 
 void CPlanRT_HView::OnViewDirectionalpattern() 
 {
-	// TODO: Add your command handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	if( !pDoc->RunViewerDirectPattern() ) 
@@ -1241,8 +1198,6 @@ void CPlanRT_HView::OnConfigViewerDirectionalpattern()
 
 void CPlanRT_HView::OnConfigDirectionalpattern() 
 {
-	// TODO: Add your command handler code here
-	// TODO: Add your command handler code here
 	CPlanRT_HDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	pDoc->ExportToDirectionalPatter();

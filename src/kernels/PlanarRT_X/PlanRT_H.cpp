@@ -12,7 +12,7 @@
 #include "PlanRT_HView.h"
 #include "Pl_iofor.h"
 #include "TmcViewers.h"
-#include <TmcShellKeys.h>	// дефект 193
+#include <TmcShellKeys.h>
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -41,7 +41,6 @@ END_MESSAGE_MAP()
 
 CPlanRT_HApp::CPlanRT_HApp()
 {
-	// TODO: add construction code here,
 	// Place all significant initialization in InitInstance
 }
 
@@ -64,7 +63,7 @@ int CPlanRT_HApp::ExitInstance()
 BOOL CPlanRT_HApp::InitInstance()
 {
 	// Инициализация OLE/COM — нужна для Shell-вызовов в CRecentFileList (Windows 7+).
-	// Без неё CRecentFileList::Add бросает CInvalidArgException при открытии файла (Баг #6).
+	// Без неё CRecentFileList::Add бросает CInvalidArgException при открытии файла.
 	AfxOleInit();
 
 	// Хранить настройки/MRU в реестре HKCU, а не в %WINDIR%\*.INI
@@ -107,7 +106,7 @@ BOOL CPlanRT_HApp::InitInstance()
 
 	// Parse command line for standard shell commands, DDE, file open
 
-	CString csCmdLine = TmcRestoreShellKeys( theApp.m_lpCmdLine );	// дефект 193: keys from Git Bash
+	CString csCmdLine = TmcRestoreShellKeys( theApp.m_lpCmdLine );	// keys from Git Bash
 	Set_CommandLine_Flags( csCmdLine.GetBuffer( 0 ) );
 	csCmdLine.ReleaseBuffer();
 	InitGpuSetting( GetProfileInt( PLANRT_H_RAZDEL_INI, PLANRT_H_COMPUTEGPU_INI, 0 ) != 0 );	// GPU: Config -> Compute on GPU

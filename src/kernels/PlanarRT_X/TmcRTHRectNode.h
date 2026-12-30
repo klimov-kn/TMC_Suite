@@ -123,11 +123,11 @@ private:
 	void RunScatteringNode1( void );
 	void RunScatteringNode2( void );
 	void RunScatteringNode3( void );
-	void RunSaveInputs( void );		// BUG12 portfix
-	void RunRestoreInputs( void );	// BUG12 portfix
-	/// @brief Б-1: после блоков ещё раз восстанавливает узлы портов плоской волны (в общем узле со стенкой —
+	void RunSaveInputs( void );		// Узлы порта
+	void RunRestoreInputs( void );	// Узлы порта
+	/// @brief После блоков ещё раз восстанавливает узлы портов плоской волны (в общем узле со стенкой —
 	///        значение порта, как в ядре H).
-	void RunRestorePlaneWaveInputs( void );	// B-1
+	void RunRestorePlaneWaveInputs( void );
 	CTmcRTH_IndanParam cParam;
 	void DeleteDielArray( void );
 	void InitDielArray( void );

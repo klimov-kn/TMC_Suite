@@ -33,7 +33,6 @@ END_MESSAGE_MAP()
 CTMCGROUTDoc::CTMCGROUTDoc()
 {
 	piProcInfo.hProcess = NULL;
-	// TODO: add one-time construction code here
 	grdoc.nGraph = 0;
 	grdoc.psGraph  = NULL;
 	error[0] = '\0';
@@ -88,7 +87,6 @@ BOOL CTMCGROUTDoc::OnNewDocument()
 	if (!CDocument::OnNewDocument())
 		return FALSE;
 
-	// TODO: add reinitialization code here
 	// (SDI documents will reuse this document)
 
 	return TRUE;
@@ -101,11 +99,9 @@ void CTMCGROUTDoc::Serialize(CArchive& ar)
 {
 	if (ar.IsStoring())
 	{
-		// TODO: add storing code here
 	}
 	else
 	{
-		// TODO: add loading code here
 	}
 }
 
@@ -149,7 +145,7 @@ void CTMCGROUTDoc::CreatProc(char * lpszComLine)
    {
 	piProcInfo.hProcess = NULL;
    }; 
-   ZeroMemory( &piProcInfo, sizeof(piProcInfo) );	// S-45
+   ZeroMemory( &piProcInfo, sizeof(piProcInfo) );
    STARTUPINFO siStartInfo;
 // Set up members of STARTUPINFO structure.  
    ZeroMemory( &siStartInfo, sizeof(STARTUPINFO) );
@@ -165,7 +161,7 @@ void CTMCGROUTDoc::CreatProc(char * lpszComLine)
       szCurrentDir,          // use parent's current directory 
       &siStartInfo,  // STARTUPINFO pointer 
       &piProcInfo);  // receives PROCESS_INFORMATION
-   if( piProcInfo.hThread != NULL ) CloseHandle( piProcInfo.hThread );	// S-45: opisateli ne nuzhny
+   if( piProcInfo.hThread != NULL ) CloseHandle( piProcInfo.hThread );	// описатели не нужны
    if( piProcInfo.hProcess != NULL ) CloseHandle( piProcInfo.hProcess );
    piProcInfo.hThread  = NULL;
    piProcInfo.hProcess = NULL;
@@ -189,7 +185,7 @@ void CTMCGROUTDoc::RunExeFile( char *lpszNameExe )
 		theString = GetTitle();
 	};
 
-	// S-45: put k dokumentu - v kavychkah (probely v puti); redaktor - v kavychkah, esli eto put k failu
+	// путь к документу Ч в кавычках (пробелы в пути); редактор Ч в кавычках, если это путь к файлу
 	if( ( pszExe[0] != '"' )&&( _access( pszExe, 0 ) == 0 ) )
 		snprintf( szCommandLine, TMC_GROUT_MAXSTRING_BUF, "\"%s\" \"%s\"", pszExe, (const char *)theString );
 	else
@@ -205,7 +201,7 @@ void CTMCGROUTDoc::ReadDocFile(void)
 
 	error[0] = '\0';
 	MakeDocFileName();
-	char szErrMake[sizeof(error)];		// N-33: oshibku MakeDocFileName ("file not found") ne steret
+	char szErrMake[sizeof(error)];		// ошибку MakeDocFileName ("file not found") не стирать
 	strcpy( szErrMake, error );
 
 	DocFileDelData(); // delete old data and free memory
@@ -235,7 +231,7 @@ void CTMCGROUTDoc::ReadDocFile(void)
 
 void CTMCGROUTDoc::put_error_messege(char *error1)
 {
-  strncpy( error, error1, sizeof(error)-1 );	// BUG-023: error[300]
+  strncpy( error, error1, sizeof(error)-1 );	// error[300]
   error[sizeof(error)-1] = '\0';
 }
 
@@ -300,13 +296,13 @@ void CTMCGROUTDoc::del_bl2( char *ch)
 			j = 0;
 			break;
 		case '!' :
-			if( ( i1 == 0 )||( ( j1 == 0 )&&( ( ch[i-1] == ' ' )||( ch[i-1] == '\t' ) ) ) )	// N-33: ' !' - kommentarii
+			if( ( i1 == 0 )||( ( j1 == 0 )&&( ( ch[i-1] == ' ' )||( ch[i-1] == '\t' ) ) ) )	// ' !' Ч комментарий
 			{
 				if( ( i1 != 0 )&&( ch[i1-1] == ' ' ) ) i1--;
 				ch[i1] = '\0';
 				return ;
 			};
-			ch[i1] = ch[i];		// N-33: '!' vnutri imeni - obychnyi simvol
+			ch[i1] = ch[i];		// '!' внутри имени Ч обычный символ
 			i1++;
 			j = 0;
 			break;
@@ -318,7 +314,7 @@ void CTMCGROUTDoc::del_bl2( char *ch)
 		}
 		
 	};
-	if( ( i1 != 0 )&&( ch[i1-1] == ' ' ) ) i1--;	// A-29: otrezat tolko probel (byvshii \n)
+	if( ( i1 != 0 )&&( ch[i1-1] == ' ' ) ) i1--;	// отрезать только пробел (бывший \n)
 	ch[i1] = '\0';
 	return ;
 }
@@ -329,7 +325,7 @@ void CTMCGROUTDoc::ReadGraph( int nGr )
  int i;
  char ch[TMC_GROUT_MAXSTRING_BUF];
 
- strncpy( grdoc.psGraph[nGr].szFileName, GetPathName(), TMC_GROUT_MAXSTRING_BUF-1 ); grdoc.psGraph[nGr].szFileName[TMC_GROUT_MAXSTRING_BUF-1] = '\0';	// BUG-023
+ strncpy( grdoc.psGraph[nGr].szFileName, GetPathName(), TMC_GROUT_MAXSTRING_BUF-1 ); grdoc.psGraph[nGr].szFileName[TMC_GROUT_MAXSTRING_BUF-1] = '\0';
  for( i = (int)strlen(grdoc.psGraph[nGr].szFileName)-1; i >= 0; i-- )
  {
  	if( grdoc.psGraph[nGr].szFileName[i] == '\\' )
@@ -462,7 +458,7 @@ BOOL CTMCGROUTDoc::DocFileNewData(int n) //allocation memory for new data and se
 		grdoc.psGraph[i].nMod1  = sGrDoc[i1].nMod1;
 		grdoc.psGraph[i].nInp2  = sGrDoc[i1].nInp2;
 		grdoc.psGraph[i].nMod2  = sGrDoc[i1].nMod2;
-		grdoc.psGraph[i].szFileName = new char[TMC_GROUT_MAXSTRING_BUF];	// BUG-021, BUG-023: bylo 300
+		grdoc.psGraph[i].szFileName = new char[TMC_GROUT_MAXSTRING_BUF];
 		grdoc.psGraph[i].szGrapName = new char[TMC_GROUT_MAXSTRING_BUF];
 		grdoc.psGraph[i].szGrapPodp = new char[TMC_GROUT_MAXSTRING_BUF];
 		grdoc.psGraph[i].szFileName[0] = grdoc.psGraph[i].szGrapName[0] = grdoc.psGraph[i].szGrapPodp[0] = '\0';
@@ -736,7 +732,7 @@ void CTMCGROUTDoc::MakeDocFileName( void )
 
 							// if File.dat is File.s
 	strcpy( ch, GetPathName() );
-	if( ( fd = fopen( ch, "r" ) ) == NULL )	// N-33: fail ne naiden - ne sozdavat dokument so ssylkoi na sebya
+	if( ( fd = fopen( ch, "r" ) ) == NULL )	// файл не найден Ч не создавать документ со ссылкой на себ€
 	{
 		char ch2[TMC_GROUT_MAXSTRING_BUF];
 		snprintf( ch2, TMC_GROUT_MAXSTRING_BUF, "file not found %s", ch );
@@ -859,7 +855,7 @@ void CTMCGROUTDoc::SFileNameToDatFileName( char *ch)
 {
 	int i;
 
-	for( i = (int)strlen(ch); i > 0; )		// N-33: tochka - tolko v imeni faila, ne v papke
+	for( i = (int)strlen(ch); i > 0; )		// точка Ч только в имени файла, не в папке
 	{
 		if( TMC_IS_SEP( ch[i-1] ) ) { i = 0; break; };
 		if( ch[--i] == '.' ) break;
@@ -867,7 +863,7 @@ void CTMCGROUTDoc::SFileNameToDatFileName( char *ch)
 
 	if( ( i == 0 )&&( ch[0] != '.' ) )
 	{
-		i = (int)( strlen(ch) );		// N-33: dalee ch + i + 1 - posle dobavlennoi tochki
+		i = (int)( strlen(ch) );		// далее ch + i + 1 Ч после добавленной точки
 		strcpy( ch + strlen(ch), ".soc");
 	}
 	else
@@ -879,8 +875,8 @@ void CTMCGROUTDoc::SFileNameToDatFileName( char *ch)
 	if( ( fd = fopen( ch, "r") ) == NULL ) return ;
 	fclose( fd );
 	
-	// Z-17 (author 29.10): .$OC keeps the previous .soc safe.
-	/// «-17 (ответ автора 29.10.2026): если р€дом уже есть документ `.soc`, новый документ пишетс€ в
+	// .$OC keeps the previous .soc safe.
+	/// если р€дом уже есть документ `.soc`, новый документ пишетс€ в
 	/// `.$OC`, чтобы при создании нового файла не испортить прежний `.soc` Ч он остаЄтс€ цел.
 	strcpy( ch + i + 1, "$OC" ); 
 	return ;
@@ -917,7 +913,7 @@ BOOL CTMCGROUTDoc::IsDataModific( void )
 	return ret_cod;
 }				 
 
-#ifdef FILE_SHARE_WRITE		// N-33
+#ifdef FILE_SHARE_WRITE
 #define TMC_N33_SHARE_WRITE FILE_SHARE_WRITE
 #else
 #define TMC_N33_SHARE_WRITE 0
@@ -932,14 +928,14 @@ FILETIME CTMCGROUTDoc::LastWriteTime( char *szFileName )
 	fh =  CreateFile(
     szFileName,				// pointer to name of the file 
     GENERIC_READ,			// access read mode 
-    FILE_SHARE_READ | TMC_N33_SHARE_WRITE,		// share mode 	// N-33: fail mozhet pisat yadro 
+    FILE_SHARE_READ | TMC_N33_SHARE_WRITE,		// share mode
     NULL,					// pointer to security descriptor 
     OPEN_EXISTING,			// how to create 
     FILE_ATTRIBUTE_NORMAL,	// file attributes 
     NULL					// handle to file with attributes to copy  
    );
 
-	if( fh != INVALID_HANDLE_VALUE )	// N-33
+	if( fh != INVALID_HANDLE_VALUE )
 	{
 		GetFileTime( fh, NULL, NULL, &LastWriteTime1);
 		CloseHandle( fh );
@@ -982,7 +978,7 @@ void CTMCGROUTDoc::AddGraphicsInDoc( char *szSFileName )
 }
 
 
-// S-43: sravnenie chastei puti: na Windows bez ucheta registra; '\' i '/' ravny
+// сравнение частей пути: на Windows без учЄта регистра; '\' и '/' равны
 static int TmcPathNCmp( const char *a, const char *b, int n )
 {
 	int k, ca, cb;
@@ -1002,7 +998,7 @@ static int TmcPathNCmp( const char *a, const char *b, int n )
 	return 0;
 }
 
-// S-44: posle "Save As" - otnositelnye imena grafikov (krome vyrazhenii) perevesti v put otnositelno novoi papki
+// после "Save As" Ч относительные имена графиков (кроме выражений) перевести в путь относительно новой папки
 void CTMCGROUTDoc::RebaseGraphPaths( const char *szOldDocPath )
 {
 	int i, k, nDir;
@@ -1064,10 +1060,10 @@ void CTMCGROUTDoc::MakeRelatPathSFile( char *szSFileName )
 		if( iD > iS) ii = iS;
 		else ii = iD;
 		
-		if( (iD != iS)||( TmcPathNCmp( ch + j, szSFileName + j, ii ) != 0 ) )	// S-43
+		if( (iD != iS)||( TmcPathNCmp( ch + j, szSFileName + j, ii ) != 0 ) )
 		{
 			if( i == 0 ) return;
-			for( i1 = 0, i2 = 0; i1 < ( nDoc - i); i1++ )	// S-43: ".." - na kazhduyu papku dokumenta posle obshchei chasti
+			for( i1 = 0, i2 = 0; i1 < ( nDoc - i); i1++ )	// ".." Ч на каждую папку документа после общей части
 			{
 				ch1[i2++] = '.';
 				ch1[i2++] = '.';
@@ -1079,7 +1075,7 @@ void CTMCGROUTDoc::MakeRelatPathSFile( char *szSFileName )
 		};
 	};
 
-	for( i1 = 0, i2 = 0; i1 < ( nDoc - n ); i1++ )	// S-43: fail v roditelskoi papke dokumenta
+	for( i1 = 0, i2 = 0; i1 < ( nDoc - n ); i1++ )	// файл в родительской папке документа
 	{
 		ch1[i2++] = '.';
 		ch1[i2++] = '.';
@@ -1093,7 +1089,7 @@ void CTMCGROUTDoc::MakeRelatPathSFile( char *szSFileName )
 int CTMCGROUTDoc::SelectDirName( char *ch )
 {
 	int i;
-	for( i = 0; ( !TMC_IS_SEP( ch[ i ] ) )&&( i < TMC_GROUT_MAXSTRING_BUF ) ; i++ ) 	// S-43: i '/' 
+	for( i = 0; ( !TMC_IS_SEP( ch[ i ] ) )&&( i < TMC_GROUT_MAXSTRING_BUF ) ; i++ ) 	// i '/'
 	{
 		if( ch[ i ] == '\0' ) return 0;
 	};
@@ -1119,7 +1115,7 @@ void CTMCGROUTDoc::ReadGraph1( int nGr, char *szFileName, int *nPoint, double **
  int inp1, mod1, inp2, mod2;
  CString csFileName;
 
- strncpy( grdoc.psGraph[nGr].szFileName, GetPathName(), TMC_GROUT_MAXSTRING_BUF-1 ); grdoc.psGraph[nGr].szFileName[TMC_GROUT_MAXSTRING_BUF-1] = '\0';	// BUG-023
+ strncpy( grdoc.psGraph[nGr].szFileName, GetPathName(), TMC_GROUT_MAXSTRING_BUF-1 ); grdoc.psGraph[nGr].szFileName[TMC_GROUT_MAXSTRING_BUF-1] = '\0';
  for( i = (int)strlen(grdoc.psGraph[nGr].szFileName)-1; i >= 0; i-- )
  {
  	if( grdoc.psGraph[nGr].szFileName[i] == '\\' )
@@ -1136,9 +1132,9 @@ void CTMCGROUTDoc::ReadGraph1( int nGr, char *szFileName, int *nPoint, double **
  {
 	 if( (szFileName[i] == ':')||( ( i == 0 )&&TMC_IS_SEP( szFileName[0] )&&TMC_IS_SEP( szFileName[1] ) )
 #ifndef _WIN32
-		||( ( i == 0 )&&( szFileName[0] == '/' ) )	// I-23: POSIX absolute path /home/...
+		||( ( i == 0 )&&( szFileName[0] == '/' ) )	// POSIX absolute path /home/...
 #endif
-		)	// N-33: i UNC \\server\...	// N-33: i UNC \\server\...
+		)	// и UNC \\server\...
 	 {
 		 n = -1;
 		 break ;
@@ -1153,7 +1149,7 @@ void CTMCGROUTDoc::ReadGraph1( int nGr, char *szFileName, int *nPoint, double **
 	 inp2 = grdoc.psGraph[nGr].nInp2;
 	 mod2 = grdoc.psGraph[nGr].nMod2;
  };
- if( ( n + 1 + csFileName.GetLength() ) >= ( TMC_GROUT_MAXSTRING_BUF - 16 ) )	// BUG-023: put k failu ne pomeshchaetsya
+ if( ( n + 1 + csFileName.GetLength() ) >= ( TMC_GROUT_MAXSTRING_BUF - 16 ) )	// путь к файлу не помещаетс€
  {
 	 *nPoint = 0;
 	 snprintf( grdoc.psGraph[nGr].szGrapPodp, TMC_GROUT_MAXSTRING_BUF, "Error_file_name_too_long" );
@@ -1192,9 +1188,9 @@ void CTMCGROUTDoc::ReadGraph1Expession( int nGr, char *szExpression )
 	int       *pnPoint;
 	double   **ppFreq;
 	_complex **ppSmatr;
-	// Z-15 (author 29.10): "{{...}}" is a writing error, not a mode - no curve, the error in the caption
-	// (old: the "GraphDifferent" curve without values on the dB axis).
-	/// «-15: формула пишетс€ в ќƒЌ»’ фигурных скобках; Ђ{{...}}ї Ч ошибка записи: крива€ не строитс€,
+	// "{{...}}" is a writing error, not a mode - no curve, the error in the caption
+	// .
+	/// формула пишетс€ в ќƒЌ»’ фигурных скобках; Ђ{{...}}ї Ч ошибка записи: крива€ не строитс€,
 	/// в подписи Ч сообщение об ошибке (как у прочих ошибок формул).
 	if( ( szExpression[0] == '{' )&&( szExpression[1] == '{' ) )
 	{
@@ -1272,7 +1268,7 @@ void CTMCGROUTDoc::SetOneReadGraphParameters(char *ch)
 	 del_bl2(ch);
 	 if( ch[0] == '#' ) 
 	 {
-		 if( strncmp( ch, TMC_GROTS_DOCFILE_ID, strlen(TMC_GROTS_DOCFILE_ID) ) == 0 )    { }	// W-02: file signature line - nothing to read (C4390)
+		 if( strncmp( ch, TMC_GROTS_DOCFILE_ID, strlen(TMC_GROTS_DOCFILE_ID) ) == 0 )    { }	// file signature line - nothing to read (C4390)
 		 if( strncmp( ch, TMC_GROUT_DOCFILE_ID_dXAxiesName, strlen(TMC_GROUT_DOCFILE_ID_dXAxiesName) ) == 0 )
 		 {
 			 csXAxiesUserName.Format( "%s", ch + strlen(TMC_GROUT_DOCFILE_ID_dXAxiesName) );
@@ -1385,18 +1381,18 @@ void CTMCGROUTDoc::SetOneReadGraphParameters(char *ch)
 		 };
 		 if( strncmp( ch, TMC_TOPVIEW_DOCFILE_ID_sDrawTextFont, strlen(TMC_TOPVIEW_DOCFILE_ID_sDrawTextFont) ) == 0 )
 		 {
-			 int iii1 = lfInitial.lfItalic, iii2 = lfInitial.lfUnderline, iii3 = lfInitial.lfStrikeOut, iii4 = lfInitial.lfQuality;	// BUG-012
-			 int nIdLen = (int)strlen(TMC_TOPVIEW_DOCFILE_ID_sDrawTextFont);	// BUG-012
-			 for( i = nIdLen; (i < TMC_GROUT_MAXSTRING_BUF-1)&&(ch[i] != ';')&&(ch[i] != '\0'); i++ )	// BUG-012: do konca stroki
+			 int iii1 = lfInitial.lfItalic, iii2 = lfInitial.lfUnderline, iii3 = lfInitial.lfStrikeOut, iii4 = lfInitial.lfQuality;
+			 int nIdLen = (int)strlen(TMC_TOPVIEW_DOCFILE_ID_sDrawTextFont);
+			 for( i = nIdLen; (i < TMC_GROUT_MAXSTRING_BUF-1)&&(ch[i] != ';')&&(ch[i] != '\0'); i++ )	// до конца строки
 			 {
 				 ;
 			 }
-			 if( ( ch[i] != ';' )||( i <= nIdLen ) ) return;	// BUG-012: net ';' ili net imeni - stroka ne razbiraetsya
+			 if( ( ch[i] != ';' )||( i <= nIdLen ) ) return;	// нет ';' или нет имени Ч строка не разбираетс€
 			 ch[i] = '\0';
-			 strncpy( lfInitial.lfFaceName, ch + 1 + nIdLen, LF_FACESIZE-1 );	// BUG-012: lfFaceName[LF_FACESIZE]
+			 strncpy( lfInitial.lfFaceName, ch + 1 + nIdLen, LF_FACESIZE-1 );	// lfFaceName[LF_FACESIZE]
 			 lfInitial.lfFaceName[LF_FACESIZE-1] = '\0';
 			 ch[i] = ';';
-			 sscanf( ch + i + 1, "%ld;%ld;%ld;%ld;%ld;%d;%d;%d;%d;", 	// S-40: 9 specifikatorov na 9 adresov 
+			 sscanf( ch + i + 1, "%ld;%ld;%ld;%ld;%ld;%d;%d;%d;%d;", 	// 9 спецификаторов на 9 адресов
 										&( lfInitial.lfHeight ),
 										&( lfInitial.lfWidth ),
 										&( lfInitial.lfEscapement ),

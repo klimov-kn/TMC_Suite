@@ -84,7 +84,6 @@ void CTMCDialogTopology::OnPaint()
 {
 	CPaintDC dc(this); // device context for painting
 	
-	// TODO: Add your message handler code here
 	CRect rectClient( 0, 0, 2*nPixel, nPixel);
 
 	CWnd *pWnd = GetDlgItem(IDC_COLORTOPOLOGYEBS);
@@ -132,7 +131,6 @@ void CTMCDialogTopology::OnPaint()
 
 void CTMCDialogTopology::OnTopepscoloreps() 
 {
-	// TODO: Add your control notification handler code here
 	CColorDialog dlg;
 	dlg.m_cc.rgbResult = scColorEps;
 	if( dlg.DoModal() == IDOK )
@@ -145,7 +143,6 @@ void CTMCDialogTopology::OnTopepscoloreps()
 
 void CTMCDialogTopology::OnTopinpcolorinput() 
 {
-	// TODO: Add your control notification handler code here
 	CColorDialog dlg;
 	dlg.m_cc.rgbResult = scColorInp;
 	if( dlg.DoModal() == IDOK )
@@ -158,7 +155,6 @@ void CTMCDialogTopology::OnTopinpcolorinput()
 
 void CTMCDialogTopology::OnTopmagcolormagnetic() 
 {
-	// TODO: Add your control notification handler code here
 	CColorDialog dlg;
 	dlg.m_cc.rgbResult = scColorMag;
 	if( dlg.DoModal() == IDOK )
@@ -171,7 +167,6 @@ void CTMCDialogTopology::OnTopmagcolormagnetic()
 
 void CTMCDialogTopology::OnTopmetcolormetal() 
 {
-	// TODO: Add your control notification handler code here
 	CColorDialog dlg;
 	dlg.m_cc.rgbResult = scColorMet;
 	if( dlg.DoModal() == IDOK )
@@ -184,7 +179,6 @@ void CTMCDialogTopology::OnTopmetcolormetal()
 
 void CTMCDialogTopology::OnTopmetcolordefault() 
 {
-	// TODO: Add your control notification handler code here
 	scColorEps = RGB(   0, 230, 230 );
 	scColorMet = RGB( 210, 210, 210 );
 	scColorMag = RGB( 120, 230, 200 );
@@ -196,14 +190,12 @@ void CTMCDialogTopology::OnTopmetcolordefault()
 
 BOOL CTMCDialogTopology::OnCommand(WPARAM wParam, LPARAM lParam) 
 {
-	// TODO: Add your specialized code here and/or call the base class
 	SetModified( TRUE );
 	return CPropertyPage::OnCommand(wParam, lParam);
 }
 
 BOOL CTMCDialogTopology::OnApply() 
 {
-	// TODO: Add your specialized code here and/or call the base class
 	if( pFieldView != NULL ) 
 	{
 		pFieldView->SendMessage( WM_USERAPPLY_PROPTOPOL );
@@ -213,7 +205,6 @@ BOOL CTMCDialogTopology::OnApply()
 
 void CTMCDialogTopology::OnTopinpcolorabsorber() 
 {
-	// TODO: Add your control notification handler code here
 	CColorDialog dlg;
 	dlg.m_cc.rgbResult = scColorAbs;
 	if( dlg.DoModal() == IDOK )

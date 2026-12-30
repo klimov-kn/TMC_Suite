@@ -19,7 +19,7 @@
 #include <FieldIntegrated.h>
 #include <TmcSensor.h>
 
-class CTmcRTH_BlockList;	// D-1
+class CTmcRTH_BlockList;
 
 
 class CTmcRTH_IndanOutput //: public CWnd
@@ -77,11 +77,11 @@ public:
 	/// @param[in] nPort число входов (или список блоков шага `pcBl`, по которому они считаютс€)
 	int PutSmatrixZero( int nPort );
 	/// @overload
-	int PutSmatrixZero( CTmcRTH_BlockList *pcBl );	// D-1: zeros at the frequency of SMATRIX (1 - written, 0 - not needed, -1 - error)
-	CString csSMatrixError;		// A-21: oshibka poslednego PutSmatrix ("" - net oshibki)
-	CString csSMatrixWarning;	// B-22: preduprezhdenie poslednego PutSmatrix ("" - net)
+	int PutSmatrixZero( CTmcRTH_BlockList *pcBl );	// zeros at the frequency of SMATRIX (1 - written, 0 - not needed, -1 - error)
+	CString csSMatrixError;		// ошибка последнего PutSmatrix ("" Ч нет ошибки)
+	CString csSMatrixWarning;	// предупреждение последнего PutSmatrix ("" Ч нет)
 	/// ‘айл `.s`, который записал последний `PutSmatrix`: `csFileNameSMatrix` или, если частот больше 99, `им€_1.s`.
-	CString csSMatrixWritten;	// AN-11
+	CString csSMatrixWritten;
 	void SetFreqAndTimeUnit( double dFr, double dTim );
 	void OnOffSoundEffects( void );
 	BOOL bSoundEffect;

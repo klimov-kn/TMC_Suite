@@ -68,8 +68,8 @@
 #define CTMCRTH_TIME_ID   "TIME "
 #define CTMCRTH_XMIN_ID   "X_MIN "
 #define CTMCRTH_XMAX_ID   "X_MAX "
-// A-13, B-15: bits of the parameters read in the #PARM section of the step (CTmcRTH_IndanParam::nSeenInSection)
-/// Бит «X_MIN прочитан в секции шага» (А-13, Б-15).
+// bits of the parameters read in the #PARM section of the step (CTmcRTH_IndanParam::nSeenInSection)
+/// Бит «X_MIN прочитан в секции шага».
 #define TMC_PARAM_SEEN_XMIN   0x001u
 /// Бит «X_MAX прочитан».
 #define TMC_PARAM_SEEN_XMAX   0x002u
@@ -87,7 +87,7 @@
 #define TMC_PARAM_SEEN_HEIGHT 0x080u
 /// Бит «DELTA_T прочитан» (необязательный, единица времени).
 #define TMC_PARAM_SEEN_DELTAT 0x100u
-/// Параметры, обязательные в каждом шаге (Б-15): X_MIN, X_MAX, Y_MIN, Y_MAX, DELTA, TIME, FREQ.
+/// Параметры, обязательные в каждом шаге: X_MIN, X_MAX, Y_MIN, Y_MAX, DELTA, TIME, FREQ.
 #define TMC_PARAM_SEEN_REQUIRED 0x07Fu
 #define CTMCRTH_YMIN_ID   "Y_MIN "
 #define CTMCRTH_YMAX_ID   "Y_MAX "
@@ -135,18 +135,18 @@ public:
 	double rYmax;
 	double rTmin;
 	double rTmax;
-	int nXGrid;			// B-2: nodes on X and Y, calculated once when the borders are read (0 - not yet)
+	int nXGrid;			// nodes on X and Y, calculated once when the borders are read (0 - not yet)
 	int nYGrid;
-	double rXmaxUser;	// B-2: X_MAX, Y_MAX as written in the task (rXmax, rYmax are moved to the reserve column)
+	double rXmaxUser;	// X_MAX, Y_MAX as written in the task (rXmax, rYmax are moved to the reserve column)
 	double rYmaxUser;
-	/// @brief А-13, Б-15: какие параметры уже прочитаны в секции `#PARM` текущего шага (биты `TMC_PARAM_SEEN_*`).
+	/// @brief Какие параметры уже прочитаны в секции `#PARM` текущего шага (биты `TMC_PARAM_SEEN_*`).
 	///
 	/// Сбрасывается `BeginSection` перед каждой секцией. По нему `IsCorrectly` проверяет, что в шаге заданы
-	/// все обязательные параметры (Б-15), а строки единиц — что единица стоит выше своих величин (А-13).
-	unsigned nSeenInSection;	// A-13, B-15
-	/// @brief А-13, Б-15: начало секции `#PARM` очередного шага — сброс `nSeenInSection`.
+	/// все обязательные параметры, а строки единиц — что единица стоит выше своих величин.
+	unsigned nSeenInSection;
+	/// @brief Начало секции `#PARM` очередного шага — сброс `nSeenInSection`.
 	void BeginSection( void ) { nSeenInSection = 0; }
-	/// @brief А-13: ошибка, если величина, на которую действует единица, уже прочитана в этой секции.
+	/// @brief Ошибка, если величина, на которую действует единица, уже прочитана в этой секции.
 	/// @param[in] csCh   строка единицы (для сообщения)
 	/// @param[in] nMask  биты величин, на которые действует эта единица
 	/// @param[in] pszIds названия этих величин (для сообщения)

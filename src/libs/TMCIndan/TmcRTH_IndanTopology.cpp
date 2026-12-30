@@ -88,12 +88,12 @@ void CTmcRTH_IndanTopology::ReadLink( CString &csCh, CTmcLibError &cError )
 	expr_del_Blanks2( szBuf1 );
 	if( i1nte_atof_1( szBuf1, &rBuf ) != 0 )
 	{
-		csBuf.Format("In{%s}{%s}%s", csCh, szBuf1, expr_get_error() );	// N-19
+		csBuf.Format("In{%s}{%s}%s", csCh, szBuf1, expr_get_error() );
 		cError.PutErrorMessage(csBuf);
 		return;
 	};
 	iBuf = (int)(rBuf);
-	if( (double)iBuf != rBuf )	// N-23: "T 1.7;" is not the block 1
+	if( (double)iBuf != rBuf )	// "T 1.7;" is not the block 1
 	{
 		csBuf.Format("In{%s} the block number {%s} must be an integer", (LPCSTR)csCh, szBuf1 );
 		cError.PutErrorMessage(csBuf);
@@ -113,7 +113,7 @@ void CTmcRTH_IndanTopology::ReadLink( CString &csCh, CTmcLibError &cError )
 	expr_del_Blanks2( szBuf1 );
 	if( i1nte_atof_1( szBuf1, &rBuf ) != 0 )
 	{
-		csBuf.Format("In{%s}{%s}%s", csCh, szBuf1, expr_get_error() );	// N-19
+		csBuf.Format("In{%s}{%s}%s", csCh, szBuf1, expr_get_error() );
 		cError.PutErrorMessage(csBuf);
 		return;
 	};
@@ -132,7 +132,7 @@ void CTmcRTH_IndanTopology::ReadLink( CString &csCh, CTmcLibError &cError )
 	expr_del_Blanks2( szBuf1 );
 	if( i1nte_atof_1( szBuf1, &rBuf ) != 0 )
 	{
-		csBuf.Format("In{%s}{%s}%s", csCh, szBuf1, expr_get_error() );	// N-19
+		csBuf.Format("In{%s}{%s}%s", csCh, szBuf1, expr_get_error() );
 		cError.PutErrorMessage(csBuf);
 		return;
 	};

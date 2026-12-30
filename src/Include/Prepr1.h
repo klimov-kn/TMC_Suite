@@ -16,7 +16,7 @@
 #define BUF_PAR_MAX      60
 
 #define VR_MAC_FILE_NAME "$$vr$$s.prc"
-const char *vr_mac_file_name( void );   // S-16: "$$vr$$s<PID>.prc" - svoj u kazhdogo processa
+const char *vr_mac_file_name( void );   // "$$vr$$s<PID>.prc" — свой у каждого процесса
 
 typedef struct
  {

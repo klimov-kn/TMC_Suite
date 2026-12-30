@@ -82,7 +82,6 @@ void CTMCDialogField::OnPaint()
 {
 	CPaintDC dc(this); // device context for painting
 	
-	// TODO: Add your message handler code here
 	CRect rectClient( 0, 0, 2*nPixel, nPixel);
 	int i, ii, nX = 7*nPixel, nY = (int)(nPixel/2.);
 	double n_r, n_g, n_b;
@@ -137,7 +136,6 @@ void CTMCDialogField::OnPaint()
 
 void CTMCDialogField::OnDefaultTrxyzAngxyz() 
 {
-	// TODO: Add your control notification handler code here
 	int i;
 	for( i = 0; i < 7; i++ )
 	{
@@ -159,13 +157,11 @@ void CTMCDialogField::OnDefaultTrxyzAngxyz()
 
 void CTMCDialogField::OnOK() 
 {
-	// TODO: Add your specialized code here and/or call the base class
 	CPropertyPage::OnOK();
 }
 
 BOOL CTMCDialogField::OnApply() 
 {
-	// TODO: Add your specialized code here and/or call the base class
 	if( pFieldView != NULL ) 
 	{
 		pFieldView->SendMessage( WM_USERAPPLY_PROPFIELD );
@@ -178,14 +174,12 @@ BOOL CTMCDialogField::OnApply()
 
 BOOL CTMCDialogField::OnCommand(WPARAM wParam, LPARAM lParam) 
 {
-	// TODO: Add your specialized code here and/or call the base class
 	SetModified( TRUE );
 	return CPropertyPage::OnCommand(wParam, lParam);
 }
 
 void CTMCDialogField::OnColorLevelChangeAuto() 
 {
-	// TODO: Add your control notification handler code here
 	CTmcASetColor dlg;
 	dlg.DoModal(c20Color);
 	RedrawWindow();	
@@ -194,7 +188,6 @@ void CTMCDialogField::OnColorLevelChangeAuto()
 
 void CTMCDialogField::OnAutosizeflagz() 
 {
-	// TODO: Add your control notification handler code here
  	UpdateData();
 
 	// Enable/disable edit controls
@@ -208,7 +201,6 @@ BOOL CTMCDialogField::OnInitDialog()
 {
 	CPropertyPage::OnInitDialog();
 	
-	// TODO: Add extra initialization here
 
 	GetDlgItem( IDC_ZAXIESMIN  )->EnableWindow( !m_bAutoSizeFlag );
 	GetDlgItem( IDC_ZAXIESMAX  )->EnableWindow( !m_bAutoSizeFlag );
@@ -219,7 +211,6 @@ BOOL CTMCDialogField::OnInitDialog()
 
 void CTMCDialogField::OnBnClickedAutodrawsizeflagz2()
 {
-	// TODO: Add your control notification handler code here
  	UpdateData();
 
 	RedrawWindow();	

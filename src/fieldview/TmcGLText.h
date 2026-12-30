@@ -11,7 +11,7 @@
 #include <gl\glu.h>
 // <gl\glaux.h> удалён: GLAUX отсутствует в современном Windows SDK, а ни одна
 // aux*-функция в коде не используется (текст рисуется через GDI + ядро OpenGL).
-// Правка нужна и для win32, и для win64. См. ISSUES.md (Фаза 4).
+// Нужно и для win32, и для win64.
 
 class CTmcGLText : public CWnd
 {

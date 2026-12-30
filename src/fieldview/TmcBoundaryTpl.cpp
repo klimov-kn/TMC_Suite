@@ -133,7 +133,7 @@ void CTmcBoundaryTpl::SetBlockList(CTmcRTH_BlockList *pcBlList, CTmcLibError &cE
 		TranslateX0Y0();
 		return;
 	};
-	if( ( strncmp( csBlock, CTMCRTH_INDANBLCK_FILE, strlen(CTMCRTH_INDANBLCK_FILE)) == 0 )||	// B-17: FILE_N/_B/_Y too
+	if( ( strncmp( csBlock, CTMCRTH_INDANBLCK_FILE, strlen(CTMCRTH_INDANBLCK_FILE)) == 0 )||	// FILE_N/_B/_Y too
 		( strncmp( csBlock, CTMCRTH_INDANBLCK_FILEN, strlen(CTMCRTH_INDANBLCK_FILEN)) == 0 )||
 		( strncmp( csBlock, CTMCRTH_INDANBLCK_FILEB, strlen(CTMCRTH_INDANBLCK_FILEB)) == 0 )||
 		( strncmp( csBlock, CTMCRTH_INDANBLCK_FILEY, strlen(CTMCRTH_INDANBLCK_FILEY)) == 0 ) )
@@ -665,7 +665,7 @@ void CTmcBoundaryTpl::SetCircleStat(CTmcRTH_BlockList *pcBlList, CTmcLibError &c
 	{
 		x1 = pcBlList->GetXmax()*cos(f);
 		y1 = pcBlList->GetXmax()*sin(f);
-		// I-37: the end of the segment is not beyond Ymax (old: f+df - the last segment went out of the sector)
+		// the end of the segment is not beyond Ymax
 		x2 = pcBlList->GetXmax()*cos( ( f+df > pcBlList->GetYmax() ) ? pcBlList->GetYmax() : f+df );
 		y2 = pcBlList->GetXmax()*sin( ( f+df > pcBlList->GetYmax() ) ? pcBlList->GetYmax() : f+df );
 		if( fabs( x1 - x2 ) < fabs( y1 - y2 ) )
@@ -757,7 +757,7 @@ void CTmcBoundaryTpl::SetCircleStat(CTmcRTH_BlockList *pcBlList, CTmcLibError &c
 		df = (pcBlList->GetYmax() - pcBlList->GetYmin());
 		x1 = pcBlList->GetXmin()*cos(f);
 		y1 = pcBlList->GetXmin()*sin(f);
-		// I-37: the end of the segment is not beyond Ymax
+		// the end of the segment is not beyond Ymax
 		x2 = pcBlList->GetXmin()*cos( ( f+df > pcBlList->GetYmax() ) ? pcBlList->GetYmax() : f+df );
 		y2 = pcBlList->GetXmin()*sin( ( f+df > pcBlList->GetYmax() ) ? pcBlList->GetYmax() : f+df );
 		pX1[ i ] = x1;
@@ -774,7 +774,7 @@ void CTmcBoundaryTpl::SetCircleStat(CTmcRTH_BlockList *pcBlList, CTmcLibError &c
 	{
 		x1 = pcBlList->GetXmin()*cos(f);
 		y1 = pcBlList->GetXmin()*sin(f);
-		// I-37: the end of the segment is not beyond Ymax
+		// the end of the segment is not beyond Ymax
 		x2 = pcBlList->GetXmin()*cos( ( f+df > pcBlList->GetYmax() ) ? pcBlList->GetYmax() : f+df );
 		y2 = pcBlList->GetXmin()*sin( ( f+df > pcBlList->GetYmax() ) ? pcBlList->GetYmax() : f+df );
 		pX1[ i ] = x1;

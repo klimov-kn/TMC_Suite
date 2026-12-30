@@ -39,7 +39,6 @@ END_MESSAGE_MAP()
 
 CFldViewApp::CFldViewApp()
 {
-	// TODO: add construction code here,
 	// Place all significant initialization in InitInstance
 }
 
@@ -54,7 +53,7 @@ CFldViewApp theApp;
 BOOL CFldViewApp::InitInstance()
 {
 	// Инициализация OLE/COM — нужна для Shell-вызовов в CRecentFileList (Windows 7+).
-	// Без неё CRecentFileList::Add бросает CInvalidArgException при открытии файла (Баг #6).
+	// Без неё CRecentFileList::Add бросает CInvalidArgException при открытии файла.
 	AfxOleInit();
 
 	AfxEnableControlContainer();
@@ -66,9 +65,8 @@ BOOL CFldViewApp::InitInstance()
 
 
 	// Change the registry key under which our settings are stored.
-	// TODO: You should modify this string to be something appropriate
 	// such as the name of your company or organization.
-	// Хранить настройки/MRU в реестре HKCU (Баг #6).
+	// Хранить настройки/MRU в реестре HKCU.
 	SetRegistryKey(_T("FieldView"));
 
 	LoadStdProfileSettings(7);  // Load standard INI file options (including MRU)
