@@ -2127,7 +2127,15 @@ metka1:
 }
 */
 
-void CTmcRTHRectNode::RunScatteringNode1line( _ELEM_VAL_RTH *pr1, _real *prY1, int nx_10, int nX_111)
+/// Счётные строки без векторизации. Значения подтактов лежат в памяти через одно, и gcc собирает векторы из
+/// двух чтений: процессор каждый раз ждёт предыдущей записи. Обычный код вдвое быстрее, числа те же бит в бит.
+#if defined(__GNUC__) && !defined(__clang__)
+#define TMC_SCALAR_LOOP __attribute__(( optimize( "no-tree-vectorize" ) ))
+#else
+#define TMC_SCALAR_LOOP
+#endif
+
+TMC_SCALAR_LOOP void CTmcRTHRectNode::RunScatteringNode1line( _ELEM_VAL_RTH *pr1, _real *prY1, int nx_10, int nX_111)
 {
 	int i, ii;
 	// Узлы строки обрабатываются парами (развёрнутый цикл), нечётный остаток — отдельно.
@@ -2146,7 +2154,7 @@ void CTmcRTHRectNode::RunScatteringNode1line( _ELEM_VAL_RTH *pr1, _real *prY1, i
 	return;
 }
 
-void CTmcRTHRectNode::RunScatteringNode1line1( _ELEM_VAL_RTH *pr1, _real *prY1, int nx_10, int nX_111)
+TMC_SCALAR_LOOP void CTmcRTHRectNode::RunScatteringNode1line1( _ELEM_VAL_RTH *pr1, _real *prY1, int nx_10, int nX_111)
 {
 	int i, ii;
 	
