@@ -9,11 +9,15 @@
 #include "..\\DiaNapr\\c2DArray.h"
 #include "TMCGROUTDoc.h"
 #include "TMCGROUTView.h"
+#include "curvelabel.h"
+#include "graphtext.h"
+#include "markeraccess.h"
 #include "TMCGROUTDIALOGView.h"
 #include "DialogDoc.h"
 #include "DialogTtoS.h"
 #include "TmcGroutColorGraphDialog.h"
 #include "ThreadCalcDirPat.h"
+#include "viewportlink.h"
 
 UINT ReadDocFileW_Thread1( LPVOID pParam );
 volatile LONG g_lTmcDnCalcRunning = 0;	// A-30: 1 - idet raschet DN v potoke (odin na process)
@@ -74,6 +78,10 @@ BEGIN_MESSAGE_MAP(CTMCGROUTView, CScrollView)
 	ON_COMMAND(ID_VIEW_TRANSLATE_CHANGEXMAXXMIN_HOME, OnViewTranslateChangexmaxxminHome)
 	ON_WM_DESTROY()
 	//}}AFX_MSG_MAP
+	ON_COMMAND_RANGE( 0x9000, 0x903F, OnTmcChart )
+	ON_UPDATE_COMMAND_UI_RANGE( 0x9000, 0x903F, OnUpdateTmcChart )
+	ON_COMMAND_RANGE( 0x9040, 0x907F, OnTmcSet )
+	ON_UPDATE_COMMAND_UI_RANGE( 0x9040, 0x907F, OnUpdateTmcSet )
 	// Standard printing commands
 	ON_COMMAND(ID_FILE_PRINT, CScrollView::OnFilePrint)
 	ON_COMMAND(ID_FILE_PRINT_DIRECT, CScrollView::OnFilePrint)
@@ -138,7 +146,7 @@ CTMCGROUTView::CTMCGROUTView()
 	gr_typX[2].nType = TMC_GROTS_TYPE_ms;
 	strcpy( gr_typX[2].pszXname, "Time msec" );
 	gr_typX[3].nType = TMC_GROTS_TYPE_mks;
-	strcpy( gr_typX[3].pszXname, "Time mksec" );
+	strcpy( gr_typX[3].pszXname, "Time usec" );
 	gr_typX[4].nType = TMC_GROTS_TYPE_ns;
 	strcpy( gr_typX[4].pszXname, "Time nsec" );
 	gr_typX[5].nType = TMC_GROTS_TYPE_ps;
@@ -152,7 +160,7 @@ CTMCGROUTView::CTMCGROUTView()
 	gr_typY[1].nType = TMC_GROTS_TYPE_AMPL;
 	strcpy( gr_typY[1].pszYname, "Pattern dB" );
 	gr_typY[2].nType = TMC_GROTS_TYPE_WSVR;
-	strcpy( gr_typY[2].pszYname, "WSVR" );
+	strcpy( gr_typY[2].pszYname, "VSWR" );
 	gr_typY[3].nType = TMC_GROTS_TYPE_LDB;
 	strcpy( gr_typY[3].pszYname, "L dB" );
 	gr_typY[4].nType = TMC_GROTS_TYPE_PHAS_R;
@@ -165,6 +173,7 @@ CTMCGROUTView::CTMCGROUTView()
 	gr_typY[7].pszYname[0] = '\0';
 
 	FlagResizeInit = TRUE;
+	nTextWidth = 0;
 
 	// TODO: add construction code here
 
@@ -233,17 +242,59 @@ void CTMCGROUTView::OnDraw(CDC* pDC)
 		VTextOut( pDC, 10,00,text);
 		return;
 	};
+	FitToWindow( pDC );
+	graphFit.Begin();
 	OnDrawMouseResize( pDC );
 	onDrawGrid( pDC );
 	onDrowAxies( pDC );
 	OnDrawGraph( pDC );
 	OnDrawMouseScrol( pDC );
+	TmcMarkerAccess::Draw( this, pDC );
+	// Подписи стали шире или уже (другой файл, новые данные) - подогнать ещё раз.
+	if( graphFit.End( pDC->IsPrinting() ) && !pDC->IsPrinting() && g_nTmcAutoFit ) RedrawWindow();
 	// TODO: add draw code for native data here
+}
+
+void CTMCGROUTView::FitToWindow( CDC *pDC )
+{
+	if( !g_nTmcAutoFit ) return;
+
+	int nWidth, nHeight;
+	if( pDC->IsPrinting() )
+	{
+		nWidth  = 100*pDC->GetDeviceCaps( HORZSIZE );
+		nHeight = 100*pDC->GetDeviceCaps( VERTSIZE );
+	}
+	else
+	{
+		CRect rect;
+		GetClientRect( &rect );
+		CPoint p0( 0, 0 ), p1( rect.right, rect.bottom );
+		pDC->DPtoLP( &p0 );
+		pDC->DPtoLP( &p1 );
+		nWidth  = p1.x - p0.x;		// разность: прокрутка окна не влияет
+		nHeight = p0.y - p1.y;
+	};
+	if( graphFit.Apply( nWidth, nHeight, &tmcgrwin.sGrView.nXmax, &tmcgrwin.sGrView.nYmax, pDC->IsPrinting() ) )
+	{
+		SetRectOutXY();
+		PrepareLogGraph();
+	};
+}
+
+CSize CTMCGROUTView::FitSize( void )
+{
+	CClientDC dc( this );
+	CPoint p0( 0, 0 ), p1( graphFit.Width( tmcgrwin.sGrView.nXmax ), -graphFit.nBottom );
+	dc.LPtoDP( &p0 );
+	dc.LPtoDP( &p1 );
+	return CSize( p1.x - p0.x, p1.y - p0.y );
 }
 
 void CTMCGROUTView::OnInitialUpdate()
 {
 	CScrollView::OnInitialUpdate();
+	TmcHookInit();
 	CSize sizeTotal( (int)(TMC_VIEW_XSIZE*1.35), (int)(TMC_VIEW_YSIZE*1.05) );
 	CSize sizePage(sizeTotal.cx/2, sizeTotal.cy/2);
 	CSize sizeLine(sizeTotal.cx/50, sizeTotal.cy/50);
@@ -373,8 +424,9 @@ void CTMCGROUTView::onDrowAxies( CDC *pDC )
    {
 	   if(tmcgrwin.nXType == gr_typX[i].nType ) j = i;
    };
-   text.Format("%s", gr_typX[j].pszXname );
+   text.Format("%s", tmclabel::axis( gr_typX[j].pszXname ) );
    VTextOut( pDC, tmcgrwin.sGrView.nXmax+1200, -tmcgrwin.sGrView.nYmax+700,text);
+   graphFit.Axis( 1200 + nTextWidth );
 	
    pDC->MoveTo( tmcgrwin.sGrView.nXmin, -tmcgrwin.sGrView.nYmax );
    pDC->LineTo( tmcgrwin.sGrView.nXmin, -tmcgrwin.sGrView.nYmin+1000 );
@@ -386,7 +438,7 @@ void CTMCGROUTView::onDrowAxies( CDC *pDC )
    {
 	   if(tmcgrwin.nYType == gr_typY[i].nType ) j = i;
    };
-   text.Format("%s", gr_typY[j].pszYname );
+   text.Format("%s", tmclabel::axis( gr_typY[j].pszYname ) );
    VTextOut( pDC, tmcgrwin.sGrView.nXmin+500, -tmcgrwin.sGrView.nYmin+1000,text);
 	
 
@@ -421,6 +473,7 @@ void CTMCGROUTView::onDrawGrid( CDC *pDC )
    ASSERT_VALID(pDoc);
    int j, i, step;
    int NumX = 10, NumY = 10;
+   int nFree = 0;		// отсюда есть место для следующего числа оси: в маленьком окне часть чисел пропускается
    CString text;
    
    double x, xstep;
@@ -432,16 +485,25 @@ void CTMCGROUTView::onDrawGrid( CDC *pDC )
 	  pDC->MoveTo( i, -tmcgrwin.sGrView.nYmin );
 	  pDC->LineTo( i, -tmcgrwin.sGrView.nYmax );
 	  text.Format( (const char *)TmcSafeAxisFormat( csXAxiesFormat ), x );	// S-42
-	  VTextOut( pDC, i, -tmcgrwin.sGrView.nYmax,text);
+	  if( i >= nFree )
+	  {
+		VTextOut( pDC, i, -tmcgrwin.sGrView.nYmax,text);
+		nFree = i + nTextWidth + 150;
+	  };
 
    };
 
+   nFree = 0;
    for( j = 0, x = tmcgrwin.sGrWin.Ymax, xstep = (tmcgrwin.sGrWin.Ymax - tmcgrwin.sGrWin.Ymin)/(NumY), i = tmcgrwin.sGrView.nYmin, step = (tmcgrwin.sGrView.nYmax - tmcgrwin.sGrView.nYmin)/(NumY); j <= NumY ; i += step, x -= xstep, j++)
    {
 	  pDC->MoveTo( 100, -i );
 	  pDC->LineTo( tmcgrwin.sGrView.nXmax, -i );
 	  text.Format( (const char *)TmcSafeAxisFormat( csYAxiesFormat ), x );	// S-42
-	  VTextOut( pDC,  100, -i + 500,text);
+	  if( i >= nFree )
+	  {
+		VTextOut( pDC,  100, -i + 500,text);
+		nFree = i + 400;
+	  };
    };
 
    pDC->SelectObject(pOldPen);
@@ -1145,11 +1207,11 @@ void CTMCGROUTView::OnDrawGraph3(CDC *pDC, int i)
 
 	if( pDoc->grdoc.psGraph[i].nMod1 == 0 )
 	{
-	   text.Format("- %s"  ,	pDoc->grdoc.psGraph[i].szGrapPodp);
+	   text.Format("- %s%s"  ,	pDoc->grdoc.psGraph[i].szGrapPodp, tmclabel::suffix(pDoc->grdoc, i).c_str());
 	}
 	else
 	{
-	   text.Format("-%s;"  ,	pDoc->grdoc.psGraph[i].szGrapPodp);
+	   text.Format("-%s%s;"  ,	pDoc->grdoc.psGraph[i].szGrapPodp, tmclabel::suffix(pDoc->grdoc, i).c_str());
 	};
 
 	if( ( pDoc->pcDirectionalPattern != NULL )&&( !pDoc->pcDirectionalPattern[i].IsError() ) )	// S-52: bez "Knd = 0 dB" u oshibochnogo
@@ -1170,7 +1232,13 @@ void CTMCGROUTView::OnDrawGraph3(CDC *pDC, int i)
 
 	text += text1;
 
+   // Подпись с ошибкой: коротко, красным; щелчок по ней открывает пояснение (curveerrors.h).
+   const bool bError = tmclabel::isError( pDoc->grdoc.psGraph[i].szGrapPodp );
+   if( bError ) text.Format("- %s", tmclabel::error( pDoc->grdoc.psGraph[i].szGrapPodp ));
+   tmclabel::ErrorStyle<CTMCGROUTDoc> errorStyle( pDoc, bError, pDC->IsPrinting() );
+
    VTextOut( pDC,  nX1+400, nY1,text);
+   graphFit.Legend( 400 + nTextWidth, -nY + 400 );
 
 }
 
@@ -1271,6 +1339,7 @@ void CTMCGROUTView::OnEditGraphicsparameters()
 	pDoc->WriteDocFile();
 
 	RedrawViewGr();	
+	TmcViewportAccepted();	// графики, вид фазы, картинка и данные из того же окна
 
 	if( dlg.m_Font )
 	{
@@ -2055,6 +2124,11 @@ void CTMCGROUTView::OnTimer(UINT_PTR nIDEvent)
 	{
 		CTMCGROUTDoc* pDoc = GetDocument();
 		ASSERT_VALID(pDoc);
+		if( pDoc->AcceptOwnWrite() )	// документ записан самой программой: полный расчёт не нужен
+		{
+			ReadDocFileW_1();
+			RedrawViewGr();
+		};
 		if( pDoc->IsDataModific() )	// if document file or S-matrix is modific
 		{
 			bIsDataCalculate = FALSE;	// N-34: inache ReadDocFileW srazu vyhodit - avtoobnovlenie ne rabotalo
@@ -2352,13 +2426,13 @@ void CTMCGROUTView::VTextOut( CDC *pDC, int nX, int nY, CString cText)
 	    CFont* pOldFont = (CFont*) pDC->SelectObject(&fontText);
 		cOldColor = pDC->GetTextColor();
 		pDC->SetTextColor( pDoc->scTextColor );
-		pDC->TextOut( nX, nY, cText);
+		nTextWidth = tmcGraphText( pDC, nX, nY, cText );
 	    pDC->SelectObject(pOldFont);
 		pDC->SetTextColor( cOldColor );
 	}
 	else
 	{
-		pDC->TextOut( nX, nY, cText);
+		nTextWidth = tmcGraphText( pDC, nX, nY, cText );
 	}
 	
 	(pDoc->lfInitial.lfHeight)/=20;
@@ -2509,13 +2583,13 @@ void CTMCGROUTView::PutTrace1()
 	{
 		if(tmcgrwin.nXType == gr_typX[i].nType ) j = i;
 	};
-	text.Format("%s=%lg", gr_typX[j].pszXname, MouseXCoord );
+	text.Format("%s=%lg", tmclabel::axis( gr_typX[j].pszXname ), MouseXCoord );
 
 	for( i = 0, j = 0; (gr_typY[i].nType != -1) ; i++) 
 	{
 		if(tmcgrwin.nYType == gr_typY[i].nType ) j = i;
 	};
-	text1.Format("%s=%lg", gr_typY[j].pszYname, MouseYCoord );
+	text1.Format("%s=%lg", tmclabel::axis( gr_typY[j].pszYname ), MouseYCoord );
 	
 	csBuf.Format("%s; %s", text, text1);
 
@@ -2536,7 +2610,7 @@ void CTMCGROUTView::PutStatistics1()
 	{
 		if(tmcgrwin.nYType == gr_typY[i].nType ) j = i;
 	};
-	csBuf.Format("%s; Freq=%lg GHz", gr_typY[j].pszYname, pDoc->dFreq/(1.e+9) );
+	csBuf.Format("%s; %s=%lg", tmclabel::axis( gr_typY[j].pszYname ), tmclabel::axis( "Freq GHz" ), pDoc->dFreq/(1.e+9) );
 	
 	PutStatistics( csBuf );
 	

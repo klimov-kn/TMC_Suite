@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -194,6 +194,37 @@
     <ClInclude Include="TMCGROUTDoc.h" />
     <ClInclude Include="TMCGROUTView.h" />
     <ClInclude Include="TmcGrParColTypWid.h" />
+  </ItemGroup>
+  <ItemDefinitionGroup Label="v52">
+    <ClCompile>
+      <AdditionalIncludeDirectories>.;..\common;$(TmcRoot)src\Include\qtlite;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup Label="v52">
+    <ClCompile Include="..\common\graphfit.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\common\markertools.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\common\curvelabel.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\common\phasetools.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\common\spectrumtools.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\common\timefreqtools.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\common\tdrtools.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\common\matchtools.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\common\lobetools.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\common\smithtools.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\common\twoport.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\common\echotools.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\common\sensortools.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\common\fartools.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\common\curveerror.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\common\axisnames.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\common\sensorfiles.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\common\curveerrors.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\common\chartwindow.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\common\sensorcharts.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="TmcPhaseView.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="TmcPowerBalance.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="TmcCharts.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="TmcHook.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader><ForcedIncludeFiles>stdmfc.h</ForcedIncludeFiles><AdditionalOptions>/execution-charset:utf-8 /DTMC_QTLITE %(AdditionalOptions)</AdditionalOptions></ClCompile>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

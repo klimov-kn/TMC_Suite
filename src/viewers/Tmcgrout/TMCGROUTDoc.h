@@ -28,7 +28,7 @@ public:
 	BOOL IsDataModific( void );
 	void ReadGraphParameters( void );
 	BOOL WriteDocFile();
-	char error[300];
+	char error[1100];		// путь (UTF-8, до 777 байтов) и текст
 	void ReadDocFile(void);
 	TMC_GR_DOC grdoc;
 	void RunExeFile( char *lpszNameExe );

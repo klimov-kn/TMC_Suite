@@ -78,6 +78,8 @@ BOOL CTMCGROUTApp::InitInstance()
 		RUNTIME_CLASS(CChildFrame), // custom MDI child frame
 		RUNTIME_CLASS(CTMCGROUTView));
 	AddDocTemplate(pDocTemplate);
+	void TmcHookMenu( CMultiDocTemplate * );
+	TmcHookMenu( pDocTemplate );	// menu Charts, graph settings
 
 	// create main MDI Frame window
 	CMainFrame* pMainFrame = new CMainFrame;

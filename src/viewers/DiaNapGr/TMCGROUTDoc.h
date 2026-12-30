@@ -69,9 +69,25 @@ public:
 	CString csEditorName;
 	void AddGraphicsInDoc( char *szSFileName );
 	BOOL IsDataModific( void );
+	/// @brief Отличает собственную запись документа (`WriteDocFile`) от правки другой программой.
+	/// Свою запись проверка `IsDataModific` больше не считает изменением: файлы `.DAT` прежние, и
+	/// повторять полный расчёт ДН незачем.
+	/// @return TRUE — документ записан этой программой, но ДН посчитаны на другом диапазоне углов и их нужно
+	///         привести к новому (`ReadDocFile_1`); FALSE — делать ничего не нужно.
+	BOOL AcceptOwnWrite( void );
+	/// @brief Диапазон углов оси X документа.
+	/// @param[out] pdMin начало диапазона, рад
+	/// @param[out] pdMax конец диапазона, рад
+	void AngleRange( double *pdMin, double *pdMax );
+	/// Время записи файла документа этой программой; нули — ещё не записывался.
+	FILETIME OwnWriteTime;
+	/// Начало диапазона углов, на котором посчитаны ДН, рад.
+	double dCalcMin;
+	/// Конец диапазона углов, на котором посчитаны ДН, рад.
+	double dCalcMax;
 	void ReadGraphParameters( void );
 	BOOL WriteDocFile();
-	char error[300];
+	char error[1100];		// путь (UTF-8, до 777 байтов) и текст
 	void ReadDocFile(void);
 	TMC_GR_DOC_DN grdoc;
 	void RunExeFile( char *lpszNameExe );

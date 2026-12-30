@@ -1,8 +1,10 @@
 // TMCGROUTView.h : interface of the CTMCGROUTView class
 //
 /////////////////////////////////////////////////////////////////////////////
-#include <tmcgrviw.h>
-#include <complex1.h>
+#include <Tmcgrviw.h>
+#include <COMPLEX1.H>
+#include "graphfit.h"
+#include "markertools.h"
 
 
 void PutTrace( CString csTrace );
@@ -19,7 +21,23 @@ protected: // create from serialization only
 
 // Attributes
 public:
+	/// Маркеры на кривых; ставит и убирает их `GraphMarkers`.
+	tmcmark::Set markers;
+	/// @brief Возвращает размер рисунка вместе с подписями кривых.
+	/// @return Размер, пиксели экрана.
+	CSize FitSize( void );
+	/// @brief Возвращает подпись оси Y с учётом вида фазы.
+	/// @return Постоянная строка: та же подпись стоит на графике.
+	const char *AxisYName( void );
 	CTMCGROUTDoc* GetDocument();
+
+	/// @brief Перестраивает график после смены вида фазы (`g_nTmcPhaseView`).
+	/// Включает автодиапазон Y (у видов разные величины и единицы) и записывает документ, как
+	/// другие команды масштаба. Если ось Y показывает не фазу, окно меняется только при
+	/// `bShowPhase` — ось переключается на фазу в градусах.
+	/// @param[in] bShowPhase TRUE — показать фазу, даже если выбрана другая величина
+	/// @see https://www.tamic.ru/docs/code/tmcgrout.html#phase-view
+	void TmcPhaseViewChanged( BOOL bShowPhase );
 
 // Operations
 public:
@@ -109,6 +127,20 @@ private:
 	void OnDrawMouseResize( CDC *pDC );
 	BOOL FlagDrawMouseCoordMove;
 	BOOL FlagResizeInit;
+	/// Маркеры читают построенный график и выводят отсчёты тем же шрифтом.
+	friend struct TmcMarkerAccess;
+	/// Размеры подписей и подгон области графика под окно.
+	TmcGraphFit graphFit;
+	/// Ширина последнего текста, выведенного `VTextOut`, 0.01 мм.
+	int nTextWidth;
+	void TmcHookInit( void );	// TmcHook.cpp
+	afx_msg void OnTmcChart( UINT nID );
+	afx_msg void OnTmcSet( UINT nID );
+	afx_msg void OnUpdateTmcChart( CCmdUI *pCmdUI );
+	afx_msg void OnUpdateTmcSet( CCmdUI *pCmdUI );
+	/// @brief Подгоняет область графика под окно (при печати — под лист), если подгон включён.
+	/// @param[in] pDC контекст рисования, настроенный `OnPrepareDC`
+	void FitToWindow( CDC *pDC );
 	BOOL FlagDrawMouseCoord;
 	void OnDrawLine( CDC *pDC, int i, int nX, int nY );
 	void OnDrawGraph3(CDC *pDC, int i);

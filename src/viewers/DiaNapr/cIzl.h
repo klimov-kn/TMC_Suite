@@ -39,6 +39,8 @@ public:
 	cIzl();
 	virtual ~cIzl();
 
+	/// @brief Возвращает вид ДН излучателя: `TMC_IZL_DIRPATTYPE_*`; пустая строка ДН — `TMC_IZL_DIRPATTYPE_ALL`.
+	int GetnTypeEmitterDirectPat( void ) const { return nTypeEmitterDirectPat; }
 private:
 	void dAnglePrived1( double& dAngle );
 	void dAnglePrived( double& dAngle );

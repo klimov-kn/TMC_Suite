@@ -1,8 +1,10 @@
 // TMCGROUTView.h : interface of the CTMCGROUTView class
 //
 /////////////////////////////////////////////////////////////////////////////
-#include <tmcgrviw.h>
-#include <complex1.h>
+#include <Tmcgrviw.h>
+#include <COMPLEX1.H>
+#include "graphfit.h"
+#include "markertools.h"
 
 void PutTrace( CString csTrace );
 void PutTrace( char *szTrace );
@@ -17,6 +19,11 @@ protected: // create from serialization only
 
 // Attributes
 public:
+	/// Маркеры на кривых; ставит и убирает их `GraphMarkers`.
+	tmcmark::Set markers;
+	/// @brief Возвращает размер рисунка вместе с подписями кривых.
+	/// @return Размер, пиксели экрана.
+	CSize FitSize( void );
 	time_t ltime_start;
 	CTMCGROUTDoc* GetDocument();
 	void ReadDocFileW_Thread( void );
@@ -59,6 +66,8 @@ protected:
 	afx_msg void OnEditGraphicsparameters();
 	afx_msg void OnViewGraphics();
 	afx_msg void OnEditDocument();
+	/// Если документ записала сама программа (масштаб, сдвиг, цвет), полного расчёта нет: ДН только приводятся к
+	/// новому диапазону углов, и то если команда не сделала этого сама (`CTMCGROUTDoc::AcceptOwnWrite`).
 	afx_msg void OnTimer(UINT_PTR nIDEvent);
 	afx_msg void OnEditAddcharacteristics();
 	afx_msg void OnViewResizectrlr();
@@ -113,6 +122,20 @@ private:
 	void OnDrawMouseResize( CDC *pDC );
 	BOOL FlagDrawMouseCoordMove;
 	BOOL FlagResizeInit;
+	/// Маркеры читают построенный график и выводят отсчёты тем же шрифтом.
+	friend struct TmcMarkerAccess;
+	/// Размеры подписей и подгон области графика под окно.
+	TmcGraphFit graphFit;
+	/// Ширина последнего текста, выведенного `VTextOut`, 0.01 мм.
+	int nTextWidth;
+	void TmcHookInit( void );	// TmcHook.cpp
+	afx_msg void OnTmcChart( UINT nID );
+	afx_msg void OnTmcSet( UINT nID );
+	afx_msg void OnUpdateTmcChart( CCmdUI *pCmdUI );
+	afx_msg void OnUpdateTmcSet( CCmdUI *pCmdUI );
+	/// @brief Подгоняет область графика под окно (при печати — под лист), если подгон включён.
+	/// @param[in] pDC контекст рисования, настроенный `OnPrepareDC`
+	void FitToWindow( CDC *pDC );
 	BOOL FlagDrawMouseCoord;
 	void OnDrawLine( CDC *pDC, int i, int nX, int nY );
 	void OnDrawGraph3(CDC *pDC, int i);
