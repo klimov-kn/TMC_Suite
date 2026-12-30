@@ -351,7 +351,7 @@ public:
 		const std::vector<double> &F = cKey.vFreq;
 		size_t N = F.size(), i, j, k, M = 1;
 		double d = cKey.MinStep(), f1 = *std::min_element( F.begin(), F.end() ), f2 = *std::max_element( F.begin(), F.end() );
-		double dT = 100.0/d, df = 0.5/dT, g = std::max( 3.0*d, 0.12*( f2 - f1 ) ), lo = std::max( f1 - g, 0.02*f1 ), hi = f2 + g;
+		double dT = 100.0/d, df = 0.5/dT, g = (std::max)( 3.0*d, 0.12*( f2 - f1 ) ), lo = (std::max)( f1 - g, 0.02*f1 ), hi = f2 + g;
 		size_t n = (size_t)( ( hi - lo )/df );
 		while( M < 2*n ) M *= 2;
 		std::vector<double> t( N ), q( N );
@@ -380,7 +380,7 @@ public:
 				Yc += 1.0/( ( 1.0 + R )/vYi[i] + cplx( 0.0, vCh[i].dL*x - vCh[i].dInvC/x ) );
 			};
 			cplx Yk = dGc/( 1.0 + S ), y0 = m.Y0c( 2.0*TMC_MUX_PI*f*dTauS, dCosB );
-			double e = std::min( 1.25*std::min( ( f - lo )/( f1 - lo ), ( hi - f )/( hi - f2 ) ), 1.0 ), w = sin( 0.5*TMC_MUX_PI*e );
+			double e = (std::min)( 1.25*(std::min)( ( f - lo )/( f1 - lo ), ( hi - f )/( hi - f2 ) ), 1.0 ), w = sin( 0.5*TMC_MUX_PI*e );
 			w *= w;
 			H[0][k] = 2.0*w*Yc/( Yc + Yk + y0 );
 			H[1][k] = w*( y0 - Yc - Yk )/( Yc + Yk + y0 );
@@ -389,7 +389,7 @@ public:
 		for( int h = 0; h < 2; h++ )
 		{
 			Fft( H[h] );
-			for( size_t kk = 0; kk < std::min( N, (size_t)9 ); kk++ )
+			for( size_t kk = 0; kk < (std::min)( N, (size_t)9 ); kk++ )
 			{
 				double fk = F[ ( N <= 9 ) ? kk : kk*( N - 1 )/8 ];
 				cplx s( 0.0 );
@@ -397,7 +397,7 @@ public:
 				{
 					double a = 2.0*TMC_MUX_PI*( lo + 0.5*df - fk )*( i*dt );
 					s += H[h][i]*cplx( cos( a ), sin( a ) )/(double)M;
-					if( std::abs( s ) >= dTol ) { dSettle = std::max( dSettle, i*dt ); break; };
+					if( std::abs( s ) >= dTol ) { dSettle = (std::max)( dSettle, i*dt ); break; };
 				};
 			};
 		};
@@ -507,7 +507,7 @@ public:
 		if( vWin.size() < 3 ) return 0.0;
 		double d1 = std::hypot( vWin[1][4*i+2] - vWin[0][4*i+2], vWin[1][4*i+3] - vWin[0][4*i+3] );
 		double d2 = std::hypot( vWin[2][4*i+2] - vWin[1][4*i+2], vWin[2][4*i+3] - vWin[1][4*i+3] );
-		double q = ( d1 > 0.0 ) ? std::min( d2/d1, 0.9 ) : 0.0;
+		double q = ( d1 > 0.0 ) ? (std::min)( d2/d1, 0.9 ) : 0.0;
 		return d2*q/( 1.0 - q );
 	}
 
