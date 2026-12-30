@@ -307,14 +307,14 @@ private:
 	void RunScatteringNode3( void );
 	/// @brief Вызывает `SaveInputNodes` всех блоков: запоминает узлы портов после их обновления.
 	/// @see https://www.tamic.ru/docs/code/kernel-x.html#port-nodes
-	void RunSaveInputs( void );		// BUG12 portfix
+	void RunSaveInputs( void );		// Узлы порта
 	/// @brief Вызывает `RestoreInputNodes` всех блоков: возвращает узлам портов значения,
 	///        которые переписал общий проход рассеяния.
 	/// @see https://www.tamic.ru/docs/code/kernel-x.html#port-nodes
-	void RunRestoreInputs( void );	// BUG12 portfix
-	/// @brief Б-1: после блоков ещё раз восстанавливает узлы портов плоской волны (в общем узле со стенкой —
+	void RunRestoreInputs( void );	// Узлы порта
+	/// @brief После блоков ещё раз восстанавливает узлы портов плоской волны (в общем узле со стенкой —
 	///        значение порта, как в ядре H).
-	void RunRestorePlaneWaveInputs( void );	// B-1
+	void RunRestorePlaneWaveInputs( void );
 	/// Копия параметров `#PARM` текущего шага (СИ).
 	CTmcRTH_IndanParam cParam;
 	/// @brief Удаляет массив блоков `pcNodeDiel`.

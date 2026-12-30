@@ -54,7 +54,7 @@
 #include "markerlink.h"
 #include "resource.h"
 
-// Д-8: способ разворота фазы в графиках-выражениях (tmcgrexpression.cpp Windows-версии):
+// способ разворота фазы в графиках-выражениях (tmcgrexpression.cpp Windows-версии):
 // 0 — фаза монотонно убывает (по умолчанию, как было), 1 — стандартный разворот с порогом π.
 /// Способ разворота фазы кривых-выражений (определён в `tmcgrexpression.cpp`); меняет флажок меню Config.
 /// Он же включает непрерывную фазу сигнала на графике «Phase» (`TmcSignalPhase.h`).
@@ -435,7 +435,7 @@ void MainWindow::createViewportPanel()
         TmcDocumentWindow *d = activeDocument();
         return d ? d->markers : nullptr;
     }));
-    // Д-8: флажок разворота фазы; выбор хранится в настройках программы.
+    // флажок разворота фазы; выбор хранится в настройках программы.
     QAction *unwrap = new QAction(QStringLiteral("Phase unwrapping: standard (threshold pi)"), this);
     unwrap->setObjectName(QStringLiteral("actionPhaseUnwrap"));
     unwrap->setCheckable(true);
@@ -860,8 +860,8 @@ void MainWindow::openDocument(const QString &path)
 {
     // Как в MFC (CDocument::OnOpenDocument): файла нет — сообщение, документ не
     // создаётся. Раньше открывалось пустое окно и рядом появлялся служебный
-    // файл (Т-29). Путь с буквами вне кодовой страницы Windows код документа
-    // открыл бы не тот (café -> cafe, Т-20) — тоже не открываем.
+    // файл. Путь с буквами вне кодовой страницы Windows код документа
+    // открыл бы не тот (café -> cafe) — тоже не открываем.
     if (!QFileInfo(path).isFile()) {
         QMessageBox::warning(this, windowTitle(),
             tmci18n::tr("Файл не найден:\n%1", "File not found:\n%1").arg(QDir::toNativeSeparators(path)));

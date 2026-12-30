@@ -193,7 +193,7 @@ Build buildSection(const Values &v)
                                                  "|S11| = 0, |S21| = 1 over the whole band")};
     return b.done(t, {tpl::tr("Стенки — металл толщиной в шаг сетки, как в авторских "
                               "заданиях. Шаг сетки a/40 = %1 мм.",
-                              "The walls are metal one grid step thick, as in the author's tasks. "
+                              "The walls are metal one grid step thick, as in the ready tasks. "
                               "Grid step a/40 = %1 mm.").arg(num(g.d, 4))});
 }
 

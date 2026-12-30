@@ -35,7 +35,7 @@
 #include <FieldIntegrated.h>
 #include <TmcSensor.h>
 
-class CTmcRTH_BlockList;	// D-1
+class CTmcRTH_BlockList;
 
 
 /// @brief Выходные файлы шага #STEP и пересчёт сигналов в S-матрицу.
@@ -159,13 +159,13 @@ public:
 	///         многочастотный расчёт); -1 — файл `.s` записать не удалось.
 	int PutSmatrixZero( int nPort );
 	/// @overload
-	int PutSmatrixZero( CTmcRTH_BlockList *pcBl );	// D-1: zeros at the frequency of SMATRIX (1 - written, 0 - not needed, -1 - error)
+	int PutSmatrixZero( CTmcRTH_BlockList *pcBl );	// zeros at the frequency of SMATRIX (1 - written, 0 - not needed, -1 - error)
 	/// Ошибка последнего `PutSmatrix` (пусто — ошибки нет).
-	CString csSMatrixError;		// A-21: oshibka poslednego PutSmatrix ("" - net oshibki)
+	CString csSMatrixError;		// ошибка последнего PutSmatrix ("" — нет ошибки)
 	/// Предупреждение последнего `PutSmatrix` (пусто — нет).
-	CString csSMatrixWarning;	// B-22: preduprezhdenie poslednego PutSmatrix ("" - net)
+	CString csSMatrixWarning;	// предупреждение последнего PutSmatrix ("" — нет)
 	/// Файл `.s`, который записал последний `PutSmatrix`: `csFileNameSMatrix` или, если частот больше 99, `имя_1.s`.
-	CString csSMatrixWritten;	// AN-11
+	CString csSMatrixWritten;
 	/// @brief Задаёт единицы частоты и времени задания для перевода значений секции в СИ.
 	/// @param[in] dFr  Гц в единице `FREQ_UNIT`
 	/// @param[in] dTim с в единице `TIME_UNIT`

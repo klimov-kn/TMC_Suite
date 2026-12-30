@@ -194,7 +194,7 @@ int read_S_matrix( char *szFileName, S_INDEX **si, int *extrapol_flag,
 		   }
 
            if( ret_code == 0 ) ret_code = read_S( &sBuff, sizeof(INT_1) );
-           if( ( ret_code == 0 )&&( ( sBuff < 0 )||( sBuff > MAX_INPUT_NUM ) ) ) { ret_code = -1; sBuff = 0; }	// BUG-026
+           if( ( ret_code == 0 )&&( ( sBuff < 0 )||( sBuff > MAX_INPUT_NUM ) ) ) { ret_code = -1; sBuff = 0; }
            (*id)[i].num = sBuff;
            for( m = 0, lpnArr = (*id)[i].array; (m < (*id)[i].num)&&(ret_code == 0 ); m++, lpnArr++ )
              {
@@ -202,7 +202,7 @@ int read_S_matrix( char *szFileName, S_INDEX **si, int *extrapol_flag,
               *lpnArr = sBuff;
              }
            if( ret_code == 0 ) ret_code = read_S( &sBuff, sizeof(INT_1) );
-           if( ( ret_code == 0 )&&( ( sBuff < 1 )||( sBuff > 255 ) ) ) { ret_code = -1; sBuff = 0; }	// BUG-026: len = dim*dim - WORD
+           if( ( ret_code == 0 )&&( ( sBuff < 1 )||( sBuff > 255 ) ) ) { ret_code = -1; sBuff = 0; }	// len = dim*dim - WORD
            (*id)[i].dim = sBuff;
            if( ret_code == 0 ) ret_code = read_CR();
 
@@ -211,7 +211,7 @@ int read_S_matrix( char *szFileName, S_INDEX **si, int *extrapol_flag,
              {
               len = ((*id)[i].dim)*((*id)[i].dim);
               if( ( (*sss)[i] = (_complex *)alloc_mem_err( (long)sizeof(_complex)*len ) ) == NULL )
-                ret_code = ( i > 0 ) ? i : -1;	// I-10: at i = 0 it was 0 = "no error" and the read went into NULL
+                ret_code = ( i > 0 ) ? i : -1;	// at i = 0 it was 0 = "no error" and the read went into NULL
              }
 #ifdef _HIGH_ACCURACY
            lpdTmp = (double *)(*sss)[i];
@@ -221,7 +221,7 @@ int read_S_matrix( char *szFileName, S_INDEX **si, int *extrapol_flag,
              {
               if( ( lpdTmp = (double *)alloc_mem_err( (long)2*sizeof(double)*len ) ) == NULL )
                 {
-                 ret_code = ( i > 0 ) ? i : -1;	// I-10
+                 ret_code = ( i > 0 ) ? i : -1;
                  free_mem( (*sss)[i] );
                 }
              }
@@ -380,14 +380,14 @@ static int Read_GRID( S_INDEX **si, int *extrapol_flag )
    INT_1 length, sBuff;
    int i;
 
-   *si = NULL;	// A-25: pri oshibke chteniya nichego ne osvobozhdat zrya
+   *si = NULL;	// при ошибке чтения ничего лишнего не освобождать
 
    // reading length of the GRID string ( useless here )
    ret_code = read_S( &length, (size_t)sizeof(INT_1) );
    // extrapolation flag 0 - no, 1 - two grids, 2 - three grids 
    if( ret_code == 0) ret_code = read_S( &sBuff, sizeof(INT_1) );
-   if( ( ret_code == 0 )&&( ( sBuff < 0 )||( sBuff > 2 ) ) ) ret_code = -1;	// BUG-026: 0..2 setki
-   if( ret_code != 0 ) { *extrapol_flag = 0; return -1; }	// BUG-026: *si eshche ne vydelen
+   if( ( ret_code == 0 )&&( ( sBuff < 0 )||( sBuff > 2 ) ) ) ret_code = -1;	// 0..2 сетки
+   if( ret_code != 0 ) { *extrapol_flag = 0; return -1; }	// *si ещё не выделен
    *extrapol_flag = sBuff;
 
    if( ret_code == 0 )
@@ -413,7 +413,7 @@ static int Read_GRID( S_INDEX **si, int *extrapol_flag )
 
      if( ret_code != 0 )
        {
-        if( *si != NULL ) free_mem( *si );	// A-25
+        if( *si != NULL ) free_mem( *si );
         *si = NULL;
         return -1;
        }
@@ -426,11 +426,11 @@ static int Read_GRID( S_INDEX **si, int *extrapol_flag )
            if( ( (*si)[i].S_name = (char *)alloc_mem_err( (long)sizeof(char)*FILENAME_MAX ) ) == NULL)
              {
               free_mem( (*si)[i].tpl_name );
-              ret_code = ( i > 0 ) ? i : -1;	// I-10: at i = 0 it was 0 = "no error"
+              ret_code = ( i > 0 ) ? i : -1;	// at i = 0 it was 0 = "no error"
              }
           }
         else
-           ret_code = ( i > 0 ) ? i : -1;	// I-10
+           ret_code = ( i > 0 ) ? i : -1;
        }
 
      if( ret_code != 0 )
@@ -451,7 +451,7 @@ static int Read_GRID( S_INDEX **si, int *extrapol_flag )
         if( ret_code == 0 ) ret_code = read_string( (*si)[i].S_name );
        }
 
-   if( ret_code != 0 )		/* N-31: imena ne prochitalis - osvobodit si i imena */
+   if( ret_code != 0 )		/* имена не прочитались — освободить si и имена */
      {
       Free_GRID_Index( si, *extrapol_flag );
       return -1;
@@ -466,7 +466,7 @@ static int read_string( char *string )
   INT_1 length;
 
   if( read_S( &length, sizeof(INT_1) ) != 0 )        return -1; //  reading string length
-  if( ( length < 0 )||( length >= FILENAME_MAX ) )    return -1; //  BUG-026: dlina iz faila
+  if( ( length < 0 )||( length >= FILENAME_MAX ) )    return -1; // длина из файла
   if( read_S( string, sizeof( char )*length ) != 0 ) return -1; //  reading string
   string[length] = 0;                                           //  marking end of string
   if( read_CR() != 0) return -1;                                //  reading separator

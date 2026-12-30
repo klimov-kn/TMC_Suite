@@ -55,7 +55,7 @@ struct Template {
     QString target;
     // Вставка исходной строки -> номер группы захвата: «%2» -> группа, где
     // впервые стоит %2; printf-вставка -> «#k» (k-я по порядку). Без этого строка
-    // с повторённой вставкой (%2×%2) подставляла числа не на свои места (Т-21).
+    // с повторённой вставкой (%2×%2) подставляла числа не на свои места.
     /// Ключ вставки (`%N` или `#k`) -> номер группы захвата.
     QHash<QString, int> group;
     /// Выражение вставок: printf и `%N` или только `%N`.
@@ -121,7 +121,7 @@ Spoken g_spoken;
 /// @return Полный путь к файлу `TMC_Suite_Qt/Common.ini`.
 QString settingsPath()
 {
-    QString base = qEnvironmentVariable("APPDATA");   // Unicode: профиль вне CP1251 (Т-20)
+    QString base = qEnvironmentVariable("APPDATA");   // Unicode: профиль вне CP1251
     if (base.isEmpty())
         base = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
     return QDir(base).filePath(QStringLiteral("TMC_Suite_Qt/Common.ini"));

@@ -52,7 +52,7 @@ static CMainFrame* HwndMainFrame = NULL;
 /// Вид документа ядра для демонстрационного режима (не владеет).
 static CPlanRT_HView* pcView = NULL;
 
-// T-4, S-15: the format from the settings goes straight to fprintf. It is accepted only
+// the format from the settings goes straight to fprintf. It is accepted only
 // with exactly one conversion of the needed kind ('i' - integer: d i u x X o; 'f' - double:
 // e E f F g G, optional 'l'), flags -+ #0, width and precision of at most 2 digits, other
 // text without '%' (except "%%"), shorter than the buffer. Otherwise the default is used.
@@ -97,7 +97,7 @@ static BOOL IsGoodOutFormat( const char *psz, char cKind, BOOL bEmptyOk )
 
 void SetnTFormat( CString csBuf )
 {
-	if( !IsGoodOutFormat( csBuf, 'i', FALSE ) ) { strcpy( szNTFormat, FORMAT_OUT_FILE_NTFORMAT ); return; }	// T-4
+	if( !IsGoodOutFormat( csBuf, 'i', FALSE ) ) { strcpy( szNTFormat, FORMAT_OUT_FILE_NTFORMAT ); return; }
 	strcpy( szNTFormat, csBuf );
 	return;
 }
@@ -109,7 +109,7 @@ char *GetnTFormat( void )
 
 void SetdTcurrentFormat( CString csBuf )
 {
-	if( !IsGoodOutFormat( csBuf, 'f', FALSE ) ) { strcpy( szDTCurrentFormat, FORMAT_OUT_FILE_DTCurrentFORMAT ); return; }	// T-4
+	if( !IsGoodOutFormat( csBuf, 'f', FALSE ) ) { strcpy( szDTCurrentFormat, FORMAT_OUT_FILE_DTCurrentFORMAT ); return; }
 	strcpy( szDTCurrentFormat, csBuf );
 	return;
 }
@@ -121,7 +121,7 @@ char *GetdTcurrentFormat( void )
 
 void SetnBFormat( CString csBuf )
 {
-	if( !IsGoodOutFormat( csBuf, 'i', FALSE ) ) { strcpy( szNBFormat, FORMAT_OUT_FILE_NBFORMAT ); return; }	// T-4
+	if( !IsGoodOutFormat( csBuf, 'i', FALSE ) ) { strcpy( szNBFormat, FORMAT_OUT_FILE_NBFORMAT ); return; }
 	strcpy( szNBFormat, csBuf );
 	return;
 }
@@ -133,7 +133,7 @@ char *GetnBFormat( void )
 
 void SetdInpFormat( CString csBuf )
 {
-	if( !IsGoodOutFormat( csBuf, 'f', FALSE ) ) { strcpy( szDInpFormat, FORMAT_OUT_FILE_DINPFORMAT ); return; }	// T-4
+	if( !IsGoodOutFormat( csBuf, 'f', FALSE ) ) { strcpy( szDInpFormat, FORMAT_OUT_FILE_DINPFORMAT ); return; }
 	strcpy( szDInpFormat, csBuf );
 	return;
 }
@@ -145,7 +145,7 @@ char *GetdInpFormat( void )
 
 void SetdOutFormat( CString csBuf )
 {
-	if( !IsGoodOutFormat( csBuf, 'f', FALSE ) ) { strcpy( szDOutFormat, FORMAT_OUT_FILE_DOUTFORMAT ); return; }	// T-4
+	if( !IsGoodOutFormat( csBuf, 'f', FALSE ) ) { strcpy( szDOutFormat, FORMAT_OUT_FILE_DOUTFORMAT ); return; }
 	strcpy( szDOutFormat, csBuf );
 	return;
 }
@@ -162,7 +162,7 @@ char *GetdFieldOutFormat( void )
 
 void SetdFieldOutFormat( CString csBuf )
 {
-	if( !IsGoodOutFormat( csBuf, 'f', TRUE ) ) { strcpy( szDFieldOutFormat, FORMAT_OUT_FILE_DFLDOUTFORMAT ); return; }	// T-4
+	if( !IsGoodOutFormat( csBuf, 'f', TRUE ) ) { strcpy( szDFieldOutFormat, FORMAT_OUT_FILE_DFLDOUTFORMAT ); return; }
 	strcpy( szDFieldOutFormat, csBuf );
 	return;
 }
@@ -425,7 +425,7 @@ void Set_CommandLine_Flags( char *lpszCmdLine )
 	SetTimeReportOff();											// TIMING
 	if( IsKeyTimeInCommandLine( lpszCmdLine ) ) SetTimeReportOn();	// TIMING: key /Time
 	
-	// A-15: klyuch - otdelnoe slovo vne kavychek: /Ar, /Arb, /d (takzhe -Ar, \Ar ...)
+	// ключ — отдельное слово вне кавычек: /Ar, /Arb, /d (также -Ar, \Ar ...)
 	BOOL bQuote = FALSE;
 	const char *k;
 	for( i = 0; lpszCmdLine[i] != '\0'; i++ )
@@ -439,7 +439,7 @@ void Set_CommandLine_Flags( char *lpszCmdLine )
 		if( ( lpszCmdLine[i] != '/' )&&( lpszCmdLine[i] != '-' )&&( !TMC_IS_SEP(lpszCmdLine[i]) ) ) continue;
 		if( ( i > 0 )&&( lpszCmdLine[i-1] != ' ' )&&( lpszCmdLine[i-1] != '\t' ) ) continue;
 		k = lpszCmdLine + i + 1;
-		// T-6: the keys are not case sensitive (/arb = /Arb), as /Time and /GPU
+		// the keys are not case sensitive (/arb = /Arb), as /Time and /GPU
 		if( ( _strnicmp( k, "Ar", 2 ) == 0 )&&( ( k[2] == '\0' )||( k[2] == ' ' )||( k[2] == '\t' ) ) )
 		{
 			SetAutoRunOn();

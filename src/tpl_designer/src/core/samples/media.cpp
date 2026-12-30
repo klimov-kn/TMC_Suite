@@ -488,7 +488,7 @@ Build buildMagnetized(const Values &v)
     // верхнегибридная частота — sqrt(fp^2/2 + fce^2) при B шире плазмы и
     // sqrt(fp^2/2 + fce^2/4) при B ровно по плазме. Слой в полосе резонирует: при
     // умолчаниях (fp = 3, fce = 1.5 ГГц) широкий B дал на 2.6 ГГц |S|^2 = 1.13, ровный —
-    // 1.0006 (прогон ядром X от 26.10.2026). Берём тот вариант, чей слой вне полосы.
+    // 1.0006 (прогон ядром X версии 5.0). Берём тот вариант, чей слой вне полосы.
     const auto inBand = [&](double f) { return f >= g.std.fLo * 0.98 && f <= g.std.fHi * 1.02; };
     s.plasma.bExact = inBand(std::sqrt(fp * fp / 2.0 + fce * fce))
                       && !inBand(std::sqrt(fp * fp / 2.0 + fce * fce / 4.0));
@@ -556,9 +556,9 @@ Build buildColumn(const Values &v)
     s.plasma.n = n0;
     // Профиль от центра: N0 * (1 - (r/Rp)^2), r — расстояние от анкера, то есть от центра.
     //
-    // ⚠️ Rp чуть больше радиуса столба: на самом краю концентрация обязана остаться
+    // Rp чуть больше радиуса столба: на самом краю концентрация обязана остаться
     // ПОЛОЖИТЕЛЬНОЙ. При N = 0 в узле ядро останавливает шаг сообщением «abnormal
-    // function» (проверено прогоном 2026-09-23: r = R давало ровно ноль).
+    // function» (проверено прогоном: r = R давало ровно ноль).
     const double rp = R * 1.1;
     s.plasma.nFormula = QStringLiteral("%1*(1-(r/%2)*(r/%2))").arg(formatNumber(n0), formatNumber(rp));
     b.port(tpl::tr("вход 1", "port 1"), PortSide::Left, g.ylo, g.yhi, true);
@@ -582,10 +582,10 @@ Build buildColumn(const Values &v)
                                "the column reflects more strongly at frequencies below fp: there "
                                "its middle is opaque")}},
                   {tpl::tr("Концентрация задана формулой от координат — ядро считает её в "
-                           "каждом узле. Так же заданы профили плотности в авторских "
+                           "каждом узле. Так же заданы профили плотности в готовых "
                            "токамаковых заданиях.",
                            "The density is given by a formula of the coordinates: the kernel "
-                           "computes it at each node. Density profiles in the author's tokamak "
+                           "computes it at each node. Density profiles in the tokamak "
                            "tasks are given the same way.")});
 }
 
@@ -1101,12 +1101,12 @@ void addMedia(QVector<Sample> *out)
         s.help = tpl::tr(
                      "Плазменный столб в волноводе с плотностью, спадающей к краю по параболе. "
                      "Концентрация задана не числом, а формулой от расстояния до центра — ядро "
-                     "считает её в каждом узле. Так заданы профили плотности в авторских "
+                     "считает её в каждом узле. Так заданы профили плотности в готовых "
                      "заданиях по токамакам.",
                      "A plasma column in a waveguide with density falling parabolically towards the "
                      "edge. The density is given not by a number but by a formula of the distance "
                      "to the center: the kernel computes it at each node. Density profiles in the "
-                     "author's tokamak tasks are given this way.");
+                     "tokamak tasks are given this way.");
         s.params = {stdParam(stdIndex("WR-284")),
                     Param::number(QStringLiteral("fp"), tpl::tr("fp в центре",
                                                                 "fp at the center"), tpl::tr("ГГц", "GHz"),

@@ -16,7 +16,7 @@ C++ · Qt 6 · Windows (64-bit)
 
 ## Overview
 
-**TMC Suite** is an authorial scientific software package by **K. N. Klimov** for electrodynamic
+**TMC Suite** is a scientific software package for electrodynamic
 computation and visualization of planar structures (H-polarization and X-mode). It computes
 scattering matrices, radiation (directional) patterns, time-domain signals and electromagnetic
 fields, and provides interactive viewers to explore the results.
@@ -137,7 +137,7 @@ sources, frequency sweeps and output requests. TPL Designer creates such files i
 ## What's new in 5.2
 
 - **Quick start:** the first task in 15 minutes, the first chapter of the manual.
-- **Multi-frequency run:** a port is matched at every frequency of the set at once (multiplexer port of K. N. Klimov), so one run equals a series of runs.
+- **Multi-frequency run:** a port is matched at every frequency of the set at once (multiplexer port), so one run equals a series of runs.
 - **Ideal absorber** `ABSORBER_IDEAL`: the edge of the domain does not reflect at any angle; in TPL Designer it is one button.
 - **TPL Designer:** a waveguide task is converted between the H and X kernels with the same answer; run in the kernel by one button; field sensors, pulse summation.
 - **Light and dark themes**, recent files, drag and drop in all the programs.
@@ -200,11 +200,9 @@ Documentation in Russian and English — user manuals, the `.tpl` language refer
 reference and the build guide — is published on the project website
 [www.tamic.ru](https://www.tamic.ru). Comments in the source code link to the corresponding pages.
 
-## Author & links
+## Links
 
-- **Author:** K. N. Klimov
 - **Website:** [www.tamic.ru](https://www.tamic.ru)
-- Social links are provided on the author's profile.
 
 ## License
 
@@ -229,7 +227,7 @@ C++ · Qt 6 · Windows (64 бита)
 
 ## О проекте
 
-**TMC Suite** — авторская научная разработка **К. Н. Климова** для электродинамических расчётов и
+**TMC Suite** — научный пакет для электродинамических расчётов и
 визуализации планарных структур (H-поляризация и X-мода). Пакет вычисляет матрицы рассеяния,
 диаграммы направленности, временные сигналы и электромагнитные поля, а также предоставляет
 интерактивные вьюверы для просмотра результатов.
@@ -352,7 +350,7 @@ C++ · Qt 6 · Windows (64 бита)
 ## Что нового в версии 5.2
 
 - **Быстрый старт:** первая задача за 15 минут — первая глава руководства.
-- **Многочастотный расчёт:** порт согласован сразу на каждой частоте набора (порт-мультиплексор К. Н. Климова), и один прогон равен серии прогонов.
+- **Многочастотный расчёт:** порт согласован сразу на каждой частоте набора (порт-мультиплексор), и один прогон равен серии прогонов.
 - **Идеальный поглотитель** `ABSORBER_IDEAL`: край области не отражает волну под любым углом; в TPL Designer это одна кнопка.
 - **TPL Designer:** задание с волноводом переводится между ядрами H и X с тем же ответом; расчёт одной кнопкой; датчики поля, сложение импульсов.
 - **Светлое и тёмное оформление**, недавние файлы, перетаскивание во всех программах.
@@ -415,11 +413,9 @@ OCCT_DIR=<папка с OpenCASCADEConfig.cmake> build/build_win.sh
 справочник по коду и инструкция по сборке — опубликована на сайте проекта
 [www.tamic.ru](https://www.tamic.ru). Комментарии в исходном коде ссылаются на страницы сайта.
 
-## Автор и ссылки
+## Ссылки
 
-- **Автор:** К. Н. Климов
 - **Сайт:** [www.tamic.ru](https://www.tamic.ru)
-- Ссылки на профили — в профиле автора.
 
 ## Лицензия
 

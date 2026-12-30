@@ -25,7 +25,6 @@ CTmcGroutColorGraphDialog::CTmcGroutColorGraphDialog(CWnd* pParent /*=NULL*/)
 	: CDialog(CTmcGroutColorGraphDialog::IDD, pParent)
 {
 	//{{AFX_DATA_INIT(CTmcGroutColorGraphDialog)
-		// NOTE: the ClassWizard will add member initialization here
 	//}}AFX_DATA_INIT
 	SetDefault();
 	return;
@@ -36,7 +35,6 @@ void CTmcGroutColorGraphDialog::DoDataExchange(CDataExchange* pDX)
 {
 	CDialog::DoDataExchange(pDX);
 	//{{AFX_DATA_MAP(CTmcGroutColorGraphDialog)
-		// NOTE: the ClassWizard will add DDX and DDV calls here
 	//}}AFX_DATA_MAP
 }
 
@@ -176,7 +174,6 @@ void CTmcGroutColorGraphDialog::OnPaint()
 {
 	CPaintDC dc(this); // device context for painting
 	
-	// TODO: Add your message handler code here
 	int nPixel = 30;
 	int i, ii;
 
@@ -538,112 +535,96 @@ void CTmcGroutColorGraphDialog::OnPaint()
 
 void CTmcGroutColorGraphDialog::OnColorLevelAutoSet() 
 {
-	// TODO: Add your control notification handler code here
 	ChangeGraphicsPar( 0 );
 	return;	
 }
 
 void CTmcGroutColorGraphDialog::OnColorLevelAutoSet2() 
 {
-	// TODO: Add your control notification handler code here
 	ChangeGraphicsPar( 1 );
 	return;	
 }
 
 void CTmcGroutColorGraphDialog::OnColorLevelAutoSet3() 
 {
-	// TODO: Add your control notification handler code here
 	ChangeGraphicsPar( 2 );
 	return;	
 }
 
 void CTmcGroutColorGraphDialog::OnColorLevelAutoSet4() 
 {
-	// TODO: Add your control notification handler code here
 	ChangeGraphicsPar( 3 );
 	return;	
 }
 
 void CTmcGroutColorGraphDialog::OnColorLevelAutoSet5() 
 {
-	// TODO: Add your control notification handler code here
 	ChangeGraphicsPar( 4 );
 	return;	
 }
 
 void CTmcGroutColorGraphDialog::OnColorLevelAutoSet6() 
 {
-	// TODO: Add your control notification handler code here
 	ChangeGraphicsPar( 5 );
 	return;	
 }
 
 void CTmcGroutColorGraphDialog::OnColorLevelAutoSet7() 
 {
-	// TODO: Add your control notification handler code here
 	ChangeGraphicsPar( 6 );
 	return;	
 }
 
 void CTmcGroutColorGraphDialog::OnColorLevelAutoSet8() 
 {
-	// TODO: Add your control notification handler code here
 	ChangeGraphicsPar( 7 );
 	return;	
 }
 
 void CTmcGroutColorGraphDialog::OnColorLevelAutoSet9() 
 {
-	// TODO: Add your control notification handler code here
 	ChangeGraphicsPar( 8 );
 	return;	
 }
 
 void CTmcGroutColorGraphDialog::OnColorLevelAutoSet10() 
 {
-	// TODO: Add your control notification handler code here
 	ChangeGraphicsPar( 9 );
 	return;	
 }
 
 void CTmcGroutColorGraphDialog::OnColorLevelAutoSet11() 
 {
-	// TODO: Add your control notification handler code here
 	ChangeGraphicsPar( 10 );
 	return;	
 }
 
 void CTmcGroutColorGraphDialog::OnColorLevelAutoSet12() 
 {
-	// TODO: Add your control notification handler code here
 	ChangeGraphicsPar( 11 );
 	return;	
 }
 
 void CTmcGroutColorGraphDialog::OnColorLevelAutoSet13() 
 {
-	// TODO: Add your control notification handler code here
 	ChangeGraphicsPar( 12 );
 	return;	
 }
 
 void CTmcGroutColorGraphDialog::OnColorLevelAutoSet14() 
 {
-	// TODO: Add your control notification handler code here
 	ChangeGraphicsPar( 13 );
 	return;	
 }
 
 void CTmcGroutColorGraphDialog::OnColorLevelAutoSet15() 
 {
-	// TODO: Add your control notification handler code here
 	ChangeGraphicsPar( 14 );
 	return;	
 }
 
 void CTmcGroutColorGraphDialog::OnColorLevelAutoSet16() 
 {
-	// TODO: Add your control notification handler code here
 	ChangeGraphicsPar( 15 );
 	return;	
 }
@@ -671,7 +652,6 @@ void CTmcGroutColorGraphDialog::ChangeGraphicsPar(int n)
 
 void CTmcGroutColorGraphDialog::OnGrapparcordefault() 
 {
-	// TODO: Add your control notification handler code here
 	SetDefault();
 	RedrawWindow();	
 	return;

@@ -45,7 +45,7 @@ int  buf_gets( char *str, int n, BUFFER *buf)
   int  i, j, j1;
 
   j1 = buf->inp_p;
-  j = j1;   // N-25: j was not set when no character is read
+  j = j1;   // j was not set when no character is read
 
   if( buf->inp_p >= 0) buf->inp_p = buf->ilex[buf->inp_p];
 
@@ -188,7 +188,7 @@ int   def_buf_gets_mac( BUFFER *buf, char *mac1)
       };
 
     buf->inp_p = buf->ilex[buf->inp_p];
-    if( buf->inp_p < 0 )   // N-25: end of the chain, lsplex[-1] is outside the buffer
+    if( buf->inp_p < 0 )   // end of the chain, lsplex[-1] is outside the buffer
      {
       mac1[i] = '\0';
       return( BUF_EOF );
@@ -229,7 +229,7 @@ int   def_buf_gets_param( BUFFER *buf, char *mac1)
       }
 
     buf->inp_p = buf->ilex[buf->inp_p];
-    if( buf->inp_p < 0 )   // N-25: end of the chain, lsplex[-1] is outside the buffer
+    if( buf->inp_p < 0 )   // end of the chain, lsplex[-1] is outside the buffer
      {
       put_error_messege( "Small buffer" );
       return( BUF_EOF );
@@ -245,7 +245,7 @@ int   def_buf_gets_param( BUFFER *buf, char *mac1)
 
       case ';' : if( jb == 0 )
 		  {
-                   if( (i > 0)&&(mac1[0] == '(')&&(mac1[i-1] == ')') )   // N-25: mac1[-1] at i == 0
+                   if( (i > 0)&&(mac1[0] == '(')&&(mac1[i-1] == ')') )   // mac1[-1] at i == 0
                          {
                           mac1[i-1] = ' ';
                           mac1[0] = ' ';

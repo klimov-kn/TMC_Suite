@@ -61,7 +61,6 @@ END_MESSAGE_MAP()
 
 void cDeviation::OnButtonsource() 
 {
-	// TODO: Add your control notification handler code here
 	UpdateData(TRUE);
 	CFileDialog dlg( TRUE, "", "*.dat", OFN_ENABLESIZING, "Tamic Directional Pattern");
 	dlg.m_ofn.lpstrTitle = "Change source *.dat file";
@@ -75,7 +74,6 @@ void cDeviation::OnButtonsource()
 
 void cDeviation::OnButtondistination() 
 {
-	// TODO: Add your control notification handler code here
 	UpdateData(TRUE);
 	CFileDialog dlg( FALSE, "", "*.dat", OFN_ENABLESIZING, "Tamic Directional Pattern");
 	dlg.m_ofn.lpstrTitle = "Change distination *.dat file";
@@ -120,7 +118,6 @@ BOOL cDeviation::MakeDeviation()
 
 void cDeviation::OnOK() 
 {
-	// TODO: Add extra validation here
 	if( !MakeDeviation() ) return;
 	CDialog::OnOK();
 }

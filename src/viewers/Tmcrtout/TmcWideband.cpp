@@ -59,13 +59,13 @@ void CTmcWideband::DeleteData()
 	csSFileName.Format("");
 	csError.Format("No error");
 	bIsError = FALSE;
-	csWarning.Format("");	// B-22
+	csWarning.Format("");
 	bWideband = FALSE;
 	bContinuous = FALSE;
 	nPoint = 0;
 	nInput = 0;
 	nFreq = 0;
-	nFreqNamed = 0;		// A-4: bez #FREQ v .sig chastoty ishchutsya po spektru
+	nFreqNamed = 0;		// без #FREQ в .sig частоты ищутся по спектру
 	dFreq.assign( TMC_WIDEBAND_MAXFREQ, 0.0 );	// the search in the spectrum finds at most so many
 	nPort = 0;
 	dFitT1 = 0.0;
@@ -84,13 +84,13 @@ CString & CTmcWideband::GetErrorMessage()
 	return csError;
 }
 
-CString & CTmcWideband::GetWarningMessage()	// B-22
+CString & CTmcWideband::GetWarningMessage()
 {
 	return csWarning;
 }
 
-//  B-22 (answer of the author 26.10.2026): the window Tmin...Tmax (SMATRIX of the kernel or the TtoS dialog) is
-//  used; the full window is 0...Tmax of the task. Old: all the points of the .t, the window was not used.
+//  the window Tmin...Tmax (SMATRIX of the kernel or the TtoS dialog) is
+//  used; the full window is 0...Tmax of the task.
 //  For a pulse: a response not died away by the end of the window, or a window that cuts the incident
 //  pulse at its start, is a warning - the spectrum is distorted then.
 void CTmcWideband::ApplyWindow()
@@ -124,8 +124,8 @@ void CTmcWideband::ApplyWindow()
 		};
 		nPoint = n;
 	};
-	/// I-26: импульс или многотон — по точкам окна, которые и разлагаются (раньше — по всей записи).
-	DetectSignalKind();	// I-26
+	/// импульс или многотон — по точкам окна, которые и разлагаются (раньше — по всей записи).
+	DetectSignalKind();
 
 	if( bContinuous ) return;	// a multi-tone does not die away by its nature
 
@@ -199,7 +199,7 @@ BOOL CTmcWideband::IsWidebandFile( CString csTFile )
 void CTmcWideband::ReadHeader()
 {
 	FILE *fp;
-	std::string sLine;		// AN-11: the line with the frequencies is of any length
+	std::string sLine;		// the line with the frequencies is of any length
 
 	if( IsError() ) return;
 
@@ -447,7 +447,7 @@ BOOL CTmcWideband::SolveLinear( double *pdA, double *pdB, int n )
 {
 	int i, j, k, nBest;
 	double dBest, dR;
-	double dScale = 0.0;	// S-32: the scale of the matrix for a relative test of degeneracy
+	double dScale = 0.0;	// the scale of the matrix for a relative test of degeneracy
 
 	for( k = 0; k < n; k++ ) if( fabs( pdA[k*n + k] ) > dScale ) dScale = fabs( pdA[k*n + k] );
 
@@ -464,7 +464,7 @@ BOOL CTmcWideband::SolveLinear( double *pdA, double *pdB, int n )
 			};
 		};
 		if( dBest < 1e-300 ) return FALSE;
-		if( dBest < 1e-6*dScale ) return FALSE;	// S-32: nearly singular (tones closer than 1/T or repeated)
+		if( dBest < 1e-6*dScale ) return FALSE;	// nearly singular (tones closer than 1/T or repeated)
 		if( nBest != k )
 		{
 			for( j = 0; j < n; j++ )
@@ -795,13 +795,12 @@ void CTmcWideband::FindFrequencies()
 //  Port mismatch. The kernel sets the port admittance once, from FREQ, so
 //  at every other frequency the port itself reflects. The same formula as
 //  in CTmcRTHNodeDiel::SetInputAdmitance.
-//  Б-22 (1), ответ автора 29.10.2026 — ОГРАНИЧЕНИЯ поправки. (1) Y(f) порта здесь —
-//  волноводная волна в вакууме; порт плоской волны, с параметром W или в среде считает PortTransfer
-//  (17.12.2026, дефект 190); (2) FixMismatch ставит Gamma возбуждённого порта на оба
+//  Ограничения поправки. (1) Y(f) порта здесь —
+//  волноводная волна в вакууме; порт плоской волны, с параметром W или в среде считает PortTransfer; (2) FixMismatch
+// ставит Gamma возбуждённого порта на оба
 //  порта (чётная/нечётная волны) — точно только для одинаковых портов и симметричного устройства
-//  (S11 = S22); у портов разной ширины или несимметричной структуры поправка приближённая. Предупреждение
-//  о таких заданиях — в TPL Designer и здесь. В будущем — многоканальный вход (частотный мультиплексор со своей
-//  согласованной Y на каждую частоту) и многоканальное возбуждение; тогда эта поправка не нужна.
+//  (S11 = S22); у портов разной ширины или несимметричной структуры поправка приближённая. Предупреждение о таких
+// заданиях — в TPL Designer и здесь.
 double CTmcWideband::PortGamma( double dF, int nPort1 )
 {
 	double dA, dY1, dY0, dDelta, dAper, dF0;
@@ -818,7 +817,7 @@ double CTmcWideband::PortGamma( double dF, int nPort1 )
 	if( fabs( sin( dA ) ) < 1e-30 ) return 0.0;
 	{
 		double dArg = 2.0*cos( dA ) - cos( TMC_WB_PI*dDelta/dAper );
-		if( !( ( dArg >= -1.0 )&&( dArg <= 1.0 ) ) )	// S-29: below the cutoff of the port - no wave, NaN
+		if( !( ( dArg >= -1.0 )&&( dArg <= 1.0 ) ) )	// below the cutoff of the port - no wave, NaN
 		{
 			char szE[256];
 			sprintf( szE, "Wideband: frequency %lg Hz is below the cutoff of port %d (aperture %lg m)", dF, nPort1 + 1, dAper );
@@ -914,7 +913,7 @@ BOOL CTmcWideband::PortTransfer( double dF, int nPort1, double *pdT )
 	return TRUE;
 }
 
-/// @brief Дробно-линейное преобразование `(t21 + t22*m)/(t11 + t12*m)` с комплексными коэффициентами (дефект 190).
+/// @brief Дробно-линейное преобразование `(t21 + t22*m)/(t11 + t12*m)` с комплексными коэффициентами.
 /// @param[in]  dRe     действительная часть `m`
 /// @param[in]  dIm     мнимая часть `m`
 /// @param[in]  pdT     `t11, t12, t21, t22` парами Re, Im
@@ -1009,7 +1008,7 @@ void CTmcWideband::FixMismatch( _complex *pcCol, int nExcited, double dF )
 }
 
 /////////////////////////////////////////////////////////////////////////////
-//  AN-11: an .s file holds 99 frequencies. A longer list goes to name_1.s, name_2.s ... by 99.
+//  an .s file holds 99 frequencies. A longer list goes to name_1.s, name_2.s ... by 99.
 CString CTmcWideband::SPartName( CString csName, int k, int nAll )
 {
 	std::string s = ( const char * )csName;
@@ -1041,7 +1040,7 @@ void CTmcWideband::MakeAndSave()
 	};
 	if( nExc < 0 ) { PutErrorMessage("Wideband: no excited port"); return; };
 
-	//  defect 190: what the mismatch correction can not do - say it, do not give it out as exact.
+	//  What the mismatch correction can not do is reported, not given out as exact.
 	for( k = 0; k < nPort; k++ )
 	{
 		CString csW;
@@ -1102,10 +1101,9 @@ void CTmcWideband::MakeAndSave()
 
 	//  one frequency at a time: build the column and append it to the .s
 	// Наибольший |Up(f)|^2 — опора для порога «на частоте нет падающей волны» (1e-12 по квадрату).
-	double dIncMax = 0.0;	// S-31: the strongest tone of the incident wave
-	int nFreqErr = 0;		// D-1: frequencies with an error (zeros in the .s)
-	// AN-11: the tones of every port are resolved together, once. Old: again for every frequency - the same numbers,
-	// but the time grew as the number of frequencies cubed.
+	double dIncMax = 0.0;	// the strongest tone of the incident wave
+	int nFreqErr = 0;		// frequencies with an error (zeros in the .s)
+	// the tones of every port are resolved together, once.
 	std::vector<_complex> vcRef( bContinuous ? ( size_t )nInput*nFreq : 0 );
 	std::vector<char> vbRef( nInput, 1 );
 	if( bContinuous )
@@ -1131,7 +1129,7 @@ void CTmcWideband::MakeAndSave()
 			double dRe, dIm, dDen;
 			if( bContinuous )
 			{
-				if( !vbRef[i] )	// S-31: not S = 0 silently
+				if( !vbRef[i] )	// not S = 0 silently
 				{
 					PutErrorMessage("Wideband: can not resolve the tones of the reflected wave");
 					break;
@@ -1146,7 +1144,7 @@ void CTmcWideband::MakeAndSave()
 			};
 			//  divide by the incident wave
 			dDen = pcInc[k].x*pcInc[k].x + pcInc[k].y*pcInc[k].y;
-			if( ( dDen < 1e-300 )||( dDen < 1e-12*dIncMax ) )	// S-31: no incident wave at this frequency - not S = 0 silently
+			if( ( dDen < 1e-300 )||( dDen < 1e-12*dIncMax ) )	// no incident wave at this frequency - not S = 0 silently
 			{
 				char szE[256];
 				sprintf( szE, "Wideband: the incident wave has no energy at %lg Hz", dFreq[k] );
@@ -1158,9 +1156,9 @@ void CTmcWideband::MakeAndSave()
 			pcCol[i].y = ( _real )( ( dIm*pcInc[k].x - dRe*pcInc[k].y )/dDen );
 		};
 
-		// D-1: a frequency with an error is zeros in the column, the next frequencies are calculated.
-		// Old: if( IsError() ) break; FixMismatch(...); if( IsError() ) break; - the rest of the sweep was lost.
-		if( !IsError() ) FixMismatch( pcCol, nExc, dFreq[k] );	// S-29: below the cutoff of the port - an error
+		// a frequency with an error is zeros in the column, the next frequencies are calculated.
+		// 
+		if( !IsError() ) FixMismatch( pcCol, nExc, dFreq[k] );	// below the cutoff of the port - an error
 		if( IsError() )
 		{
 			// Частота с ошибкой: нули в столбце, ошибка сбрасывается, следующие частоты считаются.
@@ -1184,7 +1182,7 @@ void CTmcWideband::MakeAndSave()
 			break;
 		};
 	};
-	if( nFreq > TMC_WIDEBAND_MAXFREQ )	// AN-11
+	if( nFreq > TMC_WIDEBAND_MAXFREQ )
 	{
 		CString csW;
 		csW.Format( "Wideband: %d frequencies, one .s file holds %d - the S-matrix is written in parts: %s ... %s", nFreq, TMC_WIDEBAND_MAXFREQ,
@@ -1192,7 +1190,7 @@ void CTmcWideband::MakeAndSave()
 		if( csWarning.GetLength() > 0 ) csWarning += "; ";
 		csWarning += csW;
 	};
-	if( ( nFreqErr > 0 )&&( !IsError() ) )	// D-1
+	if( ( nFreqErr > 0 )&&( !IsError() ) )
 	{
 		CString csE;
 		csE.Format( "Wideband: error at %d of %d frequencies (%s%s Hz) - the S-matrix is zeros there. %s",
@@ -1221,9 +1219,8 @@ void CTmcWideband::Process( CString csTFile, CString csSFile,
 
 	ReadHeader();
 	ReadSignals();
-	// I-26: the kind of the signal is detected inside ApplyWindow, by the points of the window
-	// (old: DetectSignalKind(); here - by the whole record before the window)
-	ApplyWindow();		// B-22
+	// the kind of the signal is detected inside ApplyWindow, by the points of the window
+	ApplyWindow();
 	FindFrequencies();
 	MakeAndSave();
 	return;

@@ -776,7 +776,7 @@ void MainWindow::onNewDocument()
     // «<тип><номер>»; тип — из строковой таблицы Windows-версии
     // (IDR_TMCGROTYPE: "\nTMCRTOS\n..."). Как с пустым документом обращаться,
     // решает код документа Windows-версии — так же, как в TMCROS и TMCGROUT
-    // (L-4, как в Linux-версии).
+    // (как в Linux-версии).
     static int counter = 0;
     openDocument(QString(), QStringLiteral("TMCRTOS%1").arg(++counter));
 }
@@ -936,8 +936,8 @@ void MainWindow::openDocument(const QString &path, const QString &newTitle)
     if (!path.isEmpty()) {
         // Как в MFC (CDocument::OnOpenDocument): файла нет — сообщение, документ не
         // создаётся. Раньше открывалось пустое окно и рядом появлялся служебный
-        // файл (Т-29). Путь с буквами вне кодовой страницы Windows код документа
-        // открыл бы не тот (café -> cafe, Т-20) — тоже не открываем.
+        // файл. Путь с буквами вне кодовой страницы Windows код документа
+        // открыл бы не тот (café -> cafe) — тоже не открываем.
         if (!QFileInfo(path).isFile()) {
             QMessageBox::warning(this, windowTitle(),
                 tmci18n::tr("Файл не найден:\n%1", "File not found:\n%1").arg(QDir::toNativeSeparators(path)));

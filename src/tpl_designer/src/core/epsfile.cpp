@@ -68,7 +68,7 @@ QByteArray epsFileBytes(const EpsGrid &g, const std::function<double(double, dou
 
     out += "#TamicRTH_planar_DistributionDielectricPermeability_File_V2.00 2000\r\n";
     out += "#TopologyPrimitiv RECT_STAT \r\n";
-    // ⚠️ Шаг и начало — в МЕТРАХ, что бы ни стояло в LONG_UNIT задания.
+    // Шаг и начало — в МЕТРАХ, что бы ни стояло в LONG_UNIT задания.
     out += numberLine("#dDelta ", g.delta / 1000.0);
     out += numberLine("#Xmin ", g.xMin / 1000.0);
     out += numberLine("#Ymin ", g.yMin / 1000.0);

@@ -417,7 +417,7 @@ void FieldRhiView::render(QRhiCommandBuffer *cb)
     QRhiResourceUpdateBatch *u = m_rhi->nextResourceUpdateBatch();
     const SceneData *s = m_scene;
     const size_t nodes = s ? size_t(s->nX) * size_t(s->nY) : 0;
-    // С-62: размеры буферов и индексы — 32-битные; сетку больше kMaxSceneSide по стороне
+    // размеры буферов и индексы — 32-битные; сетку больше kMaxSceneSide по стороне
     // FieldPane прореживает, здесь — защита от переполнения.
     const bool haveGrid = s && s->nX >= 2 && s->nY >= 2 && s->nX <= kMaxSceneSide && s->nY <= kMaxSceneSide;
     const auto layerOk = [&](const GridLayer &l) {

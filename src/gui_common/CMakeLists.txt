@@ -14,7 +14,7 @@ qt_add_resources(tmc_i18n "tmci18n" PREFIX "/tmci18n" BASE ${CMAKE_SOURCE_DIR}/s
     FILES ${CMAKE_SOURCE_DIR}/src/resources/i18n/ui_strings.tsv)
 
 # Оформление без слоя MFC: тема, шрифты Inter/JetBrains Mono, значки программ, единое окно
-# «О программе». Отдельная библиотека — её берёт и TPL Designer (27.10.2026), которому
+# «О программе». Отдельная библиотека — её берёт и TPL Designer, которому
 # расчётный код и классы MFC не нужны.
 find_package(Qt6 REQUIRED COMPONENTS Svg)
 add_library(tmc_ui_base STATIC theme.cpp aboutbox.cpp colorpicker.cpp colorscale.cpp colorscaledialog.cpp fullscreen.cpp
@@ -22,7 +22,7 @@ add_library(tmc_ui_base STATIC theme.cpp aboutbox.cpp colorpicker.cpp colorscale
 target_include_directories(tmc_ui_base PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(tmc_ui_base PUBLIC Qt6::Widgets Qt6::Svg tmc_i18n)
 
-# Связь ядра с TPL Designer, запущенным из него (21.12.2026): кнопка «Рассчитать в ядре»
+# Связь ядра с TPL Designer, запущенным из него: кнопка «Рассчитать в ядре»
 # передаёт задание тому же ядру. Отдельная библиотека — её берут ядра и TPL Designer.
 find_package(Qt6 REQUIRED COMPONENTS Network)
 add_library(tmc_kernel_link STATIC kernellink.cpp)

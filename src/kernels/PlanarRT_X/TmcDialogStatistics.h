@@ -110,7 +110,6 @@ public:
 	double dWaveLenDelt;
 	/// Ошибка фазовой скорости сетки на частоте шага, строка вида «0.0123 %».
 	CString csTolerance;
-		// NOTE: the ClassWizard will add data members here
 	//}}AFX_DATA
 
 
@@ -142,7 +141,6 @@ protected:
 	/// @brief Кнопка «Calc. time...»: окно отчёта о времени этапов расчёта.
 	/// @see https://www.tamic.ru/docs/code/kernel-shell.html#statistics
 	afx_msg void OnCalcTime();	// TIMING
-		// NOTE: the ClassWizard will add member functions here
 	//}}AFX_MSG
 	DECLARE_MESSAGE_MAP()
 private:

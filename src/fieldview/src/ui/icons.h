@@ -1,8 +1,7 @@
 // Значки команд FieldView.
 //
 // Значок ищется в ресурсах по имени команды (= ID команды Windows-версии, например
-// ID_FILE_OPEN): ":/toolbar/<ID>.svg", затем ".png". Файлы берутся при сборке из
-// research/gpu/qt6/resources/icons/toolbar/fieldview/ (их рисует оформитель пакета).
+// ID_FILE_OPEN): ":/toolbar/<ID>.svg", затем ".png". Файлы берутся при сборке из src/resources.
 // Если файла нет — рисуется временный простой значок в цветах оформления.
 /// @file icons.h
 /// @brief Значки команд и значок программы FieldView.

@@ -266,7 +266,7 @@ bool FieldDocument::readSingle(bool live)
         const QFileInfo fi(m_path);
         if (!fi.exists())
             setError(QStringLiteral("can't open data file {%1}").arg(QDir::toNativeSeparators(m_path)));
-        else if (fi.size() >= (1LL << 31))   // readLocked читает файл целиком, не больше 2 ГБ (С-62)
+        else if (fi.size() >= (1LL << 31))   // readLocked читает файл целиком, не больше 2 ГБ
             setError(QStringLiteral("when read data file: file is too large (%1 MB, limit 2047 MB)")
                          .arg(fi.size() >> 20));
         else
@@ -387,7 +387,7 @@ QString FieldDocument::topologyError() const
 
 QString FieldDocument::topologyMismatch() const
 {
-    // А-34: сверка сетки .tt с сеткой файла поля. Оба заголовка пишет ядро одним форматом
+    // сверка сетки .tt с сеткой файла поля. Оба заголовка пишет ядро одним форматом
     // (%lg), допуски — только на округление записи.
     if (!m_hasTopology || m_frames.empty())
         return QString();
@@ -430,7 +430,7 @@ std::shared_ptr<const FieldFrame> FieldDocument::frame(int i)
     s.stats = f->stats;
     s.statsKnown = true;
     if (!m_error.isEmpty())
-        setError(QString());   // С-59: такт прочитан — прежняя ошибка чтения снята
+        setError(QString());   // такт прочитан — прежняя ошибка чтения снята
     m_cache.emplace(i, f);
     m_lru.push_front(i);
     m_cacheBytes += frameBytes(*f);
@@ -610,7 +610,7 @@ void FieldDocument::poll()
         return;
     // CFldViewDoc::IsFileRead сравнивал атрибуты целиком (== ARCHIVE): у сжатого файла, у
     // файла OneDrive (PINNED/UNPINNED) и т. п. лишние биты не снимаются, и кадр перечитывался
-    // каждые 50 мс (С-59). Новый кадр — это снятый бит ARCHIVE (ядро ставит NORMAL).
+    // каждые 50 мс. Новый кадр — это снятый бит ARCHIVE (ядро ставит NORMAL).
     changed = (a & FILE_ATTRIBUTE_ARCHIVE) == 0;
 #else
     const QFileInfo fi(m_path);

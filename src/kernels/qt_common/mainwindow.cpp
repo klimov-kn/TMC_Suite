@@ -413,7 +413,7 @@ QAction *MainWindow::makeAction(UINT id, const QString &text, const QString &sho
     // Номер команды храним в самом действии: по нему работают
     // обновление состояния пунктов и автоматические проверки.
     a->setData(int(id));
-    a->setObjectName(QStringLiteral("cmd_%1").arg(id));   // для проверок окон (Т-19)
+    a->setObjectName(QStringLiteral("cmd_%1").arg(id));   // для проверок окон
     if (!shortcut.isEmpty())
         a->setShortcut(QKeySequence(shortcut));
     a->setCheckable(checkable);
@@ -436,7 +436,7 @@ void MainWindow::createMenus()
 
     QMenu *file = menuBar()->addMenu(QStringLiteral("&File"));
     addItems(file, kFileMenu, int(sizeof(kFileMenu) / sizeof(kFileMenu[0])));
-    // Список недавних заданий — перед «Exit», как во вьюверах и в MFC (Т-17).
+    // Список недавних заданий — перед «Exit», как во вьюверах и в MFC.
     m_recent = new TmcRecentFiles(this);
     {
         const QList<QAction *> items = file->actions();
@@ -540,7 +540,7 @@ void MainWindow::createToolBar()
         a->setToolTip(QString::fromLatin1(it.tip));
         tb->addAction(a);
         // У кнопки — своё имя и подпись: по ним кнопки находят проверки окон
-        // (UI Automation), а не по порядку (Т-19).
+        // (UI Automation), а не по порядку.
         if (QWidget *w = tb->widgetForAction(a)) {
             w->setObjectName(QStringLiteral("tb_") + QString::fromLatin1(it.iconName));
             w->setAccessibleName(QString::fromLatin1(it.tip));
@@ -726,7 +726,7 @@ void MainWindow::closeFromKernel()
 TmcPlanRtWindow *MainWindow::activeDocument() const
 {
     // activeSubWindow() пуст, когда главное окно не на переднем плане, — тогда
-    // гасли бы все команды задания и полоса хода (Т-14). currentSubWindow()
+    // гасли бы все команды задания и полоса хода. currentSubWindow()
     // помнит последнее активное окно, как MDIGetActive() в MFC.
     QMdiSubWindow *sub = m_mdi->activeSubWindow();
     if (!sub)
@@ -762,7 +762,7 @@ void MainWindow::dispatch(UINT commandId)
         prepareProgress(commandId);
 
     // Edit -> Edit (Alt+F7): открытое задание редактируется в TPL Designer — он
-    // читает .tpl и сохраняет его же (L-5, как в Linux-версии). Внешний редактор
+    // читает .tpl и сохраняет его же (как в Linux-версии). Внешний редактор
     // из Config -> Editor (обработчик вида OnEditEdit) остаётся запасным путём:
     // если TPL Designer не найден и человек не указал, где он лежит.
     if (commandId == ID_EDIT_EDIT) {
@@ -809,7 +809,7 @@ void MainWindow::onNewDocument()
 
 QString MainWindow::tplDesignerPath(bool askIfMissing)
 {
-    QSettings ini(qEnvironmentVariable("APPDATA") + QStringLiteral("/TMC_Suite_Qt/Paths.ini"),   // Unicode (Т-20)
+    QSettings ini(qEnvironmentVariable("APPDATA") + QStringLiteral("/TMC_Suite_Qt/Paths.ini"),   // Unicode
                   QSettings::IniFormat);
     QStringList candidates;
     candidates << ini.value(QStringLiteral("TplDesigner")).toString();
@@ -848,7 +848,7 @@ bool MainWindow::launchTplDesigner(const QString &task)
     // TPL Designer читает задание из командной строки: `TplDesigner задание.tpl`.
     QStringList args = task.isEmpty() ? QStringList() : QStringList(task);
     // Канал обратно в это ядро: кнопка «Рассчитать в ядре» TPL Designer пришлёт по нему
-    // сохранённое задание, и считать его будет это окно, а не новое ядро (21.12.2026).
+    // сохранённое задание, и считать его будет это окно, а не новое ядро.
     const QByteArray app(TmcPlanRtApp().appName);
     const char kernel = app.endsWith('X') ? 'X' : 'H';
     if (!m_link)
@@ -969,7 +969,7 @@ void MainWindow::updateProgressFromStatus(int pane, const QString &text)
 {
     // К какому шагу относятся такты. Номер шага в документе меняется раньше, чем приходит
     // «nTmax» нового шага, и последний такт прошлого шага засчитывался новому: полоса
-    // прыгала в конец шага и стояла там, пока он не досчитается (дефект 192).
+    // прыгала в конец шага и стояла там, пока он не досчитается.
     TmcPlanRtWindow *doc = activeDocument();
     const int docStep = doc ? doc->doc->GetnStep() : 0;
     // Сообщения ядра (PL_GLFUN: PutTrace — панель 0, PutStatistics — панель 1):
@@ -1068,7 +1068,7 @@ void MainWindow::refreshProgress()
         m_progressStage->setProblem(errorhelp::Kind::None);
     if (!running) {
         if (m_progress->isVisible() && (m_progressDone >= 99 || !m_skipped.isEmpty())) {
-            // Д-1: свип с ошибками досчитывается до конца (нули в .s, код 2) — метка
+            // свип с ошибками досчитывается до конца (нули в .s, код 2) — метка
             // это показывает, иначе зелёное «Готово» скрывало бы ошибки.
             // Итог расчёта: код 2 — «с ошибками»; есть предупреждение W01 — «есть предупреждения».
             if (!m_skipped.isEmpty()) {
@@ -1161,7 +1161,7 @@ void MainWindow::openDocument(const QString &pathArg)
 {
     const QString path = QFileInfo(pathArg).absoluteFilePath();   // до смены текущей папки
     // Путь с буквами вне кодовой страницы Windows расчётный код открыл бы не
-    // тот (café\ -> cafe\) — не открываем, а объясняем (Т-20).
+    // тот (café\ -> cafe\) — не открываем, а объясняем.
     if (!tmcui::pathFitsCodePage(path)) {
         QMessageBox::warning(this, windowTitle(),
             tmci18n::tr("Путь к заданию не читается в этой версии Windows "
@@ -1199,7 +1199,7 @@ void MainWindow::openDocument(const QString &pathArg)
     d->sub->setWindowTitle(QFileInfo(path).fileName());
     d->sub->setAttribute(Qt::WA_DeleteOnClose, false);
     // Ctrl+F4 в программе — Config -> Field (как в MFC). У окна MDI тот же
-    // встроенный ярлык «закрыть»; два одинаковых ярлыка Qt гасит оба (Т-15).
+    // встроенный ярлык «закрыть»; два одинаковых ярлыка Qt гасит оба.
     if (QMenu *sys = d->sub->systemMenu()) {
         for (QAction *a : sys->actions())
             if (a->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_F4))
@@ -1212,13 +1212,13 @@ void MainWindow::openDocument(const QString &pathArg)
 
     m_documents.append(d);
     if (m_recent)
-        m_recent->add(path);   // список недавних заданий (Т-17)
+        m_recent->add(path);   // список недавних заданий
 
     // Вид читает настройки и файл задания — тот же порядок, что в MFC:
     // OnInitialUpdate вызывается после того, как окно получило размер.
     // В пакетном режиме (/Ar, /Arb, Config -> AutoRun) вид запускает расчёт прямо отсюда,
     // мимо dispatch(): число шагов для полосы хода узнаём заранее, иначе после первого шага
-    // она показывала бы 100 % и «Шаг N из N» (дефект 192).
+    // она показывала бы 100 % и «Шаг N из N».
     if (IsAutoRun())
         prepareProgress(ID_RUN_RUN);
     d->widget->initialUpdate();
@@ -1274,7 +1274,7 @@ void MainWindow::updateCommandStates()
         // Доступность и отметки — обработчиками ON_UPDATE_COMMAND_UI вида (тот же код, что в MFC).
         tmccmd::updateActions(m_actions, d->view);
         // Команда без обработчика ни в виде, ни в окне ничего не делает — пусть
-        // будет недоступна, как в MFC (Save, Undo, Cut, Copy, Paste; Т-16).
+        // будет недоступна, как в MFC (Save, Undo, Cut, Copy, Paste).
         MfcMessageMap map;
         d->view->TmcBuildMessageMap(map);
         static const UINT kWindowCommands[] = {

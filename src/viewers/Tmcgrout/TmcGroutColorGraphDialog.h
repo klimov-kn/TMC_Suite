@@ -40,7 +40,6 @@ public:
 	//{{AFX_DATA(CTmcGroutColorGraphDialog)
 	/// Номер разметки окна в ресурсах.
 	enum { IDD = IDD_DIALOGBARCOLORH };
-		// NOTE: the ClassWizard will add data members here
 	//}}AFX_DATA
 
 

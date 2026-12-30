@@ -22,7 +22,7 @@
 /// @return Код завершения цикла событий Qt (0 — нормальное завершение).
 int main(int argc, char *argv[])
 {
-    tmcui::secureDllSearch();   // DLL не из папки задания (Т-33)
+    tmcui::secureDllSearch();   // DLL не из папки задания
     QApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("TMCROS"));
     QApplication::setOrganizationName(QStringLiteral("TMC Suite"));

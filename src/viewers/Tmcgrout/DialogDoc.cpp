@@ -450,7 +450,6 @@ END_MESSAGE_MAP()
 
 void CDialogDoc::OnAddCharacteristics() 
 {
-	// TODO: Add your control notification handler code here
 	m_AddCharacteristicsFlag = TRUE;
 	CDialog::OnOK();
 }

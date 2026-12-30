@@ -109,7 +109,7 @@ void Builder::guideX(const QString &name, double x0, double x1, double ylo, doub
 
 void Builder::absorberFrame(bool left, bool right, bool bottom, bool top, int cells)
 {
-    // Как в авторских заданиях (`hyper_sheath_0p4.TPL`): поглотитель толщиной
+    // Как в готовых заданиях (`hyper_sheath_0p4.TPL`): поглотитель толщиной
     // несколько шагов вплотную к краю. Углы не перекрываются — иначе два блока
     // легли бы в одни узлы.
     const Box &b = p.box;
@@ -166,7 +166,7 @@ Build Builder::done(QVector<Row> theory, QStringList notes)
     seatWalls(&p);
 
     // Окно ДН «до конца счёта» ядро не закроет: оно дотягивает окно до целого числа
-    // периодов и при конце не раньше TIME файлов ДН не пишет (Б-13). Частоты к этому
+    // периодов и при конце не раньше TIME файлов ДН не пишет. Частоты к этому
     // месту уже известны — подрезаем окно на период самой низкой из них.
     if (p.output.directionalPattern)
         p.output.patternTMax = patternWindowSafeEnd(p, p.output.patternTMin, p.output.patternTMax);

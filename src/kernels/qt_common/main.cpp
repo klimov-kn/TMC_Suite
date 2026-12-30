@@ -48,7 +48,7 @@
 // ExternDirectPatViewerName -> TMC_DN). Без этих записей ядро берёт свои
 // встроенные значения: «winword.exe» для сигнала и поля, а для S-матрицы и ДН
 // склеивает папку задания с именем без разделителя («…\taskTMCGROUT.EXE»), и
-// кнопки просмотра не открывают ничего (L-3, Т-18; так же сделано в Linux-версии).
+// кнопки просмотра не открывают ничего (так же сделано в Linux-версии).
 //
 // Запись не трогается, если в ней указана существующая чужая программа (человек выбрал
 // свою в Config -> Viewer). Заменяются пустые, «winword.exe»/«notepad.exe», пути
@@ -83,7 +83,7 @@ static void seedViewerDefaults()
         const QString value = tmcui::fromProgram(stored);
         const QString program = packageViewer(value, dir, QLatin1String(v.program) + QLatin1String(kExe));
         // Путь, который не переводится в кодовую страницу Windows без потерь,
-        // не записываем: ядро открыло бы по нему другой файл (Т-20).
+        // не записываем: ядро открыло бы по нему другой файл.
         const QByteArray local = program.toLocal8Bit();
         if (!program.isEmpty() && QString::fromLocal8Bit(local) == program)
             AfxGetApp()->WriteProfileString(section, v.key, local.constData());
@@ -91,7 +91,7 @@ static void seedViewerDefaults()
 
 #ifdef _WIN32
     // Внешний редактор задания (Config -> Editor; запасной путь Alt+F7, если TPL Designer
-    // не найден): по умолчанию в ядре — «winword.exe» (BUG-039). Ставим TPL Designer из
+    // не найден): по умолчанию в ядре — «winword.exe». Ставим TPL Designer из
     // папки ядра, а если его нет — Блокнот из System32 (есть в любой Windows). Выбранный
     // человеком существующий редактор, указанный полным путём, не трогается.
     {
@@ -116,7 +116,7 @@ static void seedViewerDefaults()
 #include "dllsafety.h"
 
 #ifdef _WIN32
-/// @brief Возвращает ключам вид `/Arb`, если командная оболочка превратила их в путь (дефект 193).
+/// @brief Возвращает ключам вид `/Arb`, если командная оболочка превратила их в путь.
 ///
 /// Git Bash (MSYS) считает довод с косой черты путём Unix и до запуска программы заменяет
 /// `/Arb` на `C:/Program Files/Git/Arb`, а `/d` — на `D:/`. Ключ терялся, и вместо пакетного
@@ -160,7 +160,7 @@ static void restoreShellKeys(QStringList *args)
 /// @see https://www.tamic.ru/docs/code/kernel-shell.html#command-line
 int main(int argc, char *argv[])
 {
-    tmcui::secureDllSearch();   // DLL не из папки задания (Т-33)
+    tmcui::secureDllSearch();   // DLL не из папки задания
     QApplication app(argc, argv);
     QApplication::setApplicationName(QString::fromLatin1(TmcPlanRtApp().appName));
     QApplication::setOrganizationName(QStringLiteral("TMC Suite"));
@@ -177,7 +177,7 @@ int main(int argc, char *argv[])
     QStringList tail = QApplication::arguments();
     if (!tail.isEmpty())
         tail.removeFirst();
-    // `--run` (21.12.2026): открыть задание и сразу считать, окно не закрывать — так ядро
+    // `--run`: открыть задание и сразу считать, окно не закрывать — так ядро
     // запускает кнопка «Рассчитать в ядре» TPL Designer. Ключ разбирается здесь, а не в
     // Set_CommandLine_Flags: расчётный код его не знает и знать не должен.
     const bool runOnOpen = tail.removeAll(QString::fromLatin1(kernellink::kRunOption)) > 0;
@@ -194,7 +194,7 @@ int main(int argc, char *argv[])
 
     // QApplication::arguments() уже без кавычек: довод с пробелами берётся в
     // кавычки снова, иначе слово из пути («k -Arb x\demo.tpl») ядро приняло бы
-    // за ключ — правка А-15 считает ключом только слово вне кавычек (Т-10).
+    // за ключ: ключом считается только слово вне кавычек.
     QStringList quoted;
     for (const QString &arg : tail)
         quoted << ((arg.contains(QLatin1Char(' ')) || arg.contains(QLatin1Char('\t')))
@@ -248,7 +248,7 @@ int main(int argc, char *argv[])
         }
         // Путь с буквами вне кодовой страницы Windows расчётный код открыл бы не тот
         // (café -> cafe: посчитал бы чужое задание и записал результат в чужую
-        // папку) — ошибка задания, код 1, без окон (Т-20).
+        // папку) — ошибка задания, код 1, без окон.
         if (!tmcui::pathFitsCodePage(QFileInfo(taskFile).absoluteFilePath())) {
             ConsolePrint("ERROR: this version of Windows cannot pass the task path to the program "
                          "(Windows 10 version 1903 or newer is needed): %s",

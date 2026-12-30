@@ -61,7 +61,7 @@ ConfigPath configPath()
     // Windows (Qt-версия): %APPDATA%\TMC_Suite_Qt\<программа>.conf — отдельно от
     // реестра MFC-версии, чтобы две версии на одной машине не мешали друг другу.
     // Путь берётся в Unicode: профиль пользователя может содержать буквы вне
-    // кодовой страницы Windows (Т-20).
+    // кодовой страницы Windows.
     // GetEnvironmentVariableW, а не _wgetenv: у программы с main() рантайм MinGW
     // широкое окружение не заводит, и _wgetenv возвращает NULL.
     std::wstring appdata(32768, L'\0');
@@ -72,7 +72,7 @@ ConfigPath configPath()
     std::error_code ec;
     std::filesystem::create_directories(dir, ec);
     const std::filesystem::path file = dir / std::filesystem::path(g_appName + ".conf");
-    // До исправления L-1 в имени папки не было разделителя ("\T" вместо "\\T"), и
+    // В ранних версиях в имени папки не было разделителя ("\T" вместо "\\T"), и
     // настройки лежали рядом с APPDATA: "<APPDATA>TMC_Suite_Qt\<программа>.conf".
     // Если на новом месте файла ещё нет — переносим копию старого.
     if (!std::filesystem::exists(file, ec)) {
@@ -207,7 +207,7 @@ BOOL CWinApp::WriteProfileString(const char* section, const char* entry,
                                        const char* value)
 {
     // Файл перечитывается перед записью: значения, которые записал другой
-    // экземпляр программы, не затираются копией из памяти этого (Т-26), — как в
+    // экземпляр программы, не затираются копией из памяти этого, — как в
     // реестре MFC-версии, где каждое значение пишется отдельно.
     Ini ini = iniRead();
     ini[section ? section : ""][entry ? entry : ""] = value ? value : "";
@@ -324,7 +324,7 @@ std::string executableDirectory()
     if (n == 0 || n >= sizeof(buf))
         return std::string();
     std::string path(buf, n);
-    const std::string::size_type slash = path.find_last_of("\\/");   // L-2: оба разделителя
+    const std::string::size_type slash = path.find_last_of("\\/");   // оба разделителя
     return slash == std::string::npos ? std::string() : path.substr(0, slash + 1);
 }
 

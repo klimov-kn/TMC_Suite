@@ -151,9 +151,9 @@ BOOL cIzl::bIsAngleInDiapazon(double dAngle)
 {
 	if( strlen(csEmitterDirectPat) < 1 )	return TRUE;
 
-	// B-12c (29.10): the sector as [FiMin mod 2pi; +width], the angle mod 2pi (fmod); the fields are not changed.
+	// the sector as [FiMin mod 2pi; +width], the angle mod 2pi (fmod); the fields are not changed.
 	// Old (below under #if 0): the sector containing both 0 and 180 degrees was empty.
-	/// Б-12 (3): сектор задаётся началом s = FiMin mod 2*pi и шириной w = FiMax - FiMin (w < 0 — сектор
+	/// сектор задаётся началом s = FiMin mod 2*pi и шириной w = FiMax - FiMin (w < 0 — сектор
 	/// через 0, к нему прибавляется 2*pi; w >= 2*pi — полный круг). Направление в секторе, если
 	/// (dAngle - s) mod 2*pi <= w (с допуском 1e-12 на края — края сектора входят, как раньше).
 	{

@@ -48,11 +48,11 @@ CTmcRTH_IndanParam::CTmcRTH_IndanParam()
 	rTmax = (_real)(0.0);
 	rHeight = (_real)(0.0);
 	rDeltaTMechanical = FLT_MAX;
-	nXGrid = 0;	// B-2
+	nXGrid = 0;
 	nYGrid = 0;
 	rXmaxUser = 0.0;
 	rYmaxUser = 0.0;
-	nSeenInSection = 0;	// A-13, B-15
+	nSeenInSection = 0;
 	return;
 }
 
@@ -100,11 +100,11 @@ void CTmcRTH_IndanParam::DeleteData( void )
 	rTmax = (_real)(0.0);
 	rHeight = (_real)(0.0);
 	rDeltaTMechanical = FLT_MAX;
-	nXGrid = 0;	// B-2
+	nXGrid = 0;
 	nYGrid = 0;
 	rXmaxUser = 0.0;
 	rYmaxUser = 0.0;
-	nSeenInSection = 0;	// A-13, B-15
+	nSeenInSection = 0;
 	return;
 }
 
@@ -252,8 +252,8 @@ void CTmcRTH_IndanParam::ReadXmax( CString &csCh )
 		return;
 	};
 	rXmax = (_real)(r * rLongUnit);
-	nSeenInSection |= TMC_PARAM_SEEN_XMAX;	// A-13, B-15
-	rXmaxUser = rXmax;	// B-2: the grid is calculated again
+	nSeenInSection |= TMC_PARAM_SEEN_XMAX;
+	rXmaxUser = rXmax;	// the grid is calculated again
 	nXGrid = 0;
 	
 	return;
@@ -288,8 +288,8 @@ void CTmcRTH_IndanParam::ReadXmin( CString &csCh )
 		return;
 	};
 	rXmin = (_real)(r * rLongUnit);
-	nSeenInSection |= TMC_PARAM_SEEN_XMIN;	// A-13, B-15
-	nXGrid = 0;	// B-2: the grid is calculated again
+	nSeenInSection |= TMC_PARAM_SEEN_XMIN;
+	nXGrid = 0;	// the grid is calculated again
 	
 	return;
 }
@@ -324,8 +324,8 @@ void CTmcRTH_IndanParam::ReadYmax( CString &csCh )
 		return;
 	};
 	rYmax = (_real)(r * rLongUnit);
-	nSeenInSection |= TMC_PARAM_SEEN_YMAX;	// A-13, B-15
-	rYmaxUser = rYmax;	// B-2: the grid is calculated again
+	nSeenInSection |= TMC_PARAM_SEEN_YMAX;
+	rYmaxUser = rYmax;	// the grid is calculated again
 	nYGrid = 0;
 	
 	return;
@@ -361,8 +361,8 @@ void CTmcRTH_IndanParam::ReadYmin( CString &csCh )
 		return;
 	};
 	rYmin = (_real)(r * rLongUnit);
-	nSeenInSection |= TMC_PARAM_SEEN_YMIN;	// A-13, B-15
-	nYGrid = 0;	// B-2: the grid is calculated again
+	nSeenInSection |= TMC_PARAM_SEEN_YMIN;
+	nYGrid = 0;	// the grid is calculated again
 	
 	return;
 }
@@ -461,8 +461,8 @@ void CTmcRTH_IndanParam::ReadDelta( CString &csCh )
 		return;
 	};
 	rDelta = (_real)(r * rLongUnit);
-	nSeenInSection |= TMC_PARAM_SEEN_DELTA;	// A-13, B-15
-	nXGrid = 0;	// B-2: the grid is calculated again
+	nSeenInSection |= TMC_PARAM_SEEN_DELTA;
+	nXGrid = 0;	// the grid is calculated again
 	nYGrid = 0;
 	// Шаг по времени Rt-сетки: dT = Delta*sqrt(mu0*eps0/2) = Delta/(c*sqrt(2)).
 	rt = (_real)(rDelta*sqrt(0.5*MU0___*EPS0___));
@@ -497,7 +497,7 @@ void CTmcRTH_IndanParam::ReadTime( CString &csCh )
 	expr_del_Blanks2( szBuf1 );
 	if( i1nte_atof_1( szBuf1, &r ) != 0 )
 	{
-		csBuf.Format("In{%s}{%s}%s", csCh, szBuf1, expr_get_error() );	// N-19
+		csBuf.Format("In{%s}{%s}%s", csCh, szBuf1, expr_get_error() );
 		cError.PutErrorMessage(csBuf);
 		return;
 	};
@@ -516,12 +516,12 @@ void CTmcRTH_IndanParam::ReadTime( CString &csCh )
 	expr_del_Blanks2( szBuf1 );
 	if( i1nte_atof_1( szBuf1, &r ) != 0 )
 	{
-		csBuf.Format("In{%s}{%s}%s", csCh, szBuf1, expr_get_error() );	// N-19
+		csBuf.Format("In{%s}{%s}%s", csCh, szBuf1, expr_get_error() );
 		cError.PutErrorMessage(csBuf);
 		return;
 	};
 	rTmax = (_real)(r * rTimeUnit);
-	nSeenInSection |= TMC_PARAM_SEEN_TIME;	// A-13, B-15
+	nSeenInSection |= TMC_PARAM_SEEN_TIME;
 	
 	return;
 }
@@ -534,7 +534,7 @@ void CTmcRTH_IndanParam::ReadFreqUnit( CString &csCh )
 	int i;
 	CString csBuf;
 
-	if( !CheckUnitBeforeValues( csCh, TMC_PARAM_SEEN_FREQ, CTMCRTH_FREQ_ID ) ) return;	// A-13
+	if( !CheckUnitBeforeValues( csCh, TMC_PARAM_SEEN_FREQ, CTMCRTH_FREQ_ID ) ) return;
 	strcpy( szBuf, csCh );
 	i = (int)(strlen(CTMCRTH_FREQUNIT_ID));
 
@@ -590,7 +590,7 @@ void CTmcRTH_IndanParam::ReadLongUnit( CString &csCh )
 	CString csBuf;
 
 	if( !CheckUnitBeforeValues( csCh, TMC_PARAM_SEEN_XMIN|TMC_PARAM_SEEN_XMAX|TMC_PARAM_SEEN_YMIN|TMC_PARAM_SEEN_YMAX|
-		TMC_PARAM_SEEN_DELTA|TMC_PARAM_SEEN_HEIGHT, "X_MIN, X_MAX, Y_MIN, Y_MAX, DELTA, HEIGHT" ) ) return;	// A-13
+		TMC_PARAM_SEEN_DELTA|TMC_PARAM_SEEN_HEIGHT, "X_MIN, X_MAX, Y_MIN, Y_MAX, DELTA, HEIGHT" ) ) return;
 	strcpy( szBuf, csCh );
 	i = (int)(strlen(CTMCRTH_LONGUNIT_ID));
 
@@ -640,7 +640,7 @@ void CTmcRTH_IndanParam::ReadTimeUnit( CString &csCh )
 	int i;
 	CString csBuf;
 
-	if( !CheckUnitBeforeValues( csCh, TMC_PARAM_SEEN_TIME|TMC_PARAM_SEEN_DELTAT, "TIME, DELTA_T" ) ) return;	// A-13
+	if( !CheckUnitBeforeValues( csCh, TMC_PARAM_SEEN_TIME|TMC_PARAM_SEEN_DELTAT, "TIME, DELTA_T" ) ) return;
 	strcpy( szBuf, csCh );
 	i = (int)(strlen(CTMCRTH_TIMEUNIT_ID));
 
@@ -754,9 +754,9 @@ void CTmcRTH_IndanParam::IsCorrectly( CTmcLibError &cError1 )
 		return;
 	}
 	
-	// B-15 (author 29.10): every step is an independent task - all of X_MIN, X_MAX, Y_MIN, Y_MAX, DELTA, TIME, FREQ
-	// must be in its #PARM section (old: the missing ones were taken from the previous step).
-	/// Б-15: в секции `#PARM` каждого шага обязательны X_MIN, X_MAX, Y_MIN, Y_MAX, DELTA, TIME, FREQ.
+	// every step is an independent task - all of X_MIN, X_MAX, Y_MIN, Y_MAX, DELTA, TIME, FREQ
+	// must be in its #PARM section.
+	/// в секции `#PARM` каждого шага обязательны X_MIN, X_MAX, Y_MIN, Y_MAX, DELTA, TIME, FREQ.
 	if( ( nSeenInSection & TMC_PARAM_SEEN_REQUIRED ) != TMC_PARAM_SEEN_REQUIRED )
 	{
 		CString csMiss;
@@ -818,7 +818,7 @@ void CTmcRTH_IndanParam::IsCorrectly( CTmcLibError &cError1 )
 	if( rDelta > (C0___/(5.*rFreq)) )
 	{
 		csBuf.Format("Section %s Delta(%lg) > WaveLenght(%lg)/5; make please parameter %s less than %lg %s",
-			CTMCRTH_INDANMET_PARAM, rDelta, (C0___/rFreq),	// N-19
+			CTMCRTH_INDANMET_PARAM, rDelta, (C0___/rFreq),
 			CTMCRTH_DELTA_ID, (C0___/(5.*rFreq))/rLongUnit, csLongUnit);
 		cError.PutErrorMessage(csBuf);
 		cError1 = cError;
@@ -827,7 +827,7 @@ void CTmcRTH_IndanParam::IsCorrectly( CTmcLibError &cError1 )
 
 //////////////////////////////////////////////////
 //////////////////////////////////////////////////
-	// B-2: nX and nY are calculated ONCE, from X_MAX and Y_MAX as written in the task, and kept (nXGrid, nYGrid);
+	// nX and nY are calculated ONCE, from X_MAX and Y_MAX as written in the task, and kept (nXGrid, nYGrid);
 	// a new border or DELTA calculates them again. The border is moved to the reserve column as before.
 	// Old (the second division lost the column of X_MAX on some grids; a step without X_MAX moved the border
 	// again - the grid grew on every step); to return it, put these lines back instead of the block below:
@@ -836,11 +836,11 @@ void CTmcRTH_IndanParam::IsCorrectly( CTmcLibError &cError1 )
 	//   nY111 = CalcnY();
 	//   rXmax = rXmin + nX111*rDelta;
 	//   rYmax = rYmin + nY111*rDelta;
-	// and in CalcnX/CalcnY delete the lines "if( nXGrid > 0 ) return nXGrid;" (B-2).
+	// and in CalcnX/CalcnY delete the lines "if( nXGrid > 0 ) return nXGrid;".
 	if( nXGrid <= 0 )
 	{
 		int nX111 = (int)( ( rXmaxUser - rXmin )/rDelta + 1e-7 ) + 1;
-		/// Б-2.2 (автор 29.10): запасной столбец задуман — сетка на один узел больше заданной области
+		/// запасной столбец задуман — сетка на один узел больше заданной области
 		/// (последний узел на шаг дальше X_MAX, то же по Y).
 		rXmax = rXmin + nX111*rDelta;
 		nXGrid = nX111 + 1;
@@ -858,7 +858,7 @@ void CTmcRTH_IndanParam::IsCorrectly( CTmcLibError &cError1 )
 	return;
 }
 
-// A-13 (author 29.10): a unit after its value is an error (old: the value was silently read in the previous unit)
+// a unit after its value is an error
 BOOL CTmcRTH_IndanParam::CheckUnitBeforeValues( CString &csCh, unsigned nMask, const char *pszIds )
 {
 	if( ( nSeenInSection & nMask ) == 0 ) return TRUE;
@@ -899,7 +899,7 @@ void CTmcRTH_IndanParam::ReadFreq( CString &csCh )
 		return;
 	};
 	rFreq = (_real)(r * rFreqUnit);
-	nSeenInSection |= TMC_PARAM_SEEN_FREQ;	// A-13, B-15
+	nSeenInSection |= TMC_PARAM_SEEN_FREQ;
 	
 	return;
 }
@@ -942,7 +942,7 @@ CTmcRTH_IndanParam& CTmcRTH_IndanParam::operator=( CTmcRTH_IndanParam& cParam )
 	rTmax  = cParam.rTmax;
 	rHeight = cParam.rHeight;
 	rDeltaTMechanical = cParam.rDeltaTMechanical;
-	nXGrid = cParam.nXGrid;	// B-2
+	nXGrid = cParam.nXGrid;
 	nYGrid = cParam.nYGrid;
 	rXmaxUser = cParam.rXmaxUser;
 	rYmaxUser = cParam.rYmaxUser;
@@ -1006,7 +1006,7 @@ double CTmcRTH_IndanParam::CalcX( TmcIdx nNumber )	// INT64
 	double r;
 	int nY, nX;
 
-	nX = CalcnX();	// B-2 (old: (int)(( rXmax - rXmin )/rDelta)+1)
+	nX = CalcnX();
 	nY = (int)( nNumber - ((TmcIdx)nX)*(nNumber/nX) );	// INT64
 	r = rXmin + nY*rDelta;
 
@@ -1018,7 +1018,7 @@ double CTmcRTH_IndanParam::CalcY( TmcIdx nNumber )	// INT64
 	double r;
 	int nY, nX;
 
-	nX = CalcnX();	// B-2 (old: (int)(( rXmax - rXmin )/rDelta)+1)
+	nX = CalcnX();
 	nY = (int)(nNumber/nX);	// INT64
 	r = rYmin + nY*rDelta;
 
@@ -1106,7 +1106,7 @@ TmcIdx CTmcRTH_IndanParam::CalcnNodeGlobalFM( double x, double y )	// INT64
 BOOL CTmcRTH_IndanParam::IsnInRegion( TmcIdx n )	// INT64
 {
 	int nX, nY;
-	nX = CalcnX();	// B-2 (old: (int)(( rXmax - rXmin )/rDelta)+1, the same for nY)
+	nX = CalcnX();
 	nY = CalcnY();
 
 	if( (n < 0)||( n >= ((TmcIdx)nX)*nY ) ) return FALSE;	// INT64
@@ -1116,8 +1116,7 @@ BOOL CTmcRTH_IndanParam::IsnInRegion( TmcIdx n )	// INT64
 
 BOOL CTmcRTH_IndanParam::IsnInRegion( _real x, _real y )
 {
-	// B-16: a point more than half a step beyond the border is outside (old: CalcnNodeGlobal pressed it to the
-	// border first, so the check was always TRUE)
+	// a point more than half a step beyond the border is outside
 	if( ( x < rXmin - 0.5*rDelta )||( x > rXmax + 0.5*rDelta )||( y < rYmin - 0.5*rDelta )||( y > rYmax + 0.5*rDelta ) )
 		return FALSE;
 	return IsnInRegion( CalcnNodeGlobal( x, y ) );
@@ -1127,7 +1126,7 @@ BOOL CTmcRTH_IndanParam::IsnInRegion( _real x, _real y )
 int CTmcRTH_IndanParam::CalcnX()
 {
 	int nX;
-	if( nXGrid > 0 ) return nXGrid;	// B-2: calculated once
+	if( nXGrid > 0 ) return nXGrid;	// calculated once
 	if( fabs(rDelta) < FLT_MIN ) return 0;
 	nX = (int)(( rXmax - rXmin )/rDelta)+1;
 	return nX;
@@ -1136,7 +1135,7 @@ int CTmcRTH_IndanParam::CalcnX()
 int CTmcRTH_IndanParam::CalcnY()
 {
 	int nY;
-	if( nYGrid > 0 ) return nYGrid;	// B-2: calculated once
+	if( nYGrid > 0 ) return nYGrid;	// calculated once
 	if( fabs(rDelta) < FLT_MIN ) return 0;
 	nY = (int)(( rYmax - rYmin )/rDelta)+1;
 	return nY;
@@ -1173,7 +1172,7 @@ void CTmcRTH_IndanParam::ReadHeight( CString &csCh )
 		return;
 	};
 	rHeight = (_real)(r * rLongUnit);
-	nSeenInSection |= TMC_PARAM_SEEN_HEIGHT;	// A-13
+	nSeenInSection |= TMC_PARAM_SEEN_HEIGHT;
 	
 	return;
 }
@@ -1208,7 +1207,7 @@ void CTmcRTH_IndanParam::ReadDeltaTMechanical( CString &csCh )
 		return;
 	};
 	rDeltaTMechanical = (_real)(r * rTimeUnit);
-	nSeenInSection |= TMC_PARAM_SEEN_DELTAT;	// A-13
+	nSeenInSection |= TMC_PARAM_SEEN_DELTAT;
 	SetDeltaT( rDeltaTMechanical );
 	
 	return;
@@ -1247,8 +1246,7 @@ void CTmcRTH_IndanParam::ReadBUnit( CString &csCh )
 		rBUnit = (_real)(CTMCRTH_BUNIT_UTl);
 		return;
 	};
-	// J-6: the multipliers of B_UNIT are not applied in the calculation (B is always in Tl) - not Tl is an error
-	// (old: mTl and mkTl were accepted and the values were silently taken as Tl)
+	// the multipliers of B_UNIT are not applied in the calculation (B is always in Tl) - not Tl is an error
 	if( ( strcmp( szBuf, CTMCRTH_BUNIT_mTl ) == 0 )||( strcmp( szBuf, CTMCRTH_BUNIT_mkTl ) == 0 ) )
 	{
 		csBuf.Format("{%s}: the kernel calculates B only in Tl (B_UNIT %s;) - write B in Tl and B_UNIT %s;",
@@ -1286,15 +1284,14 @@ void CTmcRTH_IndanParam::ReadNUnit( CString &csCh )
 	strcpy( szBuf, csBuf );
 	expr_del_Blanks2( szBuf );
 
-	// Bug #16: the fields of N (old: csBUnit/rBUnit - a copy of ReadBUnit)
+	// Bug #16: the fields of N
 	if( strcmp( szBuf, CTMCRTH_NUNIT_m3 ) == 0 )
 	{
 		csNUnit.Format( "%s", szBuf);
 		rNUnit = (_real)(CTMCRTH_NUNIT_Um3);
 		return;
 	};
-	// J-6: the multipliers of N_UNIT are not applied in the calculation (N is always in m^-3) - not m3 is an error
-	// (old: cm3 and mm3 were accepted and the values were silently taken as m^-3)
+	// the multipliers of N_UNIT are not applied in the calculation (N is always in m^-3) - not m3 is an error
 	if( ( strcmp( szBuf, CTMCRTH_NUNIT_cm3 ) == 0 )||( strcmp( szBuf, CTMCRTH_NUNIT_mm3 ) == 0 ) )
 	{
 		csBuf.Format("{%s}: the kernel calculates N only in m^-3 (N_UNIT %s;) - write N in m^-3 and N_UNIT %s;",

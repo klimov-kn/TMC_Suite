@@ -170,7 +170,6 @@ CTMCGROUTView::CTMCGROUTView()
 	FlagResizeInit = TRUE;
 	nTextWidth = 0;
 
-	// TODO: add construction code here
 
 }
 
@@ -201,7 +200,6 @@ CTMCGROUTView::~CTMCGROUTView()
 
 BOOL CTMCGROUTView::PreCreateWindow(CREATESTRUCT& cs)
 {
-	// TODO: Modify the Window class or styles here by modifying
 	//  the CREATESTRUCT cs
 
 	return CScrollView::PreCreateWindow(cs);
@@ -240,7 +238,6 @@ void CTMCGROUTView::OnDraw(CDC* pDC)
 	TmcMarkerAccess::Draw( this, pDC );
 	// Подписи стали шире или уже (другой файл, новые данные) - подогнать ещё раз.
 	if( graphFit.End( pDC->IsPrinting() ) && !pDC->IsPrinting() && g_nTmcAutoFit ) RedrawWindow();
-	// TODO: add draw code for native data here
 }
 
 void CTMCGROUTView::FitToWindow( CDC *pDC )
@@ -285,7 +282,6 @@ void CTMCGROUTView::OnInitialUpdate()
 	CSize sizeTotal( (int)(TMC_VIEW_XSIZE*1.35), (int)(TMC_VIEW_YSIZE*1.05) );
 	CSize sizePage(sizeTotal.cx/2, sizeTotal.cy/2);
 	CSize sizeLine(sizeTotal.cx/50, sizeTotal.cy/50);
-	// TODO: calculate the total size of this view
 	SetScrollSizes(TMC_VIEW_SIZEMODE, sizeTotal, sizePage, sizeLine);
 	CTMCGROUTDoc* pDoc = GetDocument();		// set view graphics parameters as write document file
 	ASSERT_VALID(pDoc);
@@ -359,12 +355,10 @@ BOOL CTMCGROUTView::OnPreparePrinting(CPrintInfo* pInfo)
 
 void CTMCGROUTView::OnBeginPrinting(CDC* /*pDC*/, CPrintInfo* /*pInfo*/)
 {
-	// TODO: add extra initialization before printing
 }
 
 void CTMCGROUTView::OnEndPrinting(CDC* /*pDC*/, CPrintInfo* /*pInfo*/)
 {
-	// TODO: add cleanup after printing
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -432,7 +426,7 @@ void CTMCGROUTView::onDrowAxies( CDC *pDC )
    pDC->SelectObject(pOldPen);
 }
 
-// S-42: format podpisi osi - rovno odin specifikator chisla [eEfgG]; inache standartnyi
+// формат подписи оси — ровно один спецификатор числа [eEfgG]; иначе стандартный
 /// @brief Проверяет формат подписи оси: ровно одно преобразование `e`, `E`, `f`, `g`, `G` (допустим `l`), длина до 64 символов.
 ///
 /// Защищает `CString::Format` от формата пользователя с `%s`, `%n` или несколькими
@@ -478,7 +472,7 @@ void CTMCGROUTView::onDrawGrid( CDC *pDC )
    {
 	  pDC->MoveTo( i, -tmcgrwin.sGrView.nYmin );
 	  pDC->LineTo( i, -tmcgrwin.sGrView.nYmax );
-	  text.Format( (const char *)TmcSafeAxisFormat( csXAxiesFormat ), x );	// S-42
+	  text.Format( (const char *)TmcSafeAxisFormat( csXAxiesFormat ), x );
 	  if( i >= nFree )
 	  {
 		VTextOut( pDC, i, -tmcgrwin.sGrView.nYmax,text);
@@ -493,7 +487,7 @@ void CTMCGROUTView::onDrawGrid( CDC *pDC )
    {
 	  pDC->MoveTo( 100, -i );
 	  pDC->LineTo( tmcgrwin.sGrView.nXmax, -i );
-	  text.Format( (const char *)TmcSafeAxisFormat( csYAxiesFormat ), x );	// S-42
+	  text.Format( (const char *)TmcSafeAxisFormat( csYAxiesFormat ), x );
 	  if( i >= nFree )
 	  {
 		VTextOut( pDC,  100, -i + 500,text);
@@ -503,7 +497,6 @@ void CTMCGROUTView::onDrawGrid( CDC *pDC )
 
    pDC->SelectObject(pOldPen);
 
-	// TODO: add draw code for native data here
 
 
 
@@ -618,7 +611,6 @@ int CTMCGROUTView::DoublXCordToLX( double x )
 
 void CTMCGROUTView::OnLButtonDblClk(UINT nFlags, CPoint point) 
 {
-	// TODO: Add your message handler code here and/or call default
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 
@@ -682,7 +674,7 @@ void CTMCGROUTView::ReadDocFileW()
 
 }
 
-// N-33: diapazon osi - konechnyi i nevyrozhdennyi
+// диапазон оси — конечный и невырожденный
 /// @brief Делает диапазон оси конечным и невырожденным.
 ///
 /// Нечисловой, перевёрнутый или бесконечный диапазон (нет ни одной точки) заменяется на
@@ -765,7 +757,7 @@ void CTMCGROUTView::PrepareDoubleGraph()
 			switch(tmcgrwin.nYType)
 			{
 			case TMC_GROTS_TYPE_AMPL:
-				if( ( pDoc->grdoc.psGraph[i].pcExpr == NULL )||( pDoc->grdoc.psGraph[i].pSmatr != NULL ) )	// A-28
+				if( ( pDoc->grdoc.psGraph[i].pcExpr == NULL )||( pDoc->grdoc.psGraph[i].pSmatr != NULL ) )
 				{
 					tmcgrwin.psGraph[i].pPoint[j].y = r14;
 					if( j == 2 )
@@ -801,7 +793,7 @@ void CTMCGROUTView::PrepareDoubleGraph()
 				};
 				break;
 			case TMC_GROTS_TYPE_WSVR:
-				if( ( pDoc->grdoc.psGraph[i].pcExpr == NULL )||( pDoc->grdoc.psGraph[i].pSmatr != NULL ) )	// A-28
+				if( ( pDoc->grdoc.psGraph[i].pcExpr == NULL )||( pDoc->grdoc.psGraph[i].pSmatr != NULL ) )
 				{
 					// КСВ по огибающей: (1 + A)/(1 - A); при |A - 1| < 1e-4 берётся A = 0.9999.
 					s11 = r14;
@@ -843,7 +835,7 @@ void CTMCGROUTView::PrepareDoubleGraph()
 				};
 				break;
 			case TMC_GROTS_TYPE_LDB:
-				if( ( pDoc->grdoc.psGraph[i].pcExpr == NULL )||( pDoc->grdoc.psGraph[i].pSmatr != NULL ) )	// A-28
+				if( ( pDoc->grdoc.psGraph[i].pcExpr == NULL )||( pDoc->grdoc.psGraph[i].pSmatr != NULL ) )
 				{
 					// Потери по огибающей: L = -20*lg(A), дБ; A = 0 — 0.
 					if( r14 < DBL_MIN ) tmcgrwin.psGraph[i].pPoint[j].y = 0.;
@@ -882,7 +874,7 @@ void CTMCGROUTView::PrepareDoubleGraph()
 				break;
 			default:
 			case TMC_GROTS_TYPE_FULL:
-				if( ( pDoc->grdoc.psGraph[i].pcExpr == NULL )||( pDoc->grdoc.psGraph[i].pSmatr != NULL ) )	// A-28
+				if( ( pDoc->grdoc.psGraph[i].pcExpr == NULL )||( pDoc->grdoc.psGraph[i].pSmatr != NULL ) )
 				{
 					r11 = (double)( pDoc->grdoc.psGraph[i].pSmatr[j].x );
 					tmcgrwin.psGraph[i].pPoint[j].y = r11;
@@ -893,7 +885,7 @@ void CTMCGROUTView::PrepareDoubleGraph()
 				};
 				break;
 			case TMC_GROTS_TYPE_PHAS_R:
-				if( ( pDoc->grdoc.psGraph[i].pcExpr == NULL )||( pDoc->grdoc.psGraph[i].pSmatr != NULL ) )	// A-28
+				if( ( pDoc->grdoc.psGraph[i].pcExpr == NULL )||( pDoc->grdoc.psGraph[i].pSmatr != NULL ) )
 				{
 					// Фаза хранится в r14 и приводится к (0, 2*pi); значение у самого 2*pi сдвигается к 0.
 					if( r14 > (2*PI) ) r14 -= (2*PI);
@@ -933,7 +925,7 @@ void CTMCGROUTView::PrepareDoubleGraph()
 				};
 				break;
 			case TMC_GROTS_TYPE_PHAS_G:
-				if( ( pDoc->grdoc.psGraph[i].pcExpr == NULL )||( pDoc->grdoc.psGraph[i].pSmatr != NULL ) )	// A-28
+				if( ( pDoc->grdoc.psGraph[i].pcExpr == NULL )||( pDoc->grdoc.psGraph[i].pSmatr != NULL ) )
 				{
 					if( r14 > 360. ) r14 -= 360.;
 					if( r14 > 360. ) r14 -= 360.;
@@ -969,7 +961,7 @@ void CTMCGROUTView::PrepareDoubleGraph()
 				};
 				break;
 /*			case TMC_GR_TYPE_SFD:
-				if( ( pDoc->grdoc.psGraph[i].pcExpr == NULL )||( pDoc->grdoc.psGraph[i].pSmatr != NULL ) )	// A-28
+				if( ( pDoc->grdoc.psGraph[i].pcExpr == NULL )||( pDoc->grdoc.psGraph[i].pSmatr != NULL ) )
 				{
 					tmcgrwin.psGraph[i].pPoint[j].y = 180./(3.141592653589)*cphase( pDoc->grdoc.psGraph[i].pSmatr[j] );
 				}
@@ -1005,7 +997,7 @@ void CTMCGROUTView::PrepareDoubleGraph()
 	tmcgrwin.sGrWin.Ymin = yMin;
 	tmcgrwin.sGrWin.Ymax = yMax;
 	}
-	TmcFixAxisRange( &tmcgrwin.sGrWin.Xmin, &tmcgrwin.sGrWin.Xmax );	// N-33
+	TmcFixAxisRange( &tmcgrwin.sGrWin.Xmin, &tmcgrwin.sGrWin.Xmax );
 	TmcFixAxisRange( &tmcgrwin.sGrWin.Ymin, &tmcgrwin.sGrWin.Ymax );
 
 }
@@ -1110,7 +1102,7 @@ void CTMCGROUTView::PrepareLogGraph()
 	};
 	// Прореженная копия tmcgrwin1: точки диапазона X, кроме середин горизонтальных участков
 	// (логическая Y равна Y обоих соседей). Число таких точек посчитано выше в nPointDraw.
-	for( i = 0; i < tmcgrwin.nGraph; i++ )	// S-41: u skrytyh grafikov nPointDraw ne zadan
+	for( i = 0; i < tmcgrwin.nGraph; i++ )	// у скрытых графиков nPointDraw не задан
 	{
 		if( !pDoc->grdoc.psGraph[i].OutFlag ) tmcgrwin.psGraph[i].nPointDraw = 0;
 	};
@@ -1358,7 +1350,6 @@ void CTMCGROUTView::OnDrawLine( CDC *pDC, int i, int nX, int nY )
 
 void CTMCGROUTView::OnEditGraphicsparameters() 
 {
-	// TODO: Add your command handler code here
 	CTMCGROUTDIALOGView dlg;
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
@@ -1463,20 +1454,17 @@ void CTMCGROUTView::OnEditGraphicsparameters()
 
 	};
 
-	// TODO: Add your message handler code here and/or call default
 	
 }
 
 void CTMCGROUTView::OnViewGraphics() 
 {
-	// TODO: Add your command handler code here
 	ReadDocFileW();			// read data document 
 	RedrawViewGr();	
 }
 
 void CTMCGROUTView::OnEditDocument() 
 {
-	// TODO: Add your command handler code here
 	int i, n;
 	CDialogDoc dlg;
 	CTMCGROUTDoc* pDoc = GetDocument();
@@ -1720,7 +1708,7 @@ void CTMCGROUTView::OnEditDocument()
 		if( dlg.m_SFileName_20.GetLength() != 0 ) i++;
 		n = i;
 		// Графики с номером больше 20 в окне не видны: сохранить их и дописать в конец списка.
-		int nTail = ( pDoc->grdoc.nGraph > 20 ) ? pDoc->grdoc.nGraph - 20 : 0;	// S-46: grafiki 21+ v dialoge ne vidny
+		int nTail = ( pDoc->grdoc.nGraph > 20 ) ? pDoc->grdoc.nGraph - 20 : 0;	// графики 21+ в диалоге не видны
 		CString *pcsTail = ( nTail > 0 ) ? new CString[ 2*nTail ] : NULL;
 		int *pnTail = ( nTail > 0 ) ? new int[ 5*nTail ] : NULL;
 		for( int k = 0; k < nTail; k++ )
@@ -1734,7 +1722,7 @@ void CTMCGROUTView::OnEditDocument()
 			pnTail[5*k+4] = pDoc->grdoc.psGraph[20+k].OutFlag;
 		};
 		pDoc->DocFileDelData();					 // delete old data and free memory
-		if( pDoc->DocFileNewData( n + nTail ) )          //allocation memory for new data and set standart data	// S-46
+		if( pDoc->DocFileNewData( n + nTail ) )          //allocation memory for new data and set standart data
 		{
 			i = 0;
 			if(  dlg.m_SFileName_1.GetLength() != 0 )
@@ -1917,7 +1905,7 @@ void CTMCGROUTView::OnEditDocument()
 				pDoc->grdoc.psGraph[i].OutFlag = dlg.m_OutGrFlag_20;
 				i++;
 			}
-			for( int k = 0; k < nTail; k++, i++ )	// S-46: grafiki 21+ - bez izmenenii
+			for( int k = 0; k < nTail; k++, i++ )	// графики 21+ — без изменений
 			{
 				strncpy( pDoc->grdoc.psGraph[i].szGrapName, pcsTail[2*k], TMC_GROUT_MAXSTRING_BUF-1 );
 				strncpy( pDoc->grdoc.psGraph[i].szGrapPodp, pcsTail[2*k+1], TMC_GROUT_MAXSTRING_BUF-1 );
@@ -1940,7 +1928,7 @@ void CTMCGROUTView::OnEditDocument()
 			pDoc->WriteDocFile();
 			ReadDocFileW();						// read data document
 		};
-		if( pcsTail != NULL ) delete []pcsTail;	// S-46
+		if( pcsTail != NULL ) delete []pcsTail;
 		if( pnTail != NULL ) delete []pnTail;
 		RedrawViewGr();
 	};
@@ -1954,7 +1942,6 @@ void CTMCGROUTView::OnEditDocument()
 
 void CTMCGROUTView::OnTimer(UINT_PTR nIDEvent)
 {
-	// TODO: Add your message handler code here and/or call default
 	  
 	if( nIDEvent == 1 )
 	{
@@ -1972,7 +1959,6 @@ void CTMCGROUTView::OnTimer(UINT_PTR nIDEvent)
 
 void CTMCGROUTView::OnEditAddcharacteristics() 
 {
-	// TODO: Add your command handler code here
 	char ch[TMC_GROUT_MAXSTRING_BUF];
 	CString csBuf;
 	int i;
@@ -2004,7 +1990,6 @@ void CTMCGROUTView::OnEditAddcharacteristics()
 
 void CTMCGROUTView::OnViewResizectrlr() 
 {
-	// TODO: Add your command handler code here
 	CRect m_oldRect;
 	CPoint point;
     GetClientRect(&m_oldRect);
@@ -2037,7 +2022,6 @@ void CTMCGROUTView::OnDrawMouseResize( CDC *pDC )
 
 void CTMCGROUTView::OnLButtonUp(UINT nFlags, CPoint point) 
 {
-	// TODO: Add your message handler code here and/or call default
 	ReleaseCapture();
 	FlagDrawMouseCoordMove = FALSE;
 
@@ -2104,7 +2088,6 @@ void CTMCGROUTView::OnLButtonUp(UINT nFlags, CPoint point)
 
 void CTMCGROUTView::OnMouseMove(UINT nFlags, CPoint point) 
 {
-	// TODO: Add your message handler code here and/or call default
 	if( !FlagDrawMouseCoordMove ) return;
 
 	IvalidateRectView( MouseResize );
@@ -2130,7 +2113,6 @@ void CTMCGROUTView::OnMouseMove(UINT nFlags, CPoint point)
 
 void CTMCGROUTView::OnViewResizewindow() 
 {
-	// TODO: Add your command handler code here
 		tmcgrwin.sGrWin.nAFlagX = TRUE;
 		tmcgrwin.sGrWin.nAFlagY = TRUE;
 
@@ -2145,7 +2127,6 @@ void CTMCGROUTView::OnViewResizewindow()
 
 void CTMCGROUTView::OnConfigEditor() 
 {
-	// TODO: Add your command handler code here
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	CFileDialog dlg( TRUE, "exe", "*.exe");
@@ -2169,7 +2150,6 @@ void CTMCGROUTView::IvalidateRectView( CRect  r1 )
 
 void CTMCGROUTView::OnFileSave() 
 {
-	// TODO: Add your command handler code here
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	pDoc->WriteDocFile();
@@ -2178,15 +2158,14 @@ void CTMCGROUTView::OnFileSave()
 
 void CTMCGROUTView::OnFileSaveAs() 
 {
-	// TODO: Add your command handler code here
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	CFileDialog dlg( FALSE, "tos", "*.tos");
 	if( dlg.DoModal() == IDOK )
 	{
-		CString csOldPath = pDoc->GetPathName();	// S-44
+		CString csOldPath = pDoc->GetPathName();
 		pDoc->SetPathName( dlg.GetPathName() );
-		pDoc->RebaseGraphPaths( csOldPath );	// S-44: otnositelnye imena grafikov - ot novoi papki
+		pDoc->RebaseGraphPaths( csOldPath );	// относительные имена графиков — от новой папки
 		pDoc->WriteDocFile();
 		RedrawViewGr();	
 	};
@@ -2194,7 +2173,6 @@ void CTMCGROUTView::OnFileSaveAs()
 
 void CTMCGROUTView::OnConfigFont() 
 {
-	// TODO: Add your command handler code here
 /*
 CFontDialog( LOGFONT lplfInitial = NULL, DWORD dwFlags = CF_EFFECTS | CF_SCREENFONTS, CDC* pdcPrinter = NULL, CWnd* pParentWnd = NULL )
 */
@@ -2251,7 +2229,6 @@ void CTMCGROUTView::VTextOut( CDC *pDC, int nX, int nY, CString cText)
 
 void CTMCGROUTView::OnConfigColorpoint() 
 {
-	// TODO: Add your command handler code here
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	CColorDialog dlg;
@@ -2269,7 +2246,6 @@ void CTMCGROUTView::OnConfigColorpoint()
 
 void CTMCGROUTView::OnConfigColorAxis() 
 {
-	// TODO: Add your command handler code here
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	CColorDialog dlg;
@@ -2286,7 +2262,6 @@ void CTMCGROUTView::OnConfigColorAxis()
 
 void CTMCGROUTView::OnConfigColorGrid() 
 {
-	// TODO: Add your command handler code here
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	CColorDialog dlg;
@@ -2303,7 +2278,6 @@ void CTMCGROUTView::OnConfigColorGrid()
 
 void CTMCGROUTView::OnConfigColorBackground() 
 {
-	// TODO: Add your command handler code here
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	CColorDialog dlg;
@@ -2431,7 +2405,6 @@ void CTMCGROUTView::PutStatistics1()
 
 void CTMCGROUTView::OnEditTosmatrix() 
 {
-	// TODO: Add your command handler code here
 	CDialogTtoS dlg;
 	int i;
 	CTMCGROUTDoc* pDoc = GetDocument();
@@ -2649,7 +2622,6 @@ void CTMCGROUTView::OnEditTosmatrix()
 
 void CTMCGROUTView::OnViewChangexmaxxminDecriment() 
 {
-	// TODO: Add your command handler code here
 	double Xmin, Xmax;
 
 	Xmin = tmcgrwin.sGrWin.Xmin - 0.1*(tmcgrwin.sGrWin.Xmax-tmcgrwin.sGrWin.Xmin);
@@ -2676,7 +2648,6 @@ void CTMCGROUTView::OnViewChangexmaxxminDecriment()
 
 void CTMCGROUTView::OnViewChangexmaxxminIncrement() 
 {
-	// TODO: Add your command handler code here
 	double Xmin, Xmax;
 
 	Xmin = tmcgrwin.sGrWin.Xmin + 0.1*(tmcgrwin.sGrWin.Xmax-tmcgrwin.sGrWin.Xmin);
@@ -2703,7 +2674,6 @@ void CTMCGROUTView::OnViewChangexmaxxminIncrement()
 
 void CTMCGROUTView::OnViewChangeymaxyminDecrement() 
 {
-	// TODO: Add your command handler code here
 	double Ymin, Ymax;
 
 	Ymin = tmcgrwin.sGrWin.Ymin - 0.1*(tmcgrwin.sGrWin.Ymax-tmcgrwin.sGrWin.Ymin);
@@ -2730,7 +2700,6 @@ void CTMCGROUTView::OnViewChangeymaxyminDecrement()
 
 void CTMCGROUTView::OnViewChangeymaxyminIncrement() 
 {
-	// TODO: Add your command handler code here
 	double Ymin, Ymax;
 
 	Ymin = tmcgrwin.sGrWin.Ymin + 0.1*(tmcgrwin.sGrWin.Ymax-tmcgrwin.sGrWin.Ymin);
@@ -2757,7 +2726,6 @@ void CTMCGROUTView::OnViewChangeymaxyminIncrement()
 
 void CTMCGROUTView::OnViewAutoxsize() 
 {
-	// TODO: Add your command handler code here
 	tmcgrwin.sGrWin.nAFlagX = !tmcgrwin.sGrWin.nAFlagX;
 
 	CTMCGROUTDoc* pDoc = GetDocument();
@@ -2772,14 +2740,12 @@ void CTMCGROUTView::OnViewAutoxsize()
 
 void CTMCGROUTView::OnUpdateViewAutoxsize(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( tmcgrwin.sGrWin.nAFlagX );	
 	return;
 }
 
 void CTMCGROUTView::OnViewAutoysize() 
 {
-	// TODO: Add your command handler code here
 	tmcgrwin.sGrWin.nAFlagY = !tmcgrwin.sGrWin.nAFlagY;
 
 	CTMCGROUTDoc* pDoc = GetDocument();
@@ -2794,14 +2760,12 @@ void CTMCGROUTView::OnViewAutoysize()
 
 void CTMCGROUTView::OnUpdateViewAutoysize(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( tmcgrwin.sGrWin.nAFlagY );	
 	return;
 }
 
 void CTMCGROUTView::OnViewZoomZoom() 
 {
-	// TODO: Add your command handler code here
 	double Xmin, Xmax, Ymin, Ymax;
 
 	Xmin = 0.5*(tmcgrwin.sGrWin.Xmin + tmcgrwin.sGrWin.Xmax) - 1.0*(tmcgrwin.sGrWin.Xmax - tmcgrwin.sGrWin.Xmin);
@@ -2834,7 +2798,6 @@ void CTMCGROUTView::OnViewZoomZoom()
 
 void CTMCGROUTView::OnViewZoomZoomp() 
 {
-	// TODO: Add your command handler code here
 	double Xmin, Xmax, Ymin, Ymax;
 
 	Xmin = 0.5*(tmcgrwin.sGrWin.Xmin + tmcgrwin.sGrWin.Xmax) - 0.25*(tmcgrwin.sGrWin.Xmax - tmcgrwin.sGrWin.Xmin);
@@ -2867,7 +2830,6 @@ void CTMCGROUTView::OnViewZoomZoomp()
 
 void CTMCGROUTView::OnViewZoomZoomxp() 
 {
-	// TODO: Add your command handler code here
 	double Xmin, Xmax;
 
 	Xmin = 0.5*(tmcgrwin.sGrWin.Xmin + tmcgrwin.sGrWin.Xmax) - 0.25*(tmcgrwin.sGrWin.Xmax - tmcgrwin.sGrWin.Xmin);
@@ -2895,7 +2857,6 @@ void CTMCGROUTView::OnViewZoomZoomxp()
 
 void CTMCGROUTView::OnViewZoomZoomyp() 
 {
-	// TODO: Add your command handler code here
 	double Ymin, Ymax;
 
 	Ymin = 0.5*(tmcgrwin.sGrWin.Ymin + tmcgrwin.sGrWin.Ymax) - 0.25*(tmcgrwin.sGrWin.Ymax - tmcgrwin.sGrWin.Ymin);
@@ -2923,7 +2884,6 @@ void CTMCGROUTView::OnViewZoomZoomyp()
 
 void CTMCGROUTView::OnViewZoomZoomx() 
 {
-	// TODO: Add your command handler code here
 	double Xmin, Xmax;
 
 	Xmin = 0.5*(tmcgrwin.sGrWin.Xmin + tmcgrwin.sGrWin.Xmax) - 1.0*(tmcgrwin.sGrWin.Xmax - tmcgrwin.sGrWin.Xmin);
@@ -2951,7 +2911,6 @@ void CTMCGROUTView::OnViewZoomZoomx()
 
 void CTMCGROUTView::OnViewZoomZoomy() 
 {
-	// TODO: Add your command handler code here
 	double Ymin, Ymax;
 
 	Ymin = 0.5*(tmcgrwin.sGrWin.Ymin + tmcgrwin.sGrWin.Ymax) - 1.0*(tmcgrwin.sGrWin.Ymax - tmcgrwin.sGrWin.Ymin);
@@ -2980,7 +2939,6 @@ void CTMCGROUTView::OnViewZoomZoomy()
 
 void CTMCGROUTView::OnPrepareDC(CDC* pDC, CPrintInfo* pInfo) 
 {
-	// TODO: Add your specialized code here and/or call the base class
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	if( pDC->IsPrinting() ) 
@@ -2995,7 +2953,6 @@ void CTMCGROUTView::OnPrepareDC(CDC* pDC, CPrintInfo* pInfo)
 
 void CTMCGROUTView::OnConfigColorGraphics() 
 {
-	// TODO: Add your command handler code here
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	CTmcGroutColorGraphDialog dlg;
@@ -3015,7 +2972,6 @@ void CTMCGROUTView::OnConfigColorGraphics()
 
 void CTMCGROUTView::OnViewTranslateChangexmaxxminEnd() 
 {
-	// TODO: Add your command handler code here
 	if( tmcgrwin.sGrWin.nAFlagX ) return;
 
 	CTMCGROUTDoc* pDoc = GetDocument();
@@ -3033,7 +2989,7 @@ void CTMCGROUTView::OnViewTranslateChangexmaxxminEnd()
 	{
 		for( i = 0; i < pDoc->grdoc.nGraph; i++ )
 		{
-			if( ( pDoc->grdoc.psGraph[i].OutFlag )&&( pDoc->grdoc.psGraph[i].nPoint > 0 )&&( pDoc->grdoc.psGraph[i].pFreq != NULL ) )	// A-27
+			if( ( pDoc->grdoc.psGraph[i].OutFlag )&&( pDoc->grdoc.psGraph[i].nPoint > 0 )&&( pDoc->grdoc.psGraph[i].pFreq != NULL ) )
 			{
 				if( j == 0 )
 				{
@@ -3054,7 +3010,7 @@ void CTMCGROUTView::OnViewTranslateChangexmaxxminEnd()
 	{
 		for( i = 0; i < pDoc->grdoc.nGraph; i++ )
 		{
-			if( ( pDoc->grdoc.psGraph[i].OutFlag )&&( pDoc->grdoc.psGraph[i].nPoint > 0 )&&( pDoc->grdoc.psGraph[i].pFreq != NULL ) )	// A-27
+			if( ( pDoc->grdoc.psGraph[i].OutFlag )&&( pDoc->grdoc.psGraph[i].nPoint > 0 )&&( pDoc->grdoc.psGraph[i].pFreq != NULL ) )
 			{
 				if( j == 0 )
 				{
@@ -3092,7 +3048,6 @@ void CTMCGROUTView::OnViewTranslateChangexmaxxminEnd()
 
 void CTMCGROUTView::OnViewTranslateChangexmaxxminHome() 
 {
-	// TODO: Add your command handler code here
 	if( tmcgrwin.sGrWin.nAFlagX ) return;
 
 	CTMCGROUTDoc* pDoc = GetDocument();
@@ -3116,7 +3071,7 @@ void CTMCGROUTView::OnViewTranslateChangexmaxxminHome()
 	{
 		for( i = 0; i < pDoc->grdoc.nGraph; i++ )
 		{
-			if( ( pDoc->grdoc.psGraph[i].OutFlag )&&( pDoc->grdoc.psGraph[i].nPoint > 0 )&&( pDoc->grdoc.psGraph[i].pFreq != NULL ) )	// A-27
+			if( ( pDoc->grdoc.psGraph[i].OutFlag )&&( pDoc->grdoc.psGraph[i].nPoint > 0 )&&( pDoc->grdoc.psGraph[i].pFreq != NULL ) )
 			{
 				if( j == 0 )
 				{

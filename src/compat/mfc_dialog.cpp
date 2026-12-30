@@ -128,10 +128,10 @@ QString widgetText(QWidget* w)
 /// @param[in] w     виджет
 /// @param[in] text  текст
 /// Пустой `w` (например, `SetDlgItemText` для элемента, которого нет в разметке) — ничего не делает
-/// (I-15; раньше Windows-сборка разыменовывала NULL и падала).
+/// (раньше Windows-сборка разыменовывала NULL и падала).
 void setWidgetText(QWidget* w, const QString& text)
 {
-    if (!w)     // I-15
+    if (!w)
         return;
 #ifdef TMC_QT_WIN
     // Поле, которое пользователь не правит (недоступное или только для чтения),
@@ -957,7 +957,7 @@ void CDialog::TmcBuildIn(void* qDialog)
             QObject::connect(b, &QAbstractButton::clicked, dlg, [h]() { h(); });
             continue;
         }
-        // I-18: ON_EN_CHANGE / ON_CBN_SELCHANGE / ON_LBN_SELCHANGE (карта хранит только номер элемента) —
+        // ON_EN_CHANGE / ON_CBN_SELCHANGE / ON_LBN_SELCHANGE (карта хранит только номер элемента) —
         // по виду элемента; сигналы — только от действий пользователя, как уведомления MFC о выборе
         // (правка поля программой обработчик не вызывает). Раньше подключались только кнопки.
         if (QLineEdit* e = qobject_cast<QLineEdit*>(w))
@@ -976,7 +976,7 @@ void CDialog::TmcBuildIn(void* qDialog)
 
 void CDialog::TmcDetach()
 {
-    // I-16: таймеры окна — дети QDialog и умирают вместе с ним; остановить их здесь (окно ещё живо)
+    // таймеры окна — дети QDialog и умирают вместе с ним; остановить их здесь (окно ещё живо)
     // и забыть, чтобы KillTimer после DoModal/DestroyWindow не обращался к удалённым QTimer.
     // Останавливается только таймер, который ещё числится ребёнком окна (указатель сравнивается, не
     // разыменовывается, — окно могло уже удалить его само).
@@ -994,7 +994,7 @@ void CDialog::TmcDetach()
 
 // Хранилище оформителя окон (tmc_set_dialog_decorator / tmc_dialog_decorator) живёт в
 // библиотеке оформления tmc_ui_base (gui_common/aboutbox.cpp): её берёт и TPL Designer,
-// у которого слоя MFC нет (27.10.2026). Здесь оформитель только вызывается.
+// у которого слоя MFC нет. Здесь оформитель только вызывается.
 
 INT_PTR CDialog::DoModal()
 {
@@ -1091,7 +1091,7 @@ BOOL CDialog::KillTimer(UINT id)
         return FALSE;
     QTimer* t = static_cast<QTimer*>(it->second);
     m_timers.erase(it);
-    // I-16: таймер трогаем, только если он ещё ребёнок текущего окна (иначе он удалён вместе с окном).
+    // таймер трогаем, только если он ещё ребёнок текущего окна (иначе он удалён вместе с окном).
     QObject* d = static_cast<QObject*>(m_qtDialog);
     if (!d || !d->children().contains(static_cast<QObject*>(t)))
         return FALSE;
@@ -1362,8 +1362,8 @@ void DDX_Control(CDataExchange* pDX, int id, CWndCtrl& widget)
 
 void DDV_MaxChars(CDataExchange* pDX, CString& value, int maxChars)
 {
-    // I-20: обрезаем копией (Left), а не записью в буфер: буфер CString может быть общим с другими
-    // строками (было: const_cast<char*>(value.GetString())[maxChars] = 0 — портились и копии).
+    // обрезаем копией (Left), а не записью в буфер: буфер CString может быть общим с другими
+    // строками.
     if (pDX && pDX->m_bSaveAndValidate && value.GetLength() > maxChars)
         value = value.Left(maxChars);
 }

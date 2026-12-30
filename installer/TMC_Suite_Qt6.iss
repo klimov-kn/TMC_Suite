@@ -67,7 +67,7 @@ VersionInfoCompany={#AppPublisher}
 
 ; Своя папка, не общая с MFC-версией (installer\TMC_Suite.iss ставит в {autopf}\TMC Suite
 ; и выдаёт «Пользователи: Изменение»): файлы, унаследовавшие это право, обычный
-; пользователь мог бы подменить (Т-32). Выбрать папку MFC-версии мастер не даст.
+; пользователь мог бы подменить. Выбрать папку MFC-версии мастер не даст.
 DefaultDirName={autopf}\TMC Suite Qt
 DefaultGroupName={#GroupName}
 AllowNoIcons=yes
@@ -186,7 +186,7 @@ ru.ModeMe=только для текущего пользователя
 en.MfcFolder=This folder contains the MFC version of TMC Suite. Install the Qt6 version into a separate folder.
 ru.MfcFolder=В этой папке установлена MFC-версия TMC Suite. Установите Qt6-версию в отдельную папку.
 ; .s (ассемблер), .t (тесты Perl), .tf (Terraform), .tt — тоже общие: по умолчанию не
-; забираем (Т-34). При удалении прежняя программа для них возвращается ([Code]).
+; забираем. При удалении прежняя программа для них возвращается ([Code]).
 en.TaskAssocCommon=.s, .s2p, .s4p, .s6p, .s8p, .tab → TMCGROUT;  .t → TMCROS;  .tf, .tt → FieldView;  .dat → TMC_DN
 ru.TaskAssocCommon=.s, .s2p, .s4p, .s6p, .s8p, .tab → TMCGROUT;  .t → TMCROS;  .tf, .tt → FieldView;  .dat → TMC_DN
 ; --- описания типов файлов в проводнике ---
@@ -236,7 +236,7 @@ Name: "{group}\{cm:IconRos}";     Filename: "{app}\tmcros.exe";      WorkingDir:
 Name: "{group}\{cm:IconDn}";      Filename: "{app}\tmc_dn.exe";      WorkingDir: "{userdocs}"
 Name: "{group}\{cm:IconField}";   Filename: "{app}\fieldview.exe";   WorkingDir: "{userdocs}"
 Name: "{group}\{cm:IconTpl}";     Filename: "{app}\TplDesigner.exe"; WorkingDir: "{userdocs}"
-; ярлык руководства — на языке мастера (английский PDF есть в поставке — tools/package_win.sh)
+; ярлык руководства — на языке мастера
 Name: "{group}\{cm:IconManual}";  Filename: "{app}\TMC_Suite_5.2_Руководство_пользователя.pdf"; Languages: ru
 Name: "{group}\{cm:IconManual}";  Filename: "{app}\TMC_Suite_5.2_User_Manual.pdf"; Languages: en
 Name: "{group}\{cm:IconSamples}"; Filename: "{app}\samples"
@@ -451,7 +451,7 @@ begin
   end;
 end;
 
-{ --- Т-32: не ставить в папку MFC-версии ---
+{ --- не ставить в папку MFC-версии ---
   MFC-установщик выдаёт на свою папку «Пользователи: Изменение»; файлы Qt6-версии там
   унаследовали бы это право. }
 function NextButtonClick(CurPageID: Integer): Boolean;
@@ -466,7 +466,7 @@ begin
   end;
 end;
 
-{ --- Т-34: прежние ассоциации расширений ---
+{ --- прежние ассоциации расширений ---
   Перед записью своей ассоциации прежнее значение .ext запоминается
   (Software\TMC Suite Qt\PrevAssoc), при удалении — возвращается. }
 const

@@ -28,7 +28,7 @@
 /// @see https://www.tamic.ru/docs/code/lib-prepr.html#define
 #include <stdio.h>
 #include <string.h>
-#include <stdlib.h>   // BUG-004: realloc
+#include <stdlib.h>   // realloc
 
 #include <Typedef.h>
 #include <Error1.h>
@@ -53,7 +53,7 @@
 static int  def_main_macdef( BUFFER *buf );
 
 /// Общая рабочая структура макроса на время `def_main_macro()` (~10 МБ); `NULL` вне прохода.
-static MACROS *s_pMacMain = NULL;   // BUG-004: one MACROS buffer for all #define
+static MACROS *s_pMacMain = NULL;   // one MACROS buffer for all #define
 
 /// Текст ошибки препроцессора (определён в prep_mn.cpp).
 extern char *szError;               // Prep_mn.cpp: the text of the error
@@ -61,7 +61,7 @@ extern char *szError;               // Prep_mn.cpp: the text of the error
 /// @brief Пишет ошибку вида «`<текст> (macro <имя>)`», имя обрезается до 200 символов.
 /// @param[in] pszWhat  текст ошибки
 /// @param[in] pszName  имя макроса
-static void def_macro_message( const char *pszWhat, const char *pszName )   // S-21
+static void def_macro_message( const char *pszWhat, const char *pszName )
 {
   char szMsg[400];
   snprintf( szMsg, sizeof(szMsg), "%s (macro %.200s)", pszWhat, pszName );
@@ -72,7 +72,7 @@ static void def_macro_message( const char *pszWhat, const char *pszName )   // S
                 /*  substitute all macros*/
 int def_main_macro( BUFFER *buf )
  {
-  // BUG-004: without recursion and with one MACROS buffer (see the head of the file)
+  // without recursion and with one MACROS buffer (see the head of the file)
   int  p1, i_err = BUF_NULL, nPos = 0, nMax = 0, k, pLast;
   int *pnPos = NULL, *pnNew;
                 /*  the positions of all #define, as the recursion found them*/
@@ -120,7 +120,7 @@ int def_main_macro( BUFFER *buf )
                    /*  substitute 1 macro define*/
 int  def_main_macdef( BUFFER *buf )
  {
-   MACROS *mac = s_pMacMain;   // BUG-004: it was new MACROS (~10 MB) for every #define
+   MACROS *mac = s_pMacMain;   // it was new MACROS (~10 MB) for every #define
 
    int p1, i, n1;
 
@@ -131,17 +131,16 @@ int  def_main_macdef( BUFFER *buf )
    p1 = buf->inp_p;
    if( buf_gets( mac->mac, BUF_STR_N_MAX, buf) != BUF_NULL ) 
    {
-	   ;   // BUG-004: MACROS is freed in def_main_macro
+	   ;   // MACROS is freed in def_main_macro
 	   return -1;
    };
    n1 = strlen( mac->mac );
-   // I-09: only the end of line is cut (old: mac->mac[n1-1] = '\0'; - the last character of a #define in the
-   // last line of the file without the end of line was lost)
+   // only the end of line is cut
    if( ( n1 > 0 )&&( mac->mac[n1-1] == '\n' ) ) mac->mac[n1-1] = '\0';
 
    if( (i = def_separ_mac_name( buf, mac)) < 0 ) 
    {
-	   ;   // BUG-004: MACROS is freed in def_main_macro
+	   ;   // MACROS is freed in def_main_macro
 	   return( i );
    };
 
@@ -151,7 +150,7 @@ int  def_main_macdef( BUFFER *buf )
 */
     if( def_set_formal_param( buf, mac, i) < 0 ) 
 	{
-		;   // BUG-004: MACROS is freed in def_main_macro
+		;   // MACROS is freed in def_main_macro
 		return( BUF_ERROR_NO_FORMAL_PARAM );
 	};
 
@@ -167,7 +166,7 @@ int  def_main_macdef( BUFFER *buf )
 *****      substitute macros in buffer        ******
 */
 	i = def_subst_mac( buf, mac);
-	;   // BUG-004: MACROS is freed in def_main_macro
+	;   // MACROS is freed in def_main_macro
 	return( i );
  }
 
@@ -205,7 +204,7 @@ int  def_subst_mac( BUFFER *buf, MACROS *mac)
        {
 	if( (i_err = def_buf_gets_param( buf, mac1+n1)) != BUF_NULL )
 	{
-		def_macro_message( szError, mac->m[ 0 ] );   // S-21
+		def_macro_message( szError, mac->m[ 0 ] );
 		delete []mac1;
 		return( i_err);
 	};
@@ -214,7 +213,7 @@ int  def_subst_mac( BUFFER *buf, MACROS *mac)
 	n1 += (strlen( mac1+n1) + 1);
         if( *mac->m[j+1] == '\n')
          {
-          def_macro_message( "Fact parameters: a parameter or ';' is missing", mac->m[ 0 ] );   // S-21
+          def_macro_message( "Fact parameters: a parameter or ';' is missing", mac->m[ 0 ] );
 		  delete []mac1;
           return( BUF_ERROR_FACT_PARAM);
           }
@@ -229,13 +228,13 @@ int  def_subst_mac( BUFFER *buf, MACROS *mac)
 	if( mac->im1[j] >= 0 )
 	 if( buf_puts2( mac->m[mac->im1[j]], buf) != BUF_NULL ) 
 	 {
-		 def_macro_message( szError, mac->m[ 0 ] );   // S-21
+		 def_macro_message( szError, mac->m[ 0 ] );
 		 delete []mac1;
 		 return -1;
 	 };
         if( buf_puts2( mac->m1[j], buf) != BUF_NULL )
 		 {
-			 def_macro_message( szError, mac->m[ 0 ] );   // S-21
+			 def_macro_message( szError, mac->m[ 0 ] );
 			 delete []mac1;
 			 return -1;
 		 };
@@ -244,7 +243,7 @@ int  def_subst_mac( BUFFER *buf, MACROS *mac)
         if( buf->inp_p < 0 )
          {
 		  delete []mac1;
-          def_macro_message( "Small buffer (is the macro recursive?)", mac->m[ 0 ] );   // S-21
+          def_macro_message( "Small buffer (is the macro recursive?)", mac->m[ 0 ] );
           return(BUF_EOF );
           }
 	};

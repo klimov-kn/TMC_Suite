@@ -136,7 +136,7 @@ void PropertyPanel::build()
     m_form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     // Длинная подпись («Параметр Y (сеточный — для опытных)») уводит поле на строку ниже.
     // Без этого панель плазмы в X-моде просила почти тысячу пикселей и уезжала за край
-    // окна — поля были не видны, а ползунка по горизонтали у неё нет (дефект 199).
+    // окна — поля были не видны, а ползунка по горизонтали у неё нет.
     m_form->setRowWrapPolicy(QFormLayout::WrapLongRows);
     root->addLayout(m_form);
 
@@ -220,10 +220,10 @@ void PropertyPanel::build()
         (*edit)->setPlaceholderText(tpl::tr("пусто — берём значение выше", "empty — the value above is used"));
         (*edit)->setToolTip(tpl::tr("Файл распределения .eps рядом с заданием (имя без расширения). Его пишет само "
             "ядро, если в поле величины написать [имя] перед значением. Читает такие файлы "
-            "ядро X от 26.10.2026; файл другой величины ядро отвергнет.",
+            "ядро X с версии 5.0; файл другой величины ядро отвергнет.",
             "Distribution file .eps next to the task (name without extension). The kernel "
             "writes it itself if you put [name] before the value in the quantity field. "
-            "The X kernel of 26.10.2026 reads such files; a file of another quantity is "
+            "The X kernel since version 5.0 reads such files; a file of another quantity is "
             "rejected by the kernel."));
         auto *browse = new QPushButton(tpl::tr("Обзор...", "Browse..."));
         l->addWidget(*edit, 1);
@@ -274,10 +274,10 @@ void PropertyPanel::build()
 
     m_plasmaS = new QCheckBox(tpl::tr("Потери: проводимость σ, См/м", "Losses: conductivity σ, S/m"));
     m_plasmaS->setToolTip(tpl::tr("Потери в физических единицах. Ядро само пересчитывает σ в сеточные потери через "
-        "шаг сетки, поэтому затухание не зависит от DELTA (ядро X от 26.10.2026).",
+        "шаг сетки, поэтому затухание не зависит от DELTA (ядро X с версии 5.0).",
         "Losses in physical units. The kernel itself converts σ into grid losses via "
-        "the grid step, so the attenuation does not depend on DELTA (X kernel of "
-        "26.10.2026)."));
+        "the grid step, so the attenuation does not depend on DELTA (X kernel since "
+        "version 5.0)."));
     m_plasmaSValue = new QLineEdit;
     m_form->addRow(m_plasmaS, m_plasmaSValue);
 
@@ -641,7 +641,7 @@ void PropertyPanel::updateDerived()
     m_form->setRowVisible(m_portTo, p != nullptr);
     m_form->setRowVisible(m_portActive, p != nullptr);
     // Тип волны нужен и пассивному входу: он согласован со своей волной (H10 или плоской),
-    // и плоский канал с пассивным входом H10 отражал бы там, где его нет (дефект 196).
+    // и плоский канал с пассивным входом H10 отражал бы там, где его нет.
     m_form->setRowVisible(m_portMode, p != nullptr);
     m_form->setRowVisible(m_portCutoff, p != nullptr);
     m_form->setRowVisible(m_portSignal, p && p->active);
@@ -649,7 +649,7 @@ void PropertyPanel::updateDerived()
     const bool canFillet = rect || (chain && m_sel.kind == Selection::ShapeVertex);
     m_form->setRowVisible(m_filletR->parentWidget(), canFillet);
 
-    // ⚠️ «Соединить» здесь НЕ трогаем: его доступность зависит не от одиночного
+    // «Соединить» здесь НЕ трогаем: его доступность зависит не от одиночного
     // выделения, а от набора, и решает её окно (setMergeEnabled).
     m_full->setEnabled(!m_sel.isEmpty());
     m_dup->setEnabled(!m_sel.isEmpty());

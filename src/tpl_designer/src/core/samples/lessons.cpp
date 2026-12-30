@@ -1,4 +1,4 @@
-// Раздел «Учебные задания»: авторские задания лабораторных работ и демо-примеры пакета.
+// Раздел «Учебные задания»: готовые задания лабораторных работ и демо-примеры пакета.
 //
 // Эти задания писали люди, а не рецепты, — они и ценны как образец того, как задание
 // выглядит «от руки». Лежат ресурсом байт в байт и открываются ТЕМ ЖЕ читателем, что
@@ -6,7 +6,7 @@
 // получает то же задание, записанное генератором.
 
 /// @file lessons.cpp
-/// @brief Раздел каталога «Учебные задания»: авторские `.tpl` из ресурса `lessons.qrc`.
+/// @brief Раздел каталога «Учебные задания»: готовые `.tpl` из ресурса `lessons.qrc`.
 ///
 /// Часть модуля «Ядро TPL Designer», каталог образцов. Задания лежат ресурсом
 /// `:/lessons/` байт в байт (CP1251) и читаются тем же читателем `.tpl`, что и
@@ -84,7 +84,7 @@ Build readLesson(const Lesson &l)
     // нет плазмы, но считается он X-модой.
     b.project.kernel = l.kernel;
 
-    // Шапка авторского задания — готовое описание: берём комментарии до первого #.
+    // Шапка готового задания — готовое описание: берём комментарии до первого #.
     QStringList head;
     for (const QString &line : text.split(QLatin1Char('\n'))) {
         const QString t = line.trimmed();
@@ -106,15 +106,15 @@ Build readLesson(const Lesson &l)
                                                            .arg(b.project.ports.size())};
     b.notes << tpl::tr("Авторское задание прочитано так же, как «Открыть готовое». "
                        "Сохранив его, вы получите то же задание, записанное генератором: "
-                       "макросы-константы автора раскроются в числа.",
-                       "The author's task was read the same way as by \"Open existing\". If you "
-                       "save it, you will get the same task written by the generator: the author's "
+                       "макросы-константы задания раскроются в числа.",
+                       "The ready task was read the same way as by \"Open existing\". If you "
+                       "save it, you will get the same task written by the generator: the task's "
                        "constant macros will be expanded into numbers.");
     for (const QString &w : r.warnings)
         b.notes << tpl::tr("При чтении: ", "While reading: ") + w;
 
-    // Окно ДН, которое ядро не закроет (кончается не раньше TIME, Б-13), даёт расчёт
-    // без файлов ДН и код 2. В демонстрационных заданиях автора так и есть (demo_h:
+    // Окно ДН, которое ядро не закроет (кончается не раньше TIME), даёт расчёт
+    // без файлов ДН и код 2. В демонстрационных заданиях так и есть (demo_h:
     // окно 7...8 нс при счёте до 3 нс) — переносим окно в последнюю четверть счёта и
     // говорим об этом, а не выпускаем заведомо пустой результат.
     OutputSettings &o = b.project.output;
@@ -123,10 +123,10 @@ Build readLesson(const Lesson &l)
         const double lo = t * 0.75;
         const double hi = patternWindowSafeEnd(b.project, lo, t);
         if (hi > lo) {
-            b.notes << tpl::tr("Окно диаграммы направленности автора (%1...%2 нс) ядро не "
+            b.notes << tpl::tr("Окно диаграммы направленности (%1...%2 нс) ядро не "
                                "закрыло бы: счёт идёт до %3 нс. Окно перенесено на "
                                "%4...%5 нс.",
-                               "The kernel would not close the author's radiation pattern window "
+                               "The kernel would not close the task's radiation pattern window "
                                "(%1...%2 ns): the run lasts until %3 ns. The window has been moved "
                                "to %4...%5 ns.")
                            .arg(o.patternTMin).arg(o.patternTMax).arg(t).arg(lo).arg(hi);

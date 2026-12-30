@@ -141,8 +141,8 @@ ShapeDialog::ShapeDialog(const Shape &s, const Project &project, QWidget *parent
 
     // Второй источник неоднородной среды: готовое распределение из файла .eps.
     // Считает его не редактор — либо само ядро на прошлом расчёте, либо сторонняя
-    // программа со своей физикой (так сделан плазменный слой вокруг гиперзвукового
-    // аппарата в samples/error). Формулы у такой среды нет вовсе, поэтому это
+    // программа со своей физикой (так сделан плазменный слой вокруг гиперзвукового аппарата). Формулы у такой среды
+    // нет вовсе, поэтому это
     // переключатель, а не ещё одно поле.
     m_epsFromFile = new QCheckBox(tpl::tr("Взять готовое распределение из файла .eps", "Take a ready distribution from an .eps file"));
     mf->addRow(m_epsFromFile);
@@ -159,7 +159,7 @@ ShapeDialog::ShapeDialog(const Shape &s, const Project &project, QWidget *parent
     m_epsFileLabel = new QLabel(tpl::tr("Сохранить в файл:", "Save to file:"));
     mf->addRow(m_epsFileLabel, m_epsFile);
 
-    // Начало отсчёта координат формулы. Обычно центр фигуры, но в авторских заданиях
+    // Начало отсчёта координат формулы. Обычно центр фигуры, но в готовых заданиях
     // оно сплошь и рядом стоит в стороне (центр линзы, ось сосуда), и отобрать эту
     // возможность значило бы молча сдвинуть среду при первом же сохранении.
     m_epsOriginOn = new QCheckBox(tpl::tr("Отсчитывать x и y не от центра фигуры", "Measure x and y not from the shape center"));
@@ -219,7 +219,7 @@ ShapeDialog::ShapeDialog(const Shape &s, const Project &project, QWidget *parent
     m_plasmaNuValue = new QLineEdit(QStringLiteral("0"));
     tmcui::watchNumber(m_plasmaNuValue);
     m_plasmaNuValue->setObjectName(QStringLiteral("plasmaNuValue"));
-    // Величина из файла распределения (FILE_N, FILE_B, FILE_Y — ядро X от 26.10.2026).
+    // Величина из файла распределения (FILE_N, FILE_B, FILE_Y — ядро X версии 5.0).
     // Файл пишет само ядро, если в поле величины написать [имя] перед значением.
     const auto fileEdit = [] {
         auto *e = new QLineEdit;
@@ -534,7 +534,7 @@ void ShapeDialog::onMaterialChanged()
     updateWallHint();
 
     // Формула — для ЛЮБОЙ фигуры: `CIRCLE_STAT <выражение>` ядро считает наравне с
-    // прямоугольником (авторский `data/cir_quas.h`, блок 20). Запрещена она только
+    // прямоугольником (готовый `data/cir_quas.h`, блок 20). Запрещена она только
     // вместе с плазмой: сложить их в одном блоке языку нечем.
     //
     // А вот запись в файл умеет один `RECT_STAT` — поэтому поле имени доступно только

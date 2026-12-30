@@ -83,7 +83,7 @@ QString rowsHtml(const QVector<Row> &rows)
 /// @return «ядро tmc_rtx (X-мода)» или «ядро tmc_rth (H-мода)».
 QString kernelText(Kernel k)
 {
-    // I-35: имя ядра — то, что человек найдёт на своей системе (kernelProgram: planarrt_h.exe и т. п.);
+    // имя ядра — то, что человек найдёт на своей системе (kernelProgram: planarrt_h.exe и т. п.);
     // было — прежние имена tmc_rth / tmc_rtx.
     return k == Kernel::X ? tpl::tr("ядро %1 (X-мода)", "kernel %1 (X-mode)").arg(kernelProgram(k))
                           : tpl::tr("ядро %1 (H-мода)", "kernel %1 (H-mode)").arg(kernelProgram(k));

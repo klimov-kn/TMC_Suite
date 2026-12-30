@@ -56,7 +56,7 @@ void CTmcSMatrix::DeleteData()
 	csTFileName.Format("");
 	csSFileName.Format("");
 	csError.Format("No error");
-	csWarning.Format("");	// B-3.3
+	csWarning.Format("");
 	dTmin = 0.0;
 	dTmax = 0.0;
 	dFreq = 0.0;
@@ -110,8 +110,8 @@ void CTmcSMatrix::Save(CString csSFileName1, double dFreq1)
 	if( IsError() ) return;
 	
 	csSFileName.Format("%s", csSFileName1);
-	// I-27 (K-6): the point is written under dFreq1, but S is calculated at FREQ of the .t - a warning on mismatch
-	/// I-27: частота записи отличается от частоты расчёта из `.t` больше чем на 1e-5 (отн.: в .t частота записана %lg — 6 знаков) — предупреждение.
+	// the point is written under dFreq1, but S is calculated at FREQ of the .t - a warning on mismatch
+	/// частота записи отличается от частоты расчёта из `.t` больше чем на 1e-5 (отн.: в .t частота записана %lg — 6 знаков) — предупреждение.
 	if( ( dFreq > 0.0 )&&( fabs( dFreq1 - dFreq ) > 1e-5*dFreq ) )
 	{
 		CString csW;
@@ -206,7 +206,7 @@ int CTmcSMatrix::CalcNPoint()
 	if( (fp = fopen( csTFileName, "r")) == NULL ) 
 	{
 		char szBuf[TMC_GROUT_MAXSTRING_BUF];
-		sprintf( szBuf, "Can't open file {%s}", csTFileName);	// A-26
+		sprintf( szBuf, "Can't open file {%s}", csTFileName);
 		PutErrorMessage(szBuf);
 		return 0;
 	};
@@ -251,7 +251,7 @@ int CTmcSMatrix::CalcNInput()
 	if( (fp = fopen( csTFileName, "r")) == NULL ) 
 	{
 		char szBuf[TMC_GROUT_MAXSTRING_BUF];
-		sprintf( szBuf, "Can't open file {%s}", csTFileName);	// A-26
+		sprintf( szBuf, "Can't open file {%s}", csTFileName);
 		PutErrorMessage(szBuf);
 		return 0;
 	};
@@ -592,9 +592,8 @@ void CTmcSMatrix::MakeSmatrix()
 	TtoS();
 	SetnLineInSMatrix();
 
-	// B-3.1: S = Uo/Up - divide the column by the incident wave of the excited input (the same two-point
-	// estimate as for Uo, column 2*n of the .t). Old: S = Uo (true only for Amp = 1, Faza = 0); to return it,
-	// delete this block. |Up - 1| < 1e-3 is the noise of the 7 digits of the .t - not divided.
+	// S = Uo/Up - divide the column by the incident wave of the excited input (the same two-point
+	// estimate as for Uo, column 2*n of the .t). |Up - 1| < 1e-3 is the noise of the 7 digits of the .t - not divided.
 	if( !IsError() )
 	{
 		int i, ii, n = nLineInSMatrix;
@@ -630,9 +629,9 @@ void CTmcSMatrix::MakeSmatrix()
 		};
 	};
 
-	// B-3.3 (author 29.10): pairs of zero samples in the window (the wave has not come yet) - a warning only,
+	// pairs of zero samples in the window (the wave has not come yet) - a warning only,
 	// the average is not changed (they enter it as 0, see TtoSOneInputOnePoint).
-	/// Б-3.3: считаются пары соседних отсчётов, у которых оба значения равны 0, в столбцах Up и Uo
+	/// считаются пары соседних отсчётов, у которых оба значения равны 0, в столбцах Up и Uo
 	/// каждого входа; если такие есть — предупреждение с входом, где их больше всего.
 	if( !IsError() )
 	{
@@ -657,7 +656,7 @@ void CTmcSMatrix::MakeSmatrix()
 				dTmin, dTmax, (LPCSTR)csTFileName, nMax, nPoint - 1, nInMax + 1, nInWith );
 	};
 
-	// D-1: S that is not a number (the field diverged) is an error - not NaN in the .s
+	// S that is not a number (the field diverged) is an error - not NaN in the .s
 	if( !IsError() )
 	{
 		int i;

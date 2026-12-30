@@ -27,7 +27,7 @@ inline QString kernelProgram(tpl::Kernel k)
 {
     const bool x = (k == tpl::Kernel::X);
 #if defined(Q_OS_WIN)
-    // Выпуск пакета на Qt6 (с 26.10.2026): ядра planarrt_*.exe, как и на Linux. Прежние
+    // Выпуск пакета на Qt6: ядра planarrt_*.exe, как и на Linux. Прежние
     // сборки называли их tmc_rth.exe / tmc_rtx.exe — пакетный файл конвейера ищет оба.
     return x ? QStringLiteral("planarrt_x.exe") : QStringLiteral("planarrt_h.exe");
 #elif defined(Q_OS_MACOS)

@@ -96,7 +96,7 @@ QVector<Section> makeSections()
          tpl::tr("Неоднородная eps, плазма, рассеяние на телах",
                  "Inhomogeneous eps, plasma, scattering by bodies")},
         {QStringLiteral("lesson"), tpl::tr("Учебные задания", "Training tasks"),
-         tpl::tr("Авторские задания лабораторных работ", "Author's laboratory work tasks")},
+         tpl::tr("Задания лабораторных работ", "Laboratory work tasks")},
     };
 }
 

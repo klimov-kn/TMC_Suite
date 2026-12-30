@@ -136,5 +136,5 @@ add_subdirectory(fieldview)  # FieldView: вывод поля через Qt RHI 
 add_subdirectory(kernels/PlanarRT_H/qt) # оболочка счётного ядра H
 add_subdirectory(kernels/PlanarRT_X/qt) # оболочка счётного ядра X (+6 макросов)
 if(TMC_BUILD_GUI)
-  add_subdirectory(tpl_designer)  # TPL Designer — редактор заданий .tpl (с 27.10.2026 в пакете)
+  add_subdirectory(tpl_designer)  # TPL Designer — редактор заданий .tpl
 endif()

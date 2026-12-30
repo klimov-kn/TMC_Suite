@@ -311,7 +311,7 @@ ModeSwitch waveguideToX(const Project &p, const Channel &c, double narrow, ModeS
         fill.plasma.n = concentrationForFreqGHz(fc);
         n.shapes << fill;
     } else {
-        // Плазма и диэлектрик в одном узле в ядре X расходятся (29.12.2026), поэтому среда — числом на каждой
+        // Плазма и диэлектрик в одном узле в ядре X расходятся, поэтому среда — числом на каждой
         // частоте, а блоки стоят встык: в нахлёсте ядро складывает добавки eps.
         std::sort(cuts.begin(), cuts.end());
         QSet<int> used;
@@ -558,13 +558,13 @@ ModeSwitch planeWave(const Project &p, const Channel *c, ModeSwitch r)
                     : tpl::tr("это другая задача: поле E теперь поперёк чертежа, раньше лежало в его плоскости. Ответ и должен стать другим",
                               "this is another problem: the E field is now across the drawing, before it lay in its plane. The answer is expected to change"));
     if (toX && circle)
-        r.notes << tpl::tr("металлический круг в ядре X при некоторых радиусах считается неверно (AN-9). Сдвиньте радиус на сотые доли миллиметра "
+        r.notes << tpl::tr("металлический круг в ядре X при некоторых радиусах считается неверно. Сдвиньте радиус на сотые доли миллиметра "
                            "и сравните: ответ не должен заметно измениться",
-                           "a metal circle in the X kernel is computed wrongly at some radii (AN-9). Shift the radius by hundredths of a millimetre "
+                           "a metal circle in the X kernel is computed wrongly at some radii. Shift the radius by hundredths of a millimetre "
                            "and compare: the answer must not change noticeably");
     if (toX && partial)
-        r.notes << tpl::tr("диэлектрик, который не перекрывает всю волну, ядро X считает неверно (AN-5)",
-                           "a dielectric that does not span the whole wave is computed wrongly by the X kernel (AN-5)");
+        r.notes << tpl::tr("диэлектрик, который не перекрывает всю волну, ядро X считает неверно",
+                           "a dielectric that does not span the whole wave is computed wrongly by the X kernel");
     return r;
 }
 

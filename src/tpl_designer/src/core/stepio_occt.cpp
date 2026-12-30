@@ -236,7 +236,7 @@ MeshReadResult readStepFile(const QString &path, double deflection)
         reader.SetColorMode(Standard_True);
         reader.SetMatMode(Standard_True);
         const QByteArray local = path.toLocal8Bit();
-        // ⚠️ OCCT открывает файл по пути в кодировке системы; русские папки на Windows
+        // OCCT открывает файл по пути в кодировке системы; русские папки на Windows
         // проходят через toLocal8Bit: байтовые строки программы — UTF-8.
         if (reader.ReadFile(local.constData()) != IFSelect_RetDone) {
             r.error = tpl::tr("файл STEP не прочитан: он повреждён или это не STEP",

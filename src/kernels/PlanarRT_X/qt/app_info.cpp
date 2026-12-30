@@ -1,6 +1,6 @@
 // app_info.cpp — чем PlanarRT_X отличается от PlanarRT_H.
 //
-// Подписи взяты из ресурса ../TMC_Suite/src/kernels/PlanarRT_X/PlanRT_H.rc:
+// Подписи взяты из ресурса PlanRT_H.rc:
 // строковая таблица (IDR_MAINFRAME, IDR_PLANRTTYPE), меню Help и диалог
 // IDD_ABOUTBOX. Весь остальной интерфейс — общий (../planarrt_common).
 

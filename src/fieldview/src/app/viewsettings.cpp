@@ -82,7 +82,7 @@ void layerFromString(const QString &s, LayerSettings *l)
         l->zMin = z0;
         l->zMax = z1;
     } else {
-        // С-57: «inf»/«nan» в настройках (пределы от кадра с nan/inf) не берём — шкала
+        // «inf»/«nan» в настройках (пределы от кадра с nan/inf) не берём — шкала
         // снова считается по данным.
         l->zAuto = true;
     }

@@ -25,7 +25,7 @@
 /// @brief Выполнение одной операции или функции вычислителя (`expr_comp`) и выбор единиц угла.
 ///
 /// Часть библиотеки `exprint` (Expr). Переполнение проверяется по пределу типа `_real`
-/// (`TMC_EXPR_MAX` = REAL_MAX, I-03; раньше — по FLT_MAX и только сверху).
+/// (`TMC_EXPR_MAX` = REAL_MAX; раньше — по FLT_MAX и только сверху).
 /// @see https://www.tamic.ru/docs/code/lib-expr.html#operations
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,8 +35,8 @@
 #include <Typedef.h>
 #include <EXPR.H>
 
-// I-03: the overflow limit is the limit of _real (DBL_MAX for double), both signs (old: FLT_MAX, from above only)
-/// I-03: предел переполнения — предел типа `_real` (REAL_MAX: DBL_MAX для double, FLT_MAX для float).
+// the overflow limit is the limit of _real (DBL_MAX for double), both signs
+/// предел переполнения — предел типа `_real` (REAL_MAX: DBL_MAX для double, FLT_MAX для float).
 #define TMC_EXPR_MAX REAL_MAX
 
 /// Множитель перевода аргумента в радианы, если угол задан в радианах.
@@ -65,7 +65,7 @@ _real  expr_comp( int cod, char   *oper1, int n1, char   *oper2, int n2 )
   if( expr_get_error_cod() != 0  ) return 0;
 
 
-  /// Пропущенный левый операнд — ноль только для унарных «-x» и «+x»; у `* / ^` это ошибка (автор, 29.12.2026).
+  /// Пропущенный левый операнд — ноль только для унарных «-x» и «+x»; у `* / ^` это ошибка.
   if( (n1 == 0)&&((cod == '*')||(cod == '/')||(cod == '^')) )
    {
     expr_set_error_cod( ERROR_EXPRESSION );
@@ -97,8 +97,8 @@ _real  expr_comp( int cod, char   *oper1, int n1, char   *oper2, int n2 )
 		 // Степень: отрицательное основание допустимо только с целым показателем
 		 if( op1 <= (_real)0 )         /*if cod := op1^op2*/
 		  {
-		   // A-10: a base <= 0 with an integer exponent is computed ((-2)^3 = -8, 0^2 = 0);
-		   //       a fractional exponent, 0^0 and 0^(y<0) are an error (B-23).
+		   // a base <= 0 with an integer exponent is computed ((-2)^3 = -8, 0^2 = 0);
+		   //       a fractional exponent, 0^0 and 0^(y<0) are an error.
 		   //       Old code (any base <= 0 was an error):
 		   //         expr_set_error_cod( ERROR_POW );
 		   //         return((_real)0);
@@ -108,7 +108,7 @@ _real  expr_comp( int cod, char   *oper1, int n1, char   *oper2, int n2 )
 		     return((_real)0);
 		     };
 		   rl = pow( op1, op2 );
-		   if( fabs( rl ) > TMC_EXPR_MAX )	// I-03 (old: FLT_MAX)
+		   if( fabs( rl ) > TMC_EXPR_MAX )
 		    {
 		     expr_set_error_cod( ERROR_OVERFLOW );
 		     return((_real)FLT_MAX);
@@ -116,9 +116,9 @@ _real  expr_comp( int cod, char   *oper1, int n1, char   *oper2, int n2 )
 		   return( (_real)rl );
 		   };
 		 // Положительное основание: грубая оценка переполнения по log(FLT_MAX)/log(op1)
-		 if( op2 > (_real)fabs(log(TMC_EXPR_MAX)/log(op1)) )	// I-03 (old: FLT_MAX)
+		 if( op2 > (_real)fabs(log(TMC_EXPR_MAX)/log(op1)) )
 		  {
-		   rl = pow( op1, op2 );   // S-19: for 0 < x < 1 the limit above is wrong (0.5^200 is small)
+		   rl = pow( op1, op2 );   // for 0 < x < 1 the limit above is wrong (0.5^200 is small)
 		   if( (op1 < (_real)1)&&(rl <= TMC_EXPR_MAX) ) return( (_real)rl );
 		   expr_set_error_cod( ERROR_OVERFLOW );
 		   return((_real)FLT_MAX);
@@ -126,7 +126,7 @@ _real  expr_comp( int cod, char   *oper1, int n1, char   *oper2, int n2 )
 		 return( (_real)pow( op1, op2) );
      case '+'  :                               /*if cod := op1+op2*/
 		 rl= (double)op1+(double)op2;
-		 if( fabs( rl ) > TMC_EXPR_MAX )	// I-03 (old: rl > FLT_MAX)
+		 if( fabs( rl ) > TMC_EXPR_MAX )
 		  {
 		   expr_set_error_cod( ERROR_OVERFLOW );
 		   return( (_real)FLT_MAX );
@@ -134,7 +134,7 @@ _real  expr_comp( int cod, char   *oper1, int n1, char   *oper2, int n2 )
 		 return( (_real)rl );
      case '-'  :                               /*if cod := op1-op2*/
 		 rl = (double)op1-(double)op2;
-		 if( fabs( rl ) > TMC_EXPR_MAX )	// I-03 (old: rl > FLT_MAX)
+		 if( fabs( rl ) > TMC_EXPR_MAX )
 		  {
 		   expr_set_error_cod( ERROR_OVERFLOW );
 		   return( (_real)FLT_MAX );
@@ -142,7 +142,7 @@ _real  expr_comp( int cod, char   *oper1, int n1, char   *oper2, int n2 )
 		 return( (_real)rl );
      case '*'  :                               /*if cod := op1*op2*/
 		 rl = (double)op1*(double)op2;
-		 if( fabs( rl ) > TMC_EXPR_MAX )	// I-03 (old: rl > FLT_MAX)
+		 if( fabs( rl ) > TMC_EXPR_MAX )
 		  {
 		   expr_set_error_cod( ERROR_OVERFLOW );
 		   return( (_real)FLT_MAX );
@@ -154,14 +154,14 @@ _real  expr_comp( int cod, char   *oper1, int n1, char   *oper2, int n2 )
 		   return((_real)FLT_MAX);
 		   };
 		 rl = (double)op1/(double)op2;
-		 if( fabs( rl ) > TMC_EXPR_MAX )	// I-03 (old: rl > FLT_MAX)
+		 if( fabs( rl ) > TMC_EXPR_MAX )
 		  {
 		   expr_set_error_cod( ERROR_OVERFLOW );
 		   return( (_real)FLT_MAX );
 		   };
 		 return( (_real)rl );
      case EXP  :                              /*if cod := exp(op1)*/
-                  if( op1 > (_real)log(TMC_EXPR_MAX))	// I-03 (old: FLT_MAX)
+                  if( op1 > (_real)log(TMC_EXPR_MAX))
                    {
 		    expr_set_error_cod( -cod );
                     return( (_real)FLT_MAX );
@@ -202,14 +202,14 @@ _real  expr_comp( int cod, char   *oper1, int n1, char   *oper2, int n2 )
 		   };
 		 return( (_real)sqrt(op1) );
      case SINH :                               /*if cod := sinh(op1)*/
-		 if( fabs(op1) > (_real)log(TMC_EXPR_MAX))	// I-03 (old: op1 > log(FLT_MAX))
+		 if( fabs(op1) > (_real)log(TMC_EXPR_MAX))
 		  {
 		   expr_set_error_cod( -cod );
 		   return( (_real)FLT_MAX );
 		   };
 		 return( (_real)sinh(op1));
      case COSH :                               /*if cod := cosh(op1)*/
-		 if( fabs(op1) > (_real)log(TMC_EXPR_MAX))	// I-03 (old: op1 > log(FLT_MAX))
+		 if( fabs(op1) > (_real)log(TMC_EXPR_MAX))
 		  {
 		   expr_set_error_cod( -cod );
 		   return( (_real)FLT_MAX );

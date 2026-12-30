@@ -40,7 +40,6 @@ public:
 	//{{AFX_DATA(CTmcGroutColorGraphDialog)
 	/// Номер разметки окна в ресурсах.
 	enum { IDD = IDD_DIALOGBARCOLORH };
-		// NOTE: the ClassWizard will add data members here
 	//}}AFX_DATA
 
 
@@ -62,7 +61,7 @@ protected:
 	afx_msg void OnPaint();
 	/// @name Кнопки стилей линий
 	///@{
-	/// @brief Кнопка стиля номер N = 2..16 (`OnColorLevelAutoSetN`): открывает окно стиля этой линии (`ChangeGraphicsPar(N-1)`).
+	/// @brief Кнопка стиля номер N = 2..16 (`OnColorLevelAutoSetN`): открывает окно стиля этой линии (`ChangeGraphicsPar`).
 	afx_msg void OnColorLevelAutoSet2();
 	afx_msg void OnColorLevelAutoSet3();
 	afx_msg void OnColorLevelAutoSet4();

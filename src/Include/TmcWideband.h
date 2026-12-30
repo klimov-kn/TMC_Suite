@@ -105,7 +105,7 @@ public:
 	CString & GetErrorMessage( void );
 	/// @brief Возвращает предупреждение об окне времени (незатухший отклик импульса, окно режет импульс).
 	/// @return Ссылка на строку объекта; пустая строка — предупреждения нет. S-матрица при этом записана.
-	CString & GetWarningMessage( void );	// B-22: "" - no warning
+	CString & GetWarningMessage( void );	// "" - no warning
 	/// @brief Возвращает число найденных частот.
 	/// @return Число частот, 0..`TMC_WIDEBAND_MAXFREQ`.
 	int GetFreqNumber( void ) { return nFreq; }
@@ -158,7 +158,7 @@ private:
 	/// из `|Up|`, `|Uo|` всех портов) больше 1% пика — предупреждение «отклик не затух»; если окно
 	/// отрезало начало записи и в первых 5% окна сигнал больше 1% пика — предупреждение «окно
 	/// начинается во время импульса».
-	void ApplyWindow( void );		// B-22: the window Tmin...Tmax, the tail of a pulse
+	void ApplyWindow( void );		// the window Tmin...Tmax, the tail of a pulse
 	/// @brief Находит частоты расчёта `dFreq[0..nFreq-1]`.
 	///
 	/// Частоты из заголовка (`#TMC_GROTS_SigFreq`) берутся как есть; для многотона окно
@@ -221,10 +221,10 @@ private:
 	/// @return Коэффициент отражения (действительный); 0 — номер вне диапазона, данных порта нет или ошибка.
 	/// @see https://www.tamic.ru/docs/code/tmcros.html#mismatch
 	/// @note Только волноводная волна в вакууме. Порт плоской волны, с параметром W или в среде считает
-	///       `PortTransfer` (дефект 190, 17.12.2026); до этого поправка и для них бралась по вакуумной формуле (Б-22 (1)).
+	///       `PortTransfer`; до этого поправка и для них бралась по вакуумной формуле.
 	/// @see https://www.tamic.ru/docs/theory/ports.html#mismatch
 	double PortGamma( double dF, int nPort );
-	/// @brief Пересчёт волн порта со средой, плоской волной или ненулевым W: `A = t11*A' + t12*B'`, `B = t21*A' + t22*B'` (дефект 190).
+	/// @brief Пересчёт волн порта со средой, плоской волной или ненулевым W: `A = t11*A' + t12*B'`, `B = t21*A' + t22*B'`.
 	///
 	/// `A'`, `B'` — волны, записанные ядром, `A`, `B` — истинные. Проводимость волны порта
 	/// `y0 = sin(alpha)/sin(theta)` считается по среде узлов за портом (у подмагниченной плазмы — по (7.40)),
@@ -246,9 +246,9 @@ private:
 	/// @param[in,out] pcCol    столбец S, `nInput` элементов
 	/// @param[in]     nExcited номер возбуждённого порта, 0..`nInput`-1
 	/// @param[in]     dF       частота, Гц
-	/// @note Б-22 (1), ответ автора 29.10.2026: поправка точна только для одинаковых портов и симметричного
+	/// @note Поправка точна только для одинаковых портов и симметричного
 	///       устройства (S11 = S22); у портов разной ширины или несимметричной структуры она приближённая.
-	///       Оставлено как есть; предупреждение о таких заданиях — в TPL Designer; в будущем — многоканальный вход.
+	///       О таких заданиях предупреждает TPL Designer.
 	/// @see https://www.tamic.ru/docs/code/tmcros.html#mismatch
 	void FixMismatch( _complex *pcCol, int nExcited, double dF );
 
@@ -268,7 +268,7 @@ private:
 	/// TRUE — ошибка.
 	BOOL bIsError;
 	/// Предупреждение об окне времени; пустая строка — нет.
-	CString csWarning;		// B-22
+	CString csWarning;
 
 	/// TRUE — в заголовке есть `#TMC_GROTS_Wideband` с ненулевым значением.
 	BOOL bWideband;
@@ -297,7 +297,7 @@ private:
 	/// Число частот расчёта.
 	int nFreq;
 	/// Частоты расчёта, Гц.
-	std::vector<double> dFreq;	// AN-11: any number, not 99
+	std::vector<double> dFreq;	// any number, not 99
 
 	//  port data from the header
 	/// Число строк `#TMC_GROTS_Port` (портов с данными для поправки).

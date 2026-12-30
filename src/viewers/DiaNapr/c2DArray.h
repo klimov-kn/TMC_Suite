@@ -108,7 +108,7 @@ public:
 	/// @brief Копирует излучателю `i` сектор излучения FiMin..FiMax и выражение ДН излучателя `i` из `cSource`.
 	/// @param[in] cSource решётка-источник (та же нумерация излучателей)
 	/// @param[in] i       номер излучателя, 0..N-1 в обеих решётках
-	void CopyIzlSector( c2DArray &cSource, int i );	// A-31: sektor i diagramma izluchatelya i iz cSource
+	void CopyIzlSector( c2DArray &cSource, int i );	// сектор и диаграмма излучателя i из cSource
 	/// @brief Создаёт решётку со случайными отклонениями параметров излучателей и записывает её в файл.
 	///
 	/// Читает `szSourceFile` и каждому излучателю независимо задаёт значение, равномерно

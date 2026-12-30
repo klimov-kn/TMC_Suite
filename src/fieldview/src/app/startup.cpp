@@ -112,7 +112,7 @@ void setupApplication(QApplication &app)
 #ifdef Q_OS_WIN
     // Настройки — в INI рядом с настройками остальных программ пакета:
     // %APPDATA%\TMC_Suite_Qt\FieldView.ini (раньше — реестр «HKCU\Software\TMC Suite\FieldView»;
-    // деинсталлятор, удаляющий папку настроек, их не находил, Т-27).
+    // деинсталлятор, удаляющий папку настроек, их не находил).
     // Путь QSettings: <папка>/<организация>/<программа>.ini — поэтому папка — APPDATA,
     // организация — TMC_Suite_Qt.
     QApplication::setOrganizationName(QStringLiteral("TMC_Suite_Qt"));

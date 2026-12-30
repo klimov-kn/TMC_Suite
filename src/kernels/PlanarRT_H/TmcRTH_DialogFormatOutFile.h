@@ -44,7 +44,6 @@ public:
 	CString            m_csdOut;
 	/// Формат значений поля (по умолчанию пустая строка).
 	CString            m_csdOutField;
-		// NOTE: the ClassWizard will add data members here
 	//}}AFX_DATA
 
 

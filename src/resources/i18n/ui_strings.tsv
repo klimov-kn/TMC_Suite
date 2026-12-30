@@ -432,7 +432,6 @@ InitDielArray isn't initial very big Delta*Frequence	InitDielArray: массив
 Output file name is NULL	Не задано имя выходного файла (NULL)	win_src/kernels/planarrt_h+x/tmcrthrectnode.cpp
 Output field file name is NULL	Не задано имя файла поля (NULL)	win_src/kernels/planarrt_h+x/tmcrthrectnode.cpp
 Can't open output file for write data	Не удалось открыть выходной файл для записи	win_src/kernels/planarrt_h+x/tmcrthrectnode.cpp
-Error for this version: Educational there is no opportunity to analyze areas with values permittivity by smaller value permittivity for free space. This opportunity is in the version: Professional. For reception of this version you can address in Tamic_soft group under a management Boris Vasilievich Sestroretsky.	Ошибка для этой версии: в учебной версии (Educational) нельзя анализировать области с диэлектрической проницаемостью меньше проницаемости свободного пространства. Эта возможность есть в версии Professional. Чтобы получить эту версию, обратитесь в Tamic_soft group под руководством Бориса Васильевича Сестрорецкого.	win_src/kernels/planarrt_h+x/tmcrthrectnode.cpp
 nNumNode < 1 for Xmin border	nNumNode < 1 для границы Xmin	win_src/kernels/planarrt_h+x/tmcrthnodediel.cpp
 Not enough memory for Xmin border	Недостаточно памяти для границы Xmin	win_src/kernels/planarrt_h+x/tmcrthnodediel.cpp
 nNumNode < 1 for Xmax border	nNumNode < 1 для границы Xmax	win_src/kernels/planarrt_h+x/tmcrthnodediel.cpp

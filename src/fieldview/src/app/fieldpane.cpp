@@ -408,7 +408,7 @@ void FieldPane::updateWindow()
     m_nX1 = h.nX;
     m_nY1 = h.nY;
     PlaceSettings &p = m_s.place;
-    // Окно данных — узлы сетки [j0, j1] × [i0, i1]. С-62: номер узла — floor(x/Δ + 1e-9),
+    // Окно данных — узлы сетки [j0, j1] × [i0, i1]. номер узла — floor(x/Δ + 1e-9),
     // а не (int)(x/Δ): при x = kΔ деление даёт k − 1e-16 и усечение брало соседний узел.
     // Края окна привязаны к узлам (m_xMin = j0·Δ, m_xMax = j1·Δ): иначе после зума поле
     // рисовалось со сдвигом до одной ячейки относительно топологии и метки «Value».
@@ -424,7 +424,7 @@ void FieldPane::updateWindow()
                 lo = 0.0;
             if (hi > ext)
                 hi = ext;
-            // Н-35: окно из настроек от другого, большего файла лежит за краем этой сетки —
+            // окно из настроек от другого, большего файла лежит за краем этой сетки —
             // показать весь файл, а не «number of point < 2».
             if (lo > ext - 0.5 * m_delta)
                 autoFlag = true;
@@ -448,7 +448,7 @@ void FieldPane::updateWindow()
         m_windowError = QStringLiteral("number of point along X axies < 2");
     else if (nY < 2)
         m_windowError = QStringLiteral("number of point along Y axies < 2");
-    // С-62: большое окно — каждый k-й узел (сетка сцены не больше kMaxSceneSide по стороне).
+    // большое окно — каждый k-й узел (сетка сцены не больше kMaxSceneSide по стороне).
     // Шаг прореживания k = ceil((n - 1) / (kMaxSceneSide - 1)): после него узлов не больше kMaxSceneSide.
     const auto strideFor = [](int n) {
         return n - 1 > kMaxSceneSide - 1 ? (n - 1 + kMaxSceneSide - 2) / (kMaxSceneSide - 1) : 1;
@@ -555,7 +555,7 @@ void FieldPane::updateFieldRange()
         if (wholeGrid() && m_current) {
             cur = m_current->stats;
         } else {
-            // Только конечные значения (С-56, С-57): nan/inf не должны задавать шкалу.
+            // Только конечные значения: nan/inf не должны задавать шкалу.
             bool first = true;
             for (const float x : *L.values) {
                 if (!std::isfinite(x)) {
@@ -756,7 +756,7 @@ QString FieldPane::epsUnavailableReason() const
     if (!m_doc->hasTopology())
         return m_doc->topologyError();
     if (!m_doc->topologyMatchesGrid())
-        return m_doc->topologyMismatch();   // А-34: nX, nY, Delta, Xmin, Ymin
+        return m_doc->topologyMismatch();   // nX, nY, Delta, Xmin, Ymin
     return QString();
 }
 
@@ -787,7 +787,7 @@ void FieldPane::updateEps()
             const double x = g[size_t(m_i0 + i * m_strideY) * size_t(m_nX1) + size_t(m_j0 + j * m_strideX)];
             (*v)[size_t(i) * size_t(nX) + size_t(j)] = float(x);
             if (!std::isfinite(x))
-                continue;   // Н-35: nan в сетке N (ядро) не задаёт шкалу
+                continue;   // nan в сетке N (ядро) не задаёт шкалу
             if (first) {
                 gmin = gmax = x;
                 first = false;
@@ -856,7 +856,7 @@ void FieldPane::updateGeometry()
     const double dx = m_xMax - m_xMin, dy = m_yMax - m_yMin;
 
     // --- Топология (DrawTopology: DrawTopSurface*/DrawTopdLine*/DrawTopInputNum*).
-    // А-34: контуры .tt от другого расчёта (другая сетка) поверх поля не рисуются.
+    // контуры .tt от другого расчёта (другая сетка) поверх поля не рисуются.
     if (haveGrid && m_doc->topologyMatchesGrid() && (ts.line || ts.surface)) {
         TopologyFilter f;
         f.eps = ts.eps;
@@ -989,7 +989,7 @@ void FieldPane::updateGeometry()
         if (m_s.field.drawZSize)
             zAxis(m_yMin, m_s.eps.drawZSize ? QStringLiteral("Field ") : QString(), m_hMin, m_hMax);
         if (m_s.eps.drawZSize) {
-            // Н-35: у сеток N/Y/B подпись — их имя и единицы, а не «Eps».
+            // у сеток N/Y/B подпись — их имя и единицы, а не «Eps».
             const int type = effectiveEpsType();
             zAxis(m_yMax, type != 0 ? mediumName() + QLatin1Char(' ') : m_s.field.drawZSize ? QStringLiteral("Eps ") : QString(),
                   m_eMin, m_eMax);
@@ -1007,7 +1007,7 @@ void FieldPane::updateGeometry()
         if (m_s.probe && m_scene.field.values) {
             double &px = m_s.probeX, &py = m_s.probeY;
             const int nX = m_scene.nX, nY = m_scene.nY;
-            // С-62, А-35: метка и число — один и тот же узел. Узел сцены — ближайший к точке
+            // метка и число — один и тот же узел. Узел сцены — ближайший к точке
             // (round, а не усечение (int)(x/Δ), бравшее соседний узел), не на краю окна (как
             // в оригинале: x от xmin + Δ до xmax − Δ); точка привязывается к этому узлу, чтобы
             // стрелки двигали её ровно на узел.
@@ -1373,7 +1373,7 @@ void FieldPane::updateHud(bool infoOnly)
                         + uiText(" (окно велико, уменьшите его для всех узлов)", " (the window is large, zoom in to see all nodes)"),
                     theme::warn());
             }
-            // С-59: последнее чтение файла не удалось — показан прежний кадр, причина видна.
+            // последнее чтение файла не удалось — показан прежний кадр, причина видна.
             if (!m_doc->error().isEmpty())
                 add(uiText("ошибка чтения: ", "read error: ") + m_doc->error()
                         + uiText(" — показан последний прочитанный кадр", " — the last frame read is shown"), theme::warn());
@@ -1495,7 +1495,7 @@ void FieldPane::updateHud(bool infoOnly)
                 hint += uiText("\n\nFieldView следит за файлом и покажет поле, как только ядро его запишет.",
                                "\n\nFieldView is watching the file and will show the field as soon as the kernel writes it.");
         } else if (!m_current) {
-            // С-59: такт серии не прочитан (файл .frames изменён или повреждён).
+            // такт серии не прочитан (файл .frames изменён или повреждён).
             msg = uiText("Ошибка чтения такта %1", "Error reading frame %1").arg(m_frame + 1);
             hint = QStringLiteral("Error : ") + m_doc->error();
         } else if (!m_windowError.isEmpty()) {
@@ -1548,7 +1548,7 @@ void FieldPane::updateStatus()
     const double tu = h->timeUnitValue > 0 ? h->timeUnitValue : 1.0;
     const QString L = h->longUnit;
     if (!m_doc->error().isEmpty()) {
-        // С-59: ошибка чтения при показанном прежнем кадре — в строке состояния.
+        // ошибка чтения при показанном прежнем кадре — в строке состояния.
         m_trace = QStringLiteral("Error : ") + m_doc->error() + uiText(" (показан последний прочитанный кадр)", " (the last frame read is shown)");
     } else if (m_s.probe && m_probeOk) {
         m_trace = QStringLiteral("X = %1 %2; Y = %3 %2; Field = %4;")

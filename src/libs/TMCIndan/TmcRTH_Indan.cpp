@@ -15,11 +15,11 @@
 #include <Tmcgrviw.h>	// метки блоков-входов
 #include <TmcRTH_Indan.h>
 #include <Prepr1.h>
-#include <map>		// T-8
+#include <map>
 #include <set>
 #include <string>
 #ifndef _WIN32
-#include <unistd.h>	// S-16: getpid
+#include <unistd.h>	// getpid
 #endif
 #include <TmcRTH_Indan.h>
 #include <TmcText.h>
@@ -82,7 +82,7 @@ void CTmcRTH_Indan::SetTplFileName( CString csFileName )
 	if( ( pfTpl = fopen( csFileName, "r") ) == NULL )
 	{
 #ifdef _WIN32
-		if( TmcPathLength( csFileName ) >= 260 )	// T-7: say why
+		if( TmcPathLength( csFileName ) >= 260 )	// say why
 			csBuf.Format("can't open file %s: the path is %d characters long, at most 259 are supported", (LPCSTR)csFileName, TmcPathLength( csFileName ));
 		else
 #endif
@@ -94,7 +94,7 @@ void CTmcRTH_Indan::SetTplFileName( CString csFileName )
 	// Файл открывается: запоминаем путь, папку задания и имя временного файла препроцессора.
 	csTplFileName = csFileName;
 	SetCurrentPath();
-	// S-16: the number of the process in the name - two runs of one .tpl do not share the file
+	// the number of the process in the name - two runs of one .tpl do not share the file
 #ifdef _WIN32
 	csTplFileNamePrepr.Format("%s%s%lu%s", (LPCSTR)csTplFileName, CTMCRTH_INDANPREPRFNA, (unsigned long)GetCurrentProcessId(), (LPCSTR)csPreprTag);
 #else
@@ -110,12 +110,12 @@ void CTmcRTH_Indan::SetTplFileName( CString csFileName )
 			return ( ( n == 0 )||( n >= sizeof(szFull) ) ) ? n : (DWORD)TmcPathLength( szFull );
 		};
 		DWORD dwFull = cFull( csTplFileNamePrepr );
-		if( ( dwFull == 0 )||( dwFull >= 260 ) )	// S-16: no room for the number - the old name, as before
+		if( ( dwFull == 0 )||( dwFull >= 260 ) )	// no room for the number - the old name, as before
 		{
 			csTplFileNamePrepr.Format("%s%s", (LPCSTR)csTplFileName, CTMCRTH_INDANPREPRFNA);
 			dwFull = cFull( csTplFileNamePrepr );
 		};
-		if( ( dwFull == 0 )||( dwFull >= 260 ) )	// T-7: the temporary file of the preprocessor must fit too
+		if( ( dwFull == 0 )||( dwFull >= 260 ) )	// the temporary file of the preprocessor must fit too
 		{
 			csBuf.Format("the path to the task is too long: the temporary file %s needs %lu characters, at most 259 are supported; move the task to a shorter folder",
 				(LPCSTR)csTplFileNamePrepr, (unsigned long)( ( dwFull == 0 ) ? TmcPathLength( csTplFileNamePrepr ) : dwFull ));
@@ -153,7 +153,7 @@ void CTmcRTH_Indan::SetCurrentPath( void )
 	};
 
 	// Полный путь к заданию; папка — всё до последнего разделителя пути.
-	DWORD dwFull = GetFullPathNameA( csTplFileName, CTMCRTH_INDANSBUF, szBuf, NULL );	// A-16
+	DWORD dwFull = GetFullPathNameA( csTplFileName, CTMCRTH_INDANSBUF, szBuf, NULL );
 	if( ( dwFull == 0 )||( dwFull >= CTMCRTH_INDANSBUF ) ) strcpy( szBuf, csTplFileName );
 	n = (int)(strlen(szBuf));
 	if( n < 1 )
@@ -225,7 +225,7 @@ int CTmcRTH_Indan::CalcNStepMax( void )
 	CString csCh;
 	CString csBuf;
 
-	// T-8: an .s file holds at most FREQ_MAX_NUM-1 = 99 frequencies; count them before the run
+	// an .s file holds at most FREQ_MAX_NUM-1 = 99 frequencies; count them before the run
 	std::map< std::string, std::set<std::string> > mSFreq;
 	BOOL bInOutput = FALSE;
 
@@ -292,7 +292,7 @@ int CTmcRTH_Indan::CalcNStepMax( void )
 			};
 		};
 	};
-	if( IsError() ) return 0;	// N-18: the error of GetLine is not replaced by "Missing #END_STEP"
+	if( IsError() ) return 0;	// the error of GetLine is not replaced by "Missing #END_STEP"
 
 	if( ii != 0 )
 	{
@@ -301,7 +301,7 @@ int CTmcRTH_Indan::CalcNStepMax( void )
 		return 0;
 	};
 
-	{	// T-8
+	{
 		std::map< std::string, std::set<std::string> >::iterator it;
 		for( it = mSFreq.begin(); it != mSFreq.end(); it++ )
 		{
@@ -359,7 +359,7 @@ int CTmcRTH_Indan::GetLine( CString &csCh )
 	char szBuf[CTMCRTH_INDAN_LINELEN];
 	CString csBuf;
 
-	for( ;; )	// A-2: cikl vmesto rekursii - pustye stroki i kommentarii propuskayutsya
+	for( ;; )	// цикл вместо рекурсии: пустые строки и комментарии пропускаются
 	{
 	if( fgets( szBuf, CTMCRTH_INDAN_LINELEN, pfPrepr ) == NULL )
 	{
@@ -368,7 +368,7 @@ int CTmcRTH_Indan::GetLine( CString &csCh )
 		ClosePreprFile();
 		return EOF;
 	};
-	{	// N-18: a longer line is not cut silently
+	{	// a longer line is not cut silently
 		size_t nLen = strlen( szBuf );
 		if( ( nLen == CTMCRTH_INDAN_LINELEN - 1 )&&( szBuf[nLen-1] != '\n' )&&( !feof( pfPrepr ) ) )
 		{
@@ -412,7 +412,7 @@ void CTmcRTH_Indan::del_blanks( char * szBuf )
 {
 	int i, n;
 	int ii, i1;
-	int nGap = 0;	// N-17
+	int nGap = 0;
 
 	n = (int)(strlen( szBuf ));
 
@@ -427,7 +427,7 @@ void CTmcRTH_Indan::del_blanks( char * szBuf )
 			if( ii == 0) break;
 			if( ii == 1 )
 			{
-			szBuf[ i1 ] = ( nGap == 0 ) ? ' ' : szBuf[ i ];	// N-17: a tab after the keyword is a blank
+			szBuf[ i1 ] = ( nGap == 0 ) ? ' ' : szBuf[ i ];	// a tab after the keyword is a blank
 			nGap++;
 			i1++;
 			ii = 0;
@@ -635,8 +635,8 @@ void CTmcRTH_Indan::ReadParamSection( int nStep1 )
 		}
 		else
 		{
-			// B-15 (author 29.10): every step is an independent task - a step without #PARAM is an error
-			// (old: the step silently repeated the parameters of the previous step).
+			// every step is an independent task - a step without #PARAM is an error
+			// .
 			csBuf.Format("Missing section %s in %d step. Every step is an independent task: write X_MIN, X_MAX, Y_MIN, "
 				"Y_MAX, DELTA, TIME, FREQ in the section %s of every step", CTMCRTH_INDANMET_PARAM, nStep1,
 				CTMCRTH_INDANMET_PARAM);
@@ -645,7 +645,7 @@ void CTmcRTH_Indan::ReadParamSection( int nStep1 )
 			return;
 		};
 	};
-	cParam.BeginSection();	// A-13, B-15: which parameters this step writes
+	cParam.BeginSection();	// which parameters this step writes
 	for( ; GetLineSection( csCh ) != EOF;  )
 	{
 		if( IsError() )
@@ -846,7 +846,7 @@ void CTmcRTH_Indan::CheckSmatrixWindow( CTmcLibError &cError1 )
 {
 	CString csBuf;
 
-	// B-3.2: with one frequency S is calculated at FREQ (TtoS reads it from the .t), the frequency of SMATRIX
+	// with one frequency S is calculated at FREQ (TtoS reads it from the .t), the frequency of SMATRIX
 	// is only written into the .s - they must be equal. A port fed from a signal file ([name]) is the
 	// multi-frequency run (wideband post-processing), not checked.
 	if( ( !cError1.IsError() )&&( cOut.bOutSMatrix ) )
@@ -858,7 +858,7 @@ void CTmcRTH_Indan::CheckSmatrixWindow( CTmcLibError &cError1 )
 			CString csV = pcBl->GetcsVx();
 			if( ( csV.GetLength() > 0 )&&( ((LPCSTR)csV)[0] == '[' ) ) bWide = TRUE;
 		};
-		if( cOut.dTmax < 0.0 )	// B-22: SMATRIX without Tmin; Tmax
+		if( cOut.dTmax < 0.0 )	// SMATRIX without Tmin; Tmax
 		{
 			if( bWide )
 			{
@@ -1083,7 +1083,7 @@ void MainPrepr( CString csTplFileNamePrepr,	CString csTplFileName, CString csCur
 	char szSourceFileName[TMC_PATH_BYTES];
 	char szTargetFileName[TMC_PATH_BYTES];
 
-	// J-1: the paths must fit the buffers (old: strcpy without a check wrote past the buffer on the stack)
+	// the paths must fit the buffers
 	if( ( strlen( csTplFileName ) >= sizeof(szSourceFileName) )||( strlen( csTplFileNamePrepr ) >= sizeof(szTargetFileName) )||
 		( strlen( csCurrentPath ) >= BUF_STR_N_MAX ) )
 	{

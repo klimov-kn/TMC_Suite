@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Файл создан tools/rc2ui.py из ресурсов Windows-версии. Не править вручную. -->
+<!-- Разметка окна по ресурсам Windows-версии. -->
 <ui version="4.0">
  <class>IDD_DIALOGCALCDEVIAT</class>
  <widget class="QDialog" name="IDD_DIALOGCALCDEVIAT">

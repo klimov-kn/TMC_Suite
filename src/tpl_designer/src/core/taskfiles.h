@@ -61,10 +61,9 @@ QByteArray taskFingerprint(const Project &p, const QMap<QString, QByteArray> &co
 /// @return true — открытое задание совпадёт с сохранённым.
 bool taskReadsBack(const Project &p, const QMap<QString, QByteArray> &companions, QString *why);
 
-/// Строка запуска ядра для подсказки человеку. Ключ `/Time` добавляется, если
-/// пользователь попросил замер времени.
+/// Строка запуска ядра для подсказки человеку. Ключ `/Time` добавляется, если включён замер времени.
 ///
-/// ⚠️ Имя исполняемого файла зависит от системы, поэтому строку составляет GUI
+/// Имя исполняемого файла зависит от системы, поэтому строку составляет GUI
 /// (`kernelnames.h`), а здесь — только хвост из ключей: он одинаков везде.
 /// @param[in] p  проект (`output.timingReport`).
 /// @return `/Arb` или `/Arb /Time`.

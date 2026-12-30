@@ -1,4 +1,4 @@
-// TmcIdx.h : type of the global node number and of the grid array size (INT64 patch)
+// TmcIdx.h : type of the global node number and of the grid array size
 //
 // win32: TmcIdx = int (32 bit, as before), win64: 64 bit.
 // The grid of nX*nY nodes can be bigger than 2^31 nodes in win64.

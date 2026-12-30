@@ -115,7 +115,7 @@ public:
 	/// дополняется до полного и снова переводится в относительный — уже от нового пути
 	/// документа. Выражения (`{...}`) не меняются.
 	/// @param[in] szOldDocPath прежний полный путь файла документа
-	void RebaseGraphPaths( const char *szOldDocPath );	// S-44: imena grafikov - otnositelno novoi papki
+	void RebaseGraphPaths( const char *szOldDocPath );	// имена графиков — относительно новой папки
 
 // Operations
 public:

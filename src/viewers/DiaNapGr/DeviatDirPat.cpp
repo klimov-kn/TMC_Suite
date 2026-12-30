@@ -56,7 +56,6 @@ END_MESSAGE_MAP()
 
 void CDeviatDirPat::OnButtondeviatdirpattern() 
 {
-	// TODO: Add your control notification handler code here
 	UpdateData(TRUE);
 	CFileDialog dlg( FALSE, "", "*.dev", OFN_ENABLESIZING, "Tamic Deviation Directional Pattern");
 	dlg.m_ofn.lpstrTitle = "Save *.dev file with Deviation Directional Pattern";
@@ -71,7 +70,6 @@ void CDeviatDirPat::OnButtondeviatdirpattern()
 
 void CDeviatDirPat::OnButtondistramplfaza() 
 {
-	// TODO: Add your control notification handler code here
 	UpdateData(TRUE);
 	CFileDialog dlg( TRUE, "", "*.dat", OFN_ENABLESIZING, "Tamic Directional Pattern");
 	dlg.m_ofn.lpstrTitle = "Change *.dat file with Amplitude and Faza distribution";
@@ -85,7 +83,6 @@ void CDeviatDirPat::OnButtondistramplfaza()
 
 void CDeviatDirPat::OnButtonrequrdirectpattern() 
 {
-	// TODO: Add your control notification handler code here
 	UpdateData(TRUE);
 	CFileDialog dlg( TRUE, "", "*.opt", OFN_ENABLESIZING, "Tamic Required Directional Pattern");
 	dlg.m_ofn.lpstrTitle = "Change *.opt file with Required Directional Pattern";
@@ -99,7 +96,6 @@ void CDeviatDirPat::OnButtonrequrdirectpattern()
 
 void CDeviatDirPat::OnOK() 
 {
-	// TODO: Add extra validation here
 	if( !CalculateDeviationDirectionalPattern() ) return;
 	CDialog::OnOK();
 }
@@ -150,7 +146,7 @@ BOOL CDeviatDirPat::CalculateDeviationDirectionalPattern()
 		cDn2.SetdFrequence( cDn1.GetdFreqGHz() );
 		cDn2.SetszOneExpression( cDn1.GetOneExpression() );
 		cDn2.SetIzl( i, x, y, a, f );
-		cDn2.CopyIzlSector( cDn1, i );	// A-31: sektor i diagramma elementa
+		cDn2.CopyIzlSector( cDn1, i );	// сектор и диаграмма элемента
 		if( cDn2.IsError() ) 
 		{
 			CString csBuf;

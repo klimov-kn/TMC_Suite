@@ -26,16 +26,16 @@ cp "$BIN"/libTK*.dll "$OUT/"
 cp -r "$TPLD/data/models" "$OUT/models"
 cp "$TPLD/docs/user-guide/TPL-Designer-rukovodstvo.pdf" "$OUT/"
 
-# Лицензия пакета — Apache 2.0 (О-1, утверждена 26.10.2026): LICENSE и NOTICE из корня репозитория.
+# Лицензия пакета — Apache 2.0: LICENSE и NOTICE из корня репозитория.
 cp "$HERE/LICENSE" "$OUT/LICENSE.txt"
 cp "$HERE/NOTICE" "$OUT/NOTICE.txt"
-# Тексты лицензий сторонних компонентов (Т-35; собирает tools/package/make_licenses.py).
+# Тексты лицензий сторонних компонентов.
 mkdir -p "$OUT/licenses"
 cp -r "$HERE/src/resources/licenses/." "$OUT/licenses/"
-# Руководство пользователя пакета (собирает tools/build_manual_pdf.py).
+# Руководство пользователя пакета.
 MANUAL="$TMC_ROOT/docs/user-manual/TMC_Suite_5.2_Руководство_пользователя.pdf"
 [ -f "$MANUAL" ] && cp "$MANUAL" "$OUT/"
-# Английское руководство (tools/build_manual_pdf.py --lang en); программы открывают PDF
+# Английское руководство; программы открывают PDF
 # на языке интерфейса (gui_common/aboutbox.cpp, findManual).
 MANUAL_EN="$TMC_ROOT/docs/user-manual/en/TMC_Suite_5.2_User_Manual.pdf"
 [ -f "$MANUAL_EN" ] && cp "$MANUAL_EN" "$OUT/"
@@ -45,7 +45,7 @@ SAMPLES="$TMC_ROOT/samples"
 mkdir -p "$OUT/samples/MULTIFREQ"
 cp -r "$SAMPLES/DEMO" "$OUT/samples/"
 cp "$SAMPLES/MULTIFREQ/README.md" "$SAMPLES"/MULTIFREQ/wg_*.tpl "$SAMPLES/MULTIFREQ/wg_multi.sig"    "$SAMPLES/MULTIFREQ/f_diel_sweep.s" "$OUT/samples/MULTIFREQ/"
-# Графики вьюверов по шагам: задания, готовые результаты, инструкции (страницы собирает tools/graph_samples/build_guide.py).
+# Графики вьюверов по шагам: задания, готовые результаты, инструкции.
 # Берётся зафиксированное в git: файлы, пересохранённые при просмотре, и рабочие файлы пользователя в поставку не попадают.
 ( cd "$TMC_ROOT" && git archive HEAD samples/GRAPHS samples/ABSORBER_IDEAL samples/MULTIPLEXER ) | tar -x -C "$OUT"
 cd "$OUT"

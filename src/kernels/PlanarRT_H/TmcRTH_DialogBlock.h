@@ -119,7 +119,6 @@ public:
 	///@}
 	/// Обозначение единицы длины задания.
 	CString            m_csLongUnit;
-		// NOTE: the ClassWizard will add data members here
 	//}}AFX_DATA
 
 

@@ -79,7 +79,7 @@ static char  szMessage2[] = "  %3d  %s";
 static char  szMessage3[] = "*** End Include file: \"%s\" ***";
 
 /// Наибольшая глубина вложенности `#include` (защита от файла, включающего сам себя).
-#define DEF_INCLUDE_DEPTH_MAX 64        // S-18: limit of nested #include
+#define DEF_INCLUDE_DEPTH_MAX 64        // limit of nested #include
 
 /// @brief Проверяет, выходит ли имя файла `#include` за пределы папки задания.
 ///
@@ -87,7 +87,7 @@ static char  szMessage3[] = "*** End Include file: \"%s\" ***";
 /// точек (не менее двух: `..`, `...`), с учётом пробелов и табуляций.
 /// @param[in] pszName  имя файла из директивы (относительный путь, разделители `\` и `/`)
 /// @return 1 — имя недопустимо; 0 — допустимо.
-// T-3: 1 if the #include name leaves the task folder: a part of the path that is made only of
+// 1 if the #include name leaves the task folder: a part of the path that is made only of
 // dots ("..", "...") or a drive name / stream (':').
 static int def_include_name_outside( const char *pszName )
 {
@@ -118,11 +118,11 @@ int def_include( BUFFER *buf )
   char		*str1;
   char		*inf;
 
-  if( (str = new char[ BUF_STR_N_MAX + 1 ]) == NULL )	// N-26
+  if( (str = new char[ BUF_STR_N_MAX + 1 ]) == NULL )
   {
 	  return -1;
   };
-  if( (str1 = new char[ BUF_STR_N_MAX + 1 ]) == NULL )	// N-26
+  if( (str1 = new char[ BUF_STR_N_MAX + 1 ]) == NULL )
   {
 	  delete []str;
 	  return -1;
@@ -138,8 +138,8 @@ int def_include( BUFFER *buf )
 
   int        p, p1, n1, i;
   int        inc_line;
-  int        nIncDepth = 0;                    // S-18: depth of nested #include
-  int        pnIncEnd[DEF_INCLUDE_DEPTH_MAX];  // S-18: node after the inserted text of each open #include
+  int        nIncDepth = 0;                    // depth of nested #include
+  int        pnIncEnd[DEF_INCLUDE_DEPTH_MAX];  // node after the inserted text of each open #include
   int        nIncEnd;
   char      *pszName;
   size_t     nPath, nName;
@@ -158,7 +158,7 @@ int def_include( BUFFER *buf )
   // вставки: дойдя до него, глубина вложенности уменьшается.
   while(  buf->inp_p >= 0 )                       /*  find include file name*/
    {
-    while( (nIncDepth > 0)&&(buf->inp_p == pnIncEnd[nIncDepth-1]) ) nIncDepth--;  // S-18: the included text is passed
+    while( (nIncDepth > 0)&&(buf->inp_p == pnIncEnd[nIncDepth-1]) ) nIncDepth--;  // the included text is passed
     if(buf_cmpn2( buf, 9, szInclude1, szInclude2 ) == BUF_NULL )       /*  if find '#include'*/
      {
       p1 = buf->inp_p;
@@ -167,16 +167,16 @@ int def_include( BUFFER *buf )
 		  delete []inf;
 		  delete []str1;
 		  delete []str;
-		  put_error_messege( "#include: the line is longer than 500000 characters or the text ends inside it" );  // S-17
+		  put_error_messege( "#include: the line is longer than 500000 characters or the text ends inside it" );
 		  return -1;
 	  };
       n1 = (int)strlen(str);
       buf->inp_p = p1;
 
       buf_dels( buf, n1);                        /*  delete string with '#include'*/
-      nIncEnd = buf->ilex[p1];                   // S-18: the included text is put before this node
+      nIncEnd = buf->ilex[p1];                   // the included text is put before this node
 
-      if( (n1 > 0)&&(str[n1-1] == '\n') ) str[n1-1] = '\0';  // N-28: it was str[n1-1] = 0 always
+      if( (n1 > 0)&&(str[n1-1] == '\n') ) str[n1-1] = '\0';  // it was str[n1-1] = 0 always
 
       inc_line = 0;                          /*  include file line counter*/
 	  for( i = 9; (i < BUF_STR_N_MAX)&&( str[i] == ' '); i++ )
@@ -188,7 +188,7 @@ int def_include( BUFFER *buf )
       nPath = TmcPathLength( GetCurrentPath() );   // в знаках: предел Windows считается в них
       nName = TmcPathLength( pszName );
 
-      if( nPath + 1 + nName > FILENAME_MAX  )     // T-2, T-7: the length is checked before the full name is built
+      if( nPath + 1 + nName > FILENAME_MAX  )     // the length is checked before the full name is built
         {
          snprintf( szMsg, sizeof(szMsg), "#include: the file name with the task folder is too long (%u characters, at most %d): %.200s%s",
                    (unsigned)(nPath + 1 + nName), (int)FILENAME_MAX, pszName, (nName > 200) ? "..." : "" );
@@ -200,7 +200,7 @@ int def_include( BUFFER *buf )
          return -1;
         }
 
-      if( def_include_name_outside( pszName ) )   // T-3: only the task folder and its subfolders
+      if( def_include_name_outside( pszName ) )   // only the task folder and its subfolders
         {
          snprintf( szMsg, sizeof(szMsg), "#include: the file must be in the task folder or in its subfolder ('..' and drive names are not allowed): %s", pszName );
          szMsg[sizeof(szMsg)-1] = '\0';
@@ -211,7 +211,7 @@ int def_include( BUFFER *buf )
          return(DEF_ERROR_INFILE);
         }
 
-      if( nIncDepth >= DEF_INCLUDE_DEPTH_MAX )    // S-18: a file that includes itself
+      if( nIncDepth >= DEF_INCLUDE_DEPTH_MAX )    // a file that includes itself
         {
          snprintf( szMsg, sizeof(szMsg), "#include: more than %d nested files (does the file include itself?): %s", DEF_INCLUDE_DEPTH_MAX, pszName );
          szMsg[sizeof(szMsg)-1] = '\0';
@@ -226,7 +226,7 @@ int def_include( BUFFER *buf )
 
       if( (in = fopen( inf, "r")) == NULL)       /*  open including file*/
        {
-         snprintf( szMsg, sizeof(szMsg), "can't open include file %s", inf );   // S-21: it was "open file"
+         snprintf( szMsg, sizeof(szMsg), "can't open include file %s", inf );   // it was "open file"
          szMsg[sizeof(szMsg)-1] = '\0';
 		  delete []inf;
 		  delete []str1;
@@ -264,7 +264,7 @@ int def_include( BUFFER *buf )
        }
 
       fclose( in );
-      pnIncEnd[nIncDepth++] = nIncEnd;            // S-18: one more open #include
+      pnIncEnd[nIncDepth++] = nIncEnd;            // one more open #include
 
       buf->inp_p=0;
       def_sl( buf );                              /* delete  coment*/
@@ -300,7 +300,7 @@ static char  str1[] = " \n";
 int  def_sl( BUFFER *buf )
  {
   char *str;
-  if( (str = new char[ BUF_STR_N_MAX + 1 ]) == NULL )	// N-26
+  if( (str = new char[ BUF_STR_N_MAX + 1 ]) == NULL )
   {
 	  return -1;
   };

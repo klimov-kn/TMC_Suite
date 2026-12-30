@@ -9,8 +9,7 @@
 // в ресурсах нет, вместо него рисуется первая буква названия — окно остаётся
 // рабочим.
 //
-// Адреса профилей автора — те же, что в мобильной версии (LinkIcons.qml) и в
-// установщике Windows-версии. Руководство пользователя ищется рядом с
+// Адреса страниц — те же, что в установщике. Руководство пользователя ищется рядом с
 // программой (как в TmcDocLink.h Windows-версии); не нашли — открываем
 // руководство на сайте.
 
@@ -82,7 +81,7 @@ namespace {
 const char kPackageVersion[] = "5.2";
 /// Год выпуска.
 const char kYear[]           = "2026";
-/// Автор пакета (UTF-8).
+/// Правообладатель (UTF-8).
 const char kAuthor[]         = "К. Н. Климов";
 
 /// Адрес сайта.
@@ -98,7 +97,7 @@ const char kManualFile[] = "TMC_Suite_User_Manual.pdf";
 /// Имя файла руководства TPL Designer.
 const char kDesignerManualFile[] = "TPL-Designer-rukovodstvo.pdf";
 
-/// @brief Ссылка на профиль автора: значок, подпись, адрес.
+/// @brief Ссылка на страницу: значок, подпись, адрес.
 struct ProfileLink
 {
     /// Имя файла значка в `:/tmcicons/links/` без расширения.
@@ -109,8 +108,7 @@ struct ProfileLink
     const char *url;
 };
 
-// Профили автора — из мобильной версии (TMC_Suite_Mobile/src/app/qml/LinkIcons.qml).
-/// Профили автора, показываемые кнопками-ссылками.
+// Страницы, показываемые кнопками-ссылками.
 const ProfileLink kProfiles[] = {
     { "github",       "GitHub",       "https://github.com/klimov-kn" },
     { "linkedin",     "LinkedIn",     "https://www.linkedin.com/in/konstantinklimov" },
@@ -131,10 +129,7 @@ struct ProgramInfo
     const char *descriptionEn;
 };
 
-// Названия и описания программ — из авторской документации: мануал «TAMIC-Rt H,
-// версия 2.0p» (2000), разделы 1–2, и докторская диссертация К. Н. Климова (2007),
-// гл. 9, п. 9.1 и 9.3 (Rt-X и диаграммы направленности в мануале 2000 г. ещё нет).
-// В «H‑плоскостных» дефис неразрывный (U+2011), чтобы строка не переносилась посередине.
+// Названия и описания программ. В «H‑плоскостных» дефис неразрывный (U+2011), чтобы строка не переносилась посередине.
 /// Таблица программ пакета.
 const ProgramInfo kPrograms[] = {
     { "planarrt_h", "PlanarRT_H",
@@ -473,7 +468,7 @@ private:
 };
 
 // Круглый значок-ссылка с подписью: GitHub, LinkedIn, ResearchGate, eLibrary.
-/// @brief Круглая кнопка-ссылка на профиль автора с подписью.
+/// @brief Круглая кнопка-ссылка на страницу с подписью.
 class ProfileButton : public HoverButton
 {
 public:
@@ -766,7 +761,7 @@ public:
         root->addWidget(sep);
         root->addSpacing(16);
 
-        // Автор и его страницы.
+        // Правообладатель и ссылки.
         QHBoxLayout *authorRow = new QHBoxLayout;
         authorRow->setSpacing(4);
         QVBoxLayout *author = new QVBoxLayout;

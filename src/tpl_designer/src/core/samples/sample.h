@@ -254,7 +254,7 @@ void addMicrostrip2(QVector<Sample> *out);
 /// @brief Раздел «Среды, плазма, ЭПР» (`media.cpp`).
 /// @param[in,out] out  таблица каталога
 void addMedia(QVector<Sample> *out);
-/// @brief Раздел «Учебные задания»: авторские задания из ресурсов (`lessons.cpp`).
+/// @brief Раздел «Учебные задания»: готовые задания из ресурсов (`lessons.cpp`).
 /// @param[in,out] out  таблица каталога
 void addLessons(QVector<Sample> *out);
 ///@}

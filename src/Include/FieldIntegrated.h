@@ -121,7 +121,7 @@ public:
 	/// Ядро проверяет это после последнего шага по времени: если окно ДН
 	/// кончается позже времени расчёта, файлы ДН не будут записаны — это ошибка.
 	/// @return TRUE — окно начато и не закрыто.
-	BOOL IsWindowOpen( void ) { return bIsBeginIntegreted; }	// A-14: okno DN nachato, no ne zakoncheno
+	BOOL IsWindowOpen( void ) { return bIsBeginIntegreted; }	// окно ДН начато, но не закончено
 	/// @brief Задаёт начало окна накопления.
 	/// @param[in] dTmin1 время, с
 	void SetTmin( double dTmin1 );

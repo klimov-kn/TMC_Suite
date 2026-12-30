@@ -78,7 +78,6 @@ public:
 protected:
 	// Generated message map functions
 	//{{AFX_MSG(CTmcSoundMel1)
-		// NOTE: the ClassWizard will add member functions here
 	//}}AFX_MSG
 	DECLARE_MESSAGE_MAP()
 

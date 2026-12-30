@@ -52,7 +52,7 @@
 /// одновременно запущенных ядра не писали в один файл; далее возвращает его же.
 /// @return Указатель на статическую строку с именем (без пути); не освобождать.
 /// @see https://www.tamic.ru/docs/code/lib-prepr.html#vr-file
-const char *vr_mac_file_name( void );   // S-16: "$$vr$$s<PID>.prc" - svoj u kazhdogo processa
+const char *vr_mac_file_name( void );   // "$$vr$$s<PID>.prc" — свой у каждого процесса
 
 /// @brief Связный буфер символов: весь текст задания в виде односвязного списка по индексам.
 ///

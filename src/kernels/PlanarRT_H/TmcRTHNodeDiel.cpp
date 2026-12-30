@@ -16,12 +16,12 @@
 #include "TmcRTHNodeDiel.h"
 #include "TmcRTH_Indan.h"
 #include "TmcRTHRectNode.h"
-// D-4: the missing neighbour of a corner node of a port is an explicit 0 (old: the node (0,0), pr1[0])
+// the missing neighbour of a corner node of a port is an explicit 0
 /// Нулевые «соседи» для крайних узлов порта: у первого и последнего узла апертуры
 /// нет соседа вдоль порта, и вместо него читается 0.
 static _ELEM_VAL_RTH g_rZeroNeighbour[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
-// B-16: is the point (x, y) outside the region, more than half a step beyond its border? Such parts of a block
-// are dropped (old: they were pressed to the border column).
+// is the point (x, y) outside the region, more than half a step beyond its border? Such parts of a block
+// are dropped.
 /// @brief Проверяет, лежит ли точка дальше чем на полшага за границей области (такие части блоков отбрасываются).
 /// @param[in] cParam параметры сетки (границы области, шаг)
 /// @param[in] x      координата X, м
@@ -32,18 +32,17 @@ static BOOL TmcB16Out( CTmcRTH_IndanParam &cParam, double x, double y )
 	return ( x < cParam.rXmin - 0.5*cParam.rDelta )||( x > cParam.rXmax + 0.5*cParam.rDelta )||
 		( y < cParam.rYmin - 0.5*cParam.rDelta )||( y > cParam.rYmax + 0.5*cParam.rDelta );
 }
-// R-2: neighbours of a node along the sides (1 below, 2 right, 3 above, 4 left), in steps Delta.
-/// Сдвиги соседей узла по сторонам в шагах сетки: 1 — снизу, 2 — справа, 3 — сверху, 4 — слева
-/// (нумерация рисунка автора к Р-2).
+// neighbours of a node along the sides (1 below, 2 right, 3 above, 4 left), in steps Delta.
+/// Сдвиги соседей узла по сторонам в шагах сетки: 1 — снизу, 2 — справа, 3 — сверху, 4 — слева.
 static const double g_dR2SideX[4] = { 0., 1., 0., -1. };
 /// Сдвиги соседей по Y (в паре с g_dR2SideX).
 static const double g_dR2SideY[4] = { -1., 0., 1., 0. };
-/// @brief Р-2: вес узла диэлектрика круга или многоугольника по числу соседей по сторонам, попавших в блок.
+/// @brief Вес узла диэлектрика круга или многоугольника по числу соседей по сторонам, попавших в блок.
 ///
-/// Правило автора (29.10.2026), одно для всех примитивов — оно же у прямоугольника (SetRect):
+/// Правило одно для всех примитивов, оно же у прямоугольника (SetRect):
 /// 4 соседа — узел внутри, вес 1; 3 — узел на стороне, 1/2 (половина его ячейки в блоке);
 /// 2 — угол, 1/4 (так же и два противоположных соседа — блок толщиной в один узел); 1 — вес 1.
-/// Других весов нет (3/4 не бывает). 0 соседей автор не называл — принято 1.
+/// Других весов нет (3/4 не бывает); без соседей вес 1.
 /// @param[in] nSide число соседей (x +- Delta, y), (x, y +- Delta) внутри блока, 0..4
 /// @return доля проводимостей и шлейфов блока, которую получает узел.
 /// @see https://www.tamic.ru/docs/code/kernel-h.html#blocks
@@ -59,7 +58,7 @@ static _real TmcR2NodeWeight( int nSide )
 #include <EXPR.H>
 #include "Pl_iofor.h"
 #include <TmcCalcTiming.h>	// TIMING
-FILE *TmcOutTGet( const char *pszName );	// T-5, T-9: TmcRTHRectNode.cpp
+FILE *TmcOutTGet( const char *pszName );	// TmcRTHRectNode.cpp
 FILE *TmcFopenWait( const char *pszName, const char *pszMode, BOOL bDenyWrite, int *pnErr );
 CString TmcOpenFailText( const char *pszName, int nErr );
 #include <thread>		// EPSFAST
@@ -102,7 +101,7 @@ CTmcRTHNodeDiel::CTmcRTHNodeDiel()
 	nNumNode = 0;
 	pcNodeDielOne = NULL;
 	dYInput = 0.;
-	nAbsorberNoWave = 0;	// R-1
+	nAbsorberNoWave = 0;
 	dTmin = -INT_MAX;					// T_min for excite input block
 	dTmax =  INT_MAX;					// T_max for excite input block
 	dXCenter = 0.0;						// x for center block
@@ -396,7 +395,7 @@ CTmcLibError &CTmcRTHNodeDiel::SetBlock( CTmcRTH_BlockList * pcNextBlockList, CT
 	};
 
 	// Все узлы блока (и соседи, которые читает порт) должны лежать в сетке.
-	if( ( !cError.IsError() )&&( pcNodeDielOne != NULL )&&( nNumNode > 0 ) )	// A-6: the nodes of the block lie in the grid
+	if( ( !cError.IsError() )&&( pcNodeDielOne != NULL )&&( nNumNode > 0 ) )	// the nodes of the block lie in the grid
 	{
 		int nXg = cParam.CalcnX();
 		TmcIdx nGrid = ((TmcIdx)nXg)*cParam.CalcnY();
@@ -464,7 +463,7 @@ CTmcLibError &CTmcRTHNodeDiel::SetBlock( CTmcRTH_BlockList * pcNextBlockList, CT
 // Anything unusual (repeated grid nodes, geometry errors, no nodes in the block)
 // returns FALSE, and the original code then builds the block and gives the
 // original messages. Environment: TMC_EPS_FAST=0 - original code for every
-// block; TMC_EPS_THREADS=n - number of threads (default: all processors but 1 of 8 - EPSFAST2).
+// block; TMC_EPS_THREADS=n - number of threads (default: all processors but 1 of 8 - EPSFAST).
 //////////////////////////////////////////////////////////////////////////////
 
 /// Сколько строк описанного прямоугольника рабочий поток берёт за один раз.
@@ -473,7 +472,7 @@ CTmcLibError &CTmcRTHNodeDiel::SetBlock( CTmcRTH_BlockList * pcNextBlockList, CT
 #define EPSFAST_MAXTHREADS	64		// WaitForMultipleObjects limit
 /// Порог EPSFAST: если в описанном прямоугольнике блока меньше узлов, считается в одном
 /// потоке. Переопределяется переменной окружения `TMC_EPS_SMALL`.
-#define EPSFAST_SMALL		1000	// fewer nodes - one thread (EPSFAST2: measured 2026-10-22, threads win from ~1000 nodes)
+#define EPSFAST_SMALL		1000	// fewer nodes - one thread (EPSFAST: threads win from ~1000 nodes)
 
 /// @brief Задание быстрого построения одного eps-блока: геометрия, массивы строк и столбцов,
 ///        общие счётчики рабочих потоков.
@@ -574,7 +573,7 @@ unsigned CTmcRTHNodeDiel::EpsFastThreads( void )
 	char *psz = getenv( "TMC_EPS_THREADS" );
 
 	if( ( psz != NULL )&&( atoi( psz ) > 0 ) ) n = (unsigned)atoi( psz );
-	else if( n > 1 ) n -= ( n + 7 )/8;	// EPSFAST2: leave processors to Windows (1 of 2..8, 2 of 9..16, ...)
+	else if( n > 1 ) n -= ( n + 7 )/8;	// EPSFAST: leave processors to Windows (1 of 2..8, 2 of 9..16, ...)
 	if( n < 1 ) n = 1;
 	if( n > EPSFAST_MAXTHREADS ) n = EPSFAST_MAXTHREADS;
 	return n;
@@ -591,8 +590,8 @@ int CTmcRTHNodeDiel::EpsFastEval( const char *pszExpr, double x, double y, CTmcR
 	y /=cParam.rLongUnit;
 	r = sqrt( x*x + y*y );
 	f = atan2__1( y, x)/cParam.rAngleUnit;
-	// B-11, old (6 digits):
-	expr_set_per( (char *)"x", 1, (_real)x );	// B-11: the full precision, without a string
+	
+	expr_set_per( (char *)"x", 1, (_real)x );	// the full precision, without a string
 	expr_set_per( (char *)"y", 1, (_real)y );
 	expr_set_per( (char *)"r", 1, (_real)r );
 	expr_set_per( (char *)"f", 1, (_real)f );
@@ -608,7 +607,7 @@ BOOL CTmcRTHNodeDiel::EpsFastNode( sEpsFastJob *pJob, int i, int j, _real *prY )
 	double x, y, x1, y1, rRxy, rFxy, rRxy1, rFxy1, d;
 	double *pX, *pY;
 	int k, k1, nXY;
-	int nSideFast;	// R-2: side neighbours of the node in the polygon
+	int nSideFast;	// side neighbours of the node in the polygon
 	BOOL bIn;
 
 	switch( pJob->nShape )
@@ -630,8 +629,7 @@ BOOL CTmcRTHNodeDiel::EpsFastNode( sEpsFastJob *pJob, int i, int j, _real *prY )
 			if( !( ( rRxy >= pJob->dRRmin )&&( rRxy <= pJob->dRRmax)&&
 				( rFxy >= pJob->dFImin )&&( rFxy <= pJob->dFImax )&&
 				pJob->pParam->IsnInRegion( pJob->pnXIdx[i] + pJob->pnYRow[j] ) ) ) return FALSE;
-			// R-2 (author 29.10): the same weight as in SetCirc - by the side neighbours (old: diagonal points,
-			// under #if 0 below).
+			// the same weight as in SetCirc - by the side neighbours.
 			for( k = 0, k1 = 0; k < 4; k++ )
 			{
 				x1 = x + g_dR2SideX[k]*d;
@@ -661,8 +659,7 @@ BOOL CTmcRTHNodeDiel::EpsFastNode( sEpsFastJob *pJob, int i, int j, _real *prY )
 				};
 			};
 			if( !bIn ) return FALSE;
-			// R-2 (author 29.10): the same weight as in SetPoly - by the side neighbours (old: diagonal points,
-			// under #if 0 below).
+			// the same weight as in SetPoly - by the side neighbours.
 			for( k = 0, nSideFast = 0; k < 4; k++ )
 			{
 				x1 = x + g_dR2SideX[k]*d;
@@ -789,7 +786,7 @@ BOOL CTmcRTHNodeDiel::SetStatEpsFast( CTmcRTH_BlockList * pcNextBlockList, CTmcR
 				i = (int)(dFImax/(2*3.141592653589) + 1);
 				dFImax += i*(2*3.141592653589);
 			};
-			// B-19: FImax up to 2*pi + 1e-12 is a full circle (full pi, the same constant as in the parser).
+			// FImax up to 2*pi + 1e-12 is a full circle (full pi, the same constant as in the parser).
 			// Old (the exact 2*pi became ~1e-12, an empty block or a ray):
 			//   if( dFImax > (2*3.141592653589) )
 			//   { i = (int)(dFImax/(2*3.141592653589)); dFImax -= i*(2*3.141592653589); };
@@ -929,7 +926,7 @@ BOOL CTmcRTHNodeDiel::SetStatEpsFast( CTmcRTH_BlockList * pcNextBlockList, CTmcR
 		if( m_pqEpsFileTicks != NULL ) *m_pqEpsFileTicks += TmcTimingNow() - qTm;	// TIMING
 		if( ( m_pnEpsWritten != NULL )&&( strlen(csFileNameEps) != 0 )&&( !cError.IsError() ) ) (*m_pnEpsWritten)++;	// TIMING
 		if( cError.IsError() ) return TRUE;
-		csExpr = csEpsExpr;					// EPSFAST2: SaveFileRect took "[name]" off the expression
+		csExpr = csEpsExpr;					// EPSFAST: SaveFileRect took "[name]" off the expression
 		sJob.nKind   = EpsFastExprKind( csExpr );
 		sJob.pszExpr = (LPCTSTR)csExpr;
 	};
@@ -980,7 +977,7 @@ BOOL CTmcRTHNodeDiel::SetStatEpsFast( CTmcRTH_BlockList * pcNextBlockList, CTmcR
 
 	unsigned nThreads = EpsFastThreads();
 	{
-		char *pszSmall = getenv( "TMC_EPS_SMALL" );	// EPSFAST2: nodes of a block below which one thread is used
+		char *pszSmall = getenv( "TMC_EPS_SMALL" );	// EPSFAST: nodes of a block below which one thread is used
 		double dSmall = ( pszSmall != NULL ) ? atof( pszSmall ) : (double)EPSFAST_SMALL;
 		if( ((double)nX)*((double)nY) < dSmall ) nThreads = 1;
 	};
@@ -997,7 +994,7 @@ BOOL CTmcRTHNodeDiel::SetStatEpsFast( CTmcRTH_BlockList * pcNextBlockList, CTmcR
 
 		for( n = 0; n < nThreads; n++ ) vThreads.push_back( std::thread( &CTmcRTHNodeDiel::EpsFastRun, this, &sJob ) );
 		for( n = 0; n < nThreads; n++ ) vHandles.push_back( (HANDLE)vThreads[n].native_handle() );
-		for( n = 0; n < nThreads; n++ ) SetThreadPriority( vHandles[n], THREAD_PRIORITY_BELOW_NORMAL );	// EPSFAST2: Windows stays responsive
+		for( n = 0; n < nThreads; n++ ) SetThreadPriority( vHandles[n], THREAD_PRIORITY_BELOW_NORMAL );	// EPSFAST: Windows stays responsive
 		while( WaitForMultipleObjects( nThreads, &vHandles[0], TRUE, 250 ) == WAIT_TIMEOUT )
 		{
 			csBuf.Format("n:%.0f", ((double)sJob.nRowsDone)*nX );
@@ -1222,7 +1219,7 @@ CTmcLibError &CTmcRTHNodeDiel::SetCirc( CTmcRTH_BlockList * pcNextBlockList, CTm
 		i = (int)(dFImax/(2*3.141592653589) + 1);
 		dFImax += i*(2*3.141592653589);
 	};
-	// B-19: FImax up to 2*pi + 1e-12 is a full circle (full pi, the same constant as in the parser).
+	// FImax up to 2*pi + 1e-12 is a full circle (full pi, the same constant as in the parser).
 	// Old (the exact 2*pi became ~1e-12, an empty block or a ray):
 	//   if( dFImax > (2*3.141592653589) )
 	//   { i = (int)(dFImax/(2*3.141592653589)); dFImax -= i*(2*3.141592653589); };
@@ -1351,9 +1348,8 @@ CTmcLibError &CTmcRTHNodeDiel::SetCirc( CTmcRTH_BlockList * pcNextBlockList, CTm
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x+pcNextBlockList->GetX0()), (_real)(y+pcNextBlockList->GetY0()) );
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(0.0);
-				// R-2 (author 29.10): weight by the side neighbours in the sector (old: 0.25 for each diagonal point
-				// (x +- Delta, y +- Delta) - the circle lost half a step of radius; the old code is below under #if 0).
-				/// Р-2: вес узла — по числу соседей по сторонам, попавших в сектор (TmcR2NodeWeight).
+				// weight by the side neighbours in the sector.
+				/// вес узла — по числу соседей по сторонам, попавших в сектор (TmcR2NodeWeight).
 				{
 					int kS, nSide;
 					for( kS = 0, nSide = 0; kS < 4; kS++ )
@@ -1537,9 +1533,8 @@ CTmcLibError &CTmcRTHNodeDiel::SetPoly( CTmcRTH_BlockList * pcNextBlockList, CTm
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x+pcNextBlockList->GetX0()), (_real)(y+pcNextBlockList->GetY0()) );
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(0.0);
-					// R-2 (author 29.10): weight by the side neighbours in the polygon (old: 0.25 for each diagonal
-					// point inside the polygon; the old code is below under #if 0).
-					/// Р-2: вес узла — по числу соседей по сторонам внутри многоугольника (TmcR2NodeWeight).
+					// weight by the side neighbours in the polygon.
+					/// вес узла — по числу соседей по сторонам внутри многоугольника (TmcR2NodeWeight).
 					{
 						int kS, nSide;
 						for( kS = 0, nSide = 0; kS < 4; kS++ )
@@ -2153,7 +2148,7 @@ void CTmcRTHNodeDiel::SetYForInput( CTmcRTH_IndanParam &cParam )
 	}
 	else
 	{
-		// Стенки порта — металл: профиль sin(pi*i/(N-1)), крайние узлы на стенках равны 0.
+		// Стенки порта — металл: профиль sin(pi*i/), крайние узлы на стенках равны 0.
 		for( i = 0, dUnormir = 0.0; i < nNumNode; i++ )
 		{
 			dUnormir += sin(i*PI___/(nNumNode-1))*sin(i*PI___/(nNumNode-1));
@@ -2194,8 +2189,8 @@ _real CTmcRTHNodeDiel::CalcEps( double x, double y, CTmcRTH_IndanParam &cParam )
 	y /=cParam.rLongUnit;
 	r = sqrt( x*x + y*y );
 	f = atan2__1( y, x)/cParam.rAngleUnit;
-	// B-11, old (6 digits):
-	expr_set_per( (char *)"x", 1, (_real)x );	// B-11: the full precision, without a string
+	
+	expr_set_per( (char *)"x", 1, (_real)x );	// the full precision, without a string
 	expr_set_per( (char *)"y", 1, (_real)y );
 	expr_set_per( (char *)"r", 1, (_real)r );
 	expr_set_per( (char *)"f", 1, (_real)f );
@@ -2256,7 +2251,7 @@ void CTmcRTHNodeDiel::ExciteInputs( CTmcLibError &cError1, double dWT, double dT
 	i = 0;
 	dBuf = (_ELEM_VAL_RTH)0.0;
 	
-	if( nNumNode < 3 )	// A-36: ne molchat
+	if( nNumNode < 3 )	// не молчать
 	{
 		CString csFew;
 		csFew.Format("Port block %d has %d nodes, need at least 3", nBlock, (int)nNumNode);
@@ -2280,7 +2275,7 @@ void CTmcRTHNodeDiel::ExciteInputs( CTmcLibError &cError1, double dWT, double dT
 		switch( nType )
 		{
 			case CTMCRTH_BLCKNTYPE_INPXLEFT: 
-				u2 = g_rZeroNeighbour;	// D-4 (old: u2 = pr1; - the node (0,0))
+				u2 = g_rZeroNeighbour;
 				u3 = pr1 + (pcNodeDielOne[i].nNodeGlobal + 1)*2+1;
 				u4 = pr1 + (pcNodeDielOne[i].nNodeGlobal + nX)*2+1;
 //
@@ -2291,7 +2286,7 @@ void CTmcRTHNodeDiel::ExciteInputs( CTmcLibError &cError1, double dWT, double dT
 				}
 				break;
 			case CTMCRTH_BLCKNTYPE_INPXRIGHT: 
-				u2 = g_rZeroNeighbour;	// D-4 (old: u2 = pr1; - the node (0,0))
+				u2 = g_rZeroNeighbour;
 				u3 = pr1 + (pcNodeDielOne[i].nNodeGlobal - 1)*2+1;
 				u4 = pr1 + (pcNodeDielOne[i].nNodeGlobal + nX)*2+1;
 //
@@ -2302,7 +2297,7 @@ void CTmcRTHNodeDiel::ExciteInputs( CTmcLibError &cError1, double dWT, double dT
 				};
 				break;
 			case CTMCRTH_BLCKNTYPE_INPYTOP:
-				u2 = g_rZeroNeighbour;	// D-4 (old: u2 = pr1; - the node (0,0))
+				u2 = g_rZeroNeighbour;
 				u3 = pr1 + (pcNodeDielOne[i].nNodeGlobal - nX)*2+1;
 				u4 = pr1 + (pcNodeDielOne[i].nNodeGlobal + 1)*2+1;
 //
@@ -2313,7 +2308,7 @@ void CTmcRTHNodeDiel::ExciteInputs( CTmcLibError &cError1, double dWT, double dT
 				};
 				break;
 			case CTMCRTH_BLCKNTYPE_INPYBOT:
-				u2 = g_rZeroNeighbour;	// D-4 (old: u2 = pr1; - the node (0,0))
+				u2 = g_rZeroNeighbour;
 				u3 = pr1 + (pcNodeDielOne[i].nNodeGlobal + nX)*2+1;
 				u4 = pr1 + (pcNodeDielOne[i].nNodeGlobal + 1)*2+1;
 //
@@ -2392,7 +2387,7 @@ void CTmcRTHNodeDiel::ExciteInputs( CTmcLibError &cError1, double dWT, double dT
 			case CTMCRTH_BLCKNTYPE_INPXLEFT: 
 				u2 = pr1 + (pcNodeDielOne[i].nNodeGlobal - nX)*2+1;
 				u3 = pr1 + (pcNodeDielOne[i].nNodeGlobal + 1)*2+1;
-				u4 = g_rZeroNeighbour;	// D-4 (old: u4 = pr1; - the node (0,0))
+				u4 = g_rZeroNeighbour;
 //
 				if( cParam.CalcX(pcNodeDielOne[i].nNodeGlobal) > ( cParam.rXmin + 0.99999*cParam.dGetDelta() ) )
 				{
@@ -2403,7 +2398,7 @@ void CTmcRTHNodeDiel::ExciteInputs( CTmcLibError &cError1, double dWT, double dT
 			case CTMCRTH_BLCKNTYPE_INPXRIGHT: 
 				u2 = pr1 + (pcNodeDielOne[i].nNodeGlobal - nX)*2+1;
 				u3 = pr1 + (pcNodeDielOne[i].nNodeGlobal - 1)*2+1;
-				u4 = g_rZeroNeighbour;	// D-4 (old: u4 = pr1; - the node (0,0))
+				u4 = g_rZeroNeighbour;
 //
 				if( cParam.CalcX(pcNodeDielOne[i].nNodeGlobal) < ( cParam.rXmax - 0.99999*cParam.dGetDelta() ) )
 				{
@@ -2414,7 +2409,7 @@ void CTmcRTHNodeDiel::ExciteInputs( CTmcLibError &cError1, double dWT, double dT
 			case CTMCRTH_BLCKNTYPE_INPYTOP:
 				u2 = pr1 + (pcNodeDielOne[i].nNodeGlobal - 1)*2+1;
 				u3 = pr1 + (pcNodeDielOne[i].nNodeGlobal - nX)*2+1;
-				u4 = g_rZeroNeighbour;	// D-4 (old: u4 = pr1; - the node (0,0))
+				u4 = g_rZeroNeighbour;
 //
 				if( cParam.CalcY(pcNodeDielOne[i].nNodeGlobal) < ( cParam.rYmax - 0.99999*cParam.dGetDelta() ) )
 				{
@@ -2425,7 +2420,7 @@ void CTmcRTHNodeDiel::ExciteInputs( CTmcLibError &cError1, double dWT, double dT
 			case CTMCRTH_BLCKNTYPE_INPYBOT:
 				u2 = pr1 + (pcNodeDielOne[i].nNodeGlobal - 1)*2+1;
 				u3 = pr1 + (pcNodeDielOne[i].nNodeGlobal + nX)*2+1;
-				u4 = g_rZeroNeighbour;	// D-4 (old: u4 = pr1; - the node (0,0))
+				u4 = g_rZeroNeighbour;
 //
 				if( cParam.CalcY(pcNodeDielOne[i].nNodeGlobal) > ( cParam.rYmin + 0.99999*cParam.dGetDelta() ) )
 				{
@@ -2560,7 +2555,7 @@ void CTmcRTHNodeDiel::ExciteInputs1( CTmcLibError &cError1, double dWT, double d
 	i = 0;
 	dBuf = (_ELEM_VAL_RTH)0.0;
 	
-	if( nNumNode < 3 )	// A-36: ne molchat
+	if( nNumNode < 3 )	// не молчать
 	{
 		CString csFew;
 		csFew.Format("Port block %d has %d nodes, need at least 3", nBlock, (int)nNumNode);
@@ -2580,7 +2575,7 @@ void CTmcRTHNodeDiel::ExciteInputs1( CTmcLibError &cError1, double dWT, double d
 		switch( nType )
 		{
 			case CTMCRTH_BLCKNTYPE_INPXLEFT: 
-				u2 = g_rZeroNeighbour;	// D-4 (old: u2 = pr1; - the node (0,0))
+				u2 = g_rZeroNeighbour;
 				u3 = pr1 + (pcNodeDielOne[i].nNodeGlobal + 1)*2;
 				u4 = pr1 + (pcNodeDielOne[i].nNodeGlobal + nX)*2;
 //
@@ -2591,7 +2586,7 @@ void CTmcRTHNodeDiel::ExciteInputs1( CTmcLibError &cError1, double dWT, double d
 				};
 				break;
 			case CTMCRTH_BLCKNTYPE_INPXRIGHT: 
-				u2 = g_rZeroNeighbour;	// D-4 (old: u2 = pr1; - the node (0,0))
+				u2 = g_rZeroNeighbour;
 				u3 = pr1 + (pcNodeDielOne[i].nNodeGlobal - 1)*2;
 				u4 = pr1 + (pcNodeDielOne[i].nNodeGlobal + nX)*2;
 //
@@ -2602,7 +2597,7 @@ void CTmcRTHNodeDiel::ExciteInputs1( CTmcLibError &cError1, double dWT, double d
 				};
 				break;
 			case CTMCRTH_BLCKNTYPE_INPYTOP:
-				u2 = g_rZeroNeighbour;	// D-4 (old: u2 = pr1; - the node (0,0))
+				u2 = g_rZeroNeighbour;
 				u3 = pr1 + (pcNodeDielOne[i].nNodeGlobal - nX)*2;
 				u4 = pr1 + (pcNodeDielOne[i].nNodeGlobal + 1)*2;
 //
@@ -2613,7 +2608,7 @@ void CTmcRTHNodeDiel::ExciteInputs1( CTmcLibError &cError1, double dWT, double d
 				};
 				break;
 			case CTMCRTH_BLCKNTYPE_INPYBOT:
-				u2 = g_rZeroNeighbour;	// D-4 (old: u2 = pr1; - the node (0,0))
+				u2 = g_rZeroNeighbour;
 				u3 = pr1 + (pcNodeDielOne[i].nNodeGlobal + nX)*2;
 				u4 = pr1 + (pcNodeDielOne[i].nNodeGlobal + 1)*2;
 //
@@ -2687,7 +2682,7 @@ void CTmcRTHNodeDiel::ExciteInputs1( CTmcLibError &cError1, double dWT, double d
 			case CTMCRTH_BLCKNTYPE_INPXLEFT: 
 				u2 = pr1 + (pcNodeDielOne[i].nNodeGlobal - nX)*2;
 				u3 = pr1 + (pcNodeDielOne[i].nNodeGlobal + 1)*2;
-				u4 = g_rZeroNeighbour;	// D-4 (old: u4 = pr1; - the node (0,0))
+				u4 = g_rZeroNeighbour;
 //
 				if( cParam.CalcX(pcNodeDielOne[i].nNodeGlobal) > ( cParam.rXmin + 0.99999*cParam.dGetDelta() ) )
 				{
@@ -2698,7 +2693,7 @@ void CTmcRTHNodeDiel::ExciteInputs1( CTmcLibError &cError1, double dWT, double d
 			case CTMCRTH_BLCKNTYPE_INPXRIGHT: 
 				u2 = pr1 + (pcNodeDielOne[i].nNodeGlobal - nX)*2;
 				u3 = pr1 + (pcNodeDielOne[i].nNodeGlobal - 1)*2;
-				u4 = g_rZeroNeighbour;	// D-4 (old: u4 = pr1; - the node (0,0))
+				u4 = g_rZeroNeighbour;
 //
 				if( cParam.CalcX(pcNodeDielOne[i].nNodeGlobal) < ( cParam.rXmax - 0.99999*cParam.dGetDelta() ) )
 				{
@@ -2709,7 +2704,7 @@ void CTmcRTHNodeDiel::ExciteInputs1( CTmcLibError &cError1, double dWT, double d
 			case CTMCRTH_BLCKNTYPE_INPYTOP:
 				u2 = pr1 + (pcNodeDielOne[i].nNodeGlobal - 1)*2;
 				u3 = pr1 + (pcNodeDielOne[i].nNodeGlobal - nX)*2;
-				u4 = g_rZeroNeighbour;	// D-4 (old: u4 = pr1; - the node (0,0))
+				u4 = g_rZeroNeighbour;
 //
 				if( cParam.CalcY(pcNodeDielOne[i].nNodeGlobal) < ( cParam.rYmax - 0.99999*cParam.dGetDelta() ) )
 				{
@@ -2720,7 +2715,7 @@ void CTmcRTHNodeDiel::ExciteInputs1( CTmcLibError &cError1, double dWT, double d
 			case CTMCRTH_BLCKNTYPE_INPYBOT:
 				u2 = pr1 + (pcNodeDielOne[i].nNodeGlobal - 1)*2;
 				u3 = pr1 + (pcNodeDielOne[i].nNodeGlobal + nX)*2;
-				u4 = g_rZeroNeighbour;	// D-4 (old: u4 = pr1; - the node (0,0))
+				u4 = g_rZeroNeighbour;
 //
 				if( cParam.CalcY(pcNodeDielOne[i].nNodeGlobal) > ( cParam.rYmin + 0.99999*cParam.dGetDelta() ) )
 				{
@@ -2819,11 +2814,11 @@ void CTmcRTHNodeDiel::OutputUpUo( double dUp, double dUo, CTmcLibError &cError1)
 	__int64 qTm = TmcTimingNow();	// TIMING
 
 	BOOL bHeld = TRUE;
-	if( ( fp = TmcOutTGet( csBlock ) ) == NULL )	// T-5: the .t of the step is kept open by the kernel
+	if( ( fp = TmcOutTGet( csBlock ) ) == NULL )	// the .t of the step is kept open by the kernel
 	{
 		int nErr = 0;
 		bHeld = FALSE;
-		if( ( fp = TmcFopenWait( csBlock, "a", FALSE, &nErr ) ) == NULL )	// T-9: 20 s by the clock
+		if( ( fp = TmcFopenWait( csBlock, "a", FALSE, &nErr ) ) == NULL )	// 20 s by the clock
 		{
 			cError1.PutErrorMessage( TmcOpenFailText( csBlock, nErr ) );
 			return;
@@ -2893,7 +2888,7 @@ double CTmcRTHNodeDiel::SetInputAdmitance( double dFreq, double dDelta )
 //	dY1 = sqrt( 2.*(1. - ( C0___/(dFreq*2.*dWidthWaveg) )*( C0___/(dFreq*2.*dWidthWaveg) ) ) );
 
 	dA_111 = sqrt(2.)*PI___*dDelta*dFreq/C0___;
-	double dArgCutoff = (2+fabs(dYInput)/2.)*cos(dA_111) - dYInput/2. - cos(PI___/(dWidthWaveg/dDelta));	// A-7
+	double dArgCutoff = (2+fabs(dYInput)/2.)*cos(dA_111) - dYInput/2. - cos(PI___/(dWidthWaveg/dDelta));
 	if( !( dArgCutoff >= -1. && dArgCutoff <= 1. ) )
 	{
 		CString csCutoff;
@@ -2920,7 +2915,7 @@ double CTmcRTHNodeDiel::SetAbsorberAdmitance( double dFreq, double dDelta )
 }
 
 
-// R-1 (author 29.10): the absorber load by the medium of its nodes, (7.54) (old: always the vacuum, dYInput = 0)
+// the absorber load by the medium of its nodes, (7.54)
 CTmcLibError &CTmcRTHNodeDiel::CheckNodeTypes( int nX, TmcIdx nNodes )
 {
 	if( cError.IsError() ) return cError;
@@ -2961,7 +2956,7 @@ CTmcLibError &CTmcRTHNodeDiel::SetAbsorberLoadByMedium( CTmcRTH_IndanParam &cPar
 	for( i = 0; i < nNumNode; i++ )
 	{
 		n = pcNodeDielOne[i].nNodeGlobal;
-		if( ( n < 0 )||( n >= nNodes ) ) continue;	// B-16: dropped nodes
+		if( ( n < 0 )||( n >= nNodes ) ) continue;	// dropped nodes
 		y = prYNode[ n*nStride + nSlot ];
 		if( y == 0.0 ) continue;				// vacuum: the load is the same as before
 		dArg = (2+fabs(y)/2.)*cos(dA_111) - 1. - y/2.;
@@ -3163,8 +3158,8 @@ void CTmcRTHNodeDiel::RunBlockNode( _ELEM_VAL_RTH *prUNode1, _real *prYNode, int
 					y5 = prYNode[ 2*pcNodeDielOne[i].nNodeGlobal ];
 //{		CString csBuf1;
 					prU = prUNode1 + (2*pcNodeDielOne[i].nNodeGlobal);
-					/// З-12 (автор 29.10): веса линий, доли шлейфа и нагрузки угловых узлов — по правилу ассемблирования
-					/// общей схемы из схем элементарных объёмов (то же правило, что веса узлов в Р-2).
+					/// веса линий, доли шлейфа и нагрузки угловых узлов — по правилу ассемблирования
+					/// общей схемы из схем элементарных объёмов (то же правило, что у весов узлов).
 					// Схема узла с нагрузкой y и долей шлейфа y5 по коду соседства: ребро (y5*0,5, нагрузка y),
 					// внешний угол (y5*0,75, y/2), внутренний угол 1111_k (y5*0,25, 1,5*y); 0000 и 1111 — 0;
 					// коды с одним соседом или только с двумя противоположными — ошибка «Bad Absorber».
@@ -3601,14 +3596,14 @@ CTmcLibError & CTmcRTHNodeDiel::SetPolyMetal(CTmcRTH_BlockList *pcNextBlockList,
 					x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(0.0);
 				};
 					x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(0.0);
 					ii++;
@@ -3618,7 +3613,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetPolyMetal(CTmcRTH_BlockList *pcNextBlockList,
 					x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(0.0);
 				};
@@ -3632,14 +3627,14 @@ CTmcLibError & CTmcRTHNodeDiel::SetPolyMetal(CTmcRTH_BlockList *pcNextBlockList,
 					x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(0.0);
 				};
 					x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(0.0);
 					ii++;
@@ -3649,7 +3644,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetPolyMetal(CTmcRTH_BlockList *pcNextBlockList,
 					x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(0.0);
 				};
@@ -3729,14 +3724,14 @@ CTmcLibError & CTmcRTHNodeDiel::SetPolyMetal(CTmcRTH_BlockList *pcNextBlockList,
 					x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(0.0);
 				};
 					x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(0.0);
 					ii++;
@@ -3746,7 +3741,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetPolyMetal(CTmcRTH_BlockList *pcNextBlockList,
 					x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(0.0);
 				};
@@ -3760,14 +3755,14 @@ CTmcLibError & CTmcRTHNodeDiel::SetPolyMetal(CTmcRTH_BlockList *pcNextBlockList,
 					x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(0.0);
 				};
 					x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(0.0);
 					ii++;
@@ -3777,13 +3772,13 @@ CTmcLibError & CTmcRTHNodeDiel::SetPolyMetal(CTmcRTH_BlockList *pcNextBlockList,
 					x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(0.0);
 				};
 		};
 */
-	{	// B-16: the nodes of the parts outside the region (marked -1) are dropped
+	{	// the nodes of the parts outside the region (marked -1) are dropped
 		TmcIdx a, b;
 		for( a = 0, b = 0; a < nNumNode; a++ )	// after DeleteDublicateData nNumNode is the number of nodes
 		{
@@ -4005,62 +4000,62 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMetal(CTmcRTH_BlockList *pcNextBlockList,
 
 	if( nY < nX )
 	{
-		for( i = 0, j = 0; (i < nY)&&(j < nX) ; i++ )	// B-4 (old: njj = nX/(nY+1)+1 - the staircase stopped halfway)
+		for( i = 0, j = 0; (i < nY)&&(j < nX) ; i++ )
 		{
-			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++, ii++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++, ii++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(0.0);
 			};
 			x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 			y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-			if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(0.0);
 			ii++;
 			};
-			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++, ii++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++, ii++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(0.0);
 			};
 	}
 	else
 	{
-		for( i = 0, j = 0; (i < nX)&&(j < nY) ; i++ )	// B-4 (old: njj = nY/(nX+1)+1)
+		for( i = 0, j = 0; (i < nX)&&(j < nY) ; i++ )
 		{
-			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++, ii++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++, ii++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(0.0);
 			};
 				x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(0.0);
 				ii++;
 		};
-			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++, ii++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++, ii++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(0.0);
 			};
@@ -4135,62 +4130,62 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMetal(CTmcRTH_BlockList *pcNextBlockList,
 
 	if( nY < nX )
 	{
-		for( i = 0, j = 0; (i < nY)&&(j < nX) ; i++ )	// B-4 (old: njj = nX/(nY+1)+1 - the staircase stopped halfway)
+		for( i = 0, j = 0; (i < nY)&&(j < nX) ; i++ )
 		{
-			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++, ii++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++, ii++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(0.0);
 			};
 			x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 			y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-			if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(0.0);
 			ii++;
 			};
-			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++, ii++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++, ii++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(0.0);
 			};
 	}
 	else
 	{
-		for( i = 0, j = 0; (i < nX)&&(j < nY) ; i++ )	// B-4 (old: njj = nY/(nX+1)+1)
+		for( i = 0, j = 0; (i < nX)&&(j < nY) ; i++ )
 		{
-			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++, ii++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++, ii++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(0.0);
 			};
 				x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(0.0);
 				ii++;
 		};
-			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++, ii++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++, ii++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(0.0);
 			};
@@ -4203,7 +4198,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMetal(CTmcRTH_BlockList *pcNextBlockList,
 		x = pcNextBlockList->GetXmin()*cos(r) + pcNextBlockList->GetX0();
 		y = pcNextBlockList->GetXmin()*sin(r) + pcNextBlockList->GetY0();
 		pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-		if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+		if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 		pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 		pcNodeDielOne[ii].rY = (_real)(0.0);
 	};
@@ -4215,12 +4210,12 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMetal(CTmcRTH_BlockList *pcNextBlockList,
 		x = pcNextBlockList->GetXmax()*cos(r) + pcNextBlockList->GetX0();
 		y = pcNextBlockList->GetXmax()*sin(r) + pcNextBlockList->GetY0();
 		pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-		if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+		if( TmcB16Out( cParam, x, y ) ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 		pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 		pcNodeDielOne[ii].rY = (_real)(0.0);
 	};
 
-	{	// B-16: the nodes of the parts outside the region (marked -1) are dropped
+	{	// the nodes of the parts outside the region (marked -1) are dropped
 		TmcIdx a, b;
 		for( a = 0, b = 0; a < nNumNode; a++ )	// after DeleteDublicateData nNumNode is the number of nodes
 		{
@@ -4263,7 +4258,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetRectAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 
 	dXmax = pcNextBlockList->GetXmax() + pcNextBlockList->GetX0();
 	if( dXmax >= (cParam.rXmax - 2*cParam.rDelta) ) dXmax = cParam.rXmax - 2*cParam.rDelta;
-	// B-10 (26.10.2026): +0.5 - the ring of the absorber is closed (the border on a node keeps its node).
+	// +0.5 - the ring of the absorber is closed (the border on a node keeps its node).
 	// Was: r = ... - 0.5; then - 0.499999 (the same index for a border on a node - two corners without a node).
 	// To return the old variant: r = (dXmax - cParam.rXmin)/cParam.rDelta - 0.5;
 	r = (dXmax - cParam.rXmin)/cParam.rDelta + 0.5;
@@ -4290,7 +4285,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetRectAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 
 	dYmax = pcNextBlockList->GetYmax() + pcNextBlockList->GetY0();
 	if( dYmax >= (cParam.rYmax - 2*cParam.rDelta) ) dYmax = cParam.rYmax - 2*cParam.rDelta;
-	// B-10 (26.10.2026): +0.5 (was - 0.5, then - 0.499999; to return: r = (dYmax - cParam.rYmin)/cParam.rDelta - 0.5;)
+	// +0.5
 	r = (dYmax - cParam.rYmin)/cParam.rDelta + 0.5;
 	if( fabs(r) >= INT_MAX ) 
 	{
@@ -4517,7 +4512,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetRectMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	
 	dYmin = pcNextBlockList->GetYmin() + pcNextBlockList->GetY0();
 	if( dYmin < (cParam.rYmin + cParam.rDelta) ) dYmin = cParam.rYmin + cParam.rDelta;
-	/// З-4 (автор 29.10): нижняя граница округляется вниз (-0,5), к верхней добавляется шаг — края сдвигаются в
+	/// нижняя граница округляется вниз (-0,5), к верхней добавляется шаг — края сдвигаются в
 	/// противоположные стороны, и область стенки получается симметричной. Так и задумано, не ошибка.
 	r = (dYmin - cParam.rYmin)/cParam.rDelta - 0.5;
 	if( fabs(r) >= INT_MAX ) 
@@ -4750,11 +4745,11 @@ CTmcLibError & CTmcRTHNodeDiel::SetPolyAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 	int j, k, nX, nY, n_x, n_y;
 	TmcIdx i, ii;	// BIGBLOCK3
 	double r, x, y, x1, y1, dYAdmit;
-	BOOL bB16Out = FALSE;	// B-16
+	BOOL bB16Out = FALSE;
 //	CString csBuf1;
 	dYAdmit = SetAbsorberAdmitance( cParam.rFreq, cParam.rDelta );
-	n_x = cParam.CalcnX();	// B-2 (old: (int)((cParam.rXmax - cParam.rXmin)/cParam.rDelta + 1 ))
-	n_y = cParam.CalcnY();	// B-2 (old: (int)((cParam.rYmax - cParam.rYmin)/cParam.rDelta + 1 ))
+	n_x = cParam.CalcnX();
+	n_y = cParam.CalcnY();
 
 	if( ( pX = pcNextBlockList->GetpX() ) == NULL )
 	{				
@@ -4924,37 +4919,37 @@ CTmcLibError & CTmcRTHNodeDiel::SetPolyAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 
 		if( nY < nX )
 		{
-			for( i = 0, j = 0; (i < nY)&&(j < nX) ; i++ )	// B-4 (old: njj = nX/(nY+1)+1 - the staircase stopped halfway)
+			for( i = 0, j = 0; (i < nY)&&(j < nX) ; i++ )
 			{
-				for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )	// B-4 (old: jj < njj)
+				for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )
 				{
 					x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
-					bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+					bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 					if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 					if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 					if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 					if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -4962,66 +4957,66 @@ CTmcLibError & CTmcRTHNodeDiel::SetPolyAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 				};
 					x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
-					bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+					bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 					if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 					if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 					if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 					if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 
 			};
-				for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )	// B-4 (old: jj < njj)
+				for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )
 				{
 					x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
-					bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+					bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 					if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 					if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 					if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 					if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -5031,37 +5026,37 @@ CTmcLibError & CTmcRTHNodeDiel::SetPolyAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 		}
 		else
 		{
-			for( i = 0, j = 0; (i < nX)&&(j < nY) ; i++ )	// B-4 (old: njj = nY/(nX+1)+1)
+			for( i = 0, j = 0; (i < nX)&&(j < nY) ; i++ )
 			{
-				for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )	// B-4 (old: jj < njj)
+				for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )
 				{
 					x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
-					bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+					bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 					if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 					if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 					if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 					if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -5070,66 +5065,66 @@ CTmcLibError & CTmcRTHNodeDiel::SetPolyAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 				};
 					x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
-					bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+					bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 					if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 					if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 					if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 					if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 
 			};
-				for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )	// B-4 (old: jj < njj)
+				for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )
 				{
 					x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
-					bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+					bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 					if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 					if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 					if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 					if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -5162,7 +5157,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetPolyAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 	};
 
 	DeleteDublicateData();
-	{	// B-16: the nodes of the parts outside the region (marked -1) are dropped
+	{	// the nodes of the parts outside the region (marked -1) are dropped
 		TmcIdx a, b;
 		for( a = 0, b = 0; a < nNumNode; a++ )	// after DeleteDublicateData nNumNode is the number of nodes
 		{
@@ -5183,7 +5178,7 @@ void CTmcRTHNodeDiel::SetAbsorberNodeType( CTmcRTH_IndanParam &cParam )
 	int nx, nn;
 	TmcIdx n;	// INT64
 
-	nx = cParam.CalcnX();	// B-2 (old: (int)((cParam.rXmax - cParam.rXmin)/cParam.rDelta + 1 ))
+	nx = cParam.CalcnX();
 
 	// Перебор всех пар узлов блока: O(N^2).
 	for( i = 0; i < nNumNode; i++ ) 
@@ -5385,16 +5380,16 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 	int j, k1, k2, nX, nY, n_x, n_y;
 	TmcIdx i, ii;	// BIGBLOCK3
 	double r, x, y, x1, y1, df, dYAdmit;
-	BOOL bB16Out = FALSE;	// B-16
+	BOOL bB16Out = FALSE;
 
 	dYAdmit = SetAbsorberAdmitance( cParam.rFreq, cParam.rDelta );
-	n_x = cParam.CalcnX();	// B-2 (old: (int)((cParam.rXmax - cParam.rXmin)/cParam.rDelta + 1 ))
-	n_y = cParam.CalcnY();	// B-2 (old: (int)((cParam.rYmax - cParam.rYmin)/cParam.rDelta + 1 ))
+	n_x = cParam.CalcnX();
+	n_y = cParam.CalcnY();
 
 							// calculated nNumNode
 	nNumNode = 0;
 	r = pcNextBlockList->GetXmin()*cos( pcNextBlockList->GetYmin() ) + pcNextBlockList->GetX0();
-	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -5405,7 +5400,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 	nX1 = (int)(r);
 
 	r = pcNextBlockList->GetXmin()*sin( pcNextBlockList->GetYmin() ) + pcNextBlockList->GetY0();
-	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -5416,7 +5411,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 	nY1 = (int)(r);
 
 	r = pcNextBlockList->GetXmax()*cos( pcNextBlockList->GetYmin() ) + pcNextBlockList->GetX0();
-	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -5427,7 +5422,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 	nX2 = (int)(r);	
 	
 	r = pcNextBlockList->GetXmax()*sin( pcNextBlockList->GetYmin() ) + pcNextBlockList->GetY0();
-	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -5440,7 +5435,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 	nNumNode += abs( nY1 - nY2 ) + abs( nX1 - nX2 );
 	
 	r = pcNextBlockList->GetXmin()*cos( pcNextBlockList->GetYmax() ) + pcNextBlockList->GetX0();
-	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -5451,7 +5446,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 	nX1 = (int)(r);
 
 	r = pcNextBlockList->GetXmin()*sin( pcNextBlockList->GetYmax() ) + pcNextBlockList->GetY0();
-	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -5462,7 +5457,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 	nY1 = (int)(r);
 
 	r = pcNextBlockList->GetXmax()*cos( pcNextBlockList->GetYmax() ) + pcNextBlockList->GetX0();
-	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -5473,7 +5468,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 	nX2 = (int)(r);	
 	
 	r = pcNextBlockList->GetXmax()*sin( pcNextBlockList->GetYmax() ) + pcNextBlockList->GetY0();
-	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -5525,7 +5520,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 							// set Node
 	ii = 0;
 	r = pcNextBlockList->GetXmin()*cos( pcNextBlockList->GetYmin() ) + pcNextBlockList->GetX0();
-	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -5536,7 +5531,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 	nX1 = (int)(r);
 
 	r = pcNextBlockList->GetXmin()*sin( pcNextBlockList->GetYmin() ) + pcNextBlockList->GetY0();
-	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -5547,7 +5542,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 	nY1 = (int)(r);
 
 	r = pcNextBlockList->GetXmax()*cos( pcNextBlockList->GetYmin() ) + pcNextBlockList->GetX0();
-	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -5558,7 +5553,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 	nX2 = (int)(r);	
 	
 	r = pcNextBlockList->GetXmax()*sin( pcNextBlockList->GetYmin() ) + pcNextBlockList->GetY0();
-	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -5592,37 +5587,37 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 
 	if( nY < nX )
 	{
-		for( i = 0, j = 0; (i < nY)&&(j < nX) ; i++ )	// B-4 (old: njj = nX/(nY+1)+1 - the staircase stopped halfway)
+		for( i = 0, j = 0; (i < nY)&&(j < nX) ; i++ )
 		{
-			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
-				bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+				bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 				if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 				if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 				if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 				if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -5630,65 +5625,65 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 			};
 			x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 			y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
-			bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+			bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 			if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 			if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 			if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 			if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			};
-			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
-				bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+				bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 				if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 				if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 				if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 				if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -5697,37 +5692,37 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 	}
 	else
 	{
-		for( i = 0, j = 0; (i < nX)&&(j < nY) ; i++ )	// B-4 (old: njj = nY/(nX+1)+1)
+		for( i = 0, j = 0; (i < nX)&&(j < nY) ; i++ )
 		{
-			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
-				bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+				bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 				if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 				if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 				if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 				if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -5735,65 +5730,65 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 			};
 			x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 			y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
-			bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+			bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 			if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 			if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 			if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 			if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 		};
-			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
-				bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+				bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 				if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 				if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 				if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 				if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -5803,7 +5798,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 
 
 	r = pcNextBlockList->GetXmin()*cos( pcNextBlockList->GetYmax() ) + pcNextBlockList->GetX0();
-	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -5814,7 +5809,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 	nX1 = (int)(r);
 
 	r = pcNextBlockList->GetXmin()*sin( pcNextBlockList->GetYmax() ) + pcNextBlockList->GetY0();
-	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -5825,7 +5820,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 	nY1 = (int)(r);
 
 	r = pcNextBlockList->GetXmax()*cos( pcNextBlockList->GetYmax() ) + pcNextBlockList->GetX0();
-	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -5836,7 +5831,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 	nX2 = (int)(r);	
 	
 	r = pcNextBlockList->GetXmax()*sin( pcNextBlockList->GetYmax() ) + pcNextBlockList->GetY0();
-	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -5870,37 +5865,37 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 
 	if( nY < nX )
 	{
-		for( i = 0, j = 0; (i < nY)&&(j < nX) ; i++ )	// B-4 (old: njj = nX/(nY+1)+1 - the staircase stopped halfway)
+		for( i = 0, j = 0; (i < nY)&&(j < nX) ; i++ )
 		{
-			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
-				bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+				bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 				if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 				if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 				if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 				if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -5908,65 +5903,65 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 			};
 			x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 			y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
-			bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+			bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 			if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 			if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 			if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 			if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			};
-			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
-				bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+				bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 				if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 				if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 				if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 				if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -5975,37 +5970,37 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 	}
 	else
 	{
-		for( i = 0, j = 0; (i < nX)&&(j < nY) ; i++ )	// B-4 (old: njj = nY/(nX+1)+1)
+		for( i = 0, j = 0; (i < nX)&&(j < nY) ; i++ )
 		{
-			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
-				bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+				bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 				if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 				if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 				if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 				if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -6013,65 +6008,65 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 			};
 			x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 			y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
-			bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+			bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 			if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 			if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 			if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 			if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 		};
-			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
-				bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+				bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 				if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 				if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 				if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 				if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -6085,31 +6080,31 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 	{
 		x = pcNextBlockList->GetXmin()*cos(r) + pcNextBlockList->GetX0();
 		y = pcNextBlockList->GetXmin()*sin(r) + pcNextBlockList->GetY0();
-		bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+		bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 		if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 		if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 		if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 		if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 		pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 		pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 		pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 		pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 		ii++;
 		pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 		pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 		pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 		pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 		ii++;
 		pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 		pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 		pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 		pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 		ii++;
 		pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 		pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 		pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 		pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -6123,31 +6118,31 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 	{
 		x = pcNextBlockList->GetXmax()*cos(r) + pcNextBlockList->GetX0();
 		y = pcNextBlockList->GetXmax()*sin(r) + pcNextBlockList->GetY0();
-		bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+		bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 		if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 		if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 		if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 		if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 		pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 		pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 		pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 		pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 		ii++;
 		pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 		pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 		pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 		pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 		ii++;
 		pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 		pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 		pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 		pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 		ii++;
 		pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 		pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 		pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 		pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -6156,7 +6151,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircAbsorber(CTmcRTH_BlockList *pcNextBlockLi
 
 //		CString csBuf1;
 	DeleteDublicateData();
-	{	// B-16: the nodes of the parts outside the region (marked -1) are dropped
+	{	// the nodes of the parts outside the region (marked -1) are dropped
 		TmcIdx a, b;
 		for( a = 0, b = 0; a < nNumNode; a++ )	// after DeleteDublicateData nNumNode is the number of nodes
 		{
@@ -6189,16 +6184,16 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	int j, k1, k2, nX, nY, n_x, n_y;
 	TmcIdx i, ii;	// BIGBLOCK3
 	double r, x, y, x1, y1, df, dYAdmit;
-	BOOL bB16Out = FALSE;	// B-16
+	BOOL bB16Out = FALSE;
 
 	dYAdmit = 0.0;
-	n_x = cParam.CalcnX();	// B-2 (old: (int)((cParam.rXmax - cParam.rXmin)/cParam.rDelta + 1 ))
-	n_y = cParam.CalcnY();	// B-2 (old: (int)((cParam.rYmax - cParam.rYmin)/cParam.rDelta + 1 ))
+	n_x = cParam.CalcnX();
+	n_y = cParam.CalcnY();
 
 							// calculated nNumNode
 	nNumNode = 0;
 	r = pcNextBlockList->GetXmin()*cos( pcNextBlockList->GetYmin() ) + pcNextBlockList->GetX0();
-	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -6209,7 +6204,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	nX1 = (int)(r);
 
 	r = pcNextBlockList->GetXmin()*sin( pcNextBlockList->GetYmin() ) + pcNextBlockList->GetY0();
-	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -6220,7 +6215,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	nY1 = (int)(r);
 
 	r = pcNextBlockList->GetXmax()*cos( pcNextBlockList->GetYmin() ) + pcNextBlockList->GetX0();
-	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -6231,7 +6226,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	nX2 = (int)(r);	
 	
 	r = pcNextBlockList->GetXmax()*sin( pcNextBlockList->GetYmin() ) + pcNextBlockList->GetY0();
-	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -6244,7 +6239,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	nNumNode += abs( nY1 - nY2 ) + abs( nX1 - nX2 );
 	
 	r = pcNextBlockList->GetXmin()*cos( pcNextBlockList->GetYmax() ) + pcNextBlockList->GetX0();
-	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -6255,7 +6250,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	nX1 = (int)(r);
 
 	r = pcNextBlockList->GetXmin()*sin( pcNextBlockList->GetYmax() ) + pcNextBlockList->GetY0();
-	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -6266,7 +6261,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	nY1 = (int)(r);
 
 	r = pcNextBlockList->GetXmax()*cos( pcNextBlockList->GetYmax() ) + pcNextBlockList->GetX0();
-	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -6277,7 +6272,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	nX2 = (int)(r);	
 	
 	r = pcNextBlockList->GetXmax()*sin( pcNextBlockList->GetYmax() ) + pcNextBlockList->GetY0();
-	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -6329,7 +6324,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 							// set Node
 	ii = 0;
 	r = pcNextBlockList->GetXmin()*cos( pcNextBlockList->GetYmin() ) + pcNextBlockList->GetX0();
-	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -6340,7 +6335,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	nX1 = (int)(r);
 
 	r = pcNextBlockList->GetXmin()*sin( pcNextBlockList->GetYmin() ) + pcNextBlockList->GetY0();
-	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -6351,7 +6346,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	nY1 = (int)(r);
 
 	r = pcNextBlockList->GetXmax()*cos( pcNextBlockList->GetYmin() ) + pcNextBlockList->GetX0();
-	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -6362,7 +6357,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	nX2 = (int)(r);	
 	
 	r = pcNextBlockList->GetXmax()*sin( pcNextBlockList->GetYmin() ) + pcNextBlockList->GetY0();
-	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -6396,37 +6391,37 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 
 	if( nY < nX )
 	{
-		for( i = 0, j = 0; (i < nY)&&(j < nX) ; i++ )	// B-4 (old: njj = nX/(nY+1)+1 - the staircase stopped halfway)
+		for( i = 0, j = 0; (i < nY)&&(j < nX) ; i++ )
 		{
-			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
-				bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+				bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 				if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 				if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 				if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 				if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -6434,65 +6429,65 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 			};
 			x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 			y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
-			bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+			bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 			if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 			if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 			if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 			if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			};
-			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
-				bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+				bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 				if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 				if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 				if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 				if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -6501,37 +6496,37 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	}
 	else
 	{
-		for( i = 0, j = 0; (i < nX)&&(j < nY) ; i++ )	// B-4 (old: njj = nY/(nX+1)+1)
+		for( i = 0, j = 0; (i < nX)&&(j < nY) ; i++ )
 		{
-			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
-				bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+				bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 				if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 				if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 				if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 				if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -6539,65 +6534,65 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 			};
 			x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 			y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
-			bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+			bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 			if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 			if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 			if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 			if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 		};
-			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
-				bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+				bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 				if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 				if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 				if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 				if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -6607,7 +6602,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 
 
 	r = pcNextBlockList->GetXmin()*cos( pcNextBlockList->GetYmax() ) + pcNextBlockList->GetX0();
-	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -6618,7 +6613,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	nX1 = (int)(r);
 
 	r = pcNextBlockList->GetXmin()*sin( pcNextBlockList->GetYmax() ) + pcNextBlockList->GetY0();
-	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -6629,7 +6624,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	nY1 = (int)(r);
 
 	r = pcNextBlockList->GetXmax()*cos( pcNextBlockList->GetYmax() ) + pcNextBlockList->GetX0();
-	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rXmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -6640,7 +6635,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	nX2 = (int)(r);	
 	
 	r = pcNextBlockList->GetXmax()*sin( pcNextBlockList->GetYmax() ) + pcNextBlockList->GetY0();
-	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// B-26: rounded as in the polygon (old: no + 0.5)
+	r = (r - cParam.rYmin)/cParam.rDelta + 0.5;	// rounded as in the polygon
 	if( fabs(r) >= INT_MAX ) 
 	{
 		CString csBuf;
@@ -6674,37 +6669,37 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 
 	if( nY < nX )
 	{
-		for( i = 0, j = 0; (i < nY)&&(j < nX) ; i++ )	// B-4 (old: njj = nX/(nY+1)+1 - the staircase stopped halfway)
+		for( i = 0, j = 0; (i < nY)&&(j < nX) ; i++ )
 		{
-			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
-				bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+				bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 				if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 				if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 				if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 				if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -6712,65 +6707,65 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 			};
 			x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 			y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
-			bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+			bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 			if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 			if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 			if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 			if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			};
-			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
-				bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+				bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 				if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 				if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 				if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 				if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -6779,37 +6774,37 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	}
 	else
 	{
-		for( i = 0, j = 0; (i < nX)&&(j < nY) ; i++ )	// B-4 (old: njj = nY/(nX+1)+1)
+		for( i = 0, j = 0; (i < nX)&&(j < nY) ; i++ )
 		{
-			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
-				bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+				bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 				if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 				if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 				if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 				if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -6817,65 +6812,65 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 			};
 			x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 			y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
-			bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+			bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 			if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 			if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 			if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 			if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 			pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+			if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 			pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 			pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 			pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 			ii++;
 		};
-			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )	// B-4 (old: jj < njj)
+			for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )
 			{
 				x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 				y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
-				bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+				bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 				if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 				if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 				if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 				if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 				ii++;
 				pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+				if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 				pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 				pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 				pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -6889,31 +6884,31 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	{
 		x = pcNextBlockList->GetXmin()*cos(r) + pcNextBlockList->GetX0();
 		y = pcNextBlockList->GetXmin()*sin(r) + pcNextBlockList->GetY0();
-		bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+		bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 		if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 		if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 		if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 		if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 		pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 		pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 		pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 		pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 		ii++;
 		pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 		pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 		pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 		pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 		ii++;
 		pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 		pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 		pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 		pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 		ii++;
 		pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 		pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 		pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 		pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -6927,31 +6922,31 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	{
 		x = pcNextBlockList->GetXmax()*cos(r) + pcNextBlockList->GetX0();
 		y = pcNextBlockList->GetXmax()*sin(r) + pcNextBlockList->GetY0();
-		bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+		bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 		if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 		if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 		if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 		if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 		pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 		pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 		pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 		pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 		ii++;
 		pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 		pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 		pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 		pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 		ii++;
 		pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 		pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 		pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 		pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 		ii++;
 		pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+		if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 		pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 		pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 		pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -6960,7 +6955,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 
 //		CString csBuf1;
 	DeleteDublicateData();
-	{	// B-16: the nodes of the parts outside the region (marked -1) are dropped
+	{	// the nodes of the parts outside the region (marked -1) are dropped
 		TmcIdx a, b;
 		for( a = 0, b = 0; a < nNumNode; a++ )	// after DeleteDublicateData nNumNode is the number of nodes
 		{
@@ -6971,7 +6966,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetCircMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 		nNumNode = b;
 	};
 	SetAbsorberNodeType( cParam );
-	SetMagneticPolygonType( cParam );	// B-26: the edge of the region as for the magnetic polygon (old: not called)
+	SetMagneticPolygonType( cParam );	// the edge of the region as for the magnetic polygon
 
 //		CString csBuf1;
 
@@ -6996,11 +6991,11 @@ CTmcLibError & CTmcRTHNodeDiel::SetPolyMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	int j, k, nX, nY, n_x, n_y;
 	TmcIdx i, ii;	// BIGBLOCK3
 	double r, x, y, x1, y1, dYAdmit;
-	BOOL bB16Out = FALSE;	// B-16
+	BOOL bB16Out = FALSE;
 //	CString csBuf1;
 	dYAdmit = 0.0;
-	n_x = cParam.CalcnX();	// B-2 (old: (int)((cParam.rXmax - cParam.rXmin)/cParam.rDelta + 1 ))
-	n_y = cParam.CalcnY();	// B-2 (old: (int)((cParam.rYmax - cParam.rYmin)/cParam.rDelta + 1 ))
+	n_x = cParam.CalcnX();
+	n_y = cParam.CalcnY();
 
 	if( ( pX = pcNextBlockList->GetpX() ) == NULL )
 	{				
@@ -7170,37 +7165,37 @@ CTmcLibError & CTmcRTHNodeDiel::SetPolyMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 
 		if( nY < nX )
 		{
-			for( i = 0, j = 0; (i < nY)&&(j < nX) ; i++ )	// B-4 (old: njj = nX/(nY+1)+1 - the staircase stopped halfway)
+			for( i = 0, j = 0; (i < nY)&&(j < nX) ; i++ )
 			{
-				for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )	// B-4 (old: jj < njj)
+				for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )
 				{
 					x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
-					bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+					bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 					if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 					if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 					if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 					if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -7208,66 +7203,66 @@ CTmcLibError & CTmcRTHNodeDiel::SetPolyMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 				};
 					x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
-					bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+					bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 					if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 					if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 					if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 					if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 
 			};
-				for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )	// B-4 (old: jj < njj)
+				for(  ; ( (j*nY) < ((i+1)*nX) )&&(j < nX); j++ )
 				{
 					x = x1 + pcNextBlockList->GetX0() + j*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + i*i_step*cParam.rDelta;
-					bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+					bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 					if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 					if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 					if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 					if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -7277,37 +7272,37 @@ CTmcLibError & CTmcRTHNodeDiel::SetPolyMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 		}
 		else
 		{
-			for( i = 0, j = 0; (i < nX)&&(j < nY) ; i++ )	// B-4 (old: njj = nY/(nX+1)+1)
+			for( i = 0, j = 0; (i < nX)&&(j < nY) ; i++ )
 			{
-				for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )	// B-4 (old: jj < njj)
+				for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )
 				{
 					x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
-					bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+					bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 					if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 					if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 					if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 					if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -7316,66 +7311,66 @@ CTmcLibError & CTmcRTHNodeDiel::SetPolyMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 				};
 					x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
-					bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+					bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 					if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 					if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 					if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 					if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 
 			};
-				for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )	// B-4 (old: jj < njj)
+				for(  ; ( (j*nX) < ((i+1)*nY) )&&(j < nY); j++ )
 				{
 					x = x1 + pcNextBlockList->GetX0() + i*j_step*cParam.rDelta;
 					y = y1 + pcNextBlockList->GetY0() + j*i_step*cParam.rDelta;
-					bB16Out = TmcB16Out( cParam, x, y );	// B-16: before the clamp to the border
+					bB16Out = TmcB16Out( cParam, x, y );	// before the clamp to the border
 					if( x >= (cParam.rXmax-2*cParam.rDelta) ) x = (cParam.rXmax-cParam.rDelta*2.01);
 					if( y >= (cParam.rYmax-2*cParam.rDelta) ) y = (cParam.rYmax-cParam.rDelta*2.01);
 					if( x <= (cParam.rXmin+cParam.rDelta) ) x = (cParam.rXmin+cParam.rDelta*1.01);
 					if( y <= (cParam.rYmin+cParam.rDelta) ) y = (cParam.rYmin+cParam.rDelta*1.01);
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)x, (_real)y );
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
 					ii++;
 					pcNodeDielOne[ii].nNodeGlobal = cParam.CalcnNodeGlobal( (_real)(x), (_real)(y) )+n_x+1;
-					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// B-16: outside - dropped
+					if( bB16Out ) pcNodeDielOne[ii].nNodeGlobal = -1;	// outside - dropped
 					pcNodeDielOne[ii].rU = (_ELEM_VAL_RTH)(0.0);
 					pcNodeDielOne[ii].rY = (_real)(dYAdmit);
 					pcNodeDielOne[ii].nType = CTMCRTH_BLCKNTYPE_ABSR_0000;
@@ -7408,7 +7403,7 @@ CTmcLibError & CTmcRTHNodeDiel::SetPolyMagnetic(CTmcRTH_BlockList *pcNextBlockLi
 	};
 
 	DeleteDublicateData();
-	{	// B-16: the nodes of the parts outside the region (marked -1) are dropped
+	{	// the nodes of the parts outside the region (marked -1) are dropped
 		TmcIdx a, b;
 		for( a = 0, b = 0; a < nNumNode; a++ )	// after DeleteDublicateData nNumNode is the number of nodes
 		{
@@ -7525,7 +7520,7 @@ void CTmcRTHNodeDiel::SaveFileRect( CTmcRTH_BlockList * pcNextBlockList, CTmcRTH
 		return;
 	};
 	
-	int nOpenErr = 0;	// T-9: a busy file is waited for 20 s by the clock
+	int nOpenErr = 0;	// a busy file is waited for 20 s by the clock
 	if( ( fp = TmcFopenWait( csFileNameEps, "wb", FALSE, &nOpenErr ) ) == NULL )
 	{
 		cError.PutErrorMessage( TmcOpenFailText( csFileNameEps, nOpenErr ) );
@@ -7667,7 +7662,7 @@ void CTmcRTHNodeDiel::AddFileEpsExtention()
 {
 	char szBuf[CTMCRTH_INDANSBUF];
 	int i, n;
-	int nDot = -1;	// N-22
+	int nDot = -1;
 
 	strcpy( szBuf, csFileNameEps);
 	n = strlen(szBuf);
@@ -7683,7 +7678,7 @@ void CTmcRTHNodeDiel::AddFileEpsExtention()
 				break;
 			case '\\':
 			case '/':
-				nDot = -1;	// N-22: a dot in a folder name is not an extension
+				nDot = -1;	// a dot in a folder name is not an extension
 				break;
 		};
 	};
@@ -7713,7 +7708,7 @@ BOOL CTmcRTHNodeDiel::IsFullName()
 
 	n = csFileNameEps.GetLength();
 	if( n == 0 ) return TRUE;
-	if( ( csFileNameEps[0] == '\\' )||( csFileNameEps[0] == '/' ) ) return TRUE;	// N-22
+	if( ( csFileNameEps[0] == '\\' )||( csFileNameEps[0] == '/' ) ) return TRUE;
 	for( i = 0; i < n; i++ )
 	{
 		if( csFileNameEps[i] == ':' ) return TRUE;
@@ -7744,7 +7739,7 @@ CTmcLibError &CTmcRTHNodeDiel::SetRectFile( CTmcRTH_BlockList * pcNextBlockList,
 	PutTrace(csBufTr);
 
 	pfData = fopen( csEpsExpr, "rb" );
-	if( pfData == NULL )	// N-5: as RECT_STAT [name] writes it - in the task folder and with .eps
+	if( pfData == NULL )	// as RECT_STAT [name] writes it - in the task folder and with .eps
 	{
 		CString csTry, csName = csEpsExpr;
 		int nSep = -1, nDot = -1, k;
@@ -7840,7 +7835,7 @@ CTmcLibError &CTmcRTHNodeDiel::SetRectFile( CTmcRTH_BlockList * pcNextBlockList,
 	if( fabs((r - cParam.rDelta)/cParam.rDelta) > (1.e-5) )
 	{
 		CString csBuf;
-		csBuf.Format("bad {#PARAM delta = %lg} != {delta = %lg} in diel.data file {%s} for block %d", cParam.rDelta, r, (LPCSTR)csEpsExpr, nBlock);	// S-4
+		csBuf.Format("bad {#PARAM delta = %lg} != {delta = %lg} in diel.data file {%s} for block %d", cParam.rDelta, r, (LPCSTR)csEpsExpr, nBlock);
 		cError.PutErrorMessage(csBuf);
 		fclose( pfData );
 		return cError;
@@ -8106,19 +8101,19 @@ CTmcLibError &CTmcRTHNodeDiel::SetRectFile( CTmcRTH_BlockList * pcNextBlockList,
 			if( fread( &(pcNodeDielOne1[i].rY), nAccur, 1, pfData ) != 1 )
 			{
 				CString csBuf;
-				csBuf.Format("bad data array in diel.data file {%s} for block %d", (LPCSTR)csEpsExpr, nBlock);	// S-4
+				csBuf.Format("bad data array in diel.data file {%s} for block %d", (LPCSTR)csEpsExpr, nBlock);
 				cError.PutErrorMessage(csBuf);
 				fclose( pfData );
-				delete []pcNodeDielOne1;	// S-3
+				delete []pcNodeDielOne1;
 				return cError;
 			};
 			if( TmcReadIdx32( &(pcNodeDielOne1[i].nNodeGlobal), pfData ) != 1 )
 			{
 				CString csBuf;
-				csBuf.Format("bad data node array in diel.data file {%s} for block %d", (LPCSTR)csEpsExpr, nBlock);	// S-4
+				csBuf.Format("bad data node array in diel.data file {%s} for block %d", (LPCSTR)csEpsExpr, nBlock);
 				cError.PutErrorMessage(csBuf);
 				fclose( pfData );
-				delete []pcNodeDielOne1;	// S-3
+				delete []pcNodeDielOne1;
 				return cError;
 			};
 			if( !pbIsStop[0] )
@@ -8127,7 +8122,7 @@ CTmcLibError &CTmcRTHNodeDiel::SetRectFile( CTmcRTH_BlockList * pcNextBlockList,
 				csBuf.Format("User cancel calculated eps array thread in Block %d", nBlock);
 				cError.PutErrorMessage(csBuf);
 				fclose( pfData );
-				delete []pcNodeDielOne1;	// S-3
+				delete []pcNodeDielOne1;
 				return cError;
 			};
 			if( jj == 10000 )
@@ -8151,20 +8146,20 @@ CTmcLibError &CTmcRTHNodeDiel::SetRectFile( CTmcRTH_BlockList * pcNextBlockList,
 						if( fread( &(fBuf), nAccur, 1, pfData ) != 1 )
 						{
 							CString csBuf;
-							csBuf.Format("bad data array in diel.data file {%s} for block %d", (LPCSTR)csEpsExpr, nBlock);	// S-4
+							csBuf.Format("bad data array in diel.data file {%s} for block %d", (LPCSTR)csEpsExpr, nBlock);
 							cError.PutErrorMessage(csBuf);
 							fclose( pfData );
-							delete []pcNodeDielOne1;	// S-3
+							delete []pcNodeDielOne1;
 							return cError;
 						};
 						pcNodeDielOne1[i].rY = fBuf;
 						if( TmcReadIdx32( &(pcNodeDielOne1[i].nNodeGlobal), pfData ) != 1 )
 						{
 							CString csBuf;
-							csBuf.Format("bad data node array in diel.data file {%s} for block %d", (LPCSTR)csEpsExpr, nBlock);	// S-4
+							csBuf.Format("bad data node array in diel.data file {%s} for block %d", (LPCSTR)csEpsExpr, nBlock);
 							cError.PutErrorMessage(csBuf);
 							fclose( pfData );
-							delete []pcNodeDielOne1;	// S-3
+							delete []pcNodeDielOne1;
 							return cError;
 						};
 						if( !pbIsStop[0] )
@@ -8173,7 +8168,7 @@ CTmcLibError &CTmcRTHNodeDiel::SetRectFile( CTmcRTH_BlockList * pcNextBlockList,
 							csBuf.Format("User cancel calculated eps array thread in Block %d", nBlock);
 							cError.PutErrorMessage(csBuf);
 							fclose( pfData );
-							delete []pcNodeDielOne1;	// S-3
+							delete []pcNodeDielOne1;
 							return cError;
 						};
 						if( jj == 10000 )
@@ -8194,20 +8189,20 @@ CTmcLibError &CTmcRTHNodeDiel::SetRectFile( CTmcRTH_BlockList * pcNextBlockList,
 						if( fread( &(dBuf), nAccur, 1, pfData ) != 1 )
 						{
 							CString csBuf;
-							csBuf.Format("bad data array in diel.data file {%s} for block %d", (LPCSTR)csEpsExpr, nBlock);	// S-4
+							csBuf.Format("bad data array in diel.data file {%s} for block %d", (LPCSTR)csEpsExpr, nBlock);
 							cError.PutErrorMessage(csBuf);
 							fclose( pfData );
-							delete []pcNodeDielOne1;	// S-3
+							delete []pcNodeDielOne1;
 							return cError;
 						};
 						pcNodeDielOne1[i].rY = (_real)(dBuf);
 						if( TmcReadIdx32( &(pcNodeDielOne1[i].nNodeGlobal), pfData ) != 1 )
 						{
 							CString csBuf;
-							csBuf.Format("bad data node array in diel.data file {%s} for block %d", (LPCSTR)csEpsExpr, nBlock);	// S-4
+							csBuf.Format("bad data node array in diel.data file {%s} for block %d", (LPCSTR)csEpsExpr, nBlock);
 							cError.PutErrorMessage(csBuf);
 							fclose( pfData );
-							delete []pcNodeDielOne1;	// S-3
+							delete []pcNodeDielOne1;
 							return cError;
 						};
 						if( !pbIsStop[0] )
@@ -8216,7 +8211,7 @@ CTmcLibError &CTmcRTHNodeDiel::SetRectFile( CTmcRTH_BlockList * pcNextBlockList,
 							csBuf.Format("User cancel calculated eps array thread in Block %d", nBlock);
 							cError.PutErrorMessage(csBuf);
 							fclose( pfData );
-							delete []pcNodeDielOne1;	// S-3
+							delete []pcNodeDielOne1;
 							return cError;
 						};
 						if( jj == 10000 )
@@ -8234,7 +8229,7 @@ CTmcLibError &CTmcRTHNodeDiel::SetRectFile( CTmcRTH_BlockList * pcNextBlockList,
 					CString csBuf;
 					csBuf.Format("nAccuracy = %d != 4 and != 8 for block %d", nAccur, nBlock);
 					cError.PutErrorMessage(csBuf);
-					delete []pcNodeDielOne1;	// S-3
+					delete []pcNodeDielOne1;
 					fclose( pfData );
 					return cError;
 				};
@@ -8256,7 +8251,7 @@ CTmcLibError &CTmcRTHNodeDiel::SetRectFile( CTmcRTH_BlockList * pcNextBlockList,
 			CString csBuf;
 			csBuf.Format("User cancel calculated eps array thread in Block %d", nBlock);
 			cError.PutErrorMessage(csBuf);
-			delete []pcNodeDielOne1;	// S-3
+			delete []pcNodeDielOne1;
 			return cError;
 		};
 		if( jj == 10000 )
@@ -8273,7 +8268,7 @@ CTmcLibError &CTmcRTHNodeDiel::SetRectFile( CTmcRTH_BlockList * pcNextBlockList,
 		CString csBuf;
 		csBuf.Format("nNumNode < 1 for block %d", nBlock);
 		cError.PutErrorMessage(csBuf);
-		delete []pcNodeDielOne1;	// S-3
+		delete []pcNodeDielOne1;
 		return cError;
 	}
 
@@ -8284,7 +8279,7 @@ CTmcLibError &CTmcRTHNodeDiel::SetRectFile( CTmcRTH_BlockList * pcNextBlockList,
 		CString csBuf;
 		csBuf.Format("nNumNode <= 0 for block %d", nBlock);
 		cError.PutErrorMessage(csBuf);
-		delete []pcNodeDielOne1;	// S-3
+		delete []pcNodeDielOne1;
 		return cError;
 	};
 	
@@ -8297,7 +8292,7 @@ CTmcLibError &CTmcRTHNodeDiel::SetRectFile( CTmcRTH_BlockList * pcNextBlockList,
 		csBuf.Format("Not enought memory for block %d", nBlock);
 		cError.PutErrorMessage(csBuf);
 		nNumNode = 0;
-		delete []pcNodeDielOne1;	// S-3
+		delete []pcNodeDielOne1;
 		return cError;
 	};
 
@@ -8318,7 +8313,7 @@ CTmcLibError &CTmcRTHNodeDiel::SetRectFile( CTmcRTH_BlockList * pcNextBlockList,
 			CString csBuf;
 			csBuf.Format("User cancel calculated eps array thread in Block %d", nBlock);
 			cError.PutErrorMessage(csBuf);
-			delete []pcNodeDielOne1;	// S-3
+			delete []pcNodeDielOne1;
 			return cError;
 		};
 		if( jj == 10000 )
@@ -8329,7 +8324,7 @@ CTmcLibError &CTmcRTHNodeDiel::SetRectFile( CTmcRTH_BlockList * pcNextBlockList,
 		};
 		jj++;
 	};
-	delete []pcNodeDielOne1;	// S-3: the temporary array of the block FILE is not needed any more
+	delete []pcNodeDielOne1;	// the temporary array of the block FILE is not needed any more
 
 	csBufTr.Format(" ");
 	PutTrace(csBufTr);
@@ -8355,8 +8350,8 @@ double CTmcRTHNodeDiel::dAmplitude(CTmcRTH_IndanParam &cParam, double dtCurrent)
 	f = cParam.rFreq/cParam.rFreqUnit;
 	t = dtCurrent/cParam.rTimeUnit;
 
-	// B-11, old (6 digits):
-	expr_set_per( (char *)"t", 1, (_real)t );	// B-11: the full precision, without a string
+	
+	expr_set_per( (char *)"t", 1, (_real)t );	// the full precision, without a string
 	expr_set_per( (char *)"f", 1, (_real)f );
 	szBuf1[0] = '\0';
 	if( i1nte_atof_1( szBuf, &r1 ) != 0 )
@@ -8386,8 +8381,8 @@ double CTmcRTHNodeDiel::dFaza(CTmcRTH_IndanParam &cParam, double dtCurrent)
 	f = cParam.rFreq/cParam.rFreqUnit;
 	t = dtCurrent/cParam.rTimeUnit;
 
-	// B-11, old (6 digits):
-	expr_set_per( (char *)"t", 1, (_real)t );	// B-11: the full precision, without a string
+	
+	expr_set_per( (char *)"t", 1, (_real)t );	// the full precision, without a string
 	expr_set_per( (char *)"f", 1, (_real)f );
 	szBuf1[0] = '\0';
 	if( i1nte_atof_1( szBuf, &r1 ) != 0 )
@@ -8398,8 +8393,8 @@ double CTmcRTHNodeDiel::dFaza(CTmcRTH_IndanParam &cParam, double dtCurrent)
 		return (double)(0.0);
 	};
 
-	// B-5.1: degrees -> radians is a multiplication by rAngleUnit = pi/180 (old: return -r1/cParam.rAngleUnit;)
-	// B-5.2: the minus is the delay - meant
+	// degrees -> radians is a multiplication by rAngleUnit = pi/180
+	// the minus is the delay - meant
 	return -r1*cParam.rAngleUnit;
 }
 
@@ -8439,7 +8434,7 @@ void CTmcRTHNodeDiel::CalculateYForInput(double dFreq, double dDelta)
 	}
 	else
 	{
-		/// З-1 (автор 29.10): W в пределах 0,004 от 4 сдвигается до 3,996 / 4,004 — защита от расходимости схемы при Delta eps = 4.
+		/// W в пределах 0,004 от 4 сдвигается до 3,996 / 4,004 — защита от расходимости схемы при Delta eps = 4.
 		if( fabs( y_line - 4.) < 0.004 )
 		{
 			if( y_line < 4. )	y_line = (_ELEM_VAL_RTH)3.996;
@@ -8456,8 +8451,8 @@ void CTmcRTHNodeDiel::CalculateYForInput(double dFreq, double dDelta)
 	return;
 }
 
-/// З-5 (автор 29.10): пороги у левого (1,5 шага) и правого (2,5 шага) краёв разные потому же, что в З-4:
-/// края сдвигаются в противоположные стороны (правый край области — на запасном столбце, Б-2.2).
+/// пороги у левого (1,5 шага) и правого (2,5 шага) краёв разные: края сдвигаются в противоположные
+/// стороны (правый край области — на запасном столбце).
 void CTmcRTHNodeDiel::SetMagneticPolygonType( CTmcRTH_IndanParam &cParam )
 {
 	TmcIdx i;	// BIGBLOCK3
@@ -8504,7 +8499,7 @@ void CTmcRTHNodeDiel::SetMagneticPolygonType( CTmcRTH_IndanParam &cParam )
 
 
 // =====================================================================
-//  Incident wave from file. Added 2026-09-30.
+//  Incident wave from file.
 //  The port takes a(t) from a text file instead of Amp*sin(wt+Faza).
 //  Syntax in .tpl:  INPUT_X ; ylo; yhi; Tmin; Tmax; [name]; Faza;
 //  File <name>.sig: two columns, time in TIME_UNIT and value of a.
@@ -8581,7 +8576,7 @@ void CTmcRTHNodeDiel::SeachSignalFileName( void )
 void CTmcRTHNodeDiel::ReadSignalFile( void )
 {
 	FILE *fp;
-	std::string sLine;		// AN-11: the line of any length
+	std::string sLine;		// the line of any length
 	int i, n;
 	double t, v;
 
@@ -8634,7 +8629,7 @@ void CTmcRTHNodeDiel::ReadSignalFile( void )
 
 	//  second pass: read the values
 	rewind( fp );
-	int nLineNo = 0;	// N-15: the number of the line in the file, not of the point
+	int nLineNo = 0;	// the number of the line in the file, not of the point
 	for( i = 0; ( i < n )&&TmcReadLine( fp, sLine ) ; )
 	{
 		nLineNo++;
@@ -8657,7 +8652,7 @@ void CTmcRTHNodeDiel::ReadSignalFile( void )
 
 	nSigN = i;
 	bSigFile = TRUE;
-	{	// N-15: the phase of the port is not used with a signal file - say so
+	{	// the phase of the port is not used with a signal file - say so
 		char *pEnd;
 		const char *pF = csVy;
 		while( ( *pF == ' ' )||( *pF == '\t' ) ) pF++;
@@ -8731,7 +8726,7 @@ std::string CTmcRTHNodeDiel::SetMuxPort( const TmcMuxKey &key, CTmcRTH_IndanPara
 	std::vector<TmcMuxMedium> vMed( nNumNode, TmcMuxMedium( dYInput ) );
 	TmcMuxMedium cMid = vMed[0];
 
-	// Согласованные проводимости: волна порта с профилем sin(pi*i/(N-1)) (стенки METAL) или без вариации (MAGNETIC).
+	// Согласованные проводимости: волна порта с профилем sin(pi*i/) (стенки METAL) или без вариации (MAGNETIC).
 	double dCosB = bPlane ? 1.0 : cos( TMC_MUX_PI/( nNumNode - 1 ) ), dMean = 0.0, dYc = 0.0, dSpan = 2.0*TMC_MUX_PI*dTau;
 	std::vector<double> vY( key.vFreq.size() ), vShape( nNumNode );
 	for( size_t k = 0; k < vY.size(); k++ )

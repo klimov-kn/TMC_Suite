@@ -22,12 +22,12 @@
 /// Сетка на видеокарте на время `RunKernel` (одна на процесс; см. `tmcgpux.h`).
 static CTmcGpuX g_cGpuX;	// GPU: the grid on the video card while RunKernel runs
 
-// T-5, T-9: the .t file of the step.
-// T-5: the file is kept open while the step runs; other programs may read it, but not
+// the .t file of the step.
+// the file is kept open while the step runs; other programs may read it, but not
 // write it (_SH_DENYWR): a second kernel with the same FILE gets an error instead of
 // mixing its lines into the file. The bytes are the same as before (the same text mode
 // and order); a line goes to the disk when the next one begins, at Stop and at the end.
-// T-9: a busy file is waited for by the clock (20 s), not by 2000 tries of Sleep(10).
+// a busy file is waited for by the clock (20 s), not by 2000 tries of Sleep(10).
 #include <errno.h>
 #include <chrono>
 #include <mutex>
@@ -57,7 +57,7 @@ static long long TmcNowMs( void )
 		std::chrono::steady_clock::now().time_since_epoch() ).count();
 }
 
-// T-9: open a file, a busy one is waited for at most 20 s; *pnErr - errno of the last try
+// open a file, a busy one is waited for at most 20 s; *pnErr - errno of the last try
 /// @brief Открывает файл; если он занят другой программой — повторяет попытки до 20 с.
 ///
 /// Ошибки, при которых ожидание не поможет (нет папки, неверное имя), возвращаются сразу.
@@ -86,7 +86,7 @@ FILE *TmcFopenWait( const char *pszName, const char *pszMode, BOOL bDenyWrite, i
 	};
 }
 
-// T-7, T-9: why a file can't be opened
+// why a file can't be opened
 /// @brief Составляет понятный текст ошибки открытия файла (длинный путь, файл занят, нет папки).
 /// @param[in] pszName имя файла
 /// @param[in] nErr    errno неудачной попытки
@@ -147,7 +147,7 @@ void TmcOutTFlush( const char *pszName )
 	return;
 }
 
-// T-5: open the .t of the step ("w" - the header, "a" - go on after Stop) and keep it open
+// open the .t of the step ("w" - the header, "a" - go on after Stop) and keep it open
 /// @brief Открывает файл `.t` шага и заносит его в таблицу открытых файлов.
 ///
 /// Файл открывается с запретом записи для других программ: второе ядро с тем же
@@ -353,7 +353,7 @@ void CTmcRTHRectNode::RunStep( void )
 	bIsRunStep1Run = TRUE;
 	__int64 qTmStep = TmcTimingNow();			// TIMING
 	m_cTiming.BeginRunStep();					// TIMING
-	try	// A-37: isklyuchenie ne dolzhno ostavlyat obekt "v schete"
+	try	// исключение не должно оставлять объект "в счёте"
 	{
 		RunStep1();
 	}
@@ -375,7 +375,7 @@ void CTmcRTHRectNode::RunStep( void )
 		cError.PutErrorMessage( "Exception in calculation" );
 	};
 	m_cSensor.Close();
-	TmcOutTClose( cIndan.GetOutput()->csFileName );	// T-5: the step is over (done, stopped or error) - the .t is closed
+	TmcOutTClose( cIndan.GetOutput()->csFileName );	// the step is over (done, stopped or error) - the .t is closed
 	m_cTiming.cur.nTDone = nTCurrent;			// TIMING
 	m_cTiming.EndRunStep( ( cError.IsError() || cIndan.IsError() ) ? 4 :
 		( ( ( nTMax > 0 )&&( nTCurrent >= nTMax ) ) ? 2 : 3 ), qTmStep );	// TIMING
@@ -537,7 +537,7 @@ void CTmcRTHRectNode::InitKernel( void )
 	__int64 qTm = TmcTimingNow();				// TIMING
 	DeleteOutputFile();
 	m_cTiming.Add( TMCT_OUTFILEINIT, qTm );		// TIMING
-	if( IsError() ) return;	// T-9: the .t can't be opened - no second wait in PutPortInfo
+	if( IsError() ) return;	// the .t can't be opened - no second wait in PutPortInfo
 
 	// Время: число подтактов, начальный момент Tmin и шаг tau из #PARM.
 	nTMax     = cIndan.nGetTmax();
@@ -654,7 +654,7 @@ void CTmcRTHRectNode::InitKernel( void )
 	// Накопитель ДН читает значение узла с шагом 6 ячеек на узел.
 	cIndan.GetOutput()->GetFieldIntegrated().SetNodeStep( 6 );
 
-	if( cIndan.GetOutput()->GetFieldIntegrated().GetError().IsError() )	// T-9: not erase an error set before
+	if( cIndan.GetOutput()->GetFieldIntegrated().GetError().IsError() )	// not erase an error set before
 		cError = cIndan.GetOutput()->GetFieldIntegrated().GetError();
 
 
@@ -735,9 +735,9 @@ void CTmcRTHRectNode::RunKernel( void )
 	if( g_cGpuX.csInfo != "CPU" ) PutTrace( g_cGpuX.csInfo );	// GPU
 	__int64 qTmLoop = TmcTimingNow();					// TIMING
 	// Основной цикл: один проход — четыре подтакта (RunKernel1T увеличивает nTCurrent на 4).
-	/// З-6 (автор 29.10): при нечётном числе подтактов считается на один подтакт больше заданного TIME — допустимо.
-	/// З-3 (автор 29.10): вход внутри области — общий проход переписывает узлы входа, и в кадр поля и накопление
-	/// ДН попадает значение после рассеяния; допустимо. Сказаться может, если вход лежит на контуре ДН — проверить.
+	/// при нечётном числе подтактов считается на один подтакт больше заданного TIME — допустимо.
+	/// вход внутри области — общий проход переписывает узлы входа, и в кадр поля и накопление
+	/// ДН попадает значение после рассеяния; допустимо. Вход не должен лежать на контуре ДН.
 	DWORD dwStatus = ::GetTickCount() - 500;	// ход счёта: сразу и дальше не реже двух раз в секунду (с FieldView 100 проходов длятся десятки секунд)
 	for( ; nTCurrent < nTMax;  ii+=4)
 	{
@@ -808,7 +808,7 @@ void CTmcRTHRectNode::RunKernel( void )
 	PutStatistics(csBuf);
 	
 	// Окно ДН заканчивается позже конца расчёта — файлы ДН не будут записаны: это ошибка.
-	if( ( !IsError() )&&( bIsReadData )&&( nTCurrent >= nTMax )&&	// A-14: faily DN ne zapisany
+	if( ( !IsError() )&&( bIsReadData )&&( nTCurrent >= nTMax )&&	// файлы ДН не записаны
 		( cIndan.GetOutput()->GetFieldIntegrated().bIsFieldDistr() )&&
 		( cIndan.GetOutput()->GetFieldIntegrated().IsWindowOpen() ) )
 	{
@@ -832,7 +832,7 @@ BOOL CTmcRTHRectNode::IsError( void )
 	return cError.IsError();
 }
 
-/* ==== BUG12 PORTFIX (RectNode wrappers) ==== */
+/* Узлы портов: сохранение и восстановление по всем блокам= */
 void CTmcRTHRectNode::RunSaveInputs( void )
 {
     int i;
@@ -843,15 +843,15 @@ void CTmcRTHRectNode::RunRestoreInputs( void )
     int i;
     for( i = 0; i < nDiel; i++ ) pcNodeDiel[i].RestoreInputNodes( prUNode1 );
 }
-// B-1 (29.10.2026): after the blocks - the nodes of the plane-wave ports once more (the port wins in the nodes
-// shared with a MAGNETIC wall, as in the kernel H; old: the wall overwrote the edge nodes of the port)
-/// Б-1: после блоков ещё раз восстанавливает узлы портов плоской волны (`RestorePlaneWavePortNodes`).
+// after the blocks - the nodes of the plane-wave ports once more (the port wins in the nodes shared
+// with a MAGNETIC wall, as in the kernel H)
+/// после блоков ещё раз восстанавливает узлы портов плоской волны (`RestorePlaneWavePortNodes`).
 void CTmcRTHRectNode::RunRestorePlaneWaveInputs( void )
 {
     int i;
     for( i = 0; i < nDiel; i++ ) pcNodeDiel[i].RestorePlaneWavePortNodes( prUNode1 );
 }
-/* ==== END BUG12 PORTFIX (RectNode) ==== */
+
 
 void CTmcRTHRectNode::RunKernel1T( void )
 {
@@ -873,7 +873,7 @@ void CTmcRTHRectNode::RunKernel1T( void )
 	qTm0 = TmcTimingNow(); m_cTiming.cur.q[TMCT_SCATTER] += qTm0 - qTm1;		// TIMING
 	RunRestoreInputs();
 	RunBlockNode();
-	RunRestorePlaneWaveInputs();	// B-1: the plane-wave port wins over the walls
+	RunRestorePlaneWaveInputs();	// the plane-wave port wins over the walls
 	if( m_cIdeal.IsOn() ) { m_cIdeal.ApplyWalls( prUNode1, 6, 0, prYNode, 0 ); m_cIdeal.Update( prUNode1, 6, 0, 3 ); };
 	qTm1 = TmcTimingNow(); m_cTiming.cur.q[TMCT_BLOCKNODE] += qTm1 - qTm0;	// TIMING
 	PutField( 0 );
@@ -895,7 +895,7 @@ void CTmcRTHRectNode::RunKernel1T( void )
 	qTm0 = TmcTimingNow(); m_cTiming.cur.q[TMCT_SCATTER] += qTm0 - qTm1;		// TIMING
 	RunRestoreInputs();
 	RunBlockNode1();
-	RunRestorePlaneWaveInputs();	// B-1: the plane-wave port wins over the walls
+	RunRestorePlaneWaveInputs();	// the plane-wave port wins over the walls
 	if( m_cIdeal.IsOn() ) { m_cIdeal.ApplyWalls( prUNode1, 6, 1, prYNode, 0 ); m_cIdeal.Update( prUNode1, 6, 1, 0 ); };
 	qTm1 = TmcTimingNow(); m_cTiming.cur.q[TMCT_BLOCKNODE] += qTm1 - qTm0;	// TIMING
 	PutField( 1 );
@@ -917,7 +917,7 @@ void CTmcRTHRectNode::RunKernel1T( void )
 	qTm0 = TmcTimingNow(); m_cTiming.cur.q[TMCT_SCATTER] += qTm0 - qTm1;		// TIMING
 	RunRestoreInputs();
 	RunBlockNode2();
-	RunRestorePlaneWaveInputs();	// B-1: the plane-wave port wins over the walls
+	RunRestorePlaneWaveInputs();	// the plane-wave port wins over the walls
 	if( m_cIdeal.IsOn() ) { m_cIdeal.ApplyWalls( prUNode1, 6, 2, prYNode, 0 ); m_cIdeal.Update( prUNode1, 6, 2, 1 ); };
 	qTm1 = TmcTimingNow(); m_cTiming.cur.q[TMCT_BLOCKNODE] += qTm1 - qTm0;	// TIMING
 	PutField( 2 );
@@ -939,7 +939,7 @@ void CTmcRTHRectNode::RunKernel1T( void )
 	qTm0 = TmcTimingNow(); m_cTiming.cur.q[TMCT_SCATTER] += qTm0 - qTm1;		// TIMING
 	RunRestoreInputs();
 	RunBlockNode3();
-	RunRestorePlaneWaveInputs();	// B-1: the plane-wave port wins over the walls
+	RunRestorePlaneWaveInputs();	// the plane-wave port wins over the walls
 	if( m_cIdeal.IsOn() ) { m_cIdeal.ApplyWalls( prUNode1, 6, 3, prYNode, 0 ); m_cIdeal.Update( prUNode1, 6, 3, 2 ); };
 	qTm1 = TmcTimingNow(); m_cTiming.cur.q[TMCT_BLOCKNODE] += qTm1 - qTm0;	// TIMING
 	PutField( 3 );
@@ -1158,10 +1158,10 @@ void CTmcRTHRectNode::InitDielArray( void )
 	m_cTiming.Add( TMCT_BLOCKGEOM, qTm );			// TIMING
 	qTm = TmcTimingNow();						// TIMING
 	SetDielInNodeList();
-	// R-1: the absorber load by the medium of its nodes - after the admittances are final, before the GPU copy
+	// the absorber load by the medium of its nodes - after the admittances are final, before the GPU copy
 	for( int iR1 = 0; ( iR1 < nDiel )&&( !IsError() )&&( pcNodeDiel != NULL ); iR1++ )
 		cError = pcNodeDiel[iR1].SetAbsorberLoadByMedium( cParam, prYNode, 6, 1, nNumNode );
-	{	// R-1: absorber nodes in a medium without a propagating wave keep the old (vacuum) load - a warning
+	{	// absorber nodes in a medium without a propagating wave keep the old (vacuum) load - a warning
 		TmcIdx nNoWave = 0;
 		for( int iR1 = 0; ( iR1 < nDiel )&&( pcNodeDiel != NULL ); iR1++ ) nNoWave += pcNodeDiel[iR1].GetAbsorberNoWave();
 		if( nNoWave > 0 )
@@ -1442,13 +1442,13 @@ void CTmcRTHRectNode::SetDielTopology( void )
 		return;
 	};
 
-//  A-20: spisok tonov signala peredaetsya v FieldIntegrated, kak v H-yadre	// BORDER
+// список тонов сигнала передаётся в FieldIntegrated, как в ядре H
 	for( i = 0; i < nDiel; i++ )
 	{
 		CString csFL = pcNodeDiel[i].GetSigFreqList();
 		if( csFL.GetLength() < 1 ) continue;
 		cIndan.GetOutput()->GetFieldIntegrated().SetFreqList( csFL, cParam.rFreqUnit );
-		if( cIndan.GetOutput()->GetFieldIntegrated().bIsFieldDistr() )	// AN-11: not silently
+		if( cIndan.GetOutput()->GetFieldIntegrated().bIsFieldDistr() )	// not silently
 		{
 			const char *pF = csFL;
 			char *pE;
@@ -1463,7 +1463,7 @@ void CTmcRTHRectNode::SetDielTopology( void )
 				ConsolePrint( "%s", (LPCSTR)csW );
 			};
 		};
-		if( ( cIndan.GetOutput()->GetFieldIntegrated().GetFreqNum() > 1 )&&	// A-5
+		if( ( cIndan.GetOutput()->GetFieldIntegrated().GetFreqNum() > 1 )&&
 			( cIndan.GetOutput()->GetFieldIntegrated().bIsFieldDistr() )&&
 			( !cIndan.GetOutput()->GetFieldIntegrated().bIsItegratedInMemory() ) )
 		{
@@ -1673,9 +1673,9 @@ void CTmcRTHRectNode::SetDielInNodeList( void )
 	}
 	else
 	{
-		/// З-2 (автор 29.10): поправок на конечную задержку шлейфа ДВЕ и они разные — для шлейфа КЗ (2.45), для шлейфа
-		/// ХХ (2.43) книги К. Н. Климова «Численное электродинамическое моделирование неоднородной плазмы» (гл. 2,
-		/// стр. 39–40); обе верны каждая для своего случая. Один общий koef1 для обоих шлейфов неверен, поэтому
+		/// поправок на конечную задержку шлейфа ДВЕ и они разные — для шлейфа КЗ (2.45), для шлейфа
+		/// ХХ (2.43) пособия «Численное электродинамическое моделирование неоднородной плазмы» (гл. 2); обе верны каждая для
+		/// своего случая. Один общий koef1 для обоих шлейфов неверен, поэтому
 		/// поправка выключена (koef1 = 1). Включать — только раздельно для КЗ и ХХ.
 //		koef1 = koef1/tan( koef1 );found
 		koef1 = 1.;
@@ -1690,7 +1690,7 @@ void CTmcRTHRectNode::SetDielInNodeList( void )
 ////		csBuf1.Format("pcNodeDielOne");
 
 	// Предупреждения (в консоль, строку состояния и итог расчёта), сами значения не меняются.
-	{	// B-6: positive epsilon together with the plasma (or with B) in one node - a warning, the code is not changed
+	{	// positive epsilon together with the plasma (or with B) in one node - a warning, the code is not changed
 		double dEpsN = 0.0, dEpsB = 0.0, dEpsNeg = 0.0;
 		TmcIdx k;
 		for( k = 0; k < nNumNode; k++ )
@@ -1734,21 +1734,20 @@ void CTmcRTHRectNode::SetDielInNodeList( void )
 		d_Y_Loss = prYNode[ ii + 2 ];
 		d_B_MagneticField = prYNode[ ii + 4 ];
 		// sigma (См/м) переходит в сеточные потери Y = 2*dT*sigma/eps0 (прибавляется к Y узла).
-		/// З-7 (автор 29.10): sigma в *_STAT_S — физическая проводимость, См/м; Y в *_STAT_Y / FILE_Y — уже
-		/// нормированная (сеточная) проводимость. Потери действуют и вне плазмы — среда с потерями (Рук. 2).
-		/// З-9 (автор 29.10): пересчёт как в узле H верен в смысле дуальной схемы — в X узел хранит Hz, импеданс
-		/// дуальной схемы совпадает с адмитансом исходной, затухание плоской волны то же. Модель плазмы — без
-		/// столкновений; связь sigma с частотой столкновений — план будущей разработки.
-		if( fabs( prYNode[ ii + 3 ] ) > 0.0 )	// B-20: sigma (S/m) of *_STAT_S -> Y = 2*dT*sigma/eps0 (through the grid step)
+		/// sigma в *_STAT_S — физическая проводимость, См/м; Y в *_STAT_Y / FILE_Y — уже
+		/// нормированная (сеточная) проводимость. Потери действуют и вне плазмы — среда с потерями.
+		/// пересчёт как в узле H верен в смысле дуальной схемы — в X узел хранит Hz, импеданс
+		/// дуальной схемы совпадает с адмитансом исходной, затухание плоской волны то же. Модель плазмы — без столкновений.
+		if( fabs( prYNode[ ii + 3 ] ) > 0.0 )	// sigma (S/m) of *_STAT_S -> Y = 2*dT*sigma/eps0 (through the grid step)
 		{
 			prYNode[ ii + 2 ] += (_real)( 2.*dT*prYNode[ ii + 3 ]/EPS0___ );
 			d_Y_Loss = prYNode[ ii + 2 ];
 			prYNode[ ii + 3 ] = (_real)(0.0);
 		};
 
-		// Z-8 (author 29.10): Delta eps and the plasma N that cancel exactly (the sum is 0) - the node is the vacuum
-		// (old: the plasma branch with wp^2 = 0 gave y5 = 0/0 at B = 0, NaN in the whole field).
-		/// З-8: если добавка диэлектрика и плазма в узле в сумме дали ровно 0, узел — вакуум (ветка диэлектрика).
+		// Delta eps and the plasma N that cancel exactly (the sum is 0) - the node is the vacuum
+		// .
+		/// если добавка диэлектрика и плазма в узле в сумме дали ровно 0, узел — вакуум (ветка диэлектрика).
 		if( ( fabs(d_N_ElectronConcentr) > DBL_MIN )&&( d_EpsAdd - d_N_ElectronConcentr*koef_N == 0.0 ) )
 		{
 			d_EpsAdd = 0.0;
@@ -1770,9 +1769,9 @@ void CTmcRTHRectNode::SetDielInNodeList( void )
 		// Узел плазмы: Delta eps < 0 (eps < 1 моделируется эквивалентной плазмой) или задана N.
 		if( (d_EpsAdd < 0.0) || ( fabs(d_N_ElectronConcentr) > DBL_MIN ) )
 		{
-			/// З-10 (автор 29.10): граница «плазма — плазма» и «плазма — диэлектрик» верна потому, что сетка —
+			/// граница «плазма — плазма» и «плазма — диэлектрик» верна потому, что сетка —
 			/// соединение многополюсников ячеек: равенство напряжений клемм = непрерывность касательного E, закон
-			/// токов = условие для H (книга К. Н. Климова, раздел о граничных условиях).
+			/// токов = условие для H.
 			// Delta eps и N сводятся к одной эквивалентной концентрации:
 			// wp^2 = N*e^2/(m*eps0) - Delta eps*omega^2; wc^2 = (e*B/m)^2.
 			if( fabs( d_N_ElectronConcentr ) > DBL_MIN )
@@ -1797,9 +1796,9 @@ void CTmcRTHRectNode::SetDielInNodeList( void )
 			{
 				prYNode[ ii + 3 ] = (_real)(8*dT*dT*d_WC2*d_wp2/((d_WC2+d_wp2)*(4+dT*dT*(d_WC2+d_wp2))));
 			};
-			// B-1: the sign by formula (5.49): 2(4 - x)/(4 + x), x = dT^2*(wc^2 + wp^2) (26.10.2026).
+			// the sign by formula (5.49): 2(4 - x)/(4 + x), x = dT^2*(wc^2 + wp^2).
 			// Old (the pole of the upper hybrid resonance at the Nyquist frequency - B only weakened the plasma);
-			// to return it, put this line back instead of the next one (and the old lines in PutTopology, B-1):
+			// to return it, put this line back instead of the next one (and the old lines in PutTopology):
 			// prYNode[ ii + 4 ] = (_real)(2*(dT*dT*(d_WC2+d_wp2)-4.)/(dT*dT*(d_WC2+d_wp2)+4.));
 			prYNode[ ii + 4 ] = (_real)(2*(4.-dT*dT*(d_WC2+d_wp2))/(4.+dT*dT*(d_WC2+d_wp2)));
 			prYNode[ ii + 5 ] = (_real)(prYNode[ ii + 3 ]*prYNode[ ii + 4 ]/4.);
@@ -1815,11 +1814,11 @@ void CTmcRTHRectNode::SetDielInNodeList( void )
 		}
 		else
 		{
-			/// З-11 (автор 29.10): для ХХ (eps > 1) схема для волн E точно совпадает с H — отдельно не выводилась;
+			/// для ХХ (eps > 1) схема для волн E точно совпадает с H — отдельно не выводилась;
 			/// усложняется только случай КЗ (eps < 1) и подмагниченная плазма.
 			// Узел диэлектрика (Delta eps >= 0, N = 0): шлейф холостого хода Y1 = 4*Delta eps, плазменных
 			// слагаемых нет (Y3 = Y5 = 0, Y4 = -2); B такого узла не используется.
-			/// З-1 (автор 29.10): Delta eps в пределах 0,004 от 4 сдвигается до 3,996 / 4,004 — защита от расходимости схемы при Delta eps = 4.
+			/// Delta eps в пределах 0,004 от 4 сдвигается до 3,996 / 4,004 — защита от расходимости схемы при Delta eps = 4.
 			if( fabs( d_EpsAdd - 4.) < 0.004 )
 			{
 				if( d_EpsAdd < 4. )	d_EpsAdd = (_ELEM_VAL_RTH)3.996;
@@ -1842,7 +1841,7 @@ void CTmcRTHRectNode::SetDielInNodeList( void )
 				PutStatistics(csBuf);
 			};
 			jj = 0;
-			if( !bIsReadData ) return;	// S-13: stopped (the window is closing) - do not go through all the nodes
+			if( !bIsReadData ) return;	// stopped (the window is closing) - do not go through all the nodes
 		};
 	};
 
@@ -1944,7 +1943,7 @@ void CTmcRTHRectNode::DeleteOutputFile( void )
 	};
 
 	FILE *fp;
-	CString csOpenErr;	// T-5: the .t is opened first and stays open (write denied to others) until the end of the step
+	CString csOpenErr;	// the .t is opened first and stays open (write denied to others) until the end of the step
 	if( (fp = TmcOutTOpen( cOut->csFileName, "w", csOpenErr )) == NULL )
 	{
 		CString csOpenMsg;
@@ -1985,8 +1984,8 @@ void CTmcRTHRectNode::OutputnT( void )
 	__int64 qTm = TmcTimingNow();				// TIMING
 
 	CString csOpenErr;
-	if( ( fp = TmcOutTGet( cOut->csFileName ) ) != NULL ) fflush( fp );	// T-5: the file of the step is open; the line before goes to the disk
-	else if( ( fp = TmcOutTOpen( cOut->csFileName, "a", csOpenErr ) ) == NULL )	// after Stop - open it again (T-9: wait 20 s)
+	if( ( fp = TmcOutTGet( cOut->csFileName ) ) != NULL ) fflush( fp );	// the file of the step is open; the line before goes to the disk
+	else if( ( fp = TmcOutTOpen( cOut->csFileName, "a", csOpenErr ) ) == NULL )	// after Stop - open it again (wait 20 s)
 	{
 		cError.PutErrorMessage( csOpenErr );
 		return;
@@ -2570,11 +2569,11 @@ void CTmcRTHRectNode::PutField( TmcIdx ii )	// INT64
 	
 	if( !cOut->bOutField ) return;
 
-	static BOOL bFieldReaderLost = FALSE;	// A-17: FieldView ne chitaet fail polya
+	static BOOL bFieldReaderLost = FALSE;	// FieldView не читает файл поля
 	// Синхронный вывод: ждать (до 500*50 мс), пока программа просмотра прочитает прошлый кадр.
 	if( cOut->bOutFieldSinchronization && !IsAutoRun() )
 	{
-		if( bFieldReaderLost && !IsFieldFileRead() ) bFieldReaderLost = FALSE;	// FieldView snova chitaet
+		if( bFieldReaderLost && !IsFieldFileRead() ) bFieldReaderLost = FALSE;	// FieldView снова читает
 		for( i = 0; (!bFieldReaderLost)&&(IsFieldFileRead())&&(cOut->bOutFieldSinchronization)&&(cOut->bOutField)&&(bIsReadData)&&( i < 500 ) ; i++)
 		{
 			if( i == 20 ) PutTrace( "Waiting for FieldView to read the field" );
@@ -2702,7 +2701,7 @@ void CTmcRTHRectNode::RunBlockNode3()
 void CTmcRTHRectNode::PutStepEndSound()
 {
 	if( !((cIndan.GetOutput())->bSoundEffect) ) return;
-	if( IsBatchRun() ) return;	// N-11: no sound in the batch run /Arb (a synchronous Beep, ~1.3 s a step)
+	if( IsBatchRun() ) return;	// no sound in the batch run /Arb (a synchronous Beep, ~1.3 s a step)
 	int n;
 	n = cIndan.GetnStep();
 	if( n == cIndan.GetNStepMax() )
@@ -2813,7 +2812,7 @@ void CTmcRTHRectNode::PutTopology()
 			}
 			else 
 			{
-					// B-1: the inverse for the new sign of Y4 = 2(4-x)/(4+x): x = 4(2-Y4)/(2+Y4), wp^2 = sqrt(|Y1|*x)/dT^2.
+					// the inverse for the new sign of Y4 = 2(4-x)/(4+x): x = 4(2-Y4)/(2+Y4), wp^2 = sqrt(|Y1|*x)/dT^2.
 					// Old (for the old sign):
 					//   dy_4 = prYNode[ii+4]; dy_5 = fabs( dBuf ); dAlf = (1.-dy_4); if( fabs(dAlf) < DBL_MIN ) dAlf = DBL_MIN;
 					//   dAlf = (1.+dy_4)/dAlf; dwp2 = 2*sqrt(-dy_5*dAlf)/(dT2);
@@ -2875,7 +2874,7 @@ void CTmcRTHRectNode::PutTopology()
 			if( dBuf >= 0. ) dBuf = 0.0;
 			else 
 			{
-				// B-1: the inverse for the new sign: x = 4(2-Y4)/(2+Y4), wp^2 = sqrt(|Y1|*x)/dT^2, wc^2 = x/dT^2 - wp^2.
+				// the inverse for the new sign: x = 4(2-Y4)/(2+Y4), wp^2 = sqrt(|Y1|*x)/dT^2, wc^2 = x/dT^2 - wp^2.
 				// Old (for the old sign):
 				dy_4 = prYNode[ii+4];
 				dy_5 = fabs( dBuf );
@@ -2952,17 +2951,17 @@ BOOL CTmcRTHRectNode::IsFieldFileRead()
 	cOut = cIndan.GetOutput();
 	DWORD dwAttr = GetFileAttributes( cOut->csFileNameField );
 	if( dwAttr == 0xFFFFFFFF ) return FALSE;
-	if( ( dwAttr & FILE_ATTRIBUTE_ARCHIVE ) == 0 ) return TRUE;	// S-59: only the ARCHIVE bit (compressed / OneDrive files)
+	if( ( dwAttr & FILE_ATTRIBUTE_ARCHIVE ) == 0 ) return TRUE;	// only the ARCHIVE bit (compressed / OneDrive files)
 	return FALSE;
 }
 
 void CTmcRTHRectNode::PutSmatrix()
 {
-	TmcOutTFlush( cIndan.GetOutput()->csFileName );	// T-5: the S-matrix reads the .t from the disk
+	TmcOutTFlush( cIndan.GetOutput()->csFileName );	// the S-matrix reads the .t from the disk
 	cIndan.GetOutput()->PutSmatrix();
-	if( ( !cError.IsError() )&&( cIndan.GetOutput()->csSMatrixError.GetLength() > 0 ) )	// A-21
+	if( ( !cError.IsError() )&&( cIndan.GetOutput()->csSMatrixError.GetLength() > 0 ) )
 		cError.PutErrorMessage( cIndan.GetOutput()->csSMatrixError );
-	if( cIndan.GetOutput()->csSMatrixWarning.GetLength() > 0 )	// B-22: the response has not died away
+	if( cIndan.GetOutput()->csSMatrixWarning.GetLength() > 0 )	// the response has not died away
 	{
 		ConsolePrint( "WARNING: %s", (LPCSTR)cIndan.GetOutput()->csSMatrixWarning );
 		SetRunWarning( cIndan.GetOutput()->csSMatrixWarning );
@@ -2980,7 +2979,7 @@ void CTmcRTHRectNode::DistributionIntegrated( int ii )
 			cIndan.GetOutput()->GetFieldIntegrated().GetTmin(),
 			cIndan.GetOutput()->GetFieldIntegrated().GetTmax() );	// TIMING
 	cIndan.GetOutput()->GetFieldIntegrated().Integrate( dTCurrent, nTCurrent, &(prUNode1[ii]) );
-	if( cIndan.GetOutput()->GetFieldIntegrated().GetError().IsError() )	// A-1: ne zatirat oshibku podtakta
+	if( cIndan.GetOutput()->GetFieldIntegrated().GetError().IsError() )	// не затирать ошибку подтакта
 		cError = cIndan.GetOutput()->GetFieldIntegrated().GetError();
 	m_cTiming.Add( bTmFinal ? TMCT_DISTRFINAL : TMCT_DISTRINTEGR, qTm );	// TIMING
 	return;
@@ -2989,7 +2988,7 @@ void CTmcRTHRectNode::DistributionIntegrated( int ii )
 void CTmcRTHRectNode::ExportToDirectionalPatter()
 {
 	cIndan.GetOutput()->GetFieldIntegrated().ExportToDirectionalPattern(cParam);
-	if( cIndan.GetOutput()->GetFieldIntegrated().GetError().IsError() )	// A-1: ne zatirat oshibku rascheta
+	if( cIndan.GetOutput()->GetFieldIntegrated().GetError().IsError() )	// не затирать ошибку расчёта
 	{
 		cError = cIndan.GetOutput()->GetFieldIntegrated().GetError();
 		CString csBuf;
@@ -3025,7 +3024,7 @@ void CTmcRTHRectNode::PutPortInfo( void )
 
 	FILE *fp;
 	CString csOpenErr;
-	if( ( fp = TmcOutTGet( cOut->csFileName ) ) == NULL )	// T-5: the file of the step is open
+	if( ( fp = TmcOutTGet( cOut->csFileName ) ) == NULL )	// the file of the step is open
 		fp = TmcOutTOpen( cOut->csFileName, "a", csOpenErr );
 	if( fp == NULL )
 	{
@@ -3044,7 +3043,7 @@ void CTmcRTHRectNode::PutPortInfo( void )
 		CString csL = pcNodeDiel[i].GetSigFreqList();
 		if( csL.GetLength() < 1 ) continue;
 		{
-			const char *pS;			// AN-11: no copy into a buffer - the list may be of any length
+			const char *pS;			// no copy into a buffer - the list may be of any length
 			double dV;
 			int nCh;
 			fprintf( fp, "%c%s", 10, TMC_GROTS_FLOUTSigFreq_ID );
@@ -3077,7 +3076,7 @@ void CTmcRTHRectNode::PutPortInfo( void )
 				fprintf( fp, " %d %.17lg %.17lg %.17lg %.17lg %d", nPlane, dW, dY[0], dY[1], dY[2], nEven );
 		};
 	};
-	return;		// T-5: the file stays open
+	return;		// the file stays open
 }
 
 // GPU: RunKernel1T with the grid on the video card (TmcGpuX.h). The same calls
@@ -3094,7 +3093,7 @@ void CTmcRTHRectNode::RunKernel1TGpu( void )
 	CTmcRTH_IndanOutput *cOut;
 	BOOL bWhole;
 
-	// J-5: /Time on the card - the queue is asynchronous: Pass/Blocks only enqueue, the wait for them is in
+	// /Time on the card - the queue is asynchronous: Pass/Blocks only enqueue, the wait for them is in
 	// PortsDown of the next sub-step and is counted as EXCITE; only the sum EXCITE + SCATTER is meaningful.
 	/// Время /Time на видеокарте: «возбуждение» включает ожидание ядер прошлого подтакта (очередь OpenCL
 	/// асинхронна), поэтому показательна только сумма «возбуждение + рассеяние».
@@ -3114,7 +3113,7 @@ void CTmcRTHRectNode::RunKernel1TGpu( void )
 		if( IsError() ) return;
 		if( !g_cGpuX.PortsUp( prUNode1 ) ) { cError.PutErrorMessage( g_cGpuX.csError ); return; };
 		qTm1 = TmcTimingNow(); m_cTiming.cur.q[TMCT_EXCITE] += qTm1 - qTm0;
-		if( ( !g_cGpuX.Pass( k ) )||( !g_cGpuX.Layer( k, true ) )||( !g_cGpuX.Restore() )||( !g_cGpuX.Blocks( k ) )||( !g_cGpuX.RestorePlane() )||( !g_cGpuX.Layer( k, false ) ) ) { cError.PutErrorMessage( g_cGpuX.csError ); return; };	// B-1: RestorePlane
+		if( ( !g_cGpuX.Pass( k ) )||( !g_cGpuX.Layer( k, true ) )||( !g_cGpuX.Restore() )||( !g_cGpuX.Blocks( k ) )||( !g_cGpuX.RestorePlane() )||( !g_cGpuX.Layer( k, false ) ) ) { cError.PutErrorMessage( g_cGpuX.csError ); return; };	// RestorePlane
 		qTm0 = TmcTimingNow(); m_cTiming.cur.q[TMCT_SCATTER] += qTm0 - qTm1;
 //  the whole grid is needed only for FIELDS and inside the directional pattern window
 		cOut = cIndan.GetOutput();

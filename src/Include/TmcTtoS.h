@@ -61,9 +61,9 @@ public:
 	/// @brief Возвращает текст последней ошибки.
 	/// @return Ссылка на строку объекта; `No error` — ошибки нет.
 	CString & GetErrorMessage( void );
-	/// @brief Б-3.3: предупреждение последнего преобразования (`CTmcSMatrix::GetWarningMessage`).
+	/// @brief Предупреждение последнего преобразования (`CTmcSMatrix::GetWarningMessage`).
 	/// @return Ссылка на строку; пустая — предупреждений нет.
-	CString & GetWarningMessage( void ) { return cSMatrix.GetWarningMessage(); }	// B-3.3
+	CString & GetWarningMessage( void ) { return cSMatrix.GetWarningMessage(); }
 	/// @brief Читает отсчёты `.t` в окне `dTmin..dTmax` и вычисляет столбец S (`CTmcSMatrix::ReadTFile`, `MakeSmatrix`).
 	///
 	/// Ошибка чтения или расчёта переносится в признак и текст объекта.

@@ -29,7 +29,7 @@ UINT ReadDocFileW_Thread1( LPVOID pParam );
 /// окно): ставит `ReadDocFileW` до запуска потока, сбрасывает поток в конце. Пока он не 0,
 /// вид не рисует ДН, команды, меняющие данные, не действуют, окно прогресса не закрывается.
 /// @see https://www.tamic.ru/docs/code/tmc-dn.html#thread
-volatile LONG g_lTmcDnCalcRunning = 0;	// A-30: 1 - idet raschet DN v potoke (odin na process)
+volatile LONG g_lTmcDnCalcRunning = 0;	// 1 — идёт расчёт ДН в потоке (один на процесс)
 
 
 #ifdef _DEBUG
@@ -180,7 +180,6 @@ CTMCGROUTView::CTMCGROUTView()
 	FlagResizeInit = TRUE;
 	nTextWidth = 0;
 
-	// TODO: add construction code here
 
 }
 
@@ -211,7 +210,6 @@ CTMCGROUTView::~CTMCGROUTView()
 
 BOOL CTMCGROUTView::PreCreateWindow(CREATESTRUCT& cs)
 {
-	// TODO: Modify the Window class or styles here by modifying
 	//  the CREATESTRUCT cs
 
 	return CScrollView::PreCreateWindow(cs);
@@ -234,7 +232,7 @@ void CTMCGROUTView::OnDraw(CDC* pDC)
 
 	OnDrawBackground( pDC );
 
-	if( ( !bIsDataCalculate )||( g_lTmcDnCalcRunning != 0 ) )	// A-30: potok eshche menyaet dannye vida
+	if( ( !bIsDataCalculate )||( g_lTmcDnCalcRunning != 0 ) )	// поток ещё меняет данные вида
 	{
 		text.Format( "Please wait ... Data calculate");
 		VTextOut( pDC, 10,00,text);
@@ -257,7 +255,6 @@ void CTMCGROUTView::OnDraw(CDC* pDC)
 	TmcMarkerAccess::Draw( this, pDC );
 	// Подписи стали шире или уже (другой файл, новые данные) - подогнать ещё раз.
 	if( graphFit.End( pDC->IsPrinting() ) && !pDC->IsPrinting() && g_nTmcAutoFit ) RedrawWindow();
-	// TODO: add draw code for native data here
 }
 
 void CTMCGROUTView::FitToWindow( CDC *pDC )
@@ -302,7 +299,6 @@ void CTMCGROUTView::OnInitialUpdate()
 	CSize sizeTotal( (int)(TMC_VIEW_XSIZE*1.35), (int)(TMC_VIEW_YSIZE*1.05) );
 	CSize sizePage(sizeTotal.cx/2, sizeTotal.cy/2);
 	CSize sizeLine(sizeTotal.cx/50, sizeTotal.cy/50);
-	// TODO: calculate the total size of this view
 	SetScrollSizes(TMC_VIEW_SIZEMODE, sizeTotal, sizePage, sizeLine);
 	CTMCGROUTDoc* pDoc = GetDocument();		// set view graphics parameters as write document file
 	ASSERT_VALID(pDoc);
@@ -359,7 +355,7 @@ void CTMCGROUTView::OnInitialUpdate()
 	PrepareLogGraph();		// calculation double coord -> logic coord
 	SetRectOutXY();	
 	
-	SetTimer( 1, 10000, NULL);	// N-34: bylo 3000000 ms (50 min); 10 s - kak v TMCROS
+	SetTimer( 1, 10000, NULL);	// 10 с — как в TMCROS
 
 
 
@@ -376,12 +372,10 @@ BOOL CTMCGROUTView::OnPreparePrinting(CPrintInfo* pInfo)
 
 void CTMCGROUTView::OnBeginPrinting(CDC* /*pDC*/, CPrintInfo* /*pInfo*/)
 {
-	// TODO: add extra initialization before printing
 }
 
 void CTMCGROUTView::OnEndPrinting(CDC* /*pDC*/, CPrintInfo* /*pInfo*/)
 {
-	// TODO: add cleanup after printing
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -449,7 +443,7 @@ void CTMCGROUTView::onDrowAxies( CDC *pDC )
    pDC->SelectObject(pOldPen);
 }
 
-// S-42: format podpisi osi - rovno odin specifikator chisla [eEfgG]; inache standartnyi
+// формат подписи оси — ровно один спецификатор числа [eEfgG]; иначе стандартный
 /// @brief Проверяет формат подписи оси: ровно одно преобразование `e`, `E`, `f`, `g`, `G` (допустим `l`), длина до 64 символов.
 ///
 /// Защищает `CString::Format` от формата пользователя с `%s`, `%n` или несколькими
@@ -495,7 +489,7 @@ void CTMCGROUTView::onDrawGrid( CDC *pDC )
    {
 	  pDC->MoveTo( i, -tmcgrwin.sGrView.nYmin );
 	  pDC->LineTo( i, -tmcgrwin.sGrView.nYmax );
-	  text.Format( (const char *)TmcSafeAxisFormat( csXAxiesFormat ), x );	// S-42
+	  text.Format( (const char *)TmcSafeAxisFormat( csXAxiesFormat ), x );
 	  if( i >= nFree )
 	  {
 		VTextOut( pDC, i, -tmcgrwin.sGrView.nYmax,text);
@@ -510,7 +504,7 @@ void CTMCGROUTView::onDrawGrid( CDC *pDC )
    {
 	  pDC->MoveTo( 100, -i );
 	  pDC->LineTo( tmcgrwin.sGrView.nXmax, -i );
-	  text.Format( (const char *)TmcSafeAxisFormat( csYAxiesFormat ), x );	// S-42
+	  text.Format( (const char *)TmcSafeAxisFormat( csYAxiesFormat ), x );
 	  if( i >= nFree )
 	  {
 		VTextOut( pDC,  100, -i + 500,text);
@@ -520,7 +514,6 @@ void CTMCGROUTView::onDrawGrid( CDC *pDC )
 
    pDC->SelectObject(pOldPen);
 
-	// TODO: add draw code for native data here
 
 
 
@@ -635,7 +628,6 @@ int CTMCGROUTView::DoublXCordToLX( double x )
 
 void CTMCGROUTView::OnLButtonDblClk(UINT nFlags, CPoint point) 
 {
-	// TODO: Add your message handler code here and/or call default
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 
@@ -665,7 +657,7 @@ void CTMCGROUTView::OnLButtonDblClk(UINT nFlags, CPoint point)
 void CTMCGROUTView::ReadDocFileW()
 {
 	if( bIsDataCalculate ) return;
-	if( g_lTmcDnCalcRunning != 0 ) return;	// A-30: raschet uzhe idet
+	if( g_lTmcDnCalcRunning != 0 ) return;	// расчёт уже идёт
 
 	bIsDataCalculate = FALSE;
 
@@ -677,7 +669,7 @@ void CTMCGROUTView::ReadDocFileW()
 	time( &ltime_start );
 
 	// Флаг ставится до запуска потока, чтобы окно прогресса и вид сразу видели «идёт расчёт».
-	g_lTmcDnCalcRunning = 1;	// A-30: do zapuska potoka
+	g_lTmcDnCalcRunning = 1;	// до запуска потока
 	if( ( AfxBeginThread( ReadDocFileW_Thread1, (void *)(this), THREAD_PRIORITY_NORMAL ) ) == NULL )
 	{
 		g_lTmcDnCalcRunning = 0;
@@ -695,7 +687,7 @@ void CTMCGROUTView::ReadDocFileW()
 	return;
 }
 
-// N-33: diapazon osi - konechnyi i nevyrozhdennyi
+// диапазон оси — конечный и невырожденный
 /// @brief Делает диапазон оси конечным и невырожденным.
 ///
 /// Нечисловой, перевёрнутый или бесконечный диапазон (нет ни одной точки) заменяется на
@@ -861,9 +853,8 @@ void CTMCGROUTView::PrepareDoubleGraph()
 				}
 				else
 				{
-					// Z-18 (author 29.10): left as is.
-					/// З-18 (ответ автора 29.10.2026): кривая-формула `{...}` вместо имени `.DAT` получает КСВ
-					/// (код перенесён из TMCGROUT); предполагалось, что сюда никто не попадёт, — оставлено как есть.
+					// 
+					/// кривая-формула `{...}` вместо имени `.DAT` получает КСВ.
 					tmcgrwin.psGraph[i].pPoint[j].y = pDoc->grdoc.psGraph[i].pcExpr->GetExpressionValueK( j );
 				};
 				break;
@@ -925,7 +916,7 @@ void CTMCGROUTView::PrepareDoubleGraph()
 	tmcgrwin.sGrWin.Ymin = yMin;
 	tmcgrwin.sGrWin.Ymax = yMax;
 	}
-	TmcFixAxisRange( &tmcgrwin.sGrWin.Xmin, &tmcgrwin.sGrWin.Xmax );	// N-33
+	TmcFixAxisRange( &tmcgrwin.sGrWin.Xmin, &tmcgrwin.sGrWin.Xmax );
 	TmcFixAxisRange( &tmcgrwin.sGrWin.Ymin, &tmcgrwin.sGrWin.Ymax );
 
 }
@@ -1029,7 +1020,7 @@ void CTMCGROUTView::PrepareLogGraph()
 		};
 		delete tmcgrwin1.psGraph;
 	};
-	for( i = 0; i < tmcgrwin.nGraph; i++ )	// S-41: u skrytyh grafikov nPointDraw ne zadan
+	for( i = 0; i < tmcgrwin.nGraph; i++ )	// у скрытых графиков nPointDraw не задан
 	{
 		if( !pDoc->grdoc.psGraph[i].OutFlag ) tmcgrwin.psGraph[i].nPointDraw = 0;
 	};
@@ -1239,7 +1230,7 @@ void CTMCGROUTView::OnDrawGraph3(CDC *pDC, int i)
 	   text.Format("-%s%s;"  ,	pDoc->grdoc.psGraph[i].szGrapPodp, tmclabel::suffix(pDoc->grdoc, i).c_str());
 	};
 
-	if( ( pDoc->pcDirectionalPattern != NULL )&&( !pDoc->pcDirectionalPattern[i].IsError() ) )	// S-52: bez "Knd = 0 dB" u oshibochnogo
+	if( ( pDoc->pcDirectionalPattern != NULL )&&( !pDoc->pcDirectionalPattern[i].IsError() ) )	// без "Knd = 0 dB" у ошибочного
 	{
 		if( pDoc->pcDirectionalPattern[i].IsCalculateKip() )
 		{
@@ -1296,7 +1287,6 @@ void CTMCGROUTView::OnDrawLine( CDC *pDC, int i, int nX, int nY )
 
 void CTMCGROUTView::OnEditGraphicsparameters() 
 {
-	// TODO: Add your command handler code here
 	CTMCGROUTDIALOGView dlg;
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
@@ -1411,13 +1401,11 @@ void CTMCGROUTView::OnEditGraphicsparameters()
 
 	};
 
-	// TODO: Add your message handler code here and/or call default
 	
 }
 
 void CTMCGROUTView::OnViewGraphics() 
 {
-	// TODO: Add your command handler code here
 	bIsDataCalculate = FALSE;
 	ReadDocFileW();			// read data document 
 	RedrawViewGr();	
@@ -1425,8 +1413,7 @@ void CTMCGROUTView::OnViewGraphics()
 
 void CTMCGROUTView::OnEditDocument()
 {
-	if( g_lTmcDnCalcRunning != 0 ) return;	// A-30: ne udalyat dannye pod rabotayushchim potokom
-	// TODO: Add your command handler code here
+	if( g_lTmcDnCalcRunning != 0 ) return;	// не удалять данные под работающим потоком
 	int i, n;
 	CDialogDoc dlg;
 	CTMCGROUTDoc* pDoc = GetDocument();
@@ -1790,7 +1777,7 @@ void CTMCGROUTView::OnEditDocument()
 		if( dlg.m_SFileName_20.GetLength() != 0 ) i++;
 		n = i;
 		// Графики с номером больше 20 в окне не видны: сохранить их и дописать в конец списка.
-		int nTail = ( pDoc->grdoc.nGraph > 20 ) ? pDoc->grdoc.nGraph - 20 : 0;	// S-46: grafiki 21+ v dialoge ne vidny
+		int nTail = ( pDoc->grdoc.nGraph > 20 ) ? pDoc->grdoc.nGraph - 20 : 0;	// графики 21+ в диалоге не видны
 		CString *pcsTail = ( nTail > 0 ) ? new CString[ 2*nTail ] : NULL;
 		int *pnTail = ( nTail > 0 ) ? new int[ 5*nTail ] : NULL;
 		for( int k = 0; k < nTail; k++ )
@@ -1805,7 +1792,7 @@ void CTMCGROUTView::OnEditDocument()
 		};
 		pDoc->DocFileDelData();					 // delete old data and free memory
 		bIsDataCalculate = FALSE;
-		if( pDoc->DocFileNewData( n + nTail ) )          //allocation memory for new data and set standart data	// S-46
+		if( pDoc->DocFileNewData( n + nTail ) )          //allocation memory for new data and set standart data
 		{
 			i = 0;
 			if(  dlg.m_SFileName_1.GetLength() != 0 )
@@ -2108,7 +2095,7 @@ void CTMCGROUTView::OnEditDocument()
 				};
 				i++;
 			}
-			for( int k = 0; k < nTail; k++, i++ )	// S-46: grafiki 21+ - bez izmenenii
+			for( int k = 0; k < nTail; k++, i++ )	// графики 21+ — без изменений
 			{
 				strncpy( pDoc->grdoc.psGraph[i].szGrapName, pcsTail[2*k], TMC_GROUT_MAXSTRING_BUF-1 );
 				strncpy( pDoc->grdoc.psGraph[i].szGrapPodp, pcsTail[2*k+1], TMC_GROUT_MAXSTRING_BUF-1 );
@@ -2131,7 +2118,7 @@ void CTMCGROUTView::OnEditDocument()
 			pDoc->WriteDocFile();
 			ReadDocFileW();						// read data document
 		};
-		if( pcsTail != NULL ) delete []pcsTail;	// S-46
+		if( pcsTail != NULL ) delete []pcsTail;
 		if( pnTail != NULL ) delete []pnTail;
 		RedrawViewGr();
 	};
@@ -2145,9 +2132,8 @@ void CTMCGROUTView::OnEditDocument()
 
 void CTMCGROUTView::OnTimer(UINT_PTR nIDEvent)
 {
-	// TODO: Add your message handler code here and/or call default
 	  
-	if( ( nIDEvent == 1 )&&( g_lTmcDnCalcRunning == 0 ) )	// A-30: vo vremya rascheta izmenenie ne "s'edat"
+	if( ( nIDEvent == 1 )&&( g_lTmcDnCalcRunning == 0 ) )	// во время расчёта изменение не терять
 	{
 		CTMCGROUTDoc* pDoc = GetDocument();
 		ASSERT_VALID(pDoc);
@@ -2158,7 +2144,7 @@ void CTMCGROUTView::OnTimer(UINT_PTR nIDEvent)
 		};
 		if( pDoc->IsDataModific() )	// if document file or S-matrix is modific
 		{
-			bIsDataCalculate = FALSE;	// N-34: inache ReadDocFileW srazu vyhodit - avtoobnovlenie ne rabotalo
+			bIsDataCalculate = FALSE;	// иначе ReadDocFileW сразу выходит и автообновление не работает
 			ReadDocFileW();			// read data document  
 			RedrawViewGr();
 		};
@@ -2169,8 +2155,7 @@ void CTMCGROUTView::OnTimer(UINT_PTR nIDEvent)
 
 void CTMCGROUTView::OnEditAddcharacteristics()
 {
-	if( g_lTmcDnCalcRunning != 0 ) return;	// A-30
-	// TODO: Add your command handler code here
+	if( g_lTmcDnCalcRunning != 0 ) return;
 	char ch[TMC_GROUT_MAXSTRING_BUF];
 	CString csBuf;
 	int i;
@@ -2203,7 +2188,6 @@ void CTMCGROUTView::OnEditAddcharacteristics()
 
 void CTMCGROUTView::OnViewResizectrlr() 
 {
-	// TODO: Add your command handler code here
 	CRect m_oldRect;
 	CPoint point;
     GetClientRect(&m_oldRect);
@@ -2236,7 +2220,6 @@ void CTMCGROUTView::OnDrawMouseResize( CDC *pDC )
 
 void CTMCGROUTView::OnLButtonUp(UINT nFlags, CPoint point) 
 {
-	// TODO: Add your message handler code here and/or call default
 	ReleaseCapture();
 	FlagDrawMouseCoordMove = FALSE;
 
@@ -2304,7 +2287,6 @@ void CTMCGROUTView::OnLButtonUp(UINT nFlags, CPoint point)
 
 void CTMCGROUTView::OnMouseMove(UINT nFlags, CPoint point) 
 {
-	// TODO: Add your message handler code here and/or call default
 	if( !FlagDrawMouseCoordMove ) return;
 
 	IvalidateRectView( MouseResize );
@@ -2330,7 +2312,6 @@ void CTMCGROUTView::OnMouseMove(UINT nFlags, CPoint point)
 
 void CTMCGROUTView::OnViewResizewindow() 
 {
-	// TODO: Add your command handler code here
 		tmcgrwin.sGrWin.nAFlagX = TRUE;
 		tmcgrwin.sGrWin.nAFlagY = TRUE;
 
@@ -2365,7 +2346,6 @@ void CTMCGROUTView::OnViewResizewindow()
 
 void CTMCGROUTView::OnConfigEditor() 
 {
-	// TODO: Add your command handler code here
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	CFileDialog dlg( TRUE, "exe", "*.exe");
@@ -2389,7 +2369,6 @@ void CTMCGROUTView::IvalidateRectView( CRect  r1 )
 
 void CTMCGROUTView::OnFileSave() 
 {
-	// TODO: Add your command handler code here
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	pDoc->WriteDocFile();
@@ -2398,15 +2377,14 @@ void CTMCGROUTView::OnFileSave()
 
 void CTMCGROUTView::OnFileSaveAs() 
 {
-	// TODO: Add your command handler code here
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
-	CFileDialog dlg( FALSE, "dop", "*.dop");	// I-31: the document of TMC_DN is .dop (old: "tos", "*.tos")
+	CFileDialog dlg( FALSE, "dop", "*.dop");	// the document of TMC_DN is .dop
 	if( dlg.DoModal() == IDOK )
 	{
-		CString csOldPath = pDoc->GetPathName();	// S-44
+		CString csOldPath = pDoc->GetPathName();
 		pDoc->SetPathName( dlg.GetPathName() );
-		pDoc->RebaseGraphPaths( csOldPath );	// S-44: otnositelnye imena grafikov - ot novoi papki
+		pDoc->RebaseGraphPaths( csOldPath );	// относительные имена графиков — от новой папки
 		pDoc->WriteDocFile();
 		RedrawViewGr();	
 	};
@@ -2414,7 +2392,6 @@ void CTMCGROUTView::OnFileSaveAs()
 
 void CTMCGROUTView::OnConfigFont() 
 {
-	// TODO: Add your command handler code here
 /*
 CFontDialog( LOGFONT lplfInitial = NULL, DWORD dwFlags = CF_EFFECTS | CF_SCREENFONTS, CDC* pdcPrinter = NULL, CWnd* pParentWnd = NULL )
 */
@@ -2471,7 +2448,6 @@ void CTMCGROUTView::VTextOut( CDC *pDC, int nX, int nY, CString cText)
 
 void CTMCGROUTView::OnConfigColorpoint() 
 {
-	// TODO: Add your command handler code here
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	CColorDialog dlg;
@@ -2489,7 +2465,6 @@ void CTMCGROUTView::OnConfigColorpoint()
 
 void CTMCGROUTView::OnConfigColorAxis() 
 {
-	// TODO: Add your command handler code here
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	CColorDialog dlg;
@@ -2506,7 +2481,6 @@ void CTMCGROUTView::OnConfigColorAxis()
 
 void CTMCGROUTView::OnConfigColorGrid() 
 {
-	// TODO: Add your command handler code here
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	CColorDialog dlg;
@@ -2523,7 +2497,6 @@ void CTMCGROUTView::OnConfigColorGrid()
 
 void CTMCGROUTView::OnConfigColorBackground() 
 {
-	// TODO: Add your command handler code here
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	CColorDialog dlg;
@@ -2651,7 +2624,6 @@ void CTMCGROUTView::PutStatistics1()
 
 void CTMCGROUTView::OnEditTosmatrix() 
 {
-	// TODO: Add your command handler code here
 	CDialogTtoS dlg;
 	int i;
 	CTMCGROUTDoc* pDoc = GetDocument();
@@ -2867,7 +2839,6 @@ void CTMCGROUTView::OnEditTosmatrix()
 
 void CTMCGROUTView::OnViewChangexmaxxminDecriment() 
 {
-	// TODO: Add your command handler code here
 	double Xmin, Xmax;
 
 	Xmin = tmcgrwin.sGrWin.Xmin - 0.1*(tmcgrwin.sGrWin.Xmax-tmcgrwin.sGrWin.Xmin);
@@ -2896,7 +2867,6 @@ void CTMCGROUTView::OnViewChangexmaxxminDecriment()
 
 void CTMCGROUTView::OnViewChangexmaxxminIncrement() 
 {
-	// TODO: Add your command handler code here
 	double Xmin, Xmax;
 
 	Xmin = tmcgrwin.sGrWin.Xmin + 0.1*(tmcgrwin.sGrWin.Xmax-tmcgrwin.sGrWin.Xmin);
@@ -2925,7 +2895,6 @@ void CTMCGROUTView::OnViewChangexmaxxminIncrement()
 
 void CTMCGROUTView::OnViewChangeymaxyminDecrement() 
 {
-	// TODO: Add your command handler code here
 	double Ymin, Ymax;
 
 	Ymin = tmcgrwin.sGrWin.Ymin - 0.1*(tmcgrwin.sGrWin.Ymax-tmcgrwin.sGrWin.Ymin);
@@ -2952,7 +2921,6 @@ void CTMCGROUTView::OnViewChangeymaxyminDecrement()
 
 void CTMCGROUTView::OnViewChangeymaxyminIncrement() 
 {
-	// TODO: Add your command handler code here
 	double Ymin, Ymax;
 
 	Ymin = tmcgrwin.sGrWin.Ymin + 0.1*(tmcgrwin.sGrWin.Ymax-tmcgrwin.sGrWin.Ymin);
@@ -2979,7 +2947,6 @@ void CTMCGROUTView::OnViewChangeymaxyminIncrement()
 
 void CTMCGROUTView::OnViewAutoxsize() 
 {
-	// TODO: Add your command handler code here
 	tmcgrwin.sGrWin.nAFlagX = !tmcgrwin.sGrWin.nAFlagX;
 
 	if( tmcgrwin.sGrWin.nAFlagX )
@@ -3014,14 +2981,12 @@ void CTMCGROUTView::OnViewAutoxsize()
 
 void CTMCGROUTView::OnUpdateViewAutoxsize(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( tmcgrwin.sGrWin.nAFlagX );	
 	return;
 }
 
 void CTMCGROUTView::OnViewAutoysize() 
 {
-	// TODO: Add your command handler code here
 	tmcgrwin.sGrWin.nAFlagY = !tmcgrwin.sGrWin.nAFlagY;
 
 	CTMCGROUTDoc* pDoc = GetDocument();
@@ -3036,14 +3001,12 @@ void CTMCGROUTView::OnViewAutoysize()
 
 void CTMCGROUTView::OnUpdateViewAutoysize(CCmdUI* pCmdUI) 
 {
-	// TODO: Add your command update UI handler code here
 	pCmdUI->SetCheck( tmcgrwin.sGrWin.nAFlagY );	
 	return;
 }
 
 void CTMCGROUTView::OnViewZoomZoom() 
 {
-	// TODO: Add your command handler code here
 	double Xmin, Xmax, Ymin, Ymax;
 
 	Xmin = 0.5*(tmcgrwin.sGrWin.Xmin + tmcgrwin.sGrWin.Xmax) - 1.0*(tmcgrwin.sGrWin.Xmax - tmcgrwin.sGrWin.Xmin);
@@ -3076,7 +3039,6 @@ void CTMCGROUTView::OnViewZoomZoom()
 
 void CTMCGROUTView::OnViewZoomZoomp() 
 {
-	// TODO: Add your command handler code here
 	double Xmin, Xmax, Ymin, Ymax;
 
 	Xmin = 0.5*(tmcgrwin.sGrWin.Xmin + tmcgrwin.sGrWin.Xmax) - 0.25*(tmcgrwin.sGrWin.Xmax - tmcgrwin.sGrWin.Xmin);
@@ -3109,7 +3071,6 @@ void CTMCGROUTView::OnViewZoomZoomp()
 
 void CTMCGROUTView::OnViewZoomZoomxp() 
 {
-	// TODO: Add your command handler code here
 	double Xmin, Xmax;
 
 	Xmin = 0.5*(tmcgrwin.sGrWin.Xmin + tmcgrwin.sGrWin.Xmax) - 0.25*(tmcgrwin.sGrWin.Xmax - tmcgrwin.sGrWin.Xmin);
@@ -3138,7 +3099,6 @@ void CTMCGROUTView::OnViewZoomZoomxp()
 
 void CTMCGROUTView::OnViewZoomZoomyp() 
 {
-	// TODO: Add your command handler code here
 	double Ymin, Ymax;
 
 	Ymin = 0.5*(tmcgrwin.sGrWin.Ymin + tmcgrwin.sGrWin.Ymax) - 0.25*(tmcgrwin.sGrWin.Ymax - tmcgrwin.sGrWin.Ymin);
@@ -3166,7 +3126,6 @@ void CTMCGROUTView::OnViewZoomZoomyp()
 
 void CTMCGROUTView::OnViewZoomZoomx() 
 {
-	// TODO: Add your command handler code here
 	double Xmin, Xmax;
 
 	Xmin = 0.5*(tmcgrwin.sGrWin.Xmin + tmcgrwin.sGrWin.Xmax) - 1.0*(tmcgrwin.sGrWin.Xmax - tmcgrwin.sGrWin.Xmin);
@@ -3195,7 +3154,6 @@ void CTMCGROUTView::OnViewZoomZoomx()
 
 void CTMCGROUTView::OnViewZoomZoomy() 
 {
-	// TODO: Add your command handler code here
 	double Ymin, Ymax;
 
 	Ymin = 0.5*(tmcgrwin.sGrWin.Ymin + tmcgrwin.sGrWin.Ymax) - 1.0*(tmcgrwin.sGrWin.Ymax - tmcgrwin.sGrWin.Ymin);
@@ -3224,7 +3182,6 @@ void CTMCGROUTView::OnViewZoomZoomy()
 
 void CTMCGROUTView::OnPrepareDC(CDC* pDC, CPrintInfo* pInfo) 
 {
-	// TODO: Add your specialized code here and/or call the base class
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	if( pDC->IsPrinting() ) 
@@ -3239,7 +3196,6 @@ void CTMCGROUTView::OnPrepareDC(CDC* pDC, CPrintInfo* pInfo)
 
 void CTMCGROUTView::OnConfigColorGraphics() 
 {
-	// TODO: Add your command handler code here
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
 	CTmcGroutColorGraphDialog dlg;
@@ -3260,7 +3216,6 @@ void CTMCGROUTView::OnConfigColorGraphics()
 
 void CTMCGROUTView::OnViewTranslateChangexmaxxminEnd() 
 {
-	// TODO: Add your command handler code here
 	if( tmcgrwin.sGrWin.nAFlagX ) return;
 
 
@@ -3298,7 +3253,6 @@ void CTMCGROUTView::OnViewTranslateChangexmaxxminEnd()
 
 void CTMCGROUTView::OnViewTranslateChangexmaxxminHome() 
 {
-	// TODO: Add your command handler code here
 	if( tmcgrwin.sGrWin.nAFlagX ) return;
 
 	double d;
@@ -3367,7 +3321,7 @@ double CTMCGROUTView::GetXAxiesUnit()
 
 void CTMCGROUTView::ReadDocFileW_1()
 {
-	if( g_lTmcDnCalcRunning != 0 ) return;	// A-30: ne menyat ugly pod rabotayushchim potokom
+	if( g_lTmcDnCalcRunning != 0 ) return;	// не менять углы под работающим потоком
 	int i;
 	CTMCGROUTDoc* pDoc = GetDocument();
 	ASSERT_VALID(pDoc);
@@ -3459,8 +3413,8 @@ UINT ReadDocFileW_Thread1( LPVOID pParam )
 	CTMCGROUTView* pDlg = (CTMCGROUTView *)(pParam);
 
 	pDlg->ReadDocFileW_Thread();
-	g_lTmcDnCalcRunning = 0;	// A-30: raschet zakonchen
-	pDlg->RedrawWindow();		// A-30: perekrasit uzhe bez "Please wait"
+	g_lTmcDnCalcRunning = 0;	// расчёт закончен
+	pDlg->RedrawWindow();		// перекрасить уже без "Please wait"
 
 	return 0;
 }
@@ -3474,8 +3428,8 @@ void CTMCGROUTView::OnDestroy()
 
 
 	// Окно закрывается во время расчёта: ждать конца потока (он пишет в документ и вид).
-	for( ; g_lTmcDnCalcRunning != 0; )	// A-30: zhdat konca potoka (bylo !bIsDataCalculate - pri neschitannom
-	{									// dokumente okno zakryvalos i cikl ne konchalsya)
+	for( ; g_lTmcDnCalcRunning != 0; )	// ждать конца потока
+	{
 		CThreadCalcDirPat cDlg;
 		cDlg.pCView = (void *)(this);
 		cDlg.DoModal();
@@ -3483,13 +3437,11 @@ void CTMCGROUTView::OnDestroy()
 	};
 
 	
-	// TODO: Add your message handler code here
 	
 }
 
 BOOL CTMCGROUTView::DestroyWindow() 
 {
-	// TODO: Add your specialized code here and/or call the base class
 
 	return CScrollView::DestroyWindow();
 }

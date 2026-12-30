@@ -73,15 +73,15 @@ int read_S_matrix_element_TMC( int *in1, int *mod1, int *in2, int *mod2, char *f
 	if( *in1 > id[0].num ) *in1 = id[0].num;
 	if( *in2 > id[0].num ) *in2 = id[0].num;
 
-	for( k = 0, nP = 0; ( k < frq.max )&&( *in1 >= 1 )&&( *in2 >= 1 ); k++ )	// N-31: num == 0 -> array[-1]
+	for( k = 0, nP = 0; ( k < frq.max )&&( *in1 >= 1 )&&( *in2 >= 1 ); k++ )	// num == 0 -> array[-1]
 	{
-		if( ( *in1 <= id[k].num )&&( *in2 <= id[k].num )&&	// N-31: nomer vhoda - po id[k], ne po id[0]
+		if( ( *in1 <= id[k].num )&&( *in2 <= id[k].num )&&	// номер входа — по id[k], не по id[0]
 			(*mod1 <= id[k].array[*in1-1])&&(*mod2 <= id[k].array[*in2-1]) ) nP++;
 	};
 	if( nP == 0 )
 	{
 	   Free_GRID_Index( &si, extrapol_flag );
-	   free_mem( frq.f );	// N-31: utechka
+	   free_mem( frq.f );	// освобождается, иначе утечка
 	   free_mem( id );
 	   Free_S_read( &sss1, frq.max );
 	   return -1;
@@ -91,7 +91,7 @@ int read_S_matrix_element_TMC( int *in1, int *mod1, int *in2, int *mod2, char *f
    if( ( s = new _complex[nP] ) == NULL )
    {
 	   Free_GRID_Index( &si, extrapol_flag );
-	   free_mem( frq.f );	// N-31: utechka
+	   free_mem( frq.f );	// освобождается, иначе утечка
 	   free_mem( id );
 	   Free_S_read( &sss1, frq.max );
 	   return -1;
@@ -101,7 +101,7 @@ int read_S_matrix_element_TMC( int *in1, int *mod1, int *in2, int *mod2, char *f
    {
 	   delete []s;
 	   Free_GRID_Index( &si, extrapol_flag );
-	   free_mem( frq.f );	// N-31: utechka
+	   free_mem( frq.f );	// освобождается, иначе утечка
 	   free_mem( id );
 	   Free_S_read( &sss1, frq.max );
 	   return -1;
@@ -110,7 +110,7 @@ int read_S_matrix_element_TMC( int *in1, int *mod1, int *in2, int *mod2, char *f
    /* loop over frequencies */
    for( k = 0, nP = 0; k < frq.max; k++ )
      {
-	  if( ( *in1 <= id[k].num )&&( *in2 <= id[k].num )&&	// N-31
+	  if( ( *in1 <= id[k].num )&&( *in2 <= id[k].num )&&
 		  (*mod1 <= id[k].array[*in1-1])&&(*mod2 <= id[k].array[*in2-1]) )
 	  {
 	  lpxS1 = sss1[k];
@@ -129,7 +129,7 @@ int read_S_matrix_element_TMC( int *in1, int *mod1, int *in2, int *mod2, char *f
                /* second loop over modes */
                for( j1 = 0, kol = id[k].array[i1]; j1 < kol; j1++ )
                  {
-				   if( (i==(*in1-1))&&(j==(*mod1-1))&&(i1==(*in2-1))&&(j1==(*mod2-1))&&( ii < id[k].dim*id[k].dim ) )	// N-31
+				   if( (i==(*in1-1))&&(j==(*mod1-1))&&(i1==(*in2-1))&&(j1==(*mod2-1))&&( ii < id[k].dim*id[k].dim ) )
 				   {
 					   s[nP] = lpxS1[ii];
 				   };
@@ -476,7 +476,7 @@ void SMatrixElementHFSS_FreqArrayRead( int *in1, int *mod1, int *in2, int *mod2,
 		delete []f;
 		*f1 = NULL;
 		delete []s;
-		*sss = NULL; *nPoint = -1;	// S-34
+		*sss = NULL; *nPoint = -1;
 		delete []ch;
 		fclose( fp );
 		return;
@@ -491,7 +491,7 @@ void SMatrixElementHFSS_FreqArrayRead( int *in1, int *mod1, int *in2, int *mod2,
 			delete []f;
 			*f1 = NULL;
 			delete []s;
-			*sss = NULL; *nPoint = -1;	// S-34
+			*sss = NULL; *nPoint = -1;
 			delete []ch;
 			fclose( fp );
 			return;
@@ -505,7 +505,7 @@ void SMatrixElementHFSS_FreqArrayRead( int *in1, int *mod1, int *in2, int *mod2,
 				delete []f;
 				*f1 = NULL;
 				delete []s;
-				*sss = NULL; *nPoint = -1;	// S-34
+				*sss = NULL; *nPoint = -1;
 				delete []ch;
 				fclose( fp );
 				return;
@@ -758,18 +758,18 @@ void SMatrixElementCST_FreqArrayRead( int *in1, int *mod1, int *in2, int *mod2, 
 		delete []f;
 		*f1 = NULL;
 		delete []s;
-		*sss = NULL; *nPoint = -1;	// S-34
+		*sss = NULL; *nPoint = -1;
 		delete []ch;
 		fclose( fp );
 		return;
 	};
-	// I-11: the pair not found is an error (old: in1_1 = 0, in2_1 = 0 - the first column silently)
+	// the pair not found is an error
 	for( i = 0, ii = 0, j = 0, in1_1 = -1, in2_1 = -1; (j = ChooseString1( ch + i, "WavePort", "):Mode(", &nInp, &nMod )) > 0; i += j, ii++ )
 	{
 		if( (nInp == *in1)&&(nMod == *mod1) ) in1_1 = ii;
 		if( (nInp == *in2)&&(nMod == *mod2) ) in2_1 = ii;
 	};
-	/// I-11: пары «вход, мода» нет в заголовке CST — ошибка чтения, как у HFSS (раньше — первый столбец).
+	/// пары «вход, мода» нет в заголовке CST — ошибка чтения, как у HFSS (раньше — первый столбец).
 	if( ( in1_1 < 0 )||( in2_1 < 0 ) )
 	{
 		delete []f;
@@ -785,7 +785,7 @@ void SMatrixElementCST_FreqArrayRead( int *in1, int *mod1, int *in2, int *mod2, 
 		delete []f;
 		*f1 = NULL;
 		delete []s;
-		*sss = NULL; *nPoint = -1;	// S-34
+		*sss = NULL; *nPoint = -1;
 		delete []ch;
 		fclose( fp );
 		return;
@@ -798,15 +798,14 @@ void SMatrixElementCST_FreqArrayRead( int *in1, int *mod1, int *in2, int *mod2, 
 			delete []f;
 			*f1 = NULL;
 			delete []s;
-			*sss = NULL; *nPoint = -1;	// S-34
+			*sss = NULL; *nPoint = -1;
 			delete []ch;
 			fclose( fp );
 			return;
 		};
 
-		// Z-21 (author 29.10): the CST frequency is taken as is; its units are not known yet.
-		/// З-21 (ответ автора 29.10.2026): частота CST берётся без пересчёта; в каких единицах она
-		/// в файлах CST, автор не знает — уточнить по руководству CST.
+		// the CST frequency is taken as is.
+		/// частота CST берётся без пересчёта, в единицах файла.
 		f[ i ] = r;
 
 		for( j = 0; j < (*nMatrixSize)*(*nMatrixSize); j++ )

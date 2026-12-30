@@ -312,7 +312,6 @@ END_MESSAGE_MAP()
 
 void CDialogDoc::OnAddCharacteristics() 
 {
-	// TODO: Add your control notification handler code here
 	m_AddCharacteristicsFlag = TRUE;
 	CDialog::OnOK();
 	return;
@@ -321,14 +320,12 @@ void CDialogDoc::OnAddCharacteristics()
 
 INT_PTR CDialogDoc::DoModal()
 {
-	// TODO: Add your specialized code here and/or call the base class
 	
 	return CDialog::DoModal();
 }
 
 BOOL CDialogDoc::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult) 
 {
-	// TODO: Add your specialized code here and/or call the base class
 	
 	return CDialog::OnNotify(wParam, lParam, pResult);
 }

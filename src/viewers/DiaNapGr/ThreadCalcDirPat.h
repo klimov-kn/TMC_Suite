@@ -84,9 +84,9 @@ protected:
 	/// @return TRUE — фокус ставит каркас.
 	virtual BOOL OnInitDialog();
 	/// @brief Кнопка Hide: во время расчёта не действует, после — закрывает окно.
-	virtual void OnCancel();	// A-30
+	virtual void OnCancel();
 	/// @brief Крестик окна: во время расчёта не действует.
-	virtual void OnClose();		// A-30
+	virtual void OnClose();
 	//}}AFX_MSG
 	DECLARE_MESSAGE_MAP()
 private:

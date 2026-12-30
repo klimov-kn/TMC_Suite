@@ -62,7 +62,6 @@ void CTmcGrParColTypWid::OnPaint()
 {
 	CPaintDC dc(this); // device context for painting
 	
-	// TODO: Add your message handler code here
 	int nPixel = 30;
 
 	CWnd *pWnd = GetDlgItem(IDC_STATICLEVEL2);
@@ -203,7 +202,6 @@ void CTmcGrParColTypWid::OnPaint()
 
 void CTmcGrParColTypWid::OnGrParamColor() 
 {
-	// TODO: Add your control notification handler code here
 	CColorDialog dlg;
 	dlg.m_cc.rgbResult = LineColor;
 	if( dlg.DoModal() == IDOK )
@@ -217,7 +215,6 @@ void CTmcGrParColTypWid::OnGrParamColor()
 
 INT_PTR CTmcGrParColTypWid::DoModal()
 {
-	// TODO: Add your specialized code here and/or call the base class
 	switch( LineType )
 	{
 		case PS_SOLID:
@@ -265,7 +262,6 @@ INT_PTR CTmcGrParColTypWid::DoModal()
 
 void CTmcGrParColTypWid::OnOK() 
 {
-	// TODO: Add extra validation here
 	UpdateData();
 	switch( m_Style )
 	{
@@ -315,7 +311,6 @@ void CTmcGrParColTypWid::OnOK()
 
 void CTmcGrParColTypWid::OnRadio1() 
 {
-	// TODO: Add your control notification handler code here
  	UpdateData();
 
 	// Enable/disable edit controls
@@ -329,7 +324,6 @@ void CTmcGrParColTypWid::OnRadio1()
 
 void CTmcGrParColTypWid::OnRadio2() 
 {
-	// TODO: Add your control notification handler code here
  	UpdateData();
 
 	// Enable/disable edit controls
@@ -346,7 +340,6 @@ void CTmcGrParColTypWid::OnRadio2()
 
 void CTmcGrParColTypWid::OnRadio3() 
 {
-	// TODO: Add your control notification handler code here
  	UpdateData();
 
 	// Enable/disable edit controls
@@ -363,7 +356,6 @@ void CTmcGrParColTypWid::OnRadio3()
 
 void CTmcGrParColTypWid::OnRadio4() 
 {
-	// TODO: Add your control notification handler code here
  	UpdateData();
 
 	// Enable/disable edit controls
@@ -380,7 +372,6 @@ void CTmcGrParColTypWid::OnRadio4()
 
 void CTmcGrParColTypWid::OnRadio5() 
 {
-	// TODO: Add your control notification handler code here
  	UpdateData();
 
 	// Enable/disable edit controls
@@ -399,7 +390,6 @@ BOOL CTmcGrParColTypWid::OnInitDialog()
 {
 	CDialog::OnInitDialog();
 	
-	// TODO: Add extra initialization here
 	GetDlgItem( IDC_RADIO7  )->EnableWindow( m_Style == 0 );
 	GetDlgItem( IDC_RADIO8  )->EnableWindow( m_Style == 0 );
 	GetDlgItem( IDC_RADIO9  )->EnableWindow( m_Style == 0 );

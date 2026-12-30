@@ -17,7 +17,7 @@
 
 #include <Typedef.h>
 
-// D-8: unwrapping of the phase in GetCPhase: 0 - the phase decreases monotonically (Foster, the default, as before),
+// unwrapping of the phase in GetCPhase: 0 - the phase decreases monotonically (Foster, the default, as before),
 // 1 - the standard unwrapping with the threshold pi. One per program, set by the menu Config.
 /// Способ разворота фазы в кривых-выражениях (`GetCPhase`): 0 — фаза только убывает
 /// (каждый скачок вверх считается переходом через -2*pi; по умолчанию), 1 — стандартный
@@ -106,7 +106,7 @@ public:
 	/// В TMCGROUT не определён и не вызывается.
 	/// @param[in] nPoint номер точки (отсчёта времени)
 	/// @return Значение выражения; 0 — объект не готов, номер вне диапазона или ошибка.
-	double GetExpressionValueRe( int nPoint );	// A-28: TMCROS - vyrazhenie ot znachenii signalov
+	double GetExpressionValueRe( int nPoint );	// TMCROS — выражение от значений сигналов
 	/// @brief Проверяет, что у всех файлов выражения одинаковые частоты.
 	///
 	/// Сравнивает число точек и каждую частоту с первым файлом (относительное расхождение

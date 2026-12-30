@@ -59,19 +59,19 @@ int save_S_matrix_element( int in1, char *filename, _complex *sss, double f1, in
    int i, j, i1, j1, ii, k, kol1, kol;
    int ii1;
    BOOL bIsFreqInMatrix = FALSE;
-   BOOL bStructBad = FALSE;	// S-36
+   BOOL bStructBad = FALSE;
    char ch[] = "Tamic Output Signal Viewer";
    char filename1[1000];
    int ret_code = 0;
 
-   if( ( nInput < 1 )||( nInput > MAX_INPUT_NUM ) ) return -1;	/* A-22: ne bolshe MAX_INPUT_NUM portov */
+   if( ( nInput < 1 )||( nInput > MAX_INPUT_NUM ) ) return -1;	/* не больше MAX_INPUT_NUM портов */
    sprintf( filename1, "%s$", filename );
 
    sss1 = NULL;
 
    if( read_S_matrix( filename, &si, &extrapol_flag, &sss1,  &frq, &id ) != 0 )
    {
-	   // A-24: an existing non-empty file that can't be read is not overwritten
+	   // an existing non-empty file that can't be read is not overwritten
 	   FILE *fpExist = fopen( filename, "rb" );
 	   if( fpExist != NULL )
 	   {
@@ -85,7 +85,7 @@ int save_S_matrix_element( int in1, char *filename, _complex *sss, double f1, in
 	   // create new s-matrix file
 	   // f1 (Гц) задаётся в ГГц: текущие единицы глобальной таблицы должны быть ГГц
 	   set_frequency( f1*(1.e-9), 0.0, 1 );
-	   // I-13: f1 is in Hz; f1*1e-9 is right only for the units GHz - otherwise the point is set in Hz directly
+	   // f1 is in Hz; f1*1e-9 is right only for the units GHz - otherwise the point is set in Hz directly
 	   if( get_frq_unit( get_frq_item_code() ) != (_real)(1.e9) ) set_frq_element( (_real)f1, 0 );
        set_current_frq_num( 0 );
 	   extrapol_flag = 0;
@@ -157,7 +157,7 @@ int save_S_matrix_element( int in1, char *filename, _complex *sss, double f1, in
 							{
 								int m;
 								bIsFreqInMatrix = TRUE;
-								// S-36: the column is put by the port number - only one mode per port and the same ports
+								// the column is put by the port number - only one mode per port and the same ports
 								if( ( id[k].num != nInput )||( id[k].dim < nInput ) ) bStructBad = TRUE;
 								for( m = 0; m < id[k].num; m++ ) if( id[k].array[m] != 1 ) bStructBad = TRUE;
 								if( !bStructBad )
@@ -173,7 +173,7 @@ int save_S_matrix_element( int in1, char *filename, _complex *sss, double f1, in
 	           }; //end of first loop over modes
 	        }; //end of first loop over inputs
 		};
-		if( bStructBad )	// S-36: the file keeps its data, the run gets "error when save"
+		if( bStructBad )	// the file keeps its data, the run gets "error when save"
 		{
 			Free_GRID_Index( &si, extrapol_flag );
 			free_mem( frq.f );
@@ -185,7 +185,7 @@ int save_S_matrix_element( int in1, char *filename, _complex *sss, double f1, in
 		if( !bIsFreqInMatrix )
 		{
 		   set_frequency( f1*(1.e-9), 0.0, 1 );
-		   // I-13: the same as above - not GHz: the frequency in Hz directly
+		   // the same as above - not GHz: the frequency in Hz directly
 		   if( get_frq_unit( get_frq_item_code() ) != (_real)(1.e9) ) set_frq_element( (_real)f1, 0 );
 	       set_current_frq_num( 0 );
 		   extrapol_flag = 0;
@@ -253,7 +253,7 @@ int save_S_matrix_element( int in1, char *filename, _complex *sss, double f1, in
             {
              set_current_frq_num( i );
              set_frq_element( frq.f[i], i );
-             if( ret_code == 0 ) ret_code = save_S_matrix( sss1[i], &id[i], filename, si, extrapol_flag );	// A-3: id[i]
+             if( ret_code == 0 ) ret_code = save_S_matrix( sss1[i], &id[i], filename, si, extrapol_flag );	// id[i]
             }
 		};
 	};

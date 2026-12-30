@@ -287,7 +287,7 @@ void setCircleStat(const TopBlock &bl, double d, BlockBoundary *b)
     addSize(b, 0.0, 0.0, 0.0, rOut, rOut);
     if (std::fabs(rIn) > d)
         addSize(b, 0.0, 0.0, -rIn, 0.0, rIn);
-    // Внешняя дуга: n = (int)(Xmax*(Ymax-Ymin)/dDelta + 0.5) + 1 точек. Н-35: в оригинале
+    // Внешняя дуга: n = (int)(Xmax*(Ymax-Ymin)/dDelta + 0.5) + 1 точек. в оригинале
     // рисовалось n отрезков по n − 1 промежуткам — дуга выходила за сектор на один отрезок
     // (у неполного круга это видно); здесь n − 1 отрезков от Ymin до Ymax, не меньше одного.
     int n = std::max(int(rOut * (f1 - f0) / d + 0.5) + 1, 2);
@@ -313,7 +313,7 @@ void setCircleStat(const TopBlock &bl, double d, BlockBoundary *b)
     }
     df = (f1 - f0) / (n - 1);
     f = f0;
-    for (int i = 0; i < n - 1; ++i, f += df)   // Н-35: n − 1 отрезков, как у внешней дуги
+    for (int i = 0; i < n - 1; ++i, f += df)   // n − 1 отрезков, как у внешней дуги
         arcQuad(b, rIn * std::cos(f), rIn * std::sin(f), rIn * std::cos(f + df),
                 rIn * std::sin(f + df));
 }
@@ -671,7 +671,7 @@ std::vector<BlockBoundary> buildBoundaries(const std::vector<TopBlock> &blocks, 
                 b.nType = kTypePlasma;
                 setCircleStat(bl, delta, &b);
             } else if (startsWith(s, "FILE_N ") || startsWith(s, "FILE_B ") || startsWith(s, "FILE_Y ")) {
-                // Н-35: плазма из файла — прямоугольник, как у блока FILE.
+                // плазма из файла — прямоугольник, как у блока FILE.
                 b.nType = kTypePlasma;
                 setRectStat(bl, delta, &b);
             }

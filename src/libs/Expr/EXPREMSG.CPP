@@ -48,21 +48,21 @@ static const char  *char_error[]={
 				"overflow",
 				"argument LOG10 <=0 (bad)",
 
-				"division by zero in x/y",   // N-30: it was "overflow x/y"
-				"x^y: x<0 with a fractional y, or 0^y with y<=0",   // A-10: it was "for x^y x<=0"
+				"division by zero in x/y",   // it was "overflow x/y"
+				"x^y: x<0 with a fractional y, or 0^y with y<=0",   // it was "for x^y x<=0"
 				"abnormal bracket",
 				"abnormal function",
 				"abnormal expression",
 				"float overflow",
-				"bad return",                // N-30: -21 ERROR_RETURN (the two lines were swapped)
-				"bad parameter in ="         // N-30: -22 ERROR_VAR
+				"bad return",                // -21 ERROR_RETURN (the two lines were swapped)
+				"bad parameter in ="         // -22 ERROR_VAR
 		     };
 
 
 const char   * expr_get_error( void )
  {
   int n = -expr_get_error_cod();
-  if( (n < 0)||(n >= (int)(sizeof(char_error)/sizeof(char_error[0]))) ) return( (char *)"unknown error of expression" );   // N-30
+  if( (n < 0)||(n >= (int)(sizeof(char_error)/sizeof(char_error[0]))) ) return( (char *)"unknown error of expression" );
   return( char_error[ n ] );
   }
 

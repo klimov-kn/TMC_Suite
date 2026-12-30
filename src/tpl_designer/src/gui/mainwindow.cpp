@@ -510,7 +510,7 @@ QWidget *MainWindow::buildSetupPage()
     l->addStretch();
 
     // Время счёта — когда число набрано, а не на каждой цифре: набирая «10», человек
-    // проходит через «1», и окно снятия успевало уехать в 0…1 нс (дефект 198).
+    // проходит через «1», и окно снятия успевало уехать в 0…1 нс.
     m_time->setKeyboardTracking(false);
 
     const auto touch = [this] { pullFromForm(); };
@@ -867,8 +867,8 @@ QWidget *MainWindow::buildGeometryPage()
     panelScroll->setWidget(m_panel);
     rl->addWidget(panelScroll, 1);
 
-    // ⚠️ Ширину правой панели считаем от того, что она РЕАЛЬНО просит при текущем
-    // шрифте, а не магическим числом (было 300…460 и 340 в setSizes).
+    // Ширину правой панели считаем от того, что она РЕАЛЬНО просит при текущем
+    // шрифте, а не магическим числом.
     //
     // Числа подбирались под Segoe UI, и на Linux, где системный шрифт заметно шире,
     // ряд кнопок «Все свойства… | Дублировать | Удалить» в 340 px не влезал. Спросить у панели её собственный sizeHint — и ширина
@@ -908,7 +908,7 @@ QWidget *MainWindow::buildGeometryPage()
     });
     connect(m_view, &GeometryView::selectionChanged, this, [this] {
         m_panel->showSelection(m_view->selection());
-        // ⚠️ Список только ПОДСВЕЧИВАЕМ, а не перестраиваем.
+        // Список только ПОДСВЕЧИВАЕМ, а не перестраиваем.
         //
         // Раньше здесь стоял refreshLegend(), и он выбивал почву из-под ног у
         // множественного выбора: Ctrl-клик по второй строке менял выделение, список
@@ -929,7 +929,7 @@ QWidget *MainWindow::buildGeometryPage()
     connect(m_panel, &PropertyPanel::filletRequested, this,
             [this](double r) { m_view->filletSelected(r); });
 
-    // ⚠️ Ведём выделение по itemSelectionChanged, а НЕ по currentItemChanged.
+    // Ведём выделение по itemSelectionChanged, а НЕ по currentItemChanged.
     //
     // Ctrl-клик и Shift-клик меняют именно набор; «текущая строка» при этом ведёт себя
     // по-своему, и раньше по ней выделение уезжало то на одну фигуру, то на весь
@@ -1042,7 +1042,7 @@ QWidget *MainWindow::buildOutputPage()
     m_sMax = spin(110, tpl::tr(" нс", " ns"), 0, 1e6);
     sf->addRow(tpl::tr("Имя файла:", "File name:"), m_sFile);
     // Многочастотный режим (вход с файлом сигнала): окно по умолчанию — весь счёт,
-    // строка SMATRIX пишется без T_min; T_max (решение К. Н. Климова 26.10.2026, Б-22).
+    // строка SMATRIX пишется без T_min; T_max.
     m_sWide = new QCheckBox(tpl::tr("Ограничить окно (вход с файлом сигнала)", "Limit the window (port with a signal file)"));
     m_sWide->setObjectName(QStringLiteral("sMatrixLimitWideband"));
     m_sWide->setToolTip(tpl::tr("У входа с файлом сигнала ядро считает S-матрицу по всей полосе, и по умолчанию "
@@ -1094,8 +1094,8 @@ QWidget *MainWindow::buildOutputPage()
 
     // Замер времени расчёта.
     //
-    // ⚠️ В ЯЗЫКЕ задания такого ключа НЕТ, и выдумывать для него строку в #PARM
-    // нельзя. Это ключ командной строки ядра (`/Time`, сборки с 30.09.2026), поэтому
+    // В ЯЗЫКЕ задания такого ключа НЕТ, и выдумывать для него строку в #PARM
+    // нельзя. Это ключ командной строки ядра (`/Time`, сборки с версии 5.0), поэтому
     // галочка меняет только строку запуска, которую программа показывает на странице
     // «Проверка» и кладёт в пакетный файл конвейера. Сам .tpl от неё не меняется ни
     // на байт. Старые сборки ядра ключ молча игнорируют.
@@ -1215,7 +1215,7 @@ QWidget *MainWindow::buildSummaryPage()
     m_generate->setMinimumHeight(38);
     connect(m_generate, &QPushButton::clicked, this, &MainWindow::onGenerate);
 
-    // Своё задание — в «Мои образцы»: кафедра пополняет библиотеку своими ЛР.
+    // Своё задание — в «Мои образцы».
     auto *asSample = new QPushButton(tpl::tr("Сохранить как шаблон…", "Save as template…"));
     asSample->setObjectName(QStringLiteral("saveAsSample"));
     asSample->setMinimumHeight(38);
@@ -1226,7 +1226,7 @@ QWidget *MainWindow::buildSummaryPage()
                                  "taken from there like a built-in template"));
     connect(asSample, &QPushButton::clicked, this, &MainWindow::onSaveAsSample);
 
-    // Сохранить и сразу считать (21.12.2026). Ядро — из поля «Ядро расчёта»; запущен из
+    // Сохранить и сразу считать. Ядро — из поля «Ядро расчёта»; запущен из
     // ядра того же вида — считает оно, иначе запускается новое (kernelrun.h).
     m_runKernel = new QPushButton(tpl::tr("Рассчитать в ядре", "Calculate in the kernel"));
     m_runKernel->setObjectName(QStringLiteral("btnRunKernel"));
@@ -1389,7 +1389,7 @@ bool MainWindow::loadFromFile(const QString &path)
 {
     ReadResult r = readTplFile(path);
 
-    // А-13 (ответ автора 29.10.2026): единица ниже своей величины — ядра с 29.10 такое
+    // единица ниже своей величины — ядра с версии 5.0 такое
     // задание отвергают. Спрашиваем: «да» — читаем так, будто строку единицы подняли
     // наверх секции (так задумано автором файла); «нет» — как написано (величина в
     // прежней единице). Файл на диске не трогаем: исправленным он станет при сохранении.
@@ -1402,12 +1402,12 @@ bool MainWindow::loadFromFile(const QString &path)
             tpl::tr("Здесь единица стоит после величины (строки %1 файла %2) — исправить?\n\n"
                     "«Да» — единица действует на всю свою секцию #PARM, как будто её строка "
                     "стоит первой. «Нет» — как написано: величина выше читается в прежней "
-                    "единице. Ядра с 29.10.2026 такое задание отвергают; при сохранении "
+                    "единице. Ядра с версии 5.0 такое задание отвергают; при сохранении "
                     "программа всё равно запишет единицы первыми.",
                     "Here a unit is written after its value (lines %1 of %2) - fix it?\n\n"
                     "\"Yes\" - the unit acts on its whole #PARM section, as if its line came "
                     "first. \"No\" - as written: the value above is read in the previous unit. "
-                    "Kernels since 29.10.2026 reject such a task; on saving the program writes "
+                    "Kernels since version 5.0 reject such a task; on saving the program writes "
                     "the units first anyway.")
                 .arg(where.join(QStringLiteral(", ")), QFileInfo(path).fileName()),
             QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
@@ -1700,7 +1700,7 @@ void MainWindow::followTimeWindow(double tOld, const OutputSettings &old)
     m_pMax->setValue(o.patternTMax);
 
     // Окно ДН ядро дотягивает до целого числа периодов и при конце не раньше TIME не
-    // закрывает — файлов ДН не будет (Б-13). «До конца счёта» для ДН — это на период
+    // закрывает — файлов ДН не будет. «До конца счёта» для ДН — это на период
     // самой низкой частоты раньше. Правим, только если окно перестало закрываться.
     if (m_project.output.directionalPattern
         && !tpl::patternWindowCloses(m_project, m_project.output.patternTMin,
@@ -2674,7 +2674,7 @@ void MainWindow::onEditRequested(int id)
             snapshot();
             m_project.ports[i] = dlg.port();
 
-            // 🔑 Частоту согласования ставим САМИ.
+            // Частоту согласования ставим САМИ.
             //
             // При сигнале из файла `FREQ` — это не частота расчёта (полосу задаёт
             // файл), а частота, на которой ядро согласует порт. Уехав от неё,
@@ -2733,7 +2733,7 @@ void MainWindow::finishTyping()
 
 bool MainWindow::mayOverwrite(const QString &target)
 {
-    // Перезапись оригинала — решение пользователя, но принимать его вслепую он не должен.
+    // Перезапись оригинала подтверждает пользователь.
     // Отключается в настройках: кто пересобирает одно и то же задание десятки раз,
     // отвечает на этот вопрос механически, а значит вопрос перестаёт работать.
     if (QFileInfo::exists(target) && settings::values().confirmOverwrite) {

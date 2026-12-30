@@ -24,7 +24,6 @@ CTmcRTH_DialogFormatOutFile::CTmcRTH_DialogFormatOutFile(CWnd* pParent /*=NULL*/
 	: CDialog(CTmcRTH_DialogFormatOutFile::IDD, pParent)
 {
 	//{{AFX_DATA_INIT(CTmcRTH_DialogFormatOutFile)
-		// NOTE: the ClassWizard will add member initialization here
 	//}}AFX_DATA_INIT
 	IsSetDefaultFormat = FALSE;
 }
@@ -34,7 +33,6 @@ void CTmcRTH_DialogFormatOutFile::DoDataExchange(CDataExchange* pDX)
 {
 	CDialog::DoDataExchange(pDX);
 	//{{AFX_DATA_MAP(CTmcRTH_DialogFormatOutFile)
-		// NOTE: the ClassWizard will add DDX and DDV calls here
 	DDX_Text(pDX, IDC_TMCRTHFORMUOTF_NT,  m_csnT);
 	DDX_Text(pDX, IDC_TMCRTHFORMUOTF_DT,  m_csdTcurrent);
 	DDX_Text(pDX, IDC_TMCRTHFORMUOTF_NBL,  m_csnBlock);
@@ -56,7 +54,6 @@ END_MESSAGE_MAP()
 
 void CTmcRTH_DialogFormatOutFile::OnSetDefaultFormat() 
 {
-	// TODO: Add your control notification handler code here
 	IsSetDefaultFormat = TRUE;
 	CDialog::OnOK();
 	return;

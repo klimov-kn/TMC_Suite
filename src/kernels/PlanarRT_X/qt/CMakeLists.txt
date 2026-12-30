@@ -53,7 +53,7 @@ target_include_directories(planarrt_x_core PUBLIC
     ${WIN_SRC}/viewers/Tmcrtout
     ${CMAKE_SOURCE_DIR}/src/compat/include)
 
-# I-25: ключи -D не передаются: в Qt6-версии все шесть макросов уже определены в typerth.h и tmcgrviw.h
+# ключи -D не передаются: в Qt6-версии все шесть макросов уже определены в typerth.h и tmcgrviw.h
 # (значения заголовков и так главнее: -DELECTRON_Q___ давал 1, заголовок переопределял). Список выше
 # оставлен как справка, какие макросы нужны X-моде. Было:
 # target_compile_definitions(planarrt_x_core PUBLIC ${PLANRT_X_DEFS})

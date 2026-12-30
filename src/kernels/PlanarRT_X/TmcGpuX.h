@@ -3,7 +3,7 @@
 // The same scheme as TmcGpuH.h (see there), for 6 components per node and 4
 // passes per tact. On the card: the node update (RunScatteringNode..3) with the
 // plasma terms, METAL / ABSORBER / MAGNETIC blocks (RunBlockNode..3) and the
-// restore of the port nodes after the update (RunRestoreInputs, BUG12 portfix).
+// restore of the port nodes after the update (RunRestoreInputs).
 // On the CPU: ports (ExciteInputs..3 + RunSaveInputs) and all file output.
 // The formulas and their order are those of the CPU code, FP_CONTRACT OFF.
 //
@@ -31,13 +31,13 @@
 #include <TmcIdealGpu.h>
 #include <algorithm>
 
-// below this number of nodes /GPU stays on the CPU (measured, see research/gpu); TMC_GPU_MIN_NODES overrides
+// below this number of nodes /GPU stays on the CPU; TMC_GPU_MIN_NODES overrides
 /// Порог числа узлов сетки ядра X для расчёта на карте: при `nX*nY` меньше порога шаг
 /// считается на процессоре. Ниже, чем у ядра H: узел X втрое дороже, и карта
 /// окупает обмен с портами раньше. `TMC_GPU_MIN_NODES` заменяет значение (0 — карта всегда).
 /// @see https://www.tamic.ru/docs/code/gpu.html#auto
 #ifndef TMC_GPU_X_MIN_NODES
-#define TMC_GPU_X_MIN_NODES	60000	// RTX 5070 Ti, 22.10.2026: GPU wins from 40..63 thousand nodes (threshold.csv)
+#define TMC_GPU_X_MIN_NODES	60000	// RTX 5070 Ti: GPU wins from 40..63 thousand nodes
 #endif
 
 /// @brief Исходный текст программы OpenCL C ядра X (компилируется драйвером в `Begin`).
@@ -182,7 +182,7 @@ public:
 	/// @return `true` — между успешным `Begin` и `End`.
 	bool IsOn( void ) { return bOn; }
 
-	// T-13: /CPU (a separate word, not inside "quotes") - the card is not used, whatever /GPU or TMC_GPU say
+	// /CPU (a separate word, not inside "quotes") - the card is not used, whatever /GPU or TMC_GPU say
 	/// @brief Проверяет, есть ли в командной строке процесса ключ `/CPU` (или `-CPU`).
 	///
 	/// Ключ — отдельное слово вне кавычек, регистр не важен; `/CPU` сильнее `/GPU` и `TMC_GPU`.
@@ -215,7 +215,7 @@ public:
 	static bool IsRequested( int *pnDev )
 	{
 		*pnDev = 0;
-		if( IsCpuKey() ) return false;	// T-13: /CPU is stronger than /GPU
+		if( IsCpuKey() ) return false;	// /CPU is stronger than /GPU
 		const char *psz = getenv( "TMC_GPU" );
 		if( ( psz != NULL )&&( atoi( psz ) > 0 ) ) { *pnDev = atoi( psz ) - 1; return true; }
 		const char *c = GetCommandLineA();
@@ -257,7 +257,7 @@ public:
 		Release();
 		csError = "";
 		int nDev = 0;
-		if( !IsRequested( &nDev ) ) { csInfo = IsCpuKey() ? "CPU (key /CPU)" : "CPU"; return false; }	// T-13
+		if( !IsRequested( &nDev ) ) { csInfo = IsCpuKey() ? "CPU (key /CPU)" : "CPU"; return false; }
 #ifndef _WIN64
 		csInfo = "CPU (GPU needs the win64 build)";
 		return false;
@@ -278,7 +278,7 @@ public:
 		std::vector<TmcOclDevice> v = TmcOclListGpus( ocl ), vd;
 		for( size_t k = 0; k < v.size(); k++ ) if( v[k].bFP64 ) vd.push_back( v[k] );
 		if( vd.empty() ) { csInfo = "CPU (GPU requested, but no card with double precision)"; return false; }
-		if( ( nDev < 0 )||( nDev >= (int)vd.size() ) )	// T-12: not the card 0 silently
+		if( ( nDev < 0 )||( nDev >= (int)vd.size() ) )	// not the card 0 silently
 		{
 			csInfo.Format( "CPU (GPU card %d not found: %d card(s) with double precision, numbered from 0)", nDev, (int)vd.size() );
 			return false;
@@ -287,7 +287,7 @@ public:
 
 		// Сбор блоков: узлы METAL/ABSORBER/MAGNETIC подряд в vIdx (сегмент на блок),
 		// узлы портов - в окна vWin и отдельно в vPortNodes (для RunRestoreInputs)
-		std::vector<cl_long> vIdx, vWin, vPortNodes, vPlaneNodes;	// B-1: vPlaneNodes - nodes of the plane-wave ports
+		std::vector<cl_long> vIdx, vWin, vPortNodes, vPlaneNodes;	// vPlaneNodes - nodes of the plane-wave ports
 		std::vector<cl_int> vTyp;
 		std::vector<double> vRy, vRu;
 		vSeg.clear();
@@ -305,12 +305,12 @@ public:
 					if( ( p[i].nNodeGlobal < 0 )||( p[i].nNodeGlobal >= nN ) ) { csInfo = "CPU (a port node is outside the grid)"; return false; }
 					AddWindow( vWin, p[i].nNodeGlobal );
 					vPortNodes.push_back( p[i].nNodeGlobal );
-					if( pDiel[b].IsPlaneWavePort() ) vPlaneNodes.push_back( p[i].nNodeGlobal );	// B-1
+					if( pDiel[b].IsPlaneWavePort() ) vPlaneNodes.push_back( p[i].nNodeGlobal );
 				}
 				continue;
 			}
 			if( ( nT != CTMCRTH_BLCKNTYPE_METAL )&&( nT != CTMCRTH_BLCKNTYPE_ABSORBER )&&( nT != CTMCRTH_BLCKNTYPE_MAGNETIC ) ) continue;
-			// B-8.2: an absorber / MAGNETIC node in a magnetized plasma (7.55) is not on the card - the CPU
+			// an absorber / MAGNETIC node in a magnetized plasma (7.55) is not on the card - the CPU
 			if( pDiel[b].HasMagnetizedWallNodes( prY ) ) { csInfo = "CPU (a magnetized plasma at an absorber or a MAGNETIC wall)"; return false; }
 			if( nNum <= 0 ) continue;
 			Seg s;
@@ -345,7 +345,7 @@ public:
 		for( TmcIdx i = 0; i < nPort; i++ ) vWinPos[i] = i;
 		for( TmcIdx i = 0; i < nRest; i++ )
 			vRestPos[i] = std::lower_bound( vWin.begin(), vWin.end(), vPortNodes[i] ) - vWin.begin();
-		// B-1: the nodes of the plane-wave ports and their places in pk (restored once more after the blocks)
+		// the nodes of the plane-wave ports and their places in pk (restored once more after the blocks)
 		std::sort( vPlaneNodes.begin(), vPlaneNodes.end() );
 		vPlaneNodes.erase( std::unique( vPlaneNodes.begin(), vPlaneNodes.end() ), vPlaneNodes.end() );
 		nPlane = (TmcIdx)vPlaneNodes.size();
@@ -354,7 +354,7 @@ public:
 			vPlanePos[i] = std::lower_bound( vWin.begin(), vWin.end(), vPlaneNodes[i] ) - vWin.begin();
 
 		// 96 байт на узел (6 компонент + 6 проводимостей по 8 байт) + блоки + окна портов
-		double dNeed = 96.0*nN + 28.0*vIdx.size() + 64.0*nPort + TmcIdealGpu::Need( cIdeal );	// J-4: 28 bytes per block node (old: 20)
+		double dNeed = 96.0*nN + 28.0*vIdx.size() + 64.0*nPort + TmcIdealGpu::Need( cIdeal );	// 28 bytes per block node
 		if( 8.0*nN > (double)dev.nMaxAlloc || dNeed > 0.92*dev.nGlobalMem )
 		{
 			csInfo.Format( "CPU (the grid needs %.2f GB, card %s has %.2f GB)", dNeed/1073741824.0, dev.sName.c_str(), dev.nGlobalMem/1073741824.0 );
@@ -371,7 +371,7 @@ public:
 			if( e == CL_SUCCESS ) prg = ocl.clCreateProgramWithSource( ctx, 1, &g_szTmcGpuXSrc, NULL, &e );
 			if( e == CL_SUCCESS ) e = ocl.clBuildProgram( prg, 1, &dev.idDevice, "", NULL, NULL );
 			if( e != CL_SUCCESS ) { csInfo.Format( "CPU (OpenCL start on %s failed: %s)", dev.sName.c_str(), TmcOclErr( e ) ); ReleaseAll(); return false; }
-			// J-4: every clCreateKernel is checked (old: the result was not checked, a NULL kernel ran on)
+			// every clCreateKernel is checked
 			cl_int eK[6];
 			kPass = ocl.clCreateKernel( prg, "xpass", &eK[0] );
 			kMetal = ocl.clCreateKernel( prg, "xmetal", &eK[1] );
@@ -396,7 +396,7 @@ public:
 			vPk.resize( 6*nPort ); vPortIdx = vWin;
 		}
 		if( nRest > 0 ) { mRIdx = Buf( 8*nRest, &vPortNodes[0] ); mRPos = Buf( 8*nRest, &vRestPos[0] ); }
-		if( nPlane > 0 ) { mQIdx = Buf( 8*nPlane, &vPlaneNodes[0] ); mQPos = Buf( 8*nPlane, &vPlanePos[0] ); }	// B-1
+		if( nPlane > 0 ) { mQIdx = Buf( 8*nPlane, &vPlaneNodes[0] ); mQPos = Buf( 8*nPlane, &vPlanePos[0] ); }
 		if( csError.IsEmpty() ) Upload( prU, mU );
 		if( csError.IsEmpty() ) Upload( prY, mY );
 		if( csError.IsEmpty() ) { e = ocl.clFinish( q ); if( e != CL_SUCCESS ) csError.Format( "upload: %s", TmcOclErr( e ) ); }
@@ -485,8 +485,8 @@ public:
 		return Scatter( mRIdx, mRPos, nRest );
 	}
 
-	// B-1: RunRestorePlaneWaveInputs - after the blocks, the nodes of the plane-wave ports once more
-	/// @brief Б-1: после `Blocks` ещё раз восстанавливает узлы портов плоской волны (как `RunRestorePlaneWaveInputs`).
+	// RunRestorePlaneWaveInputs - after the blocks, the nodes of the plane-wave ports once more
+	/// @brief После `Blocks` ещё раз восстанавливает узлы портов плоской волны (как `RunRestorePlaneWaveInputs`).
 	/// @return `true` — успех или таких портов нет; `false` — ошибка, текст в `csError`.
 	bool RestorePlane( void )
 	{
@@ -520,7 +520,7 @@ public:
 			}
 			else
 			{
-				// B-8: the stub admittance is the slot 1 of prYNode, as RunBlockNode..3 on the CPU (old: mY[0])
+				// the stub admittance is the slot 1 of prYNode, as RunBlockNode..3 on the CPU
 				Arg( kAbs, 0, w ); Arg( kAbs, 1, o ); Arg( kAbs, 2, mY[1] ); Arg( kAbs, 3, mBIdx );
 				Arg( kAbs, 4, mBTyp ); Arg( kAbs, 5, mBRy ); Arg( kAbs, 6, mBRu );
 				ocl.clSetKernelArg( kAbs, 7, 8, &nOff ); ocl.clSetKernelArg( kAbs, 8, 8, &nNum );
@@ -671,7 +671,7 @@ private:
 	/// узлы окон портов и их места в `mPPk`; `mRIdx`, `mRPos` — узлы самих портов и их места
 	/// в `mPPk` (для `Restore`); `mPPk` — упаковка 6 компонент узлов окон.
 	cl_mem mU[6], mY[6], mBIdx, mBTyp, mBRy, mBRu, mPIdx, mPPos, mRIdx, mRPos, mPPk;
-	/// Б-1: узлы портов плоской волны и их места в `mPPk` (для `RestorePlane`).
+	/// узлы портов плоской волны и их места в `mPPk` (для `RestorePlane`).
 	cl_mem mQIdx, mQPos;
 	///@}
 	/// @name Размеры
@@ -680,7 +680,7 @@ private:
 	int nX, nY;
 	/// Размеры, узлов: `nN` = nX*nY; `nPort` — узлов во всех окнах портов; `nRest` — узлов самих портов.
 	TmcIdx nN, nPort, nRest;
-	/// Б-1: узлов портов плоской волны.
+	/// узлов портов плоской волны.
 	TmcIdx nPlane;
 	///@}
 	/// Сегменты блоков в порядке блоков задания.
@@ -797,7 +797,7 @@ private:
 			if( mU[c] != NULL ) { ocl.clReleaseMemObject( mU[c] ); mU[c] = NULL; }
 			if( mY[c] != NULL ) { ocl.clReleaseMemObject( mY[c] ); mY[c] = NULL; }
 		}
-		for( int i = 0; i < 13; i++ ) if( *ms[i] != NULL ) { ocl.clReleaseMemObject( *ms[i] ); *ms[i] = NULL; }	// B-1: 9 -> 11
+		for( int i = 0; i < 13; i++ ) if( *ms[i] != NULL ) { ocl.clReleaseMemObject( *ms[i] ); *ms[i] = NULL; }	// 9 -> 11
 		bOn = false;	// nPort/nRest are set by Begin (ReleaseAll inside Begin must not clear them)
 	}
 
