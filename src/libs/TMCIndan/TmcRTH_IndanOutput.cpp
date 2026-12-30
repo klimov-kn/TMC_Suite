@@ -748,8 +748,10 @@ void CTmcRTH_IndanOutput::ReadFileDistr( CString &csCh, const char *ch )
 
 	// B-13: a whole number of periods, rounded up with 0.9999 (old: +1 - one more period when the window
 	// already was a whole number of periods): rTmax = rTmin + ((int)((rTmax - rTmin)*rFreq+1))/rFreq;
+	r = rTmax;
 	rTmax = rTmin + ((int)((rTmax - rTmin)*rFreq+0.9999))/rFreq;
 	cFieldDistr.SetTmax( rTmax );
+	cFieldDistr.dTmaxTask = r;		// a multi-tone run may need the window as it is in the task, see SetFreqList
 	
 	return;
 }

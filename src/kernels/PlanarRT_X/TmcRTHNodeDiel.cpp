@@ -131,6 +131,7 @@ CTmcRTHNodeDiel::CTmcRTHNodeDiel()
 	nSigN = 0;
 	csFileNameSig.Format("");
 	csSigPath.Format("");
+	m_dMuxN = 0.0;
 	prInputSave = NULL;				// BUG12 portfix buffer
 	pbIsStop = NULL;
 	csFileNameEps.Format("");
@@ -169,6 +170,7 @@ void CTmcRTHNodeDiel::DeleteData( void )
 		delete []pcNodeDielOne;
 		pcNodeDielOne = NULL;
 	};
+	m_cMux.Clear();
 	if( prInputSave != NULL ){ delete []prInputSave; prInputSave = NULL; }	// BUG12 portfix
 	dYInput = 0.;
 	dTmin = -INT_MAX;					// T_min for excite input block
@@ -806,6 +808,9 @@ void CTmcRTHNodeDiel::EpsFastRun( sEpsFastJob *pJob )
 					};
 				};
 				y_line = rY *( rEps );
+				if( ( m_dMuxN > 0.0 )&&( pJob->nOffset == 0 )&&( y_line < 0.0 ) )	// мультиплексор: the plasma apart from the dielectric
+					pJob->prYNode[ pJob->nStride*(pJob->pnXIdx[i] + nRow) + 1 ] -= (_real)(y_line*m_dMuxN);
+				else
 				pJob->prYNode[ pJob->nStride*(pJob->pnXIdx[i] + nRow) + pJob->nOffset ] += (_real)(y_line);
 				nCount++;
 			};
@@ -1041,6 +1046,9 @@ BOOL CTmcRTHNodeDiel::SetStatEpsFast( CTmcRTH_BlockList * pcNextBlockList, CTmcR
 			{
 				if( !EpsFastNode( &sJob, i, j, &rY ) ) continue;
 				y_line = rY *( CalcEps( vdEpsX[i], vdEpsY[j], cParam) );
+				if( ( m_dMuxN > 0.0 )&&( nOffset == 0 )&&( y_line < 0.0 ) )
+					prYNode[ nStride*(vnXIdx[i] + vnYRow[j]) + 1 ] -= (_real)(y_line*m_dMuxN);
+				else
 				prYNode[ nStride*(vnXIdx[i] + vnYRow[j]) + nOffset ] += (_real)(y_line);
 				nCount++;
 				if( cError.IsError() ) break;
@@ -2257,6 +2265,8 @@ void CTmcRTHNodeDiel::SetYLineForDiel( CTmcRTH_IndanParam &cParam, _real *prYNod
 
 		i_Type = nTypeOffset;	// EPSFAST: was computed here for every node
 
+	if( ( m_dMuxN > 0.0 )&&( i_Type == 0 )&&( y_line < 0.0 ) ) prYNode[ 6*nNode + 1 ] -= (_real)(y_line*m_dMuxN);
+	else
 	prYNode[ 6*nNode + i_Type ] += (_real)(y_line);
 
 //		CString csBuf1;
@@ -2526,6 +2536,7 @@ void CTmcRTHNodeDiel::ExciteInputs( CTmcLibError &cError1, double dWT, double dT
 		(nType != CTMCRTH_BLCKNTYPE_INPXRIGHT)&&
 		(nType != CTMCRTH_BLCKNTYPE_INPYTOP  )&&
 		(nType != CTMCRTH_BLCKNTYPE_INPYBOT  )) return;
+	if( m_cMux.IsOn() ) { ExciteMux( cError1, dT, pr1, nX, cParam, dtCurrent, 0 ); return; };
 
 	TmcIdx i, n1;	// BIGBLOCK
 	int i11 = 0;
@@ -2857,6 +2868,7 @@ void CTmcRTHNodeDiel::ExciteInputs1( CTmcLibError &cError1, double dWT, double d
 		(nType != CTMCRTH_BLCKNTYPE_INPXRIGHT)&&
 		(nType != CTMCRTH_BLCKNTYPE_INPYTOP  )&&
 		(nType != CTMCRTH_BLCKNTYPE_INPYBOT  )) return;
+	if( m_cMux.IsOn() ) { ExciteMux( cError1, dT, pr1, nX, cParam, dtCurrent, 1 ); return; };
 
 	TmcIdx i, n1;	// BIGBLOCK
 	int i11 = 0;
@@ -3180,6 +3192,7 @@ void CTmcRTHNodeDiel::ExciteInputs2( CTmcLibError &cError1, double dWT, double d
 		(nType != CTMCRTH_BLCKNTYPE_INPXRIGHT)&&
 		(nType != CTMCRTH_BLCKNTYPE_INPYTOP  )&&
 		(nType != CTMCRTH_BLCKNTYPE_INPYBOT  )) return;
+	if( m_cMux.IsOn() ) { ExciteMux( cError1, dT, pr1, nX, cParam, dtCurrent, 2 ); return; };
 
 	TmcIdx i, n1;	// BIGBLOCK
 	int i11 = 0;
@@ -3503,6 +3516,7 @@ void CTmcRTHNodeDiel::ExciteInputs3( CTmcLibError &cError1, double dWT, double d
 		(nType != CTMCRTH_BLCKNTYPE_INPXRIGHT)&&
 		(nType != CTMCRTH_BLCKNTYPE_INPYTOP  )&&
 		(nType != CTMCRTH_BLCKNTYPE_INPYBOT  )) return;
+	if( m_cMux.IsOn() ) { ExciteMux( cError1, dT, pr1, nX, cParam, dtCurrent, 3 ); return; };
 
 	TmcIdx i, n1;	// BIGBLOCK
 	int i11 = 0;
@@ -10050,6 +10064,109 @@ double CTmcRTHNodeDiel::dSignalFromFile( double dtCurrent, CTmcRTH_IndanParam &c
 	if( dT <= 0.0 ) return pdSigV[nLo];
 
 	return pdSigV[nLo] + ( pdSigV[nHi] - pdSigV[nLo] )*( t - pdSigT[nLo] )/dT;
+}
+
+// ==================== Многочастотный порт-мультиплексор (TmcMuxPort.h) ====================
+
+std::string CTmcRTHNodeDiel::SetMuxPort( const TmcMuxKey &key, CTmcRTH_IndanParam &cParam, const _real *prYNode, int nX, TmcIdx nNodes, double dTau, double dTime, double &dSettle )
+{
+	const std::string sPort = "port block " + std::to_string( nBlock ) + ": ";
+	if( ( pcNodeDielOne == NULL )||( nNumNode < 3 ) ) return sPort + "less than three nodes";
+	if( !bSigFile )
+	{
+		char *pEnd;
+		double dA = strtod( (LPCSTR)csVx, &pEnd );
+		while( ( *pEnd == ' ' )||( *pEnd == '\t' ) ) pEnd++;
+		if( ( ( *pEnd != '\0' )||( dA != 0.0 ) )&&( dTmin < cParam.rTmax ) ) return sPort + "it is excited by a formula, not by the tones of a file";
+	};
+
+	TmcIdx i, nIn;
+	switch( nType )
+	{
+		case CTMCRTH_BLCKNTYPE_INPXLEFT:  nIn = 1;   break;
+		case CTMCRTH_BLCKNTYPE_INPXRIGHT: nIn = -1;  break;
+		case CTMCRTH_BLCKNTYPE_INPYTOP:   nIn = -nX; break;
+		default:                          nIn = nX;  break;
+	};
+	BOOL bPlane = ( strcmp( csEpsExpr, CTMCRTH_INDANBLCK_TYPEMAG ) == 0 );
+	// Ядро X: узел порта содержит половину всех ветвей среды соседнего узла внутри области
+	// (шлейф КЗ/ХХ, потери, последовательный контур). W порта не нужен: он описывает ту же среду только на FREQ.
+	std::vector<TmcMuxMedium> vMed( nNumNode );
+	for( i = 0; i < nNumNode; i++ )
+	{
+		TmcIdx n = pcNodeDielOne[i].nNodeGlobal + nIn;
+		if( ( n < 0 )||( n >= nNodes ) ) continue;
+		vMed[i] = TmcMuxMedium( prYNode[ 6*n + 1 ], prYNode[ 6*n + 2 ], prYNode[ 6*n + 3 ], prYNode[ 6*n + 4 ] );
+	};
+	TmcMuxMedium cMid = vMed[nNumNode/2];
+
+	// Согласованные проводимости: волна порта с профилем sin(pi*i/(N-1)) (стенки METAL) или без вариации (MAGNETIC).
+	double dCosB = bPlane ? 1.0 : cos( TMC_MUX_PI/( nNumNode - 1 ) ), dMean = 0.0, dYc = 0.0, dSpan = 2.0*TMC_MUX_PI*dTau;
+	std::vector<double> vY( key.vFreq.size() ), vShape( nNumNode );
+	for( size_t k = 0; k < vY.size(); k++ )
+	{
+		dMean += key.vFreq[k]/vY.size();
+		if( !cMid.Y0( dSpan*key.vFreq[k], dCosB, vY[k] ) )
+		{
+			CString csBuf;
+			csBuf.Format( "the wave does not propagate at %lg GHz", key.vFreq[k]*1e-9 );
+			return sPort + (LPCSTR)csBuf;
+		};
+	};
+	if( !cMid.Y0( dSpan*dMean, dCosB, dYc ) ) for( size_t k = 0; k < vY.size(); k++ ) dYc += vY[k]/vY.size();
+	for( i = 0; i < nNumNode; i++ ) vShape[i] = bPlane ? 1.0 : ( ( ( i == 0 )||( i == nNumNode - 1 ) ) ? 0.0 : sin( i*TMC_MUX_PI/( nNumNode - 1 ) ) );
+	m_cMux.Build( key, dTau, cParam.rDelta, vY, true, dYc, vShape, vMed );
+	double dT1 = TMC_MUX_RESERVE*m_cMux.SettleTime( cMid, dCosB, TMC_MUX_TOL );
+	if( dT1 > dSettle ) dSettle = dT1;
+	if( ( dT1 > dTime )&&( TmcMuxForce() != 1 ) ) return sPort + TmcMuxKey::TimeText( dT1, dTime, dT1 > 99.0*TMC_MUX_RESERVE/key.MinStep() );
+	return "";
+}
+
+void CTmcRTHNodeDiel::ExciteMux( CTmcLibError &cError1, double dT, _ELEM_VAL_RTH *pr1, int nX, CTmcRTH_IndanParam &cParam, double dtCurrent, int nSlot )
+{
+	TmcIdx i, n, nIn, nAl;
+	const int nU1 = ( nSlot + 3 )%4, nU2 = ( nSlot + 2 )%4;		// ячейки U^(tau-1) и U^(tau-2)
+	BOOL bPlane = ( strcmp( csEpsExpr, CTMCRTH_INDANBLCK_TYPEMAG ) == 0 ), bBehind;
+	switch( nType )
+	{
+		case CTMCRTH_BLCKNTYPE_INPXLEFT:  nIn = 1;   nAl = nX; break;
+		case CTMCRTH_BLCKNTYPE_INPXRIGHT: nIn = -1;  nAl = nX; break;
+		case CTMCRTH_BLCKNTYPE_INPYTOP:   nIn = -nX; nAl = 1;  break;
+		default:                          nIn = nX;  nAl = 1;  break;
+	};
+	n = pcNodeDielOne[0].nNodeGlobal;
+	switch( nType )		// есть ли узел позади порта
+	{
+		case CTMCRTH_BLCKNTYPE_INPXLEFT:  bBehind = cParam.CalcX( n ) > ( cParam.rXmin + 0.99999*cParam.dGetDelta() ); break;
+		case CTMCRTH_BLCKNTYPE_INPXRIGHT: bBehind = cParam.CalcX( n ) < ( cParam.rXmax - 0.99999*cParam.dGetDelta() ); break;
+		case CTMCRTH_BLCKNTYPE_INPYTOP:   bBehind = cParam.CalcY( n ) < ( cParam.rYmax - 0.99999*cParam.dGetDelta() ); break;
+		default:                          bBehind = cParam.CalcY( n ) > ( cParam.rYmin + 0.99999*cParam.dGetDelta() ); break;
+	};
+
+	BOOL bOpen = ( dT >= dTmin )&&( dT <= dTmax );
+	double dUp = m_cMux.Begin( bSigFile ? dSignalFromFile( dtCurrent, cParam ) : 0.0, bOpen );
+
+	// Порт MAGNETIC — все узлы, крайний узел зеркален (единственная линия вдоль апертуры входит целиком);
+	// стенки METAL — крайние узлы лежат на стенках и не считаются.
+	for( i = bPlane ? 0 : 1; i < ( bPlane ? nNumNode : nNumNode - 1 ); i++ )
+	{
+		n = pcNodeDielOne[i].nNodeGlobal;
+		if( bBehind ) for( int c = 0; c < 4; c++ ) pr1[ ( n - nIn )*6 + c ] = (_ELEM_VAL_RTH)(0.0);
+		double dSum = pr1[ ( n + nIn )*6 + nU1 ];
+		if( i == 0 ) dSum += pr1[ ( n + nAl )*6 + nU1 ];
+		else if( i == nNumNode - 1 ) dSum += pr1[ ( n - nAl )*6 + nU1 ];
+		else dSum += 0.5*( pr1[ ( n + nAl )*6 + nU1 ] + pr1[ ( n - nAl )*6 + nU1 ] );
+		pr1[ n*6 + nSlot ] = (_ELEM_VAL_RTH)m_cMux.Node( (size_t)i, dSum, pr1[ n*6 + nU1 ], pr1[ n*6 + nU2 ] );
+	};
+
+	std::string sLine;
+	double dUo = m_cMux.End( dUp, dtCurrent, nBlock, sLine );
+	OutputUpUo( dUp, dUo*_ELEM_VAL_RTH_MULT, cError1 );
+	if( !sLine.empty() )
+	{
+		FILE *fp = TmcFopenWait( TmcMuxFileName( csBlock ).c_str(), "a", FALSE, NULL );
+		if( fp != NULL ) { fputs( sLine.c_str(), fp ); fclose( fp ); };
+	};
 }
 
 BOOL CTmcRTHNodeDiel::IsInputBlock( void )

@@ -676,7 +676,14 @@ void CTmcRTHRectNode::InitKernel( void )
 			SetRunWarning( csW1 );
 		};
 	};
+	m_bMuxOff = m_bMuxRebuild = m_bMuxMedium = FALSE;
 	InitDielArray();
+	if( m_bMuxRebuild&&!IsError() )
+	{
+		m_bMuxOff = TRUE;
+		InitNodeArray();
+		InitDielArray();
+	};
 	if( IsError() ) 
 	{
 		DeleteDielArray();
@@ -1153,7 +1160,9 @@ void CTmcRTHRectNode::InitDielArray( void )
 			SetRunWarning( csW );
 		};
 	};
+	m_bMuxRebuild = SetMuxPorts()&&m_bMuxMedium;
 	m_cTiming.Add( TMCT_ADMITTANCE, qTm );		// TIMING
+	if( m_bMuxRebuild ) return;		// узлы плазмы построены для мультиплексора — InitKernel построит их заново
 	qTm = TmcTimingNow();						// TIMING
 	PutTopology();
 	m_cTiming.Add( TMCT_TOPOLOGYFILE, qTm );		// TIMING
@@ -1164,6 +1173,7 @@ void CTmcRTHRectNode::InitDielArray( void )
 void CTmcRTHRectNode::DeleteDielArray( void )
 {
 	int i;
+	if( pcNodeDiel == NULL ) return;		// уже удалены, а nDiel ещё прежнее
 	for( i = 0; i < nDiel; i++  ) pcNodeDiel[i].DeleteData();
 
 	if( pcNodeDiel != NULL )
@@ -1182,6 +1192,82 @@ void CTmcRTHRectNode::KeepBlockError( CTmcLibError &cFirst )
 	if( cFirst.IsError() ) ConsolePrint( "ERROR in calculation (step %d): %s", cIndan.GetnStep(), (LPCSTR)cError.GetErrorMessage() );
 	else cFirst = cError;		// первую напишет RunAll
 	cError.Clear();
+}
+
+// Многочастотный порт-мультиплексор: включается сам, если все порты задания с сигналом из файла получают один и тот же
+// набор тонов. Окончательное решение — в SetMuxPorts, когда известна среда портов.
+void CTmcRTHRectNode::ReadMuxKey( void )
+{
+	m_cMuxKey = TmcMuxKey();
+	if( m_bMuxOff ) return;
+	CTmcRTH_IndanOutput *pOut = cIndan.GetOutput();
+	CFieldIntegrated &cDn = pOut->GetFieldIntegrated();
+	// Начало первого окна обработки (S-матрица, диаграмма); окон нет — середина счёта.
+	m_dMuxTime = 0.5*( cParam.rTmax - cParam.rTmin );
+	BOOL bWin = FALSE;
+	if( pOut->bOutSMatrix&&( pOut->dTmax > pOut->dTmin ) ) { m_dMuxTime = pOut->dTmin - cParam.rTmin; bWin = TRUE; };
+	if( ( cDn.GetTmax() > cDn.GetTmin() )&&( !bWin||( cDn.GetTmin() - cParam.rTmin < m_dMuxTime ) ) ) m_dMuxTime = cDn.GetTmin() - cParam.rTmin;
+	int i = 0;
+	for( CTmcRTH_BlockList *p = cIndan.GetTopology().GetBlockList(); ( p != NULL )&&( i < nDiel ); p = p->GetNext(), i++ )
+	{
+		int nT = p->GetnType();
+		if( ( nT != CTMCRTH_BLCKNTYPE_INPXLEFT )&&( nT != CTMCRTH_BLCKNTYPE_INPXRIGHT )&&
+			( nT != CTMCRTH_BLCKNTYPE_INPYTOP )&&( nT != CTMCRTH_BLCKNTYPE_INPYBOT ) ) continue;
+		std::string s = (const char *)p->GetcsVx();
+		size_t n = s.find( ']' );
+		if( s.empty()||( s[0] != '[' )||( n == std::string::npos ) ) continue;
+		s = s.substr( 1, n - 1 );
+		if( s.find( '.' ) == std::string::npos ) s += ".sig";
+		CString csPath = cIndan.GetCurrentPath();
+		if( ( csPath.GetLength() > 0 )&&( s.find( '\\' ) == std::string::npos )&&( s.find( ':' ) == std::string::npos ) )
+			s = std::string( (const char *)csPath ) + "\\" + s;
+		TmcMuxKey k;
+		std::string sWhy = k.Read( s.c_str(), cParam.rFreqUnit, cParam.rTimeUnit, m_dMuxTime, cParam.rTmax );
+		if( sWhy.empty()&&m_cMuxKey.bOn&&( k.vFreq != m_cMuxKey.vFreq ) ) sWhy = "the ports have different lists of frequencies";
+		if( !sWhy.empty() ) { MuxRefuse( sWhy ); return; };
+		if( !k.bOn ) { m_cMuxKey = TmcMuxKey(); return; };		// одна частота — прежний порт
+		m_cMuxKey = k;
+	};
+}
+
+// Мультиплексор не подходит: прежний порт, согласованный на FREQ, S-матрица — с поправкой на рассогласование.
+void CTmcRTHRectNode::MuxRefuse( const std::string &sWhy )
+{
+	m_cMuxKey = TmcMuxKey();
+	CString csBuf;
+	csBuf.Format( "Model: the port is matched at FREQ (the S-matrix is corrected), the multi-frequency port is not used: %s", sWhy.c_str() );
+	PutTrace( csBuf );
+	ConsolePrint( "%s", (LPCSTR)csBuf );
+}
+
+// Возвращает TRUE, если от мультиплексора пришлось отказаться и среду узлов надо построить заново.
+BOOL CTmcRTHRectNode::SetMuxPorts( void )
+{
+	if( IsError()||( !m_cMuxKey.bOn )||( pcNodeDiel == NULL ) ) return FALSE;
+	std::string sHead = "# Multi-frequency ports. Columns: t, s; port block; f, Hz; Re a; Im a; Re b; Im b (window of 4 periods of the least frequency step); power of the control channel\n", sWhy;
+	double dSettle = 0.0;
+	int i;
+	for( i = 0; ( i < nDiel )&&sWhy.empty(); i++ )
+	{
+		if( !pcNodeDiel[i].IsInputBlock() ) continue;
+		sWhy = pcNodeDiel[i].SetMuxPort( m_cMuxKey, cParam, prYNode, nX, nNumNode, dT, m_dMuxTime, dSettle );
+		if( pcNodeDiel[i].m_cMux.IsOn() ) sHead += pcNodeDiel[i].m_cMux.Describe( pcNodeDiel[i].GetBlockNumber() );
+	};
+	if( !sWhy.empty() )
+	{
+		for( i = 0; i < nDiel; i++ ) pcNodeDiel[i].m_cMux.Clear();
+		MuxRefuse( sWhy );
+		return TRUE;
+	};
+	CString csBuf;
+	csBuf.Format( "Model: multi-frequency port (multiplexer), %d frequencies, settles in %.4g ns", (int)m_cMuxKey.vFreq.size(), dSettle*1e9 );
+	PutTrace( csBuf );
+	ConsolePrint( "%s", (LPCSTR)csBuf );
+	CString csName = cIndan.GetOutput()->csFileName;
+	if( csName.GetLength() == 0 ) return FALSE;
+	FILE *fp = TmcFopenWait( TmcMuxFileName( csName ).c_str(), "w", FALSE, NULL );
+	if( fp != NULL ) { fputs( sHead.c_str(), fp ); fclose( fp ); };
+	return FALSE;
 }
 
 void CTmcRTHRectNode::SetDielTopology( void )
@@ -1203,11 +1289,17 @@ void CTmcRTHRectNode::SetDielTopology( void )
 	
 	int i;
 	CTmcLibError cFirst;		// ошибки всех блоков показываются сразу, шаг заканчивается первой
+	ReadMuxKey();
+	if( IsError() ) return;
 	CTmcRTH_BlockList * pcNextBlockList;
 	for( i = 0, pcNextBlockList = cIndan.GetTopology().GetBlockList(); i < nDiel; i++)
 	{
 		pcNodeDiel[i].SetTimingCounters( m_cTiming.Counter( TMCT_SIGNALFILE ), m_cTiming.Counter( TMCT_EPSFILE ) );	// TIMING
 		pcNodeDiel[i].SetTimingEpsCounters( m_cTiming.Counter( TMCT_EPSREAD ), &(m_cTiming.cur.nEpsWritten), &(m_cTiming.cur.nEpsRead) );	// TIMING
+		{	// мультиплексор: the plasma set as Delta eps < 0 (right at FREQ) becomes its concentration N
+			double w = cParam.rFreq*2.*PI___;
+			pcNodeDiel[i].m_dMuxN = m_cMuxKey.bOn ? ELECTRON_M___*EPS0___*w*w/( ELECTRON_Q___*ELECTRON_Q___ ) : 0.0;
+		};
 		cError = pcNodeDiel[i].SetBlock( pcNextBlockList, cParam, GetOutput(), prYNode, &bIsReadData, cIndan.GetCurrentPath() );
 		if( IsError() ) KeepBlockError( cFirst );
 		if( !bIsReadData ) break;
@@ -1479,7 +1571,9 @@ void CTmcRTHRectNode::SetDielInNodeList( void )
 		TmcIdx k;
 		for( k = 0; k < nNumNode; k++ )
 		{
+			if( m_cMuxKey.bOn&&( prYNode[ k*6 + 1 ] != 0.0 ) ) m_bMuxMedium = TRUE;
 			if( !( prYNode[ k*6 ] > 0.0 ) ) continue;
+			if( m_cMuxKey.bOn&&( prYNode[ k*6 + 4 ] == 0.0 ) ) continue;	// мультиплексор: such a node is exact at all frequencies
 			if( fabs( prYNode[ k*6 + 1 ] ) > DBL_MIN )
 			{
 				dEpsN += 1.0;
@@ -1535,6 +1629,19 @@ void CTmcRTHRectNode::SetDielInNodeList( void )
 		{
 			d_EpsAdd = 0.0;
 			d_N_ElectronConcentr = 0.0;
+		};
+		// мультиплексор: плазма N и диэлектрик Delta eps > 0 в одном узле без поля B. Сведение к одной концентрации верно
+		// только на FREQ, а многочастотному счёту нужен узел, верный на всех частотах сразу: шлейф КЗ плазмы
+		// y5 = (wp*tau)^2 и отдельно шлейф ХХ диэлектрика C = 4*Delta eps. Это частный случай четырёхслойного узла:
+		// ветвь (Y3, Y4) с Y4 = -2 — одна ёмкость Y3/2.
+		if( m_cMuxKey.bOn&&( d_EpsAdd > 0.0 )&&( d_N_ElectronConcentr > DBL_MIN )&&( d_B_MagneticField == 0.0 ) )
+		{
+			prYNode[ ii + 1 ] = (_real)( -dT*dT*d_N_ElectronConcentr*koef_wp2 );
+			prYNode[ ii + 3 ] = (_real)( 8.*d_EpsAdd );
+			prYNode[ ii + 4 ] = (_real)(-2.);
+			prYNode[ ii + 5 ] = (_real)( -4.*d_EpsAdd );
+			prYNode[ ii ] = (_real)( 2./( 4. + fabs( prYNode[ ii + 1 ] ) + prYNode[ ii + 2 ] + prYNode[ ii + 3 ]/2. ) );
+			continue;
 		};
 		// Узел плазмы: Delta eps < 0 (eps < 1 моделируется эквивалентной плазмой) или задана N.
 		if( (d_EpsAdd < 0.0) || ( fabs(d_N_ElectronConcentr) > DBL_MIN ) )
@@ -2825,12 +2932,12 @@ void CTmcRTHRectNode::PutPortInfo( void )
 			pcNodeDiel[i].GetBlockNumber(),
 			cParam.rDelta,
 			pcNodeDiel[i].GetWidthWaveg(),
-			cParam.rFreq,
+			pcNodeDiel[i].m_cMux.IsOn() ? 0.0 : cParam.rFreq,	// мультиплексор: the port is matched at every frequency - no correction
 			pcNodeDiel[i].IsSignalFromFile() ? 1 : 0 );
 		//  defect 190: the medium of the port - plane wave 1/0, stub by W, node stub, branches of B (sum, ratio),
 		//  even 1/0. Only for a multi-frequency file and only when the port is not a plain one in the
 		//  vacuum: the other .t files stay as they were, the old programs read the first five numbers.
-		if( nWide > 0 )
+		if( ( nWide > 0 )&&( !pcNodeDiel[i].m_cMux.IsOn() ) )
 		{
 			int nPlane, nEven;
 			double dW, dY[3];

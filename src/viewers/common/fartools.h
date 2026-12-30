@@ -72,7 +72,8 @@ double farPower(const Array &a, int angles);
 Complex tone(const Values &t, const Values &u, double freq, double from, double to);
 
 /// @brief Окно накопления ядра: длительность округлена вверх до целого числа периодов частоты.
-double windowEnd(double from, double to, double freq);
+/// @param[in] tones  частоты многочастотного расчёта: окно, кратное периоду биений всех тонов, ядро не округляет
+double windowEnd(double from, double to, double freq, const Values &tones = {});
 
 /// @brief Шаг равномерной сетки частот, Гц; 0 — сетка неравномерна или короче восьми частот.
 double step(const Values &freq);

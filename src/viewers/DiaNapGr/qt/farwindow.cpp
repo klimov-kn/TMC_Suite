@@ -374,7 +374,7 @@ QString FarWindow::calculate()
         from = 0;
         to = m_ports.t.back();
     } else {
-        to = tmcfar::windowEnd(from, to, m_source.freq);
+        to = tmcfar::windowEnd(from, to, m_source.freq, job.freq);
     }
     job.window = to - from;
     double inBand = 0, total = 0;

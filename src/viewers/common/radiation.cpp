@@ -67,6 +67,15 @@ Radiated radiatedPower(const QString &matrixFile, const TaskFile &task)
     bool any = false, missing = false;
     std::vector<std::pair<double, double>> found;
     double worst = 0;
+    // Все частоты расчёта: по ним ядро решает, округлять ли окно накопления.
+    tmcfar::Values tones;
+    for (const QString &name : files) {
+        const QByteArray text = readAll(s.dir().filePath(name));
+        const tmcfar::Array a = tmcfar::readArray(text.constData(), size_t(text.size()));
+        if (a.valid && own.match(name).captured(1).isEmpty())   // шаги задания — отдельные расчёты
+            tones.push_back(a.freq);
+    }
+    std::sort(tones.begin(), tones.end());
     for (const QString &name : files) {
         const QString step = own.match(name).captured(1);
         if (!any || step != loaded)
@@ -81,7 +90,7 @@ Radiated radiatedPower(const QString &matrixFile, const TaskFile &task)
         const tmcfar::Array a = tmcfar::readArray(text.constData(), size_t(text.size()));
         if (!a.valid)
             continue;
-        const double from = o.patternTMin * 1e-9, to = tmcfar::windowEnd(from, o.patternTMax * 1e-9, a.freq);
+        const double from = o.patternTMin * 1e-9, to = tmcfar::windowEnd(from, o.patternTMax * 1e-9, a.freq, tones);
         const double in = std::norm(tmcfar::tone(t, up, a.freq, from, to)) / 2;
         const double power = tmcfar::contourPower(a);
         if (!(in > 0) || !std::isfinite(power))

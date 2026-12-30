@@ -113,7 +113,7 @@ private slots:
         // Обычный ход расчёта и служебные заготовки, не ошибки.
         static const QRegularExpression skip(QStringLiteral(
             "^(Set block|Set node|Start step|Finish step|User cancel|Run Step|Init Block|Put Topology|Creation of|Delete |nX:|nT:|"
-            "Step:|\\d* ?%d point in file|Block %d read file|Steps:|CPU|GPU %d|Model:|Output:|No error|Error in prepr: %s|Error ?: %s|S-matrix( \\(wideband\\))?: %s|"
+            "Step:|\\d* ?%d point in file|Block %d read file|Steps:|CPU|GPU %d|Model:|the wave does not propagate at|Output:|No error|Error in prepr: %s|Error ?: %s|S-matrix( \\(wideband\\))?: %s|"
             "CalculatedXYCenter|SetnType|Save n:|nTmax|dTcurrent|dDelta |nNumNode:|nBlock:|Init$|"
             "Error at step|Calculated with errors|Export to|Please enter|Incl|WARNING: %s|Report saved|%d%% |Can't write file:)"));
         QStringList unknown;

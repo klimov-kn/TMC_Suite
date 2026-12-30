@@ -180,6 +180,7 @@ CFieldIntegrated& CFieldIntegrated::operator=( CFieldIntegrated& cFieldIntegr )
 	dT = cFieldIntegr.dT;
 	dTmin = cFieldIntegr.dTmin;
 	dTmax = cFieldIntegr.dTmax;
+	dTmaxTask = cFieldIntegr.dTmaxTask;
 	dFreq = cFieldIntegr.dFreq;
 	nX = cFieldIntegr.nX;
 	nY = cFieldIntegr.nY;
@@ -815,6 +816,19 @@ void CFieldIntegrated::SetFreqList( CString csList, double dFreqUnit )
 		if( nFreqNum >= TMC_DN_MAXFREQ ) break;
 		dFreqList[ nFreqNum ] = dV*dFreqUnit;
 		nFreqNum++;
+	};
+
+	// Окно, кратное периоду биений всех тонов, берётся как в задании: округление до целого числа периодов FREQ
+	// (5 нс -> 5.128 нс при FREQ = 3.9 ГГц) нарушает кратность, и тоны подмешиваются друг в друга (до 11 % амплитуды).
+	if( ( nFreqNum > 1 )&&( dTmaxTask > dTmin ) )
+	{
+		int k;
+		for( k = 1; k < nFreqNum; k++ )
+		{
+			double d = fabs( dFreqList[k] - dFreqList[k-1] )*( dTmaxTask - dTmin );
+			if( ( d < 0.5 )||( fabs( d - floor( d + 0.5 ) ) > 0.01 ) ) break;
+		};
+		if( k == nFreqNum ) dTmax = dTmaxTask;
 	};
 
 	return;

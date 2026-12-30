@@ -65,6 +65,8 @@ class TestEchoTools : public QObject
     Q_OBJECT
 
 private slots:
+    /// @brief Набор тонов: частоты из файла, отношение волн на каждой; частота порта 0 — многочастотный порт.
+    void tones();
     /// @brief Из двух входов берётся излучающий; недописанная строка и чужой файл не читаются.
     void parsing();
     /// @brief Импульс с задержкой и ослаблением: отражение и ЭПР равны заданным.
@@ -113,6 +115,25 @@ void TestEchoTools::pulse()
         const double sigma = tmcecho::echoWidth(f[i], 2, a[i], b[i]);
         QVERIFY(std::fabs(sigma / (2 * kPi * f[i] / kLight * 4 * gain * gain) - 1) < 1e-3);
     }
+}
+
+void TestEchoTools::tones()
+{
+    const std::vector<double> f = {1e9, 1.2e9, 1.5e9};
+    const auto wave = [&](double t, bool back) {
+        double v = 0;
+        for (size_t k = 0; k < f.size(); ++k)
+            v += (1 - std::exp(-t / 1e-9)) * (back ? 0.1 * double(k + 1) : 1) * std::cos(2 * kPi * f[k] * t + (back ? double(k) : 0));
+        return v;
+    };
+    QByteArray text = file(true, 1.5e9, 0.3, 60e-9, [&](double t) { return wave(t, false); }, [&](double t) { return wave(t, true); });
+    text.replace(" 1500000000 0\n", " 0 1\n#TMC_GROTS_SigFreq 1e9 1.5e9 1.2e9\n");
+    const tmcecho::Signal s = parsed(text);
+    QVERIFY(s.valid() && s.tonal());
+    QCOMPARE(tmcecho::frequencies(s), f);
+    const tmcecho::Spectrum g = tmcecho::reflection(s, f);
+    for (size_t k = 0; k < f.size(); ++k)
+        QVERIFY2(std::abs(g[k] - std::polar(0.1 * double(k + 1), double(k))) < 1e-6, qPrintable(QString::number(std::abs(g[k]))));
 }
 
 void TestEchoTools::singleTone()

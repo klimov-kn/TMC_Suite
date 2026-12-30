@@ -23,6 +23,7 @@
 #include "TmcRTH_IndanParam.h"
 #include "TmcRTH_BolckList.h"
 #include "TmcRTH_IndanOutput.h"
+#include <TmcMuxPort.h>
 
 /// Расширение файла распределения eps (`.eps`), добавляется к имени без расширения.
 #define TMC_RTH_EPSFILE_EXT_	"eps"
@@ -205,6 +206,15 @@ public:
 	/// @param[in] pnEpsRead    счётчик прочитанных файлов `.eps`; NULL — не считать
 	void SetTimingEpsCounters( __int64 *pqEpsRead, int *pnEpsWritten, int *pnEpsRead ) { m_pqEpsReadTicks = pqEpsRead; m_pnEpsWritten = pnEpsWritten; m_pnEpsRead = pnEpsRead; }	// TIMING
 	// --- wideband post-processing: port data for the .t header
+	/// @brief Мультиплексор: строит многочастотный порт блока-входа.
+	/// @param[in] key набор частот; prYNode, nNodes — среда узлов сетки (ядро X берёт её у соседа внутрь области); dTau — подтакт, с
+	/// @param[in] dTime время до окна обработки, с;  @param[in,out] dSettle наибольшее время установления портов, с
+	/// @return причина, по которой порт нельзя сделать многочастотным; пусто — построен
+	std::string SetMuxPort( const TmcMuxKey &key, CTmcRTH_IndanParam &cParam, const _real *prYNode, int nX, TmcIdx nNodes, double dTau, double dTime, double &dSettle );
+	/// @brief Мультиплексор: подтакт nSlot порта с каналами (вместо одночастотной формулы ExciteInputs).
+	void ExciteMux( CTmcLibError &cError1, double dT, _ELEM_VAL_RTH *pr1, int nX, CTmcRTH_IndanParam &cParam, double dtCurrent, int nSlot );
+	/// Порт с мультиплексором; IsOn() == false — обычный порт.
+	TmcMuxPort m_cMux;
 	/// @brief Сообщает, берётся ли падающая волна порта из файла `.sig`.
 	/// @return TRUE — сигнал из файла (`Amp` задан как `[имя]`).
 	BOOL IsSignalFromFile( void ) { return bSigFile; }

@@ -167,8 +167,15 @@ Complex tone(const Values &t, const Values &u, double freq, double from, double 
     return sum * (2 * dt / (to - from));
 }
 
-double windowEnd(double from, double to, double freq)
+double windowEnd(double from, double to, double freq, const Values &tones)
 {
+    bool whole = tones.size() > 1;
+    for (size_t i = 1; i < tones.size(); ++i) {
+        const double d = std::fabs(tones[i] - tones[i - 1]) * (to - from);
+        whole = whole && d >= 0.5 && std::fabs(d - std::round(d)) <= 0.01;
+    }
+    if (whole)
+        return to;
     return freq > 0 ? from + std::floor((to - from) * freq + 0.9999) / freq : to;
 }
 

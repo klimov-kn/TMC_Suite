@@ -129,6 +129,8 @@ public:
 	/// @brief Возвращает конец окна накопления.
 	/// @return Время, с.
 	double GetTmax( void );
+	/// Конец окна, как он записан в задании (до округления до целого числа периодов FREQ), с; 0 — не задан.
+	double dTmaxTask = 0.0;
 	/// @brief Задаёт частоту ДН.
 	/// @param[in] dF частота, Гц (> 0)
 	void SetFreq( double dF );

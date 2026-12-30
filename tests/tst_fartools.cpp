@@ -104,6 +104,9 @@ private slots:
         // Ядро округляет окно вверх до целого числа периодов.
         QVERIFY(std::fabs(windowEnd(0, 5.8e-9, 6e9) - 35 / 6e9) < 1e-15);
         QVERIFY(std::fabs(windowEnd(30e-9, 35e-9, 4e9) - 35e-9) < 1e-15);
+        // Многочастотный расчёт: окно, кратное 1/df, остаётся как в задании.
+        QCOMPARE(windowEnd(30e-9, 35e-9, 3.9e9, {3e9, 3.2e9, 3.4e9}), 35e-9);
+        QVERIFY(std::fabs(windowEnd(0, 5.8e-9, 6e9, {3.6e9, 3.7e9, 3.8e9}) - 35 / 6e9) < 1e-15);
         QCOMPARE(step({1, 2, 3}), 0.0);
         QCOMPARE(step({1, 2, 3, 4, 5, 6, 7, 8}), 1.0);
         QCOMPARE(step({1, 2, 3, 4, 5, 6, 7.5, 8}), 0.0);

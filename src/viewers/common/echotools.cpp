@@ -129,6 +129,54 @@ Complex steady(const Signal &s, const Values &u, double f)
     return Complex(a[0][3] / a[0][0], -a[1][3] / a[1][1]);
 }
 
+/// @brief Отношение `Uo / Up` на тонах набора: наименьшие квадраты с окном Ханна по второй половине записи.
+/// @param[in] s     сигналы
+/// @param[in] freq  частоты, Гц: берутся те, что есть в наборе
+/// @return Отношения; NaN — тона нет в наборе или тоны на этом участке не разделить.
+Spectrum tones(const Signal &s, const Values &freq)
+{
+    const std::size_t n = s.t.size(), from = n / 2, count = s.tones.size(), m = 2 * count;
+    const double length = s.t.back() - s.t[from], middle = (s.t.back() + s.t[from]) / 2;
+    Spectrum out(freq.size(), kNaN);
+    for (std::size_t i = 1; i < count; ++i)
+        if ((s.tones[i] - s.tones[i - 1]) * length < 1.5)
+            return out;
+    // 8 отсчётов на период высшей частоты: больше не нужно.
+    const std::size_t step = std::max<std::size_t>(1, std::size_t(double(n - from) / (8 * s.high * length)));
+    std::vector<Values> a(m, Values(m + 2));    // нормальная система и две правые части
+    Values row(m + 2);
+    for (std::size_t i = from; i < n; i += step) {
+        const double x = s.t[i] - middle, w = 0.5 + 0.5 * std::cos(2 * kPi * x / length);
+        for (std::size_t k = 0; k < count; ++k) {
+            row[2 * k] = std::cos(2 * kPi * s.tones[k] * x);
+            row[2 * k + 1] = std::sin(2 * kPi * s.tones[k] * x);
+        }
+        row[m] = s.up[i];
+        row[m + 1] = s.uo[i];
+        for (std::size_t r = 0; r < m; ++r)
+            for (std::size_t c = r; c < m + 2; ++c)
+                a[r][c] += w * row[r] * row[c];
+    }
+    // Матрица симметрична и положительна: исключение по верхнему треугольнику без перестановок.
+    for (std::size_t k = 0; k < m; ++k)
+        for (std::size_t r = k + 1; r < m; ++r) {
+            const double q = a[k][r] / a[k][k];
+            for (std::size_t c = r; c < m + 2; ++c)
+                a[r][c] -= q * a[k][c];
+        }
+    for (std::size_t k = m; k-- > 0;)
+        for (std::size_t b = m; b < m + 2; ++b) {
+            for (std::size_t c = k + 1; c < m; ++c)
+                a[k][b] -= a[k][c] * a[c][b];
+            a[k][b] /= a[k][k];
+        }
+    for (std::size_t i = 0; i < freq.size(); ++i)
+        for (std::size_t k = 0; k < count; ++k)
+            if (std::fabs(s.tones[k] - freq[i]) <= 1e-6 * freq[i])
+                out[i] = Complex(a[2 * k][m + 1], -a[2 * k + 1][m + 1]) / Complex(a[2 * k][m], -a[2 * k + 1][m]);
+    return out;
+}
+
 /// @brief Округляет шаг вверх до 1, 2 или 5, умноженного на степень десяти.
 /// @param[in] least  наименьший шаг, больше 0
 /// @return Круглый шаг.
@@ -164,6 +212,7 @@ Signal parse(const char *text, std::size_t size)
         } else if (line.substr(0, kToneKey.size()) == kToneKey) {
             q += kToneKey.size();
             for (double f = 0; next(q, stop, &f) && f > 0;) {
+                out.tones.push_back(f);
                 out.low = out.low > 0 ? std::min(out.low, f) : f;
                 out.high = std::max(out.high, f);
             }
@@ -205,7 +254,21 @@ Signal parse(const char *text, std::size_t size)
     }
     if (most == 0)
         out.t.clear();   // излучающего входа нет
+    std::sort(out.tones.begin(), out.tones.end());
+    // У многочастотного порта нет частоты согласования: ядро пишет 0.
+    if (out.wideband && out.freq == 0 && !out.tones.empty())
+        out.freq = (out.low + out.high) / 2;
     return out;
+}
+
+bool Signal::tonal() const
+{
+    if (!wideband || tones.size() < 2 || up.empty())
+        return false;
+    double all = 0, tail = 0;
+    for (std::size_t i = 0; i < up.size(); ++i)
+        (i < up.size() / 4 * 3 ? all : tail) = std::max(i < up.size() / 4 * 3 ? all : tail, std::fabs(up[i]));
+    return tail > 0.01 * all;
 }
 
 Values frequencies(const Signal &s)
@@ -214,6 +277,8 @@ Values frequencies(const Signal &s)
         return {};
     if (!s.wideband)
         return {s.freq};
+    if (s.tonal())
+        return s.tones;
     const double step = 0.5 / s.duration(), nyquist = 0.5 * double(s.t.size() - 1) / (s.t.back() - s.t.front());
     Values scan;
     for (int i = 1; i * step < std::min(5 * s.freq, nyquist); ++i)
@@ -250,6 +315,8 @@ Spectrum reflection(const Signal &s, const Values &freq)
             out.push_back(steady(s, s.uo, f) / steady(s, s.up, f));
         return out;
     }
+    if (s.tonal())
+        return tones(s, freq);
     const Spectrum up = transform(s, s.up, freq);
     out = transform(s, s.uo, freq);
     for (std::size_t i = 0; i < out.size(); ++i)
