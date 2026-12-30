@@ -10,6 +10,7 @@
 
 #include "expr.h"
 #include "project.h"
+#include "signalspectrum.h"
 
 #include <QVector>
 #include <QWidget>
@@ -84,6 +85,9 @@ public:
     /// Выборки a(t) за всё время счёта.
     const QVector<double> &samples() const { return m_samples; }
 
+    /// @brief Волна внутри волновода на расстоянии одной апертуры от порта; пусто — показывать нечего.
+    const tpl::GuideWave &guide() const { return m_guide; }
+
     /// @brief Возвращает минимальный разумный размер виджета (260 x 150 пикселей).
     /// @return Минимальный размер.
     QSize minimumSizeHint() const override { return {260, 150}; }
@@ -108,6 +112,8 @@ private:
     /// Верхняя частота спектра — 2*FREQ или 1.3 верхней частоты полосы сигнала из файла,
     /// но не выше частоты Найквиста выборок.
     void resample();
+    /// Амплитудный спектр отсчётов по столбикам картинки: в каждом — максимум.
+    QVector<double> binned(const QVector<double> &a, double dt) const;
     /// @brief Возвращает значение сигнала порта в момент `tNs` так, как его посчитает ядро.
     /// @param[in] t  время, нс.
     /// @return a(t) (безразмерная); 0 вне окна порта.
@@ -147,5 +153,8 @@ private:
     double m_peak = 1.0;
     /// Максимум спектра — масштаб панели спектра.
     double m_specMax = 1.0;
+    tpl::GuideWave m_guide;         ///< волна внутри волновода
+    QVector<double> m_specGuide;    ///< её спектр по столбикам
+    double m_scale = 1.0;           ///< масштаб временной развёртки: больший из двух пиков
     double m_fMax = 1.0; ///< до какой частоты нарисован спектр, ГГц
 };

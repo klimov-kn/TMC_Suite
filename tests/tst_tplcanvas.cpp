@@ -397,6 +397,42 @@ private slots:
         QVERIFY(hint->text().contains(QChar(0x26A0)));
     }
 
+    // Короткий импульс в волноводе: на графике вторая кривая — волна внутри, в подсказке — доля энергии ниже отсечки.
+    void pulseInWaveguide()
+    {
+        m_p.freqs = {10.0};
+        Port port;
+        port.active = true;
+        port.from = 0;
+        port.to = 20;       // отсечка H10 — 7,495 ГГц
+        port.signal.shape = SignalShape::Smooth;
+        port.signal.center = 0.5;
+        port.signal.duration = 0.4;
+        PortDialog dialog(port, m_p);
+        dialog.resize(1000, 640);
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+        auto *view = dialog.findChild<SignalPreview *>(QStringLiteral("signalPreview"));
+        auto *hint = dialog.findChild<QLabel *>(QStringLiteral("signalHint"));
+        auto *length = dialog.findChild<QDoubleSpinBox *>(QStringLiteral("signalDuration"));
+        QVERIFY(view && hint && length);
+        QVERIFY(view->guide().valid());
+        QCOMPARE(view->guide().samples.size(), view->samples().size());
+        QVERIFY2(view->guide().below > 0.03 && view->guide().below < 0.5, qPrintable(QString::number(view->guide().below)));
+        QVERIFY2(hint->text().contains(QStringLiteral("7.495")), qPrintable(hint->text()));
+        const QString shots = qEnvironmentVariable("TMC_SHOTS");
+        if (!shots.isEmpty())
+            dialog.grab().save(shots + QStringLiteral("/pulse_in_waveguide.png"));
+        length->setValue(m_p.timeMax * 2);      // почти одна частота: искажать нечего
+        port.signal.shape = SignalShape::Continuous;
+        view->setPort(port, m_p);
+        QVERIFY(!view->guide().valid());
+        port.signal.shape = SignalShape::Smooth;
+        port.mode = PortMode::Plane;            // у плоской волны отсечки нет
+        view->setPort(port, m_p);
+        QVERIFY(!view->guide().valid());
+    }
+
     // Поля импульса: число в поле — то, что видно на графике; непоправленное tau не округляется.
     void pulseFields()
     {

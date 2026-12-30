@@ -154,7 +154,7 @@ void SignalPreview::chooseSpan()
     // Ось начинается с нуля: сдвиг импульса по времени должен быть виден.
     m_shown = m_project.timeMax;
     int last = int(m_samples.size()) - 1;
-    while (last > 0 && std::fabs(m_samples.at(last)) < 0.005 * m_peak)
+    while (last > 0 && std::fabs(m_samples.at(last)) < 0.005 * m_peak && !(m_guide.valid() && std::fabs(m_guide.samples.at(last)) > 0.05 * m_guide.peak))
         --last;
     const double end = m_samples.size() > 1 ? m_project.timeMax * last / (m_samples.size() - 1) : m_project.timeMax;
     const bool part = end > 0 && roundUp(1.15 * end) < 0.8 * m_project.timeMax;
@@ -222,6 +222,9 @@ void SignalPreview::resample()
     m_spec.clear();
     m_peak = 1.0;
     m_specMax = 1.0;
+    m_scale = 1.0;
+    m_guide = GuideWave();
+    m_specGuide.clear();
 
     m_whole->hide();
     if (!m_port.active)
@@ -259,6 +262,7 @@ void SignalPreview::resample()
     // Вершина импульса может попасть между выборками, а подпись должна назвать заданную амплитуду.
     if (!file && m_port.signal.shape == SignalShape::Smooth && m_port.signal.center >= win.tMin && m_port.signal.center <= win.tMax)
         m_peak = std::max(m_peak, std::fabs(sampleAt(m_port.signal.center)));
+    m_scale = m_peak;
     chooseSpan();
 
     // До какой частоты смотреть. С запасом за полосу: важно ВИДЕТЬ, что гармоники
@@ -282,48 +286,35 @@ void SignalPreview::resample()
     // шириной 1/TIME (0.05 ГГц при 20 нс) уже шага между точками (0.4 ГГц на полосе
     // до 100 ГГц), и половина тонов проскакивала между ними: десять тонов рисовались
     // шестью пиками. Максимум по столбику узкую линию не теряет никогда.
-    const int nfft = nSamples * 2;
-    QVector<double> re(nfft, 0.0), im(nfft, 0.0);
-    for (int i = 0; i < nSamples; ++i)
-        re[i] = m_samples.at(i);
-    // Итеративный БПФ по основанию 2.
-    for (int i = 1, j = 0; i < nfft; ++i) {
-        int bit = nfft >> 1;
-        for (; j & bit; bit >>= 1)
-            j ^= bit;
-        j ^= bit;
-        if (i < j) {
-            std::swap(re[i], re[j]);
-            std::swap(im[i], im[j]);
-        }
-    }
-    for (int len = 2; len <= nfft; len <<= 1) {
-        const double ang = -2 * kPi / len;
-        const double wr = std::cos(ang), wi = std::sin(ang);
-        for (int i = 0; i < nfft; i += len) {
-            double cr = 1.0, ci = 0.0;
-            for (int k = 0; k < len / 2; ++k) {
-                const int a = i + k, b = i + k + len / 2;
-                const double tr = re[b] * cr - im[b] * ci;
-                const double ti = re[b] * ci + im[b] * cr;
-                re[b] = re[a] - tr;
-                im[b] = im[a] - ti;
-                re[a] += tr;
-                im[a] += ti;
-                const double ncr = cr * wr - ci * wi;
-                ci = cr * wi + ci * wr;
-                cr = ncr;
-            }
-        }
-    }
+    m_spec = binned(m_samples, dt);
+    m_specMax = peakOf(m_spec);
+
+    // Волна внутри волновода: только у H10 и только у сигнала с полосой — одну частоту волновод не искажает.
+    const double aperture = m_port.to - m_port.from, eps = portEps(m_project, m_port);
+    const Band band = signalBand(m_port.signal, carrier, m_project.timeMax);
+    if (m_port.mode != PortMode::H10 || !(aperture > 0.0) || !(eps > 0.0) || (band.known && band.width() < 0.05 * carrier))
+        return;
+    m_guide = guideWave(m_samples, dt, carrier, cutoffH10(aperture, eps), aperture, eps, file && !waveTones(m_port.signal.wave).isEmpty());
+    if (!m_guide.valid())
+        return;
+    m_specGuide = binned(m_guide.samples, dt);
+    m_specMax = std::max(m_specMax, peakOf(m_specGuide));
+    m_scale = std::max(m_peak, m_guide.peak);
+    chooseSpan();
+}
+
+QVector<double> SignalPreview::binned(const QVector<double> &a, double dt) const
+{
+    QVector<double> re, im, spec(kBins, 0.0);
+    signalSpectrum(a, &re, &im);
+    const int nfft = int(re.size());
     const double df = 1.0 / (nfft * dt); // ГГц на отсчёт БПФ
-    m_spec.fill(0.0, kBins);
     for (int k = 1; k < nfft / 2; ++k) {
         const double f = k * df;
         if (f >= m_fMax)
             break;
         const int bin = std::min(kBins - 1, int(f / m_fMax * kBins));
-        m_spec[bin] = std::max(m_spec.at(bin), std::hypot(re.at(k), im.at(k)));
+        spec[bin] = std::max(spec.at(bin), std::hypot(re.at(k), im.at(k)));
     }
     // Короткий счёт: отсчётов БПФ меньше, чем столбиков. Пустые столбики — между соседними отсчётами.
     if (m_fMax / kBins < df) {
@@ -331,10 +322,10 @@ void SignalPreview::resample()
             const double at = (bin + 0.5) * m_fMax / kBins / df;
             const int k = std::min(int(at), nfft / 2 - 2);
             const double a = std::hypot(re.at(k), im.at(k)), b = std::hypot(re.at(k + 1), im.at(k + 1));
-            m_spec[bin] = std::max(m_spec.at(bin), a + (b - a) * (at - k));
+            spec[bin] = std::max(spec.at(bin), a + (b - a) * (at - k));
         }
     }
-    m_specMax = peakOf(m_spec);
+    return spec;
 }
 
 void SignalPreview::paintTime(QPainter *p, const QRectF &box) const
@@ -347,14 +338,20 @@ void SignalPreview::paintTime(QPainter *p, const QRectF &box) const
     p->drawText(QRectF(box.left() + 2, box.top(), box.width() - 4, head),
                 Qt::AlignLeft | Qt::AlignVCenter,
                 tpl::tr("Сигнал a(t), пик %1", "Signal a(t), peak %1").arg(m_peak, 0, 'g', 3));
+    if (m_guide.valid()) {
+        p->setPen(dtheme::warn());
+        p->drawText(QRectF(box.left() + 2, box.top() + head, box.width() - 4, head), Qt::AlignLeft | Qt::AlignVCenter,
+                    tpl::tr("Внутри волновода, %1 мм от входа: пик %2", "Inside the waveguide, %1 mm from the port: peak %2")
+                        .arg(m_port.to - m_port.from, 0, 'g', 4).arg(m_guide.peak, 0, 'g', 3));
+    }
 
     const QFontMetricsF fm(p->font());
     const double left = fm.horizontalAdvance(QStringLiteral("-0.000")) + 4;
-    const QRectF plot = box.adjusted(left, head + 6, -2, -fm.height() - 2);
+    const QRectF plot = box.adjusted(left, (m_guide.valid() ? 2 : 1) * head + 6, -2, -fm.height() - 2);
     const double midY = plot.center().y();
     const TimeWindow win = portWindow(m_port, m_project.timeMax);
     const auto xOf = [&](double t) { return plot.left() + plot.width() * t / m_shown; };
-    const auto yOf = [&](double a) { return midY - (a / m_peak) * (plot.height() / 2 - 1); };
+    const auto yOf = [&](double a) { return midY - (a / m_scale) * (plot.height() / 2 - 1); };
 
     // Деления: время в нс и амплитуда.
     const double step = tickStep(m_shown, std::max(2, int(plot.width() / 60)));
@@ -369,7 +366,7 @@ void SignalPreview::paintTime(QPainter *p, const QRectF &box) const
             p->drawText(QPointF(std::max(plot.left(), x - w / 2), plot.bottom() + fm.ascent() + 2), text);
     }
     p->drawText(QRectF(plot.left(), plot.bottom() + 2, plot.width(), fm.height()), Qt::AlignRight | Qt::AlignTop, tpl::tr("нс", "ns"));
-    for (double a : {m_peak, 0.0, -m_peak}) {
+    for (double a : {m_scale, 0.0, -m_scale}) {
         p->setPen(QPen(dtheme::line(), 1, a == 0.0 ? Qt::DashLine : Qt::SolidLine));
         p->drawLine(QPointF(plot.left(), yOf(a)), QPointF(plot.right(), yOf(a)));
         p->setPen(dtheme::textMute());
@@ -412,36 +409,37 @@ void SignalPreview::paintTime(QPainter *p, const QRectF &box) const
     }
 
     const int n = std::max(2, int(std::ceil((m_samples.size() - 1) * m_shown / m_project.timeMax)) + 1);
-    p->setPen(QPen(dtheme::accent(), 1.2));
-    p->setBrush(Qt::NoBrush);
     const int px = std::max(1, int(plot.width()));
-    if (n > 2 * px) {
-        // Выборок больше, чем пикселей: по столбику — вертикаль от минимума до
-        // максимума. Ломаная через все точки дала бы ложный «узор биений» — муар от
-        // того, что десятки периодов ложатся в один пиксель.
-        for (int x = 0; x < px; ++x) {
-            // С последней выборкой прошлого столбика: иначе кривая рвётся на штрихи.
-            const int i0 = std::max(0, int(qint64(n) * x / px) - 1), i1 = std::max(i0 + 1, int(qint64(n) * (x + 1) / px));
-            double lo = m_samples.at(i0), hi = lo;
-            for (int i = i0; i < std::min(i1, n); ++i) {
-                lo = std::min(lo, m_samples.at(i));
-                hi = std::max(hi, m_samples.at(i));
+    p->setBrush(Qt::NoBrush);
+    const auto curve = [&](const QVector<double> &a, const QColor &color) {
+        p->setPen(QPen(color, 1.2));
+        if (n > 2 * px) {
+            // Выборок больше, чем пикселей: по столбику — вертикаль от минимума до
+            // максимума. Ломаная через все точки дала бы ложный «узор биений» — муар от
+            // того, что десятки периодов ложатся в один пиксель.
+            for (int x = 0; x < px; ++x) {
+                // С последней выборкой прошлого столбика: иначе кривая рвётся на штрихи.
+                const int i0 = std::max(0, int(qint64(n) * x / px) - 1), i1 = std::max(i0 + 1, int(qint64(n) * (x + 1) / px));
+                double lo = a.at(i0), hi = lo;
+                for (int i = i0; i < std::min(i1, n); ++i) {
+                    lo = std::min(lo, a.at(i));
+                    hi = std::max(hi, a.at(i));
+                }
+                const double xx = plot.left() + x + 0.5;
+                p->drawLine(QPointF(xx, yOf(hi)), QPointF(xx, yOf(lo)));
             }
-            const double xx = plot.left() + x + 0.5;
-            p->drawLine(QPointF(xx, yOf(hi)), QPointF(xx, yOf(lo)));
+            return;
         }
-        p->restore();
-        return;
-    }
-    QPainterPath path;
-    for (int i = 0; i < n; ++i) {
-        const QPointF pt(xOf(m_project.timeMax * i / (m_samples.size() - 1)), yOf(m_samples.at(i)));
-        if (i == 0)
-            path.moveTo(pt);
-        else
-            path.lineTo(pt);
-    }
-    p->drawPath(path);
+        QPainterPath path;
+        for (int i = 0; i < n; ++i) {
+            const QPointF pt(xOf(m_project.timeMax * i / (m_samples.size() - 1)), yOf(a.at(i)));
+            i ? path.lineTo(pt) : path.moveTo(pt);
+        }
+        p->drawPath(path);
+    };
+    curve(m_samples, dtheme::accent());
+    if (m_guide.valid())
+        curve(m_guide.samples, dtheme::warn());
     p->restore();
 }
 
@@ -509,6 +507,17 @@ void SignalPreview::paintSpectrum(QPainter *p, const QRectF &box) const
     p->setPen(QPen(dtheme::accent(), 1.0));
     p->setBrush(fill);
     p->drawPath(path);
+
+    if (!m_guide.valid())
+        return;
+    QPainterPath inside;
+    for (int k = 0; k < m_specGuide.size(); ++k) {
+        const QPointF pt(plot.left() + plot.width() * (k + 0.5) / m_specGuide.size(), plot.bottom() - m_specGuide.at(k) / m_specMax * (plot.height() - 2));
+        k ? inside.lineTo(pt) : inside.moveTo(pt);
+    }
+    p->setPen(QPen(dtheme::warn(), 1.2));
+    p->setBrush(Qt::NoBrush);
+    p->drawPath(inside);
 }
 
 void SignalPreview::paintEvent(QPaintEvent *)

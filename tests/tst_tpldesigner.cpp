@@ -14,6 +14,7 @@
 #include "samples/sample.h"
 #include "samples/search.h"
 #include "sigfile.h"
+#include "signalspectrum.h"
 #include "taskfiles.h"
 #include "tplreader.h"
 
@@ -581,6 +582,99 @@ private slots:
         QVERIFY(std::fabs(waveValue(w, 0.7) - 3) < 1e-12 && std::fabs(waveValue(w, 1.2)) < 1e-12);
         QCOMPARE(waveValue(w, 1.21), 0.0);
         QCOMPARE(wavePeak(w), 3.0);
+    }
+
+    // Полоса импульса, заданного формулой: по ней проверяются сетка и отсечки, а не по одной FREQ.
+    void formulaPulseBand()
+    {
+        Signal s;
+        QCOMPARE(signalBand(s, 10.0, 20.0).width(), 0.0);
+        const auto expr = [&](const QString &amp) {
+            Signal q;
+            q.shape = SignalShape::Expression;
+            q.ampExpr = amp;
+            return signalBand(q, 10.0, 20.0);
+        };
+        // Формулы полос — против спектра той же огибающей, записанной выражением.
+        s.center = 3;
+        s.duration = 1;
+        s.shape = SignalShape::Gaussian;
+        const Band g = signalBand(s, 10.0, 20.0), ge = expr(QStringLiteral("exp(-(t-3)*(t-3))"));
+        QVERIFY(g.known && ge.known);
+        QVERIFY2(std::fabs(g.hi - ge.hi) < 0.06 && std::fabs(g.lo - ge.lo) < 0.06, qPrintable(QString::number(ge.hi)));
+        s.shape = SignalShape::Smooth;
+        const Band h = signalBand(s, 10.0, 20.0);
+        QVector<double> a(4096), re, im;
+        for (int i = 0; i < a.size(); ++i)
+            a[i] = signalValue(s, 10.0, i * 20.0 / a.size());
+        signalSpectrum(a, &re, &im);
+        double top = 0, hi = 0;
+        for (int k = 0; k < a.size(); ++k)
+            top = std::max(top, std::hypot(re[k], im[k]));
+        for (int k = 0; k < a.size(); ++k)
+            if (std::hypot(re[k], im[k]) > 0.1 * top)
+                hi = k / 40.0;
+        QVERIFY2(std::fabs(h.hi - hi) < 0.06, qPrintable(QString::number(hi)));
+        // Плавное включение непрерывного сигнала — почти одна частота.
+        QVERIFY(expr(QStringLiteral("(1-exp(-(t/0.8)*(t/0.8)))")).width() < 0.3);
+        QVERIFY(!expr(QStringLiteral("(1-")).known);
+    }
+
+    void formulaPulseChecks()
+    {
+        const auto has = [](const QStringList &list, const QString &what) {
+            return std::any_of(list.begin(), list.end(), [&](const QString &x) { return x.contains(what); });
+        };
+        Project p = waveguide().project;
+        for (Port &q : p.ports)
+            q.active = false;
+        Port &q = p.ports[0];
+        q.active = true;
+        q.signal = Signal();
+        q.mode = PortMode::H10;
+        const double fc = cutoffH10(q.to - q.from, portEps(p, q));
+        p.freqs = {1.5 * fc};
+        p.timeMax = 200.0 / fc;
+        p.delta = kLightSpeed / (1.5 * fc) / 11.0;      // на FREQ сетка годна, на верхней частоте полосы — нет
+        QVERIFY(!has(validate(p).warnings, QStringLiteral("отсечк")));
+        QVERIFY(!has(validate(p).warnings, QStringLiteral("краю полосы")));
+        q.signal.shape = SignalShape::Smooth;
+        q.signal.duration = 2.0 / fc;
+        q.signal.center = 3.0 / fc;
+        const QStringList w = validate(p).warnings;
+        QVERIFY2(has(w, QStringLiteral("отсечки H20")) && has(w, QStringLiteral("ниже отсечки")), qPrintable(w.join(QLatin1Char('\n'))));
+        QVERIFY2(has(w, QStringLiteral("краю полосы")), qPrintable(w.join(QLatin1Char('\n'))));
+        q.mode = PortMode::Plane;                       // у плоской волны отсечки нет
+        QVERIFY(!has(validate(p).warnings, QStringLiteral("отсечк")));
+        q.mode = PortMode::H10;
+        q.signal.duration = 60.0 / fc;                  // длинный импульс — узкая полоса
+        q.signal.center = 60.0 / fc;
+        QVERIFY(!has(validate(p).warnings, QStringLiteral("отсечк")));
+    }
+
+    // Поле внутри волновода: одна частота проходит с единичной амплитудой, ниже отсечки затухает.
+    void guideWaveTransfer()
+    {
+        const int n = 8192;
+        const double dt = 0.01, fc = 5.0;
+        const auto tone = [&](double f, double match, bool tones = false) {
+            QVector<double> a(n);
+            for (int i = 0; i < n; ++i) {
+                const double x = (i * dt - 40) / 12;
+                a[i] = std::exp(-x * x) * std::sin(2 * M_PI * f * i * dt);
+            }
+            return guideWave(a, dt, match, fc, 30.0, 1.0, tones);
+        };
+        QVERIFY(std::fabs(tone(8, 8).peak - 1) < 2e-3);
+        const double y8 = std::sqrt(1 - 25.0 / 64), y12 = std::sqrt(1 - 25.0 / 144);
+        QVERIFY(std::fabs(tone(12, 8).peak - 2 * y8 / (y8 + y12)) < 2e-3);
+        QVERIFY(std::fabs(tone(12, 8, true).peak - 1) < 2e-3);
+        const double al = 2 * M_PI * 4 / kLightSpeed * std::sqrt(25.0 / 16 - 1), yi = std::sqrt(25.0 / 16 - 1);
+        const GuideWave low = tone(4, 8);
+        QVERIFY2(std::fabs(low.peak - 2 * y8 / std::hypot(y8, yi) * std::exp(-al * 30)) < 5e-3, qPrintable(QString::number(low.peak)));
+        QVERIFY(low.below > 0.999);
+        QVERIFY(tone(12, 8).above > 0.999);
+        QVERIFY(!tone(4, 4).valid());                   // порт ниже отсечки согласовать не с чем
     }
 
     // --- датчики ---

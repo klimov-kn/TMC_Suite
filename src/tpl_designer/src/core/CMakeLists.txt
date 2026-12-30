@@ -12,6 +12,7 @@ add_library(tpl_model STATIC
     expr.cpp
     epsfile.cpp
     sigfile.cpp
+    signalspectrum.cpp # полоса импульса и поле внутри волновода
     ramestimate.cpp
     plasmaprofile.cpp  # профили концентрации плазмы формулой
     paramseries.cpp    # серия вариантов по N, nu, B, eps

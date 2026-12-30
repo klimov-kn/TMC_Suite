@@ -17,6 +17,7 @@
 #include "placement.h"
 #include "ramestimate.h"
 #include "sigfile.h"
+#include "signalspectrum.h"
 
 #include <QHash>
 #include <QRegularExpression>
@@ -1494,6 +1495,62 @@ bool needsMacro(const Project &p)
 
 namespace {
 
+/// @brief Предупреждает, если полоса сигнала выходит за одномодовый диапазон порта H10.
+/// @param[in]     p     задание
+/// @param[in]     port  порт
+/// @param[in]     band  полоса его сигнала
+/// @param[in,out] d     куда дописываются предупреждения
+void checkModes(const Project &p, const Port &port, const Band &band, Diagnostics *d)
+{
+    const QString whose = tpl::tr("порта «%1»", "port '%1'").arg(port.name);
+    QStringList &warn = d->warnings;
+    const double a = port.to - port.from;
+    // Для ЧЕЛОВЕКА числа округляем: «4.996540967 ГГц» в предупреждении — это шум,
+    // который мешает прочитать само предупреждение. Точность нужна файлу, не тексту.
+    const auto nice = [](double v) { return QString::number(v, 'f', 3); };
+    if (band.known && a > 0.0 && port.mode == PortMode::H10) {
+        const double fc10 = cutoffH10(a, portEps(p, port));
+        const double fc20 = cutoffH20(a, portEps(p, port));
+        if (band.hi > fc20) {
+            warn << tpl::tr("полоса сигнала %1 (до %2 ГГц) выше отсечки H20 "
+                            "(%3 ГГц при апертуре %4 мм): выше неё в апертуре живёт "
+                            "не одна мода, и матрица рассеяния, восстановленная по "
+                            "одной, будет неверной. Сузьте полосу или апертуру",
+                            "the signal band of %1 (up to %2 GHz) is above the H20 cutoff (%3 GHz "
+                            "for a %4 mm aperture): above it more than one mode lives in the "
+                            "aperture, and the scattering matrix reconstructed from one mode will "
+                            "be wrong. Narrow the band or the aperture")
+                        .arg(whose, nice(band.hi), nice(fc20), nice(a));
+        }
+        if (band.lo < fc10) {
+            warn << tpl::tr("нижняя часть полосы сигнала %1 (с %2 ГГц) ниже отсечки "
+                            "H10 (%3 ГГц при апертуре %4 мм): на этих частотах волна "
+                            "в такой вход не пойдёт, и точки полосы окажутся пустыми",
+                            "the lower part of the signal band of %1 (from %2 GHz) is below the "
+                            "H10 cutoff (%3 GHz for a %4 mm aperture): at these frequencies the "
+                            "wave will not enter such a port, and those band points will be empty")
+                        .arg(whose, nice(band.lo), nice(fc10), nice(a));
+        }
+    }
+}
+
+/// @brief Проверяет импульс, заданный формулой: у него, как и у файла, есть полоса, а не одна частота.
+///
+/// Узкая полоса (меньше 5 % от FREQ) — плавное включение непрерывного сигнала: такой расчёт одночастотный,
+/// и замечаний об отсечках у него нет.
+void checkFormulaPulse(const Project &p, const Port &port, Diagnostics *d)
+{
+    for (double f : p.freqs) {
+        const Band band = signalBand(port.signal, f, p.timeMax);
+        if (!band.known || band.width() < 0.05 * f)
+            continue;
+        const int before = int(d->warnings.size());
+        checkModes(p, port, band, d);
+        if (d->warnings.size() > before)
+            return; // у остальных частот причина та же
+    }
+}
+
 /// Проверки порта, который берёт падающую волну из файла.
 ///
 /// 🔑 Правило проверки задания держится: ошибка — только то, что
@@ -1671,36 +1728,7 @@ void checkFileSignal(const Project &p, const Port &port, Diagnostics *d)
                     .arg(whose, formatNumber(plan.dt), formatNumber(plan.kernelDt));
     }
 
-    // --- моды ---
-    const Band band = waveBand(w);
-    const double a = port.to - port.from;
-    // Для ЧЕЛОВЕКА числа округляем: «4.996540967 ГГц» в предупреждении — это шум,
-    // который мешает прочитать само предупреждение. Точность нужна файлу, не тексту.
-    const auto nice = [](double v) { return QString::number(v, 'f', 3); };
-    if (band.known && a > 0.0 && port.mode == PortMode::H10) {
-        const double fc10 = cutoffH10(a, portEps(p, port));
-        const double fc20 = cutoffH20(a, portEps(p, port));
-        if (band.hi > fc20) {
-            warn << tpl::tr("полоса сигнала %1 (до %2 ГГц) выше отсечки H20 "
-                            "(%3 ГГц при апертуре %4 мм): выше неё в апертуре живёт "
-                            "не одна мода, и матрица рассеяния, восстановленная по "
-                            "одной, будет неверной. Сузьте полосу или апертуру",
-                            "the signal band of %1 (up to %2 GHz) is above the H20 cutoff (%3 GHz "
-                            "for a %4 mm aperture): above it more than one mode lives in the "
-                            "aperture, and the scattering matrix reconstructed from one mode will "
-                            "be wrong. Narrow the band or the aperture")
-                        .arg(whose, nice(band.hi), nice(fc20), nice(a));
-        }
-        if (band.lo < fc10) {
-            warn << tpl::tr("нижняя часть полосы сигнала %1 (с %2 ГГц) ниже отсечки "
-                            "H10 (%3 ГГц при апертуре %4 мм): на этих частотах волна "
-                            "в такой вход не пойдёт, и точки полосы окажутся пустыми",
-                            "the lower part of the signal band of %1 (from %2 GHz) is below the "
-                            "H10 cutoff (%3 GHz for a %4 mm aperture): at these frequencies the "
-                            "wave will not enter such a port, and those band points will be empty")
-                        .arg(whose, nice(band.lo), nice(fc10), nice(a));
-        }
-    }
+    checkModes(p, port, waveBand(w), d);
     if (w.kind == Waveform::MultiTone && w.tones < 2) {
         warn << tpl::tr("у %1 в гребёнке задан %2 тон — меньше двух не бывает, "
                         "взято два",
@@ -2535,6 +2563,8 @@ Diagnostics validate(const Project &p)
         // порта на месте Amp стоит ноль, и предупреждать о его форме незачем.
         if (portUsesSignalFile(p, p2))
             checkFileSignal(p, p2, &d);
+        else if ((p2.active || p.exciters.contains(p2.id)) && p2.signal.shape != SignalShape::Continuous)
+            checkFormulaPulse(p, p2, &d);
     }
 
     // --- задание в целом: широкая полоса ---

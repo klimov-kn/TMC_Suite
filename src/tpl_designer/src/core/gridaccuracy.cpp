@@ -8,7 +8,7 @@
 #include "expr.h"
 #include "lang.h"
 #include "physics.h"
-#include "sigfile.h"
+#include "signalspectrum.h"
 
 #include <algorithm>
 #include <cmath>
@@ -51,7 +51,7 @@ double floorNice(double v)
 /// @brief Частоты, на которых проверяется сетка: `FREQ` задания и край полосы сигнала.
 struct Freqs {
     QVector<double> task;  ///< частоты шагов, ГГц
-    double bandHi = 0.0;   ///< верхний край полосы сигналов из файла, ГГц; 0 — нет
+    double bandHi = 0.0;   ///< верхний край полосы импульсов (файлом и формулой), ГГц; 0 — нет
     double bandLo = 0.0;   ///< нижний край полосы, ГГц
 };
 
@@ -65,7 +65,7 @@ Freqs freqsOf(const Project &p)
         if (v > 0.0)
             f.task << v;
     }
-    const Band b = projectBand(p);
+    const Band b = pulseBand(p);
     if (b.known && b.hi > 0.0) {
         f.bandHi = b.hi;
         f.bandLo = std::max(0.0, b.lo);

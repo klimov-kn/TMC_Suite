@@ -688,6 +688,24 @@ void PortDialog::refresh()
                        "The carrier runs the whole computation. The amplitude is dimensionless: the "
                        "task language has no voltage units.");
     }
+    // Импульс в волноводе: что из него пройдёт. Кривая — на графике, здесь — числа.
+    const GuideWave &guide = m_preview->guide();
+    if (active && !byFile && a > 0.0 && (guide.below > 0.01 || guide.above > 0.01)) {
+        const double fc = cutoffH10(a, eps);
+        QStringList parts{hint};
+        if (guide.below > 0.01)
+            parts << tpl::tr("⚠ Ниже отсечки H10 (%1 ГГц) лежит %2 % энергии импульса: в волновод она не пройдёт.",
+                             "⚠ %2 % of the pulse energy lies below the H10 cutoff (%1 GHz): it will not enter the waveguide.")
+                         .arg(fc, 0, 'f', 3).arg(100 * guide.below, 0, 'f', guide.below < 0.1 ? 1 : 0);
+        if (guide.above > 0.01)
+            parts << tpl::tr("⚠ Выше отсечки H20 (%1 ГГц) лежит %2 % энергии: там в волноводе уже не одна волна.",
+                             "⚠ %2 % of the energy lies above the H20 cutoff (%1 GHz): there is more than one wave in the waveguide there.")
+                         .arg(2 * fc, 0, 'f', 3).arg(100 * guide.above, 0, 'f', guide.above < 0.1 ? 1 : 0);
+        if (guide.valid())
+            parts << tpl::tr("Форма импульса внутри — жёлтая кривая.", "The pulse shape inside is the yellow curve.");
+        hint = parts.join(QLatin1Char(' '));
+        warnColor = true;
+    }
     m_hint->setText(hint);
     m_hint->setStyleSheet(warnColor ? QStringLiteral("color:#e3b341;")
                                     : QStringLiteral("color:#6c7d97;"));
