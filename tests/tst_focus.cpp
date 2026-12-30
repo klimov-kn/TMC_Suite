@@ -531,7 +531,7 @@ private slots:
         setEnglish(false);
         FocusWindow ru(p, dir.path(), nullptr);
         setEnglish(true);
-        QVERIFY(std::isfinite(ru.delays()[0]));
+        QVERIFY2(std::isfinite(ru.delays()[0]), qPrintable(ru.note()));
         // Геометрия изменилась — прежние записи не годятся.
         Project moved = p;
         moved.ports[0].from += 2;

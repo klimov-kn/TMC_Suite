@@ -49,7 +49,7 @@ struct Grid {
     double at(int x, int j) const { return u[2 * (size_t(j) * nx + x) + ((step - 1) & 1)]; }
 };
 
-QString kernel(char k) { return QStringLiteral(TMC_KERNEL_DIR "/planarrt_%1.exe").arg(QLatin1Char(k)); }
+QString kernel(char k) { return QStringLiteral(TMC_KERNEL_DIR "/planarrt_%1" TMC_EXE).arg(QLatin1Char(k)); }
 
 /// Запускает ядро; возвращает вывод и код.
 int runKernel(char k, const QString &dir, QString *out)

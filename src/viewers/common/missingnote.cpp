@@ -66,7 +66,7 @@ void MissingNote::refresh()
     if (!m_document.isEmpty() && QFileInfo(ready).isFile())
         lines << QStringLiteral("<a style='color:%1' href=\"%2\">%3</a>")
                      .arg(theme::accent().name(), ready.toHtmlEscaped(),
-                          tmci18n::tr("Открыть готовые результаты: %1", "Open the finished results: %1").arg(QStringLiteral("results\\") + doc.fileName()).toHtmlEscaped());
+                          tmci18n::tr("Открыть готовые результаты: %1", "Open the finished results: %1").arg(QDir::toNativeSeparators(QStringLiteral("results/") + doc.fileName())).toHtmlEscaped());
     lines << QStringLiteral("<a style='color:%1' href=\"hide\">%2</a>").arg(theme::textDim().name(), tmci18n::tr("Скрыть", "Hide"));
     setText(lines.join(QStringLiteral("<br>")));
     place();

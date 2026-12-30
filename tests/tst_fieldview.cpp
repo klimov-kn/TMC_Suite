@@ -40,6 +40,8 @@
 
 #ifdef Q_OS_WIN
 #include <windows.h>
+#else
+#include <tmc_fileflag.h>
 #endif
 
 using namespace fieldview;
@@ -77,7 +79,7 @@ bool writeField(const QString &path, int nT, const std::function<double(int, int
     // Снятый ARCHIVE — знак «записан новый кадр», ядро ставит его так же.
     return SetFileAttributesW(reinterpret_cast<const wchar_t *>(path.utf16()), FILE_ATTRIBUTE_NORMAL);
 #else
-    return true;
+    return tmc_fileflag::set(QFile::encodeName(path).constData(), false);
 #endif
 }
 

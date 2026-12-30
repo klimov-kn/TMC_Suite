@@ -10,9 +10,9 @@
 #include "slabtools.h"
 #include "TmcPowerBalance.h"
 
-#include "../src/tpl_designer/src/core/expr.h"
-#include "../src/tpl_designer/src/core/physics.h"
-#include "../src/tpl_designer/src/core/plasmaprofile.h"
+#include "tpl_designer/src/core/expr.h"
+#include "tpl_designer/src/core/physics.h"
+#include "tpl_designer/src/core/plasmaprofile.h"
 
 using namespace tmcslab;
 

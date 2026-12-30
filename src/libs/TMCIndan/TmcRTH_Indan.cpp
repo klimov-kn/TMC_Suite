@@ -536,8 +536,10 @@ void CTmcRTH_Indan::ReadParamTolerant( int nStep1, TmcBadParam &mBad, std::set<s
 	};
 	if( TmcHasAllUnits( sGood ) )
 		for( TmcBadParam::iterator it = mBad.begin(); it != mBad.end(); )
+		{
 			if( TmcIsInheritedParam( it->first )||( it->second.second == nStep1 ) ) ++it;
 			else it = mBad.erase( it );
+		}
 	if( !IsError() )
 	{
 		CTmcLibError cErr;

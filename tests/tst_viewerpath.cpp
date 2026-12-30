@@ -26,7 +26,9 @@ private slots:
         QCOMPARE(pick("winword.exe"), own);
         QCOMPARE(pick(root.filePath("gone/tmcros.exe")), own);          // файла больше нет
         QCOMPARE(pick(own), QString());                                 // уже своя
+#ifdef Q_OS_WIN     // в Linux регистр имени файла различается
         QCOMPARE(pick(QString(own).replace("tmcros", "TMCROS")), QString());
+#endif
         QCOMPARE(pick(mine), QString());                                // другую программу выбрал человек
         QCOMPARE(packageViewer(build, root.filePath("empty"), "tmcros.exe"), QString()); // рядом с ядром ничего нет
     }

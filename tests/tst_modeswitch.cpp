@@ -11,13 +11,13 @@
 
 #include "TmcPowerBalance.h"
 
-#include "../src/tpl_designer/src/core/emitter.h"
-#include "../src/tpl_designer/src/core/lang.h"
-#include "../src/tpl_designer/src/core/modeswitch.h"
-#include "../src/tpl_designer/src/core/physics.h"
-#include "../src/tpl_designer/src/core/samples/sample.h"
-#include "../src/tpl_designer/src/core/taskfiles.h"
-#include "../src/tpl_designer/src/core/tplreader.h"
+#include "tpl_designer/src/core/emitter.h"
+#include "tpl_designer/src/core/lang.h"
+#include "tpl_designer/src/core/modeswitch.h"
+#include "tpl_designer/src/core/physics.h"
+#include "tpl_designer/src/core/samples/sample.h"
+#include "tpl_designer/src/core/taskfiles.h"
+#include "tpl_designer/src/core/tplreader.h"
 
 using namespace tpl;
 using Complex = std::complex<double>;
@@ -244,7 +244,7 @@ private slots:
                 runs.push_back(std::make_unique<QProcess>());
                 runs.back()->setProcessEnvironment(e);
                 runs.back()->setWorkingDirectory(d);
-                runs.back()->start(QStringLiteral(TMC_KERNEL_DIR "/planarrt_%1.exe").arg(k == 1 ? 'x' : 'h'), {QStringLiteral("a.tpl"), QStringLiteral("/Arb"), QStringLiteral("/CPU")});
+                runs.back()->start(QStringLiteral(TMC_KERNEL_DIR "/planarrt_%1" TMC_EXE).arg(k == 1 ? 'x' : 'h'), {QStringLiteral("a.tpl"), QStringLiteral("/Arb"), QStringLiteral("/CPU")});
                 if (runs.size() % 6 == 0) {
                     for (auto &r : runs)
                         QVERIFY(r->state() == QProcess::NotRunning || r->waitForFinished(60000));
@@ -291,7 +291,7 @@ private slots:
             runs.push_back(std::make_unique<QProcess>());
             runs.back()->setProcessEnvironment(e);
             runs.back()->setWorkingDirectory(d);
-            runs.back()->start(QStringLiteral(TMC_KERNEL_DIR "/planarrt_h.exe"), {QStringLiteral("a.tpl"), QStringLiteral("/Arb"), QStringLiteral("/CPU")});
+            runs.back()->start(QStringLiteral(TMC_KERNEL_DIR "/planarrt_h" TMC_EXE), {QStringLiteral("a.tpl"), QStringLiteral("/Arb"), QStringLiteral("/CPU")});
         }
         for (auto &r : runs)
             QVERIFY(r->state() == QProcess::NotRunning || r->waitForFinished(60000));

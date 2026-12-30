@@ -1,7 +1,7 @@
 /// @file tst_dnaccum.cpp
 /// @brief Накопление поля для диаграммы направленности: много частот порциями и в потоках против одной частоты по всей сетке.
 
-#include "StdAfx.h"
+#include "STDAFX.H"
 #include <FieldIntegrated.h>
 
 #include <QDir>

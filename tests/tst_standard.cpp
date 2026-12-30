@@ -27,7 +27,7 @@ const Ban kBans[] = {
     {R"(setlocale\s*\((?!LC_NUMERIC, "C"\)))", "", "setlocale(LC_NUMERIC, \"C\")"},
     {R"(\bL?_wsetlocale|std::locale\(""\))", "", "локаль «C»"},
     {R"(\bCP_OEMCP\b|\bCP_THREAD_ACP\b)", "", "CP_UTF8"},
-    {R"(\bCP_ACP\b|\b1251\b)", "Include/TmcText.h|/Pl_iofor.cpp|/resource.h|/dialog_registry.cpp|core/cp1251|Include/CL/", "TmcText.h, programtext.h"},
+    {R"(\bCP_ACP\b|\b1251\b)", "Include/TmcText.h|/Pl_iofor.cpp|/resource.h|/dialog_registry.cpp|core/cp1251|Include/CL/|compat/include/tmc_win32_posix", "TmcText.h, programtext.h"},
 };
 
 } // namespace
@@ -85,8 +85,11 @@ private slots:
     }
     void manifest()
     {
+#ifndef Q_OS_WIN
+        QSKIP("манифест есть только у программ Windows");
+#endif
         QFETCH(QString, name);
-        QFile f(TMC_KERNEL_DIR "/" + name + ".exe");
+        QFile f(TMC_KERNEL_DIR "/" + name + TMC_EXE);
         if (!f.open(QIODevice::ReadOnly))
             QSKIP("программа не собрана (build/build_win.sh)");
         QVERIFY(f.readAll().contains(">UTF-8</activeCodePage>"));

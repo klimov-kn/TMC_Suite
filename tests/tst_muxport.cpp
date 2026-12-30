@@ -41,7 +41,7 @@ class TestMuxPort : public QObject
         e.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
         p.setProcessEnvironment(e);
         p.setWorkingDirectory(dir);
-        p.start(QStringLiteral(TMC_KERNEL_DIR "/planarrt_%1.exe").arg(QLatin1Char(k)), {QStringLiteral("a.tpl"), QStringLiteral("/Arb"), QStringLiteral("/CPU")});
+        p.start(QStringLiteral(TMC_KERNEL_DIR "/planarrt_%1" TMC_EXE).arg(QLatin1Char(k)), {QStringLiteral("a.tpl"), QStringLiteral("/Arb"), QStringLiteral("/CPU")});
         if (!p.waitForFinished(60000) || p.exitCode() != 0)
             return QStringLiteral("код %1: ").arg(p.exitCode()) + QString::fromUtf8(p.readAllStandardOutput() + p.readAllStandardError());
         return QString::fromUtf8(p.readAllStandardOutput() + p.readAllStandardError());

@@ -61,6 +61,7 @@ namespace probe {
 inline void setup(const QString &settingsDir, const char *program)
 {
     qputenv("APPDATA", QDir::toNativeSeparators(settingsDir).toLocal8Bit());
+    qputenv("XDG_CONFIG_HOME", settingsDir.toLocal8Bit());     // то же в Linux
     QApplication::setApplicationName(QString::fromLatin1(program));
     QApplication::setOrganizationName(QStringLiteral("TMC Suite"));
     CWinApp::SetAppName(program);

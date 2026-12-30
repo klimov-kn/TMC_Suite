@@ -23,10 +23,10 @@
 #include "i18n/tmci18n.h"
 #include "referencewindow.h"
 
-#include "../src/tpl_designer/src/core/cp1251.h"
-#include "../src/tpl_designer/src/core/emitter.h"
-#include "../src/tpl_designer/src/core/paramseries.h"
-#include "../src/tpl_designer/src/core/tplreader.h"
+#include "tpl_designer/src/core/cp1251.h"
+#include "tpl_designer/src/core/emitter.h"
+#include "tpl_designer/src/core/paramseries.h"
+#include "tpl_designer/src/core/tplreader.h"
 
 namespace {
 

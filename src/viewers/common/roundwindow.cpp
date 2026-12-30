@@ -228,7 +228,7 @@ bool RoundWindow::printTo(QPrinter &printer) const
         }
         const double squeeze = std::min(1.0, page.width() / std::max(1.0, total));
         for (int r = -1; r < rows; ++r) {
-            if (y + line > page.bottom()) {
+            if (y + line > page.bottom() + 0.5) {   // место отведено впритык: доли точки — не повод для нового листа
                 printer.newPage();
                 y = page.top();
             }
