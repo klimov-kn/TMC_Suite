@@ -594,6 +594,25 @@ private slots:
         QCOMPARE(wavePeak(w), 3.0);
     }
 
+    // Плоская волна согласована на любой частоте: FREQ вдали от середины сигнала — не ошибка. У H10 — предупреждение.
+    void signalFileMatchFrequency()
+    {
+        Project p;
+        p.box = {0.0, 100.0, 0.0, 60.0};
+        p.freqs = {3.0};
+        Port in;
+        in.active = true;
+        in.signal.source = SignalSource::File;
+        in.signal.wave.kind = Waveform::SineBurst;
+        in.signal.wave.f1 = 4.0;
+        p.ports = {in};
+        const QString note = QStringLiteral("далеко от частоты согласования");
+        p.ports[0].mode = PortMode::H10;
+        QVERIFY(has(validate(p).warnings, note));
+        p.ports[0].mode = PortMode::Plane;
+        QVERIFY(!has(validate(p).warnings, note));
+    }
+
     // Полоса импульса, заданного формулой: по ней проверяются сетка и отсечки, а не по одной FREQ.
     void formulaPulseBand()
     {

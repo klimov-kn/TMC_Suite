@@ -618,8 +618,27 @@ QWidget *MainWindow::buildToolPalette()
     }
     m_tools.first()->setChecked(true);
 
-    // Импорт: срез 3D-модели плоскостью — готовая геометрия вместо рисования мышью.
+    // Открытая область: поглотитель у всех свободных краёв одной кнопкой.
     l->addSpacing(6);
+    const QString edgesName = tpl::tr("Поглотитель по краям", "Absorber at the edges");
+    auto *edges = new QPushButton(edgesName);
+    edges->setObjectName(QStringLiteral("edgeAbsorber"));
+    edges->setMinimumHeight(34);
+    edges->setStyleSheet(QStringLiteral("padding-left: 4px; padding-right: 4px;"));
+    edges->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    edges->setToolTip(tpl::tr("Закрыть открытые края области идеальным поглотителем толщиной 8 шагов сетки: волна уходит в "
+        "него без отражения под любым углом. Вход остаётся свободным, стенки проходят сквозь слой",
+        "Close the open edges of the domain with the ideal absorber 8 grid steps thick: a wave goes into it without "
+        "reflection at any angle. The port stays free, the walls go through the layer"));
+    connect(edges, &QPushButton::clicked, this, [this, edgesName] {
+        if (m_view->closeEdges() == 0)
+            QMessageBox::information(this, edgesName,
+                               tpl::tr("Поглотитель у краёв уже стоит, или область меньше 32 шагов сетки.",
+                                       "The absorber is already at the edges, or the domain is smaller than 32 grid steps."));
+    });
+    l->addWidget(edges);
+
+    // Импорт: срез 3D-модели плоскостью — готовая геометрия вместо рисования мышью.
     auto *imp = new QPushButton(tpl::tr("Импорт из 3D…", "Import from 3D…"));
     imp->setObjectName(QStringLiteral("import3d"));
     imp->setMinimumHeight(34);
@@ -644,17 +663,6 @@ QWidget *MainWindow::buildToolPalette()
     connect(focus, &QPushButton::clicked, this, &MainWindow::onFocus);
     l->addWidget(focus);
 
-    l->addSpacing(10);
-    auto *note = new QLabel(tpl::tr("Колесо — зум, средняя кнопка или Alt+ЛКМ — сдвиг.\n"
-        "Ctrl+ЛКМ — выбрать несколько фигур.\n"
-        "Shift держит угол кратным 45°.\n"
-        "Esc — бросить начатое.",
-        "Wheel — zoom, middle button or Alt+LMB — pan.\nCtrl+LMB — select several "
-        "shapes.\nShift keeps the angle a multiple of 45°.\nEsc — drop what was "
-        "started."));
-    note->setProperty("mute", true);
-    note->setWordWrap(true);
-    l->addWidget(note);
     l->addStretch();
     return box;
 }
@@ -730,18 +738,6 @@ QWidget *MainWindow::buildGeometryPage()
     bar->addAction(tpl::tr("Дублировать", "Duplicate"), this, [this] { m_view->duplicateSelected(); })
         ->setShortcut(QKeySequence(QStringLiteral("Ctrl+D")));
     bar->addAction(tpl::tr("Удалить", "Delete"), this, [this] { m_view->deleteSelected(); });
-
-    bar->addSeparator();
-    auto *edges = bar->addAction(tpl::tr("Поглотитель по краям", "Absorber at the edges"), this, [this] {
-        if (m_view->closeEdges() == 0)
-            QMessageBox::information(this, tpl::tr("Поглотитель по краям", "Absorber at the edges"),
-                               tpl::tr("Поглотитель у краёв уже стоит, или область меньше 32 шагов сетки.",
-                                       "The absorber is already at the edges, or the domain is smaller than 32 grid steps."));
-    });
-    edges->setToolTip(tpl::tr("Закрыть открытые края области идеальным поглотителем толщиной 8 шагов сетки: волна уходит в "
-        "него без отражения под любым углом. Вход остаётся свободным, стенки проходят сквозь слой",
-        "Close the open edges of the domain with the ideal absorber 8 grid steps thick: a wave goes into it without "
-        "reflection at any angle. The port stays free, the walls go through the layer"));
 
     // Полный экран: чертёж, кнопки над ним, инструменты и свойства; кнопка — в правом углу, она же возвращает.
     auto *gap = new QWidget;

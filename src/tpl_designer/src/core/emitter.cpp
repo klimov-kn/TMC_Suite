@@ -2636,8 +2636,12 @@ Diagnostics validate(const Project &p)
             // об этом только по кривой матрице.
             const double f = p.freqs.first();
             double want = 0.0;
+            const bool plasma = std::any_of(p.shapes.cbegin(), p.shapes.cend(), [](const Shape &q) { return q.plasma.hasN; });
             for (const Port &p2 : p.ports) {
                 if (!portUsesSignalFile(p, p2))
+                    continue;
+                // Плоская волна без плазмы не имеет дисперсии: её порт согласован на любой частоте.
+                if (p2.mode == PortMode::Plane && !plasma)
                     continue;
                 want = std::max(want, suggestedFreq(p2.signal.wave));
             }

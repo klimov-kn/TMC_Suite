@@ -3496,26 +3496,27 @@ void GeometryView::updateHint()
                           "Ctrl+клик снимает лишнюю.",
                           "Shapes selected: %1. Drag to move them all, Del to delete them all. Right "
                           "button: join into one shape. Ctrl+click deselects one.").arg(m_multi.size())
-                : tpl::tr("Клик — выделить, Ctrl+клик — набрать несколько. "
-                          "Тянуть — двигать, квадратики — размер, стрелка — "
-                          "поворот. Del — удалить.",
-                          "Click to select, Ctrl+click to pick several. Drag to move, squares to resize, "
-                          "arrow to rotate. Del to delete.");
+                : tpl::tr("Клик — выделить, Ctrl+клик — несколько. Тянуть — двигать, Del — удалить. "
+                          "Колесо — масштаб, Alt+тянуть — сдвиг.",
+                          "Click to select, Ctrl+click for several. Drag to move, Del to delete. "
+                          "Wheel to zoom, Alt+drag to pan.");
         break;
     case Tool::Rect:
         h = tpl::tr("Нажмите и протяните прямоугольник.", "Press and drag a rectangle.");
         break;
     case Tool::Line:
         h = m_chain.isEmpty()
-                ? tpl::tr("Клик — первая точка линии.", "Click: first point of the line.")
+                ? tpl::tr("Клик — первая точка линии. Shift держит угол кратным 45°.", "Click: first point of the line. Shift keeps the angle a multiple of 45°.")
                 : tpl::tr("Клик — следующая точка. Двойной клик, Enter или правая "
-                          "кнопка — закончить.",
-                          "Click: next point. Double-click, Enter or right button to finish.");
+                          "кнопка — закончить, Esc — бросить.",
+                          "Click: next point. Double-click, Enter or right button to finish, Esc discards.");
         break;
     case Tool::Contour:
         h = m_chain.isEmpty()
-                ? tpl::tr("Клик — первая вершина замкнутого контура.", "Click: first vertex of the closed polygon.")
-                : tpl::tr("Клик — следующая вершина. Двойной клик или Enter замыкает.", "Click: next vertex. Double-click or Enter closes it.");
+                ? tpl::tr("Клик — первая вершина замкнутого контура. Shift держит угол кратным 45°.",
+                          "Click: first vertex of the closed polygon. Shift keeps the angle a multiple of 45°.")
+                : tpl::tr("Клик — следующая вершина. Двойной клик или Enter замыкает, Esc — бросить.",
+                          "Click: next vertex. Double-click or Enter closes it, Esc discards.");
         break;
     case Tool::Circle:
         h = tpl::tr("Нажмите в центре и протяните радиус.", "Press at the center and drag the radius.");
